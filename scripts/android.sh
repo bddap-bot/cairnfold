@@ -86,6 +86,7 @@ fi
 microphone=$(grep -c 'android.permission.RECORD_AUDIO' <<<"$manifest" || true)
 [ "$microphone" -eq "$([ -z "$variant" ] && echo 1 || echo 0)" ] || { echo "android: a ${variant:-plain} APK declaring the microphone $microphone times" >&2; exit 1; }
 unzip -l "$out" lib/arm64-v8a/libopenxr_loader.so > /dev/null || { echo "android: no OpenXR loader in the APK" >&2; exit 1; }
+unzip -l "$out" lib/arm64-v8a/libavatar_godot.so > /dev/null || { echo "android: no avatar evaluation core in the APK" >&2; exit 1; }
 [ "$target" = lepton ] || unzip -l "$out" assets/vr_splash.png > /dev/null || { echo "android: no system splash in the Quest APK" >&2; exit 1; }
 steamed=$(unzip -Z1 "$out" | grep -c -E 'lib/arm64-v8a/lib(godotsteam|steam_api)' || true)
 [ "$steamed" -eq $((${#steam} ? 2 : 0)) ] || { echo "android: $steamed Steam libraries in a ${steam:-plain} APK" >&2; exit 1; }

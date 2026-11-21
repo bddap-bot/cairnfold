@@ -21,13 +21,13 @@ if owes '^game/src/(world|commands|[a-z_]+_tool)\.gd$'; then
   echo "gate: scripts/coop.py"
   nix-shell --run "scripts/coop.py $out/coop"
 fi
-if owes '^(android\.nix|godot\.nix|nixpkgs\.nix|scripts/with-jobs|scripts/(android|engine|export|notices|pins|stage)\.sh|scripts/(android-notices\.gradle|engine\.patch|notices\.py)|game/(project\.godot|export_presets\.cfg|android/.*))$'; then
+if owes '^(android\.nix|godot\.nix|nixpkgs\.nix|rust\.nix|toolchains\.nix|scripts/with-jobs|scripts/(android|avatar_core|engine|export|notices|pins|stage)\.sh|scripts/(android-notices\.gradle|engine\.patch|notices\.py|crate_notices\.py)|game/addons/avatar_workshop/(source\.json|avatar_core\.gdextension)|game/(project\.godot|export_presets\.cfg|android/.*))$'; then
   for target in quest lepton; do
     echo "gate: scripts/android.sh $target"
     nix-shell android.nix --run "scripts/android.sh $target $out/$target.apk"
   done
 fi
-if owes '^(shell\.nix|godot\.nix|toolchains\.nix|nixpkgs\.nix|scripts/with-jobs|LICENSE-.*|steam/.*|scripts/(package|engine|export|notices|pins|stage)\.sh|scripts/(engine\.patch|notices\.py)|game/(project\.godot|export_presets\.cfg))$'; then
+if owes '^(shell\.nix|godot\.nix|toolchains\.nix|nixpkgs\.nix|rust\.nix|scripts/with-jobs|LICENSE-.*|steam/.*|scripts/(package|avatar_core|engine|export|notices|pins|stage)\.sh|scripts/(engine\.patch|notices\.py|crate_notices\.py)|game/addons/avatar_workshop/(source\.json|avatar_core\.gdextension)|game/(project\.godot|export_presets\.cfg))$'; then
   for target in linux-x64 linux-arm64 windows; do
     echo "gate: scripts/package.sh $target"
     nix-shell --run "scripts/package.sh $target $out/$target.pkg"

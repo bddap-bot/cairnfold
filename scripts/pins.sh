@@ -25,6 +25,9 @@ meta_app_id=1445804081943802
 # Only in Steam packages, never committed.
 godotsteam_version=4.23
 godotsteam=("https://codeberg.org/GodotSteam/GodotSteam/releases/download/v$godotsteam_version-gde/godotsteam-$godotsteam_version-gdextension-plugin-4.4.zip" c1728b4bf330da851a00eaf64dab2e99c506018b1d9f529511b25d7fe7649e97)
+# Licence texts for the evaluation core's crates that publish none (scripts/crate_notices.py).
+godot_rust_license=(https://raw.githubusercontent.com/godot-rust/gdext/v0.5.5/License.txt 66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172)
+nanoserde_license=(https://raw.githubusercontent.com/not-fl3/nanoserde/80a9b45690c19f8936d4d94155ee8570a9e7f1aa/LICENSE-MIT 7ba57659687d080189c3f520bc032919d62f45270cbb84977560fa7ab6b24eee)
 cinzel_license=(https://raw.githubusercontent.com/NDISCOVER/Cinzel/dd598495b0fb2ad84270d5cc75d642d2f1e8eabf/OFL.txt a46624198eeb4c2e442c38b0ff3bd8f52caeefd76675c36f410e2fb69014a239)
 android_ndk_version=28.1.13356709
 android_ndk_notice_sha256=faf0dc52cf6ce9ab09a04b0c074a378dd2565ee1ed9bc1179d83793bcdba012e

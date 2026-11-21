@@ -22,14 +22,6 @@
     "seconds": 5
   },
   {
-    "op": "spring_sway",
-    "seconds": 3
-  },
-  {
-    "op": "wait",
-    "seconds": 1
-  },
-  {
     "op": "spring_grab",
     "move": [
       -0.15,

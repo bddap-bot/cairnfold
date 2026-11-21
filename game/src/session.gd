@@ -3,7 +3,6 @@ extends Node
 
 ## Design: docs/multiplayer.md.
 
-const SpringDefinition = preload("res://addons/avatar_workshop/spring_definition.gd")
 const PORT := 7480
 ## A host takes the first free of PORTS ports; a beacon may name any of PORT_RANGE from PORT.
 const PORTS := 8
@@ -65,7 +64,7 @@ var nearby := {}
 var avatars := {}
 var quality: Quality
 var _files := true
-var _spring_hands := [[], []]
+var _grip_hands := [[], []]
 ## Two to a player. A leaving player's are hidden for the next to take up, never freed, so no animal is left holding
 ## a freed one.
 var dishes: Array[Dish] = []
@@ -74,7 +73,7 @@ var held := {}
 var painting: EaselTool
 var book: Book
 var _sent_held: Array = []
-## Of this player's .vrm avatars; "" for none.
+## Of this player's avatar files; "" for none.
 var folder := ""
 ## By file name: {seen, when, key, bytes, scene}. `seen` is modified time and size, so a file is read again only when
 ## it changes; `key` is "" until read, and `scene` null unless it read as an avatar.
@@ -249,8 +248,8 @@ func _on_gone(id: int) -> void:
 
 
 func _drop_avatars() -> void:
-	rig.body.spring_holders.clear()
-	_spring_hands = [[], []]
+	rig.body.holders.clear()
+	_grip_hands = [[], []]
 	for id in _looks.keys():
 		_forget(id)
 
@@ -273,8 +272,7 @@ func _process(delta: float) -> void:
 	if delta > 2.0:
 		print("session: a frame took %.1f s" % delta)
 	rig.pose_body()
-	rig.body.simulate_springs = false
-	_spring_input(delta)
+	_grip_input()
 	_clock += delta
 	_since_beacon += delta
 	if _since_beacon >= BEACON_EVERY:
@@ -305,7 +303,7 @@ func _process(delta: float) -> void:
 		if _sent_held.is_empty() or range(items.size()).any(func(i: int) -> bool: return not HeldItem.same(items[i], _sent_held[i])):
 			_held.rpc(items)
 			_sent_held = items
-		_pose.rpc(rig.head.global_transform, rig.left.body.global_transform, rig.right.body.global_transform, rig.gaze.look, rig.body.springs.state() if rig.body.springs != null else PackedVector3Array(), rig.body.spring_holders, rig.left.curls + rig.right.curls, rig.left.palm, rig.right.palm)
+		_pose.rpc(rig.head.global_transform, rig.left.body.global_transform, rig.right.body.global_transform, rig.gaze.look, rig.body.holders, rig.left.curls + rig.right.curls, rig.left.palm, rig.right.palm)
 	var k := 1.0 - exp(-FOLLOW * delta)
 	for id in _targets:
 		var a: Avatar = avatars[id]
@@ -313,15 +311,8 @@ func _process(delta: float) -> void:
 		a.pose(a.eyes.interpolate_with(t[0], k), a.hands[0].interpolate_with(t[1], k), a.hands[1].interpolate_with(t[2], k), Gaze.turned(a.look, t[3], k))
 		var fingers := a.curls.duplicate()
 		for f in fingers.size():
-			fingers[f] = lerpf(fingers[f], t[5][f], k)
+			fingers[f] = lerpf(fingers[f], t[4][f], k)
 		a.curl(fingers)
-		if a.springs != null:
-			var state: PackedVector3Array = a.springs.state()
-			var wanted: PackedVector3Array = t[4]
-			if state.size() == wanted.size():
-				for i in state.size():
-					state[i] = state[i].lerp(wanted[i], k)
-				a.springs.apply_state(state)
 		for s in 2:
 			var dish: Dish = _dishes[id][s]
 			dish.transform = a.hands[s]
@@ -429,8 +420,8 @@ func _hear() -> void:
 				_failed[wears] = _clock
 
 
-func look(wears: String, built_in: int) -> PackedScene:
-	var scene: PackedScene = previews.get(wears)
+func look(wears: String, built_in: int) -> Avatar.Worn:
+	var scene: Avatar.Worn = previews.get(wears)
 	return scene if scene else Avatar.built_in(built_in)
 
 
@@ -506,7 +497,7 @@ func _fetch() -> void:
 			_read(got.slice(4), "", _previewed.bind(key))
 
 
-func _previewed(key: String, _bytes: PackedByteArray, scene: PackedScene, wanted: String) -> void:
+func _previewed(key: String, _bytes: PackedByteArray, scene: Avatar.Worn, wanted: String) -> void:
 	_fetches.erase(wanted)
 	if not nearby.values().any(func(g: Dictionary) -> bool: return g.wears == wanted):
 		return
@@ -585,7 +576,7 @@ func _read_waiting() -> void:
 			_read(bytes, "", _worn_by_peer.bind(id), id)
 
 
-func _worn_by_peer(key: String, _bytes: PackedByteArray, scene: PackedScene, id: int) -> void:
+func _worn_by_peer(key: String, _bytes: PackedByteArray, scene: Avatar.Worn, id: int) -> void:
 	if not _looks.has(id):
 		return
 	if scene == null:
@@ -618,9 +609,8 @@ func _admits(key: String) -> bool:
 	return quality == null or quality.admit(key, _scenes[key])
 
 
-func _dress(id: int, scene: PackedScene, key: String, whole: bool) -> void:
+func _dress(id: int, scene: Avatar.Worn, key: String, whole: bool) -> void:
 	var a := Avatar.drawn(scene, _looks[id][1], key, whole, _looks[id][0])
-	a.simulate_springs = false
 	a.ground = func(p: Vector3) -> float: return rig.floor_under.call(p)
 	var old: Avatar = avatars.get(id)
 	a.visible = old != null and old.visible
@@ -672,7 +662,7 @@ func _look_in_folder() -> void:
 		return
 	var found := {}
 	for f in DirAccess.get_files_at(folder):
-		if f.get_extension().to_lower() == "vrm":
+		if f.get_extension().to_lower() in Avatar.FILES:
 			found[f] = folder.path_join(f)
 	var gone := []
 	for f in files.keys():
@@ -706,7 +696,7 @@ func _read_next() -> void:
 		_read(PackedByteArray(), folder.path_join(_reading), _have_file.bind(_reading, files[_reading].seen))
 
 
-func _have_file(key: String, bytes: PackedByteArray, scene: PackedScene, f: String, seen: String) -> void:
+func _have_file(key: String, bytes: PackedByteArray, scene: Avatar.Worn, f: String, seen: String) -> void:
 	_reading = ""
 	if files.get(f, {}).get("seen") == seen:
 		if scene == null:
@@ -719,7 +709,7 @@ func _have_file(key: String, bytes: PackedByteArray, scene: PackedScene, f: Stri
 	_read_next()
 
 
-func _set_look(key: String, bytes: PackedByteArray, scene: PackedScene) -> void:
+func _set_look(key: String, bytes: PackedByteArray, scene: Avatar.Worn) -> void:
 	worn = bytes
 	if not world.replayed:
 		put_on.call_deferred(scene, key, bytes, avatar, colour)
@@ -736,7 +726,7 @@ func _set_look(key: String, bytes: PackedByteArray, scene: PackedScene) -> void:
 
 ## The record keeps it as `look` (its file as a hash, PlayLog). A choice is put on between frames, where a replay
 ## puts the record's on, so the rig refits the player (`Rig.fit`) from the same frame in both.
-func put_on(scene: PackedScene, key: String, bytes: PackedByteArray, look: int, tint: Color) -> void:
+func put_on(scene: Avatar.Worn, key: String, bytes: PackedByteArray, look: int, tint: Color) -> void:
 	world.hear("look", [bytes, look, tint])
 	avatar = look
 	colour = tint
@@ -789,8 +779,8 @@ func held_items() -> Array:
 
 ## `look` is in the head's frame; each palm is relative to its hand.
 @rpc("any_peer", "unreliable_ordered")
-func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vector3, springs := PackedVector3Array(), holders := {}, fingers := PackedFloat32Array(), left_palm := Transform3D(), right_palm := Transform3D()) -> void:
-	world.hear("_pose", [eyes, left, right, look, springs, holders, fingers, left_palm, right_palm])
+func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vector3, holders := {}, fingers := PackedFloat32Array(), left_palm := Transform3D(), right_palm := Transform3D()) -> void:
+	world.hear("_pose", [eyes, left, right, look, holders, fingers, left_palm, right_palm])
 	var id := multiplayer.get_remote_sender_id()
 	for t in [eyes, left, right]:
 		if not (t.is_finite() and absf(t.basis.determinant()) > 1e-3 and ROAM.has_point(t.origin)):
@@ -801,20 +791,16 @@ func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vecto
 	if not (avatars.has(id) and look.is_finite() and look.length() > 0.1):
 		return
 	var avatar: Avatar = avatars[id]
-	if avatar.springs == null or springs.size() != avatar.springs.point_count():
-		springs = PackedVector3Array()
+	if avatar.stand_in:
 		holders = {}
-	for chain in holders:
-		var holder: Variant = holders[chain]
-		if not chain is int or chain < 0 or avatar.springs == null or chain >= avatar.springs.chains.size() or not holder is Array or holder.size() != 2 or not holder[0] is int or not holder[1] is int or holder[1] < 0 or holder[1] > 1:
+	for physbone in holders:
+		var holder: Variant = holders[physbone]
+		if not physbone is int or physbone < 0 or physbone >= avatar.physbone_count() or not holder is Array or holder.size() != 2 or not holder[0] is int or not holder[1] is int or holder[1] < 0 or holder[1] > 1:
 			return
-	avatar.spring_holders = holders
-	for point in springs:
-		if not point.is_finite() or not ROAM.has_point(point):
-			return
+	avatar.holders = holders
 	if fingers.size() != 10 or not Array(fingers).all(func(c: float) -> bool: return c >= 0.0 and c <= 1.0):
 		fingers = PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-	var target := [eyes.orthonormalized(), left.orthonormalized(), right.orthonormalized(), look.normalized(), springs, fingers]
+	var target := [eyes.orthonormalized(), left.orthonormalized(), right.orthonormalized(), look.normalized(), fingers]
 	avatar.palms = [left_palm.orthonormalized(), right_palm.orthonormalized()]
 	if not avatar.visible:
 		avatar.visible = true
@@ -835,85 +821,88 @@ func _held(items: Array) -> void:
 		(held[id][side] as HeldItem).show_state(items[side])
 
 
-func _spring_input(delta: float) -> void:
+## Grips first, chosen by the owner of the PhysBone gripped (`_hold_physbone`); then every avatar's PhysBones follow the
+## hands holding them and feel the hands of every other avatar.
+func _grip_input() -> void:
 	var mine := multiplayer.get_unique_id()
 	var active := not get_tree().paused
+	var choices := avatars.duplicate()
+	choices[mine] = rig.body
 	for side in rig.hands.size():
 		var hand := rig.hands[side]
 		var buttons := hand.buttons
-		var selected: Array = _spring_hands[side]
+		var selected: Array = _grip_hands[side]
 		if not selected.is_empty() and (not active or not buttons.held("grab") or not hand.tracked() or hand.picking or hand.tool != Hand.Tool.NONE):
-			_spring_request(selected[0], side, -1)
-			_spring_hands[side] = []
+			_grip_request(selected[0], side, -1)
+			_grip_hands[side] = []
 			selected = []
 		if active and selected.is_empty() and buttons.pressed("grab") and hand.tracked() and not hand.picking and hand.tool == Hand.Tool.NONE and not hand.taken():
-			var choices := avatars.duplicate()
-			choices[mine] = rig.body
 			var nearest := 0.12
 			for id: int in choices:
 				var avatar: Avatar = choices[id]
-				if avatar.springs == null or avatar.stand_in:
+				if avatar.stand_in or not avatar.is_visible_in_tree():
 					continue
-				for chain in avatar.springs.chains.size():
-					if avatar.spring_holders.has(chain) or not avatar.springs.grabs(chain, SpringDefinition.WEARER if id == mine else SpringDefinition.OTHERS):
+				for physbone in avatar.physbone_count():
+					if avatar.holders.has(physbone) or not avatar.grabbable(physbone, id != mine):
 						continue
-					var distance := avatar.springs.tip(chain).distance_to(hand.global_position)
+					var distance := avatar.tip(physbone).distance_to(hand.global_position)
 					if distance < nearest:
 						nearest = distance
-						selected = [id, chain]
+						selected = [id, physbone]
 			if not selected.is_empty():
-				_spring_hands[side] = selected
-				_spring_request(selected[0], side, selected[1])
+				_grip_hands[side] = selected
+				_grip_request(selected[0], side, selected[1])
 		if not selected.is_empty():
 			hand.hold()
-	if rig.body.springs == null:
-		return
-	rig.body.springs.targets.clear()
-	rig.body.springs.hands.clear()
-	for side in 2:
-		if rig.hands[side].tracked() and rig.hands[side].tool == Hand.Tool.NONE:
-			rig.body.springs.hands.append_array(Hand.touching(rig.hands[side].body.global_transform, "%d/%d" % [mine, side], SpringDefinition.WEARER))
-	for id: int in avatars:
-		if avatars[id].visible:
-			for side in 2:
-				rig.body.springs.hands.append_array(Hand.touching((avatars[id] as Avatar).hands[side], "%d/%d" % [id, side], SpringDefinition.OTHERS))
-	for chain: int in rig.body.spring_holders.keys():
-		var holder: Array = rig.body.spring_holders[chain]
-		var hand: Variant = _spring_hand(holder[0], holder[1])
-		if hand == null or chain >= rig.body.springs.chains.size():
-			rig.body.spring_holders.erase(chain)
-		else:
-			rig.body.springs.targets[chain] = hand
-	rig.body.step_springs(delta)
+	for physbone: int in rig.body.holders.keys():
+		var holder: Array = rig.body.holders[physbone]
+		if _grip_hand(holder[0], holder[1]) == null:
+			rig.body.holders.erase(physbone)
+	var hands := {}
+	for id: int in choices:
+		var a: Avatar = choices[id]
+		a.player = id
+		if a.visible:
+			hands[id] = a.hands_of()
+	for id: int in choices:
+		var a: Avatar = choices[id]
+		a.others = hands.keys().filter(func(other: int) -> bool: return other != id).map(func(other: int) -> AvatarHands: return hands[other])
+		var at := {}
+		for physbone: int in a.holders:
+			var holder: Array = a.holders[physbone]
+			var hand: Variant = _grip_hand(holder[0], holder[1])
+			if hand != null:
+				at[physbone] = hand
+		a.grips(at)
 
 
-func _spring_hand(peer: int, side: int) -> Variant:
+func _grip_hand(peer: int, side: int) -> Variant:
 	if peer == multiplayer.get_unique_id():
 		return rig.hands[side].global_position if rig.hands[side].tracked() else null
 	return (avatars[peer] as Avatar).hands[side].origin if avatars.has(peer) else null
 
 
-func _spring_request(owner: int, side: int, chain: int) -> void:
+func _grip_request(owner: int, side: int, physbone: int) -> void:
 	if owner == multiplayer.get_unique_id():
-		_hold_spring(owner, side, chain)
+		_hold_physbone(owner, side, physbone)
 	elif owner in multiplayer.get_peers():
-		_grab_spring.rpc_id(owner, side, chain)
+		_grab_physbone.rpc_id(owner, side, physbone)
 
 
 @rpc("any_peer", "reliable")
-func _grab_spring(side: int, chain: int) -> void:
-	world.hear("_grab_spring", [side, chain])
-	_hold_spring(multiplayer.get_remote_sender_id(), side, chain)
+func _grab_physbone(side: int, physbone: int) -> void:
+	world.hear("_grab_physbone", [side, physbone])
+	_hold_physbone(multiplayer.get_remote_sender_id(), side, physbone)
 
 
-func _hold_spring(peer: int, side: int, chain: int) -> void:
+func _hold_physbone(peer: int, side: int, physbone: int) -> void:
 	if side < 0 or side > 1:
 		return
-	for held in rig.body.spring_holders.keys():
-		if rig.body.spring_holders[held] == [peer, side]:
-			rig.body.spring_holders.erase(held)
-	if chain < 0 or rig.body.springs == null or chain >= rig.body.springs.chains.size() or rig.body.spring_holders.has(chain) or not rig.body.springs.grabs(chain, SpringDefinition.WEARER if peer == multiplayer.get_unique_id() else SpringDefinition.OTHERS):
+	for held in rig.body.holders.keys():
+		if rig.body.holders[held] == [peer, side]:
+			rig.body.holders.erase(held)
+	if physbone < 0 or physbone >= rig.body.physbone_count() or rig.body.holders.has(physbone) or not rig.body.grabbable(physbone, peer != multiplayer.get_unique_id()):
 		return
-	var hand: Variant = _spring_hand(peer, side)
-	if hand != null and hand.distance_to(rig.body.springs.tip(chain)) < 0.2:
-		rig.body.spring_holders[chain] = [peer, side]
+	var hand: Variant = _grip_hand(peer, side)
+	if hand != null and hand.distance_to(rig.body.tip(physbone)) < 0.2:
+		rig.body.holders[physbone] = [peer, side]

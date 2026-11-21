@@ -8,7 +8,7 @@ var chosen := {}
 var _task := -1
 var _out := {}
 var _dirty := false
-var _player: ExpressionPlayer
+var _menu: AvatarMenu
 var _key := ""
 var _revision := -1
 
@@ -19,9 +19,9 @@ func _ready() -> void:
 		_out["values"] = values if values is Dictionary else {})
 
 
-func wear(player: ExpressionPlayer, key: String) -> void:
+func wear(menu: AvatarMenu, key: String) -> void:
 	_remember()
-	_player = player
+	_menu = menu
 	_key = key
 	_revision = -1
 	if loaded:
@@ -29,24 +29,24 @@ func wear(player: ExpressionPlayer, key: String) -> void:
 
 
 func reset() -> void:
-	if not loaded or not is_instance_valid(_player):
+	if not loaded or not is_instance_valid(_menu):
 		return
-	_player.state.reset()
-	_revision = _player.state.revision
+	_menu.reset()
+	_revision = _menu.revision
 	if chosen.erase(_key):
 		_dirty = true
 
 
 func _restore() -> void:
-	if is_instance_valid(_player):
-		_player.state.restore(chosen.get(_key, {}))
-		_revision = _player.state.revision
+	if is_instance_valid(_menu):
+		_menu.restore(chosen.get(_key, {}))
+		_revision = _menu.revision
 
 
 func _remember() -> void:
-	if loaded and is_instance_valid(_player) and _key != "" and _revision != _player.state.revision:
-		_revision = _player.state.revision
-		var values := _player.state.saved()
+	if loaded and is_instance_valid(_menu) and _key != "" and _revision != _menu.revision:
+		_revision = _menu.revision
+		var values := _menu.saved()
 		if chosen.get(_key, {}) != values:
 			chosen[_key] = values
 			_dirty = true

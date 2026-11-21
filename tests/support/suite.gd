@@ -5,7 +5,6 @@ extends SceneTree
 
 ## Seconds of host time.
 const HANG := 120
-const UnityAssets = preload("res://../scripts/unity/assets.gd")
 
 var failures := 0
 var main: Main
@@ -13,8 +12,6 @@ var main: Main
 
 static func _static_init() -> void:
 	Budget.frame_deadline = false
-	# The repository's avatars name nothing private; converter messages stay where scripts/test.sh looks for errors.
-	UnityAssets.print_names = true
 
 
 func _initialize() -> void:

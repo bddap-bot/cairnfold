@@ -14,7 +14,8 @@ class AvatarAddonPin(unittest.TestCase):
         for name, record in pin["files"].items():
             with self.subTest(file=name):
                 self.assertEqual(hashlib.sha256((addon / name).read_bytes()).hexdigest(), record["sha256"])
-        self.assertEqual(set(pin["files"]), {"spring_native.gd", "spring_native.gd.uid", "expression_mixer.gd", "spring_definition.gd", "spring_runtime.gd", "spring_definition.gd.uid", "spring_runtime.gd.uid", "skeleton_bone.gd", "skeleton_bone.gd.uid", "physbone.gd", "physbone.gd.uid", "LICENSE-MIT", "LICENSE-APACHE", "LICENSE-godot-vrm"})
+        self.assertRegex(pin["archive_sha256"], r"^[0-9a-f]{64}$")
+        self.assertEqual(set(pin["files"]), {"avatar_core.gdextension", "avatar_core.gdextension.uid", "avatar_scene.gd", "avatar_scene.gd.uid", "LICENSE-MIT", "LICENSE-APACHE", "unity-synthetic.glb"})
         notices = (root / "LICENSE-avatar-workshop").read_text()
-        for name in ("LICENSE-MIT", "LICENSE-APACHE", "LICENSE-godot-vrm"):
+        for name in ("LICENSE-MIT", "LICENSE-APACHE"):
             self.assertIn((addon / name).read_text(), notices)

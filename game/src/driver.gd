@@ -20,13 +20,10 @@ var _hidden := {}
 ## The share of their area the builds a `sized` step lays take.
 var _area := 1.0
 var _stood: Array[Avatar] = []
-var _figures_read: Array[PackedScene] = []
+var _figures_read: Array[Avatar.Worn] = []
 var _figure_path := ""
 var _files := true
-var _figure_springs := true
-var _figure_expressions := true
 var _still := false
-var _particles := false
 var _posing := false
 var _posed_usec := 0
 var _posed_frames := 0
@@ -1457,27 +1454,23 @@ func _flat(s: Dictionary) -> void:
 
 func _figures(s: Dictionary) -> void:
 	if not _stood.is_empty():
-		print("figures: %d %s avatars %s, %.1f us per avatar pose and %.1f solving its constraints over %d frames" % [_stood.size(), _stood[0].source if _stood[0].source else "built-in", "lying and sitting in turn" if _posing else "standing", float(_posed_usec) / maxi(_posed_frames * _stood.size(), 1), float(Constraints.spent_usec) / maxi(_posed_frames * _stood.size(), 1), _posed_frames])
+		print("figures: %d %s avatars %s, %.1f us per avatar pose over %d frames" % [_stood.size(), _stood[0].source if _stood[0].source else "built-in", "lying and sitting in turn" if _posing else "standing", float(_posed_usec) / maxi(_posed_frames * _stood.size(), 1), _posed_frames])
 	for a in _stood:
 		a.queue_free()
 	_stood.clear()
 	_posing = s.get("posture", false)
-	_figure_springs = s.get("springs", true)
-	_figure_expressions = s.get("expressions", true)
 	_still = s.get("still", false)
-	_particles = s.get("particles", false)
 	_posed_usec = 0
 	_posed_frames = 0
-	Constraints.spent_usec = 0
 	var path: String = s.get("file", "")
-	var scene: PackedScene = Avatar.built_in(0)
+	var scene: Avatar.Worn = Avatar.built_in(0)
 	_figure_path = path
 	_figures_read.clear()
 	for i in s.spots.size():
 		var at: Array = s.spots[i]
 		if path and (s.get("apart", false) or i == 0):
 			var result := {}
-			main.session._read(PackedByteArray(), path if path.is_absolute_path() else Main.player_path(path), func(_hash: String, _bytes: PackedByteArray, loaded: PackedScene) -> void: result.scene = loaded)
+			main.session._read(PackedByteArray(), path if path.is_absolute_path() else Main.player_path(path), func(_hash: String, _bytes: PackedByteArray, loaded: Avatar.Worn) -> void: result.scene = loaded)
 			while not result.has("scene"):
 				await get_tree().process_frame
 			scene = result.scene
@@ -1514,14 +1507,9 @@ func _restand(i: int, whole: bool) -> void:
 func _stand(i: int, at: Transform3D, whole: bool) -> Avatar:
 	var a := Avatar.drawn(_figures_read[i], Color.WHITE, _figure_path, whole)
 	a.transform = at
-	a.simulate_springs = _figure_springs and not _still
 	if _posing:
 		a.ground = func(w: Vector3) -> float: return main.rig.floor_under.call(w)
-	if a.particles != null:
-		a.particles.unswitched = _particles
 	main.add_child(a)
-	if a.expressions != null and not (_figure_expressions and not _still):
-		a.expressions.process_mode = Node.PROCESS_MODE_DISABLED
 	if _still:
 		a.stand()
 		a.set_process(false)
@@ -1581,7 +1569,7 @@ func _until(s: Dictionary) -> void:
 		var wearing: bool = not s.has("wearing") or (main.session.worn_key != "" and main.session.worn_key == main.session.files.get(s.wearing, {}).get("key", ""))
 		var digested_seq := _digested_seq(dir.path_join(s.seq_of + ".json")) if s.has("seq_of") else 0
 		var answered: bool = not s.get("answered", false) or w.answered()
-		if files_ready and wearing and selected and digested_seq >= 0 and w.seq >= digested_seq and answered and w.seq >= s.get("seq", 0) and main.session.players() >= s.get("players", 0) and worn >= s.get("worn", 0) and main.session.previews.values().filter(func(p: PackedScene) -> bool: return p != null).size() >= s.get("previewed", 0) and main.wildlife.fish.swimming.size() >= s.get("swimming", 0) and (not s.has("fed") or main.wildlife.feeding(s.fed == "dish") > 0) and (not s.get("frenzy", false) or _frenzied()) and digested and (not s.get("heard", false) or main.session.nearby.keys().any(func(k: String) -> bool: return k.ends_with(":%d" % _host_port(s)))):
+		if files_ready and wearing and selected and digested_seq >= 0 and w.seq >= digested_seq and answered and w.seq >= s.get("seq", 0) and main.session.players() >= s.get("players", 0) and worn >= s.get("worn", 0) and main.session.previews.values().filter(func(p: Avatar.Worn) -> bool: return p != null).size() >= s.get("previewed", 0) and main.wildlife.fish.swimming.size() >= s.get("swimming", 0) and (not s.has("fed") or main.wildlife.feeding(s.fed == "dish") > 0) and (not s.get("frenzy", false) or _frenzied()) and digested and (not s.get("heard", false) or main.session.nearby.keys().any(func(k: String) -> bool: return k.ends_with(":%d" % _host_port(s)))):
 			_waiting = {}
 			return
 		# A flock lands anywhere along its perch, maybe out of sight of the seeds, so one already full is left to come over.
@@ -3022,7 +3010,7 @@ func _spring_grab(s: Dictionary) -> void:
 	await _pick({"hand": "right", "tool": "none"})
 	var hand := main.rig.right
 	hand.held_still = true
-	hand.global_position = avatar.springs.tip(chain)
+	hand.global_position = avatar.tip(chain)
 	await get_tree().create_timer(0.3).timeout
 	var key := Controls.key("grab", hand.tracker)
 	Buttons.injected[key] = true
@@ -3030,7 +3018,7 @@ func _spring_grab(s: Dictionary) -> void:
 	var deadline := Time.get_ticks_msec() + 5000
 	var held: Variant = null
 	while held == null and Time.get_ticks_msec() < deadline:
-		held = avatar.spring_holders.find_key(mine)
+		held = avatar.holders.find_key(mine)
 		await get_tree().process_frame
 	if held == null:
 		Buttons.injected.erase(key)
@@ -3045,7 +3033,7 @@ func _spring_grab(s: Dictionary) -> void:
 	while elapsed < seconds:
 		elapsed += await _tick()
 		hand.global_position = from + move * sin(minf(elapsed / seconds, 1.0) * PI * 0.5)
-		travelled = maxf(travelled, from.distance_to(avatar.springs.tip(chain)))
+		travelled = maxf(travelled, from.distance_to(avatar.tip(chain)))
 	Buttons.injected.erase(key)
 	await get_tree().create_timer(1.0).timeout
 	if travelled < 0.025:
@@ -3061,9 +3049,9 @@ func _spring_watch(s: Dictionary) -> void:
 	var first := Vector3.ZERO
 	while Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
-		var active := main.rig.body.spring_holders.values().any(func(holder: Array) -> bool: return holder[0] != main.session.multiplayer.get_unique_id())
+		var active := main.rig.body.holders.values().any(func(holder: Array) -> bool: return holder[0] != main.session.multiplayer.get_unique_id())
 		if active:
-			var tip: Vector3 = main.rig.body.springs.tip(0)
+			var tip: Vector3 = main.rig.body.tip(main.rig.body.holders.keys()[0])
 			if not held:
 				first = tip
 			moved = maxf(moved, tip.distance_to(first))
@@ -3076,31 +3064,6 @@ func _spring_watch(s: Dictionary) -> void:
 	_fail("spring: wearer never observed a remote grab and release")
 
 
-func _spring_sway(s: Dictionary) -> void:
-	var springs = main.rig.body.springs
-	var contacts := 0
-	var native := 0
-	var eye := main.rig.head.global_position
-	var ahead := -main.rig.head.global_basis.z
-	var elapsed := 0.0
-	var seconds: float = s.get("seconds", 3.0)
-	while elapsed < seconds:
-		elapsed += await _tick()
-		var offset := Vector3(sin(elapsed * TAU) * 0.3, 0, 0)
-		main.view(eye + offset, eye + offset + ahead)
-		for c: int in springs.chains.size():
-			if springs.touches(c, 0.002):
-				contacts += 1
-				if springs.chains[c].native_active:
-					native += 1
-	main.view(eye, eye + ahead)
-	print("spring: sway held chains on their declared colliders for %d chain-frames, %d on native springs" % [contacts, native])
-	if contacts == 0:
-		_fail("spring: sway never contacted the declared collider")
-	if springs.chains.any(func(chain: Dictionary) -> bool: return chain.native != null) and native == 0:
-		_fail("spring: native springs never met their declared collider")
-
-
 func _spring_ready(_s: Dictionary) -> void:
 	var deadline := Time.get_ticks_msec() + 90000
 	var held := false
@@ -3109,7 +3072,7 @@ func _spring_ready(_s: Dictionary) -> void:
 		if main.session.avatars.is_empty():
 			continue
 		var avatar: Avatar = main.session.avatars.values()[0]
-		if not avatar.spring_holders.is_empty():
+		if not avatar.holders.is_empty():
 			held = true
 		elif held:
 			await get_tree().create_timer(1.0).timeout
@@ -3117,31 +3080,30 @@ func _spring_ready(_s: Dictionary) -> void:
 	_fail("spring: peer never observed wearer grip and release")
 
 
+## The PhysBone `s` names by its root bone's name, or by its index.
 func _chain(avatar: Avatar, s: Dictionary) -> int:
-	if avatar.springs == null:
-		return -1
 	var named: Variant = s.get("chain", 0)
 	if named is String:
-		for c in avatar.springs.chains.size():
-			var first: Variant = avatar.springs.chains[c].joints[0].node
-			if first is Avatar.SkeletonBone and first.skeleton.get_bone_name(first.bone) == named:
-				return c
+		var physbones: Array = avatar.worn.packed.json.get("physbones", [])
+		for p in physbones.size():
+			if avatar.worn.packed.bones[int(physbones[p].root)] == named:
+				return p
 		return -1
-	return int(named) if int(named) < avatar.springs.chains.size() else -1
+	return int(named) if int(named) < avatar.physbone_count() else -1
 
 
 func _spring_view(s: Dictionary) -> void:
 	await get_tree().create_timer(2.0).timeout
 	var avatar: Avatar = main.session.avatars.values()[0]
-	var middle := (avatar.eyes.origin + avatar.springs.tip(_chain(avatar, s))) * 0.5
+	var middle := (avatar.eyes.origin + avatar.to_local(avatar.tip(_chain(avatar, s)))) * 0.5
 	main.view(middle - avatar.eyes.basis.x * 0.8, middle)
 	await _frames(2)
 
 
 func _expression(s: Dictionary) -> void:
 	if s.get("fixture", false):
-		main.rig.wear(Avatar.open(preload("res://demo/expressions.gd").scene(), Color.WHITE, "expression-demo"))
-		main.rig.body.expressions.state.restore({"Hat": 0.0, "Size": 0.5, "Colour": 0.0, "Tone": 0.0, "Decal": 0.0})
+		main.rig.wear(Avatar.open(Avatar.read(FileAccess.get_file_as_bytes(Avatar.FIXTURE)), Color.WHITE, "expression-demo"))
+		main.rig.body.menu.reset()
 		await _frames(2)
 		return
 	var hand := _hand(s)
@@ -3162,7 +3124,7 @@ func _expression(s: Dictionary) -> void:
 		if hand.expressions != null and (hand._wheel == null or hand._wheel.chosen() == null):
 			Hand.injected_reach[hand.tracker] = Vector2.ZERO
 		await _frames(2)
-	var puppet := hand.expressions != null and not hand.expressions.state.turning().is_empty()
+	var puppet := hand.expressions != null and not hand.expressions.turning().is_empty()
 	if puppet:
 		Buttons.injected.erase(button)
 		await _frames(2)
@@ -3194,19 +3156,19 @@ func _spring_poke(s: Dictionary) -> void:
 	if index < 0:
 		_fail("spring: no chain to poke")
 		return
-	var chain: Dictionary = avatar.springs.chains[index]
+	var bones := avatar.evaluator.physbone_bones(index)
 	await _pick({"hand": "right", "tool": "none"})
 	var hand := main.rig.right
 	hand.held_still = true
-	var through: Vector3 = chain.joints[chain.joints.size() / 2].node.global_position
-	var rest := avatar.springs.tip(index)
+	var through := avatar.at_node(bones[bones.size() / 2])
+	var rest := avatar.tip(index)
 	var seconds: float = s.get("seconds", 4.0)
 	var elapsed := 0.0
 	var moved := 0.0
 	while elapsed < seconds:
 		hand.global_position = through - avatar.eyes.basis.x * 0.03 - avatar.eyes.basis.z * 0.15 * cos(elapsed / seconds * 2.0 * TAU)
 		elapsed += await _tick()
-		moved = maxf(moved, rest.distance_to(avatar.springs.tip(index)))
+		moved = maxf(moved, rest.distance_to(avatar.tip(index)))
 	hand.global_position = through - avatar.eyes.basis.x * 0.4
 	await get_tree().create_timer(1.0).timeout
 	print("spring: poke moved the tip %.4f m" % moved)

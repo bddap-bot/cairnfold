@@ -83,6 +83,16 @@ the llvm-mingw toolchain it was built with: the MinGW-w64 runtime and LLVM's C++
 Windows package adds under `notices/windows/`. Both APKs carry Godot's official Android release library at the pinned
 version with that engine as its `libgodot_android.so`.
 
+## Avatar evaluation core
+
+Every package carries the Avatar Workshop evaluation core as a GDExtension (MIT OR Apache-2.0, in
+`LICENSE-avatar-workshop`), which `scripts/avatar_core.sh` builds with the toolchain in `rust.nix` from the commit and
+archive hash `game/addons/avatar_workshop/source.json` pins, linked by the same toolchains as the engine. The library
+statically links the Rust crates it builds from; `notices/avatar-core/` holds each crate's licence files as it
+publishes them, or for the godot-rust crates and nanoserde-derive, which publish none, their repository's licence text
+pinned in `scripts/pins.sh`. Its `SOURCES.txt` names each crate's crates.io archive and checksum, and the package's
+`SOURCES.txt` the Avatar Workshop archive.
+
 ## Building and checking
 
 `scripts/pins.sh` is the source of download versions and hashes. Every builder
@@ -129,8 +139,7 @@ and prohibits redistributing extractable motion or alterations, so it was not
 selected for this source repository. CMU’s terms explicitly permit inclusion in
 commercially sold products and prohibit selling the data itself.
 
-Avatar Workshop's portable expression and spring components are pinned in
-`game/addons/avatar_workshop/source.json`, with a SHA256 for every vendored file.
-`LICENSE-avatar-workshop` carries its MIT and Apache-2.0 grants and the retained
-godot-vrm MIT notice for the spring solver. The packaging scripts include this
+Avatar Workshop's vendored files (the evaluation core's extension descriptor, its scene builder, its fixture and
+its licences) are pinned in `game/addons/avatar_workshop/source.json`, with a SHA256 for every vendored file.
+`LICENSE-avatar-workshop` carries its MIT and Apache-2.0 grants. The packaging scripts include this
 file with the other root license notices on every target.

@@ -1,23 +1,24 @@
 {
   "repository": "https://github.com/bddap-bot/avatar-workshop",
-  "commit": "48b497d68edc729facf58fcd98498e673eb47fd3",
+  "commit": "40061ef895ddab61d5c8e5473236c3dd415d5591",
+  "archive_sha256": "239337cc1fcae9084cbd4f18dc087cbc611f69eb51f5ff702032902fad073d1e",
   "license": "MIT OR Apache-2.0",
   "files": {
-    "expression_mixer.gd": {
-      "source": "addons/avatar_workshop/expression_mixer.gd",
-      "sha256": "22b2415500f9f9e31addd429d8a081ab277e2f6f5ab626907924ec419e3ad823"
+    "avatar_core.gdextension": {
+      "source": "addons/avatar_workshop/avatar_core.gdextension",
+      "sha256": "48fa9eac6244f3f10e3a14c60663384d1f61b5aa9aa3c129eb8978429a6859b3"
     },
-    "spring_definition.gd": {
-      "source": "addons/avatar_workshop/spring_definition.gd",
-      "sha256": "b69a326685f9f7ee3d81980cfa9c5d72b516d08ad2446dbdbcef40347f21fd8f"
+    "avatar_core.gdextension.uid": {
+      "source": "addons/avatar_workshop/avatar_core.gdextension.uid",
+      "sha256": "8a40ab8b94d8cb32426a88f01ab5845a84db093c1a4a92ba44c7d657263ff5a1"
     },
-    "spring_runtime.gd": {
-      "source": "addons/avatar_workshop/spring_runtime.gd",
-      "sha256": "63bb8a378bbadfb96ba46c7316098c4570585a343615eaac6545817a90ae059d"
+    "avatar_scene.gd": {
+      "source": "addons/avatar_workshop/avatar_scene.gd",
+      "sha256": "e6dcc214cee83d67cd00cf28c15a1545ce3b90b252b0ebfd31d2006116d51429"
     },
-    "LICENSE-godot-vrm": {
-      "source": "addons/avatar_workshop/LICENSE-godot-vrm",
-      "sha256": "d39666c721f8453445364e66a08d0edec6fbc5b8e30ee1d9d710e84a3094c101"
+    "avatar_scene.gd.uid": {
+      "source": "addons/avatar_workshop/avatar_scene.gd.uid",
+      "sha256": "0d945f7fe1b5585f3fc9de89a555825052d710ec7a94ec55010a9f2267526016"
     },
     "LICENSE-MIT": {
       "source": "LICENSE-MIT",
@@ -27,37 +28,9 @@
       "source": "LICENSE-APACHE",
       "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
     },
-    "spring_definition.gd.uid": {
-      "source": "addons/avatar_workshop/spring_definition.gd.uid",
-      "sha256": "a380978c4897e694dc39ef69d2fcb78f1fc8c2829bcf4cdedf35750e16a671a0"
-    },
-    "spring_runtime.gd.uid": {
-      "source": "addons/avatar_workshop/spring_runtime.gd.uid",
-      "sha256": "7654df43dd27664e32dc965b73c05d0dedc71cc635c4f904a625164868e368ee"
-    },
-    "skeleton_bone.gd": {
-      "source": "addons/avatar_workshop/skeleton_bone.gd",
-      "sha256": "7a63883577b77f05003bee2993390d3bfac30a3e30d99196e60b95dd39b603d5"
-    },
-    "skeleton_bone.gd.uid": {
-      "source": "addons/avatar_workshop/skeleton_bone.gd.uid",
-      "sha256": "43ef93982cc074b63e6eb821d144e691b4a3f553919bf986e58002733085e6fb"
-    },
-    "spring_native.gd": {
-      "source": "addons/avatar_workshop/spring_native.gd",
-      "sha256": "7e7df7430ccaeb6c4f0ca0f9bc97b41e091e15fa37db8b9d67efcc46dc0a928f"
-    },
-    "spring_native.gd.uid": {
-      "source": "addons/avatar_workshop/spring_native.gd.uid",
-      "sha256": "0479c2b570e19af1ac6665d0d60d37bca50e335826788768a177f0cefca30d88"
-    },
-    "physbone.gd": {
-      "source": "addons/avatar_workshop/physbone.gd",
-      "sha256": "1dd14c6c0dc10a18a3ea2cecdceb51e57b9418e9f6752c9fa350855afaec512f"
-    },
-    "physbone.gd.uid": {
-      "source": "addons/avatar_workshop/physbone.gd.uid",
-      "sha256": "1fcf087ec6366e309a1add66b80f7dc123421a2291031973408b565b5df4bef2"
+    "unity-synthetic.glb": {
+      "source": "avatar-core/fixtures/unity-synthetic.glb",
+      "sha256": "aa734970522d57b7f9a49510e50fdc1ab4815bc79ce208277ab1dcf10034d502"
     }
   }
 }

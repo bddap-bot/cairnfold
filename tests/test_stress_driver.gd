@@ -32,7 +32,7 @@ func _avatar_ready(driver: Driver) -> void:
 	main.session.files["fixture.vrm"] = {"scene": null, "key": "fixture-key"}
 	await frames(2)
 	check(not done[0], "a pending import keeps the driver waiting")
-	main.session.files["fixture.vrm"].scene = PackedScene.new()
+	main.session.files["fixture.vrm"].scene = Avatar.Worn.new()
 	await frames(2)
 	check(not done[0], "a loaded avatar must also be worn before measurement")
 	main.session.worn_key = "fixture-key"

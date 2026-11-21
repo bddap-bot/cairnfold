@@ -240,10 +240,8 @@ func _process(delta: float) -> void:
 		Canvas.laid = 0.0
 		row.paint_cpu_ms = Canvas.cpu_us / 1000.0 / frames
 		Canvas.cpu_us = 0
-		row.springs_ms = Avatar.springs_us / 1000.0 / frames
-		Avatar.springs_us = 0
-		row.expressions_ms = ExpressionPlayer.process_us / 1000.0 / frames
-		ExpressionPlayer.process_us = 0
+		row.avatars_ms = Avatar.core_us / 1000.0 / frames
+		Avatar.core_us = 0
 		row.paint_gpu_ms = Canvas.gpu_ms()
 		if not _eye_lo.is_empty():
 			row.eye_fov_spread_deg = spread(_eye_lo, _eye_hi)

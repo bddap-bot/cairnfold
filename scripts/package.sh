@@ -29,5 +29,7 @@ if [ "$target" = windows ]; then
 else
   tar -czf "$out" -C "$stage" cairnfold
 fi
+if [ "$target" = windows ]; then listing=$(unzip -Z1 "$out"); else listing=$(tar -tzf "$out"); fi
+grep -qE 'avatar_godot\.(so|dll)$' <<<"$listing" || { echo "package: no avatar evaluation core in $out" >&2; exit 1; }
 python3 "$root/scripts/notices.py" check "$out" "$stage/cairnfold/notices"
 echo "package: $out ($target, $(git -C "$root" rev-parse --short HEAD))"

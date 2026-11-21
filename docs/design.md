@@ -1385,52 +1385,6 @@ the lanterns' phase reads under its walls' price, so `fitting` fits to nothing.
 The lake drowns the plants the cut made cheaper, so its view reads as before (9.56 ms App time) over a meadow 0.7 ms
 cheaper: a view full of water cost 1.99 ms, more than the room then, until the water itself was made cheaper ("Water").
 
-### Toon outlines
-
-An avatar material whose Unity shader draws a toon outline (Poiyomi, lilToon's outline variants, Unity-chan Toon
-Shader, VRChat Toon Standard (Outline)) draws it as an inverted hull: its back faces again, pushed out along their
-normals by the width the importer laid in the avatar's outline layer, so a hull costs about what its surface's vertices
-cost again. `CAIRNFOLD_SCENE=demo/avatar-cost.json CAIRNFOLD_GUEST_AVATAR=FILE bench.sh OUT --android APK` at step 5,
-the free ZONe Zonko package (71 k triangles, outlines on 15 of 20 materials, its atlas held 4096 wide so the Quest 2
-decodes it) converted without and with outlines, interleaved, GPU ms in the governor's signal:
-
-| Phase | Without | With | Per avatar |
-| --- | --- | --- | --- |
-| sweep/vrm/close, 3 in view | 9.62, 9.63 | 11.42, 11.44 | 0.60 |
-| sweep/vrm/across, 3 in view | 10.47, 10.55 | 12.92, 12.88 | 0.80 |
-| sweep/vrm/away, none in view | 8.69, 8.70 | 8.64, 8.65 | 0 |
-| sweep/eight-vrm-standing | 14.32, 14.30 | 19.37, 19.19 | 0.62 |
-
-Records: [without](../perf/quest-2/avatar-cost/20261111T083506Z-849abd1.json),
-[with](../perf/quest-2/avatar-cost/20261111T084210Z-849abd1.json),
-[without](../perf/quest-2/avatar-cost/20261111T084841Z-849abd1.json),
-[with](../perf/quest-2/avatar-cost/20261111T085558Z-849abd1.json). Three such avatars take the frame past the budget,
-so outlines are a rung of the quality ladder (Quality.FLORA): cut after the flora's and toon shading ("Toon shading"),
-before the sun's shadows.
-
-### Toon shading
-
-A material whose looks give it a toon shadow, a rim or a rim shade (lilToon's, Avatar._lit_looks marking its meshes
-"toon") draws with the expression shaders' toon variants, which add the shadow's bands over the shade layers, the rim
-shade and the rim to every fragment of the mesh. `CAIRNFOLD_SCENE=demo/avatar-look-cost.json CAIRNFOLD_GUEST_AVATAR=FILE
-CAIRNFOLD_CONTROL_AVATAR=FILE bench.sh OUT --android APK`, pinned at step 6, three figures of one lilToon avatar
-converted with its toon shading (guest) and the same file without it, flat-lit as it is otherwise drawn (control), six
-pairs a view, interleaved, GPU ms in the governor's signal by `scripts/paired.py`:
-
-| View | Without | With, over it | Per avatar |
-| --- | --- | --- | --- |
-| pair/close, 3 in view | 32.58 | 12.83 ± 0.35 | 4.28 ± 0.12 |
-| pair/across, 3 in view | 21.19 | 4.95 ± 0.39 | 1.65 ± 0.13 |
-
-For scale, the same avatar in plain materials took 14.07 ms close: its flat-lit looks cost 18.5 ms over them, the toon
-shading 12.8 ms more. Toon shading is a rung of the quality ladder (Quality.Step.toon) the rung before outlines: a
-figure without its shadow bands, rim shade and rim still draws its colours, emission, matcaps and decals in flat light, a loss
-about the size of losing its outline, for two to seven times the saving (1.65 to 4.28 ms an avatar against 0.60 to
-0.80), so it is the cheaper loss per millisecond and goes first. While a step cuts it, every material marked "toon"
-draws with the variant of its shader without them (Avatar.show_toon), and takes it back when the
-ladder steps up; the switch shows on everyone at once, so the step up waits as the other popping ones do
-(Quality.popping).
-
 ### The ground in chunks
 
 The ground drew all of its 51,200 triangles every frame wherever a camera looked. Profiled on one Quest 2 at the fit
@@ -1928,10 +1882,10 @@ several times a quiet host's and only their differences matter):
 | 3 | 2x MSAA | 11.5 | 2.5 |
 | 4 | 3D view at 0.85 | 9.9 | 1.6 |
 | 5, the start | 3D view at 0.7 | 8.5 | 1.4 |
-| 6 to 15 | Reaches, stone detail, toon shading and outlines | 7.5 to 9.1 | within the 1 ms spread |
-| 16 | Sun's shadows off | 5.6 | 1.9 |
-| 17 | 3D view at 0.55 (0.78 of 0.7) | 4.5 | 1.1 |
-| 18 | People in built-in bodies | 4.2 | none: no one there |
+| 6 to 13 | Reaches and stone detail | 7.5 to 9.1 | within the 1 ms spread |
+| 14 | Sun's shadows off | 5.6 | 1.9 |
+| 15 | 3D view at 0.55 (0.78 of 0.7) | 4.5 | 1.1 |
+| 16 | People in built-in bodies | 4.2 | none: no one there |
 
 Governed, the same view settled at step 5 to 7. Pacing does not change what the governor reads: an uncapped window and
 a vsynced one, both held to about 10 fps by the loaded CPU, stepped alike (5 to 4 to 6 and back to 5), since the
@@ -2628,8 +2582,8 @@ garden's several times over. The price is the GPU's alone. A file past its price
 file that would fit only with the garden cut is not let in. The ladder's last rung (`Step.files` false) draws every
 other player's own file that way; built-in avatars and the wearer's own body are drawn as they are. The colour is the
 file's base colours averaged by primitive, each its material's factor times its base colour image's mean over the texels
-its alpha covers, read with the file (`Vrm._colour`). The stand-in drops the file's skinning, springs and expressions
-with its triangles, so it frees the CPU's share too, and its springs, not the file's, are no one's to grab.
+its alpha covers, read with the file (`AvatarImport.colour`). The stand-in drops the file's skinning, PhysBones and expressions
+with its triangles, so it frees the CPU's share too, and its PhysBones are no one's to grab.
 
 The rung corrects a file let in at a price that proved low: the governor reaches it only with frames still over
 below every other cut, as with any other step. Stepping back up prices and redraws everyone at once, so it waits as a
@@ -3819,7 +3773,7 @@ Directive (verbatim): "Sketch some more outside the box approaches, including th
 Directive (verbatim): "Let's do avatar preview, but not ghostified. And show current pose."
 
 Where a teleport will set the player down, their own avatar stands, drawn as everyone sees it (`Landing`): a second
-copy of what they wear (`Avatar.scene`, `Avatar.tint`), turned to face as they face, its head and hands held each frame
+copy of what they wear (`Avatar.worn`, `Avatar.tint`), turned to face as they face, its head and hands held each frame
 where the player holds theirs now about the floor under their head, so they see themselves arrive before they go. Past
 15 m it grows with distance, as the ring did. Nine looks were tried first, flowers, fireflies, dandelion seeds,
 toadstools, petals, a ghost of the avatar, footprints, a sunbeam and a bubble; the plain avatar was kept.
@@ -5972,7 +5926,7 @@ deflated and base64'd, which `Replay.messages` reads back. That is every build c
 the player who made it: elsewhere as the host sent it (`_commit`), on the host as it ordered it (`ordered`, from 0, this
 machine, beside the `_propose` it came in as), so a replay tells what a host ordered from what it was sent. With
 them go the refusals and the garden a host sends a joiner, each remote player's appearance, poses, held items, throws and
-spring grabs, players coming and going, and this machine joining a garden (its address and port), going home, or
+PhysBone grabs, players coming and going, and this machine joining a garden (its address and port), going home, or
 being dropped by the garden it visited. Beside them, from this machine, go the player's own look as the session begins
 and whenever it changes (`look`: their built-in avatar and colour, or their file, as its hash) and the headset leaving
 focus and coming back (`paused`, `resumed`). A `checks` record keeps what the session's state has

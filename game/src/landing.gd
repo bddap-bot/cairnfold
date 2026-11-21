@@ -14,7 +14,7 @@ func _init() -> void:
 func wear(a: Avatar) -> void:
 	if _avatar != null:
 		_avatar.queue_free()
-	_avatar = Avatar.open(a.scene, a.tint)
+	_avatar = Avatar.open(a.worn, a.tint)
 	add_child(_avatar)
 
 

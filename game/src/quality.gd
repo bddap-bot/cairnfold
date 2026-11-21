@@ -14,8 +14,6 @@ class Step:
 	var shadows: bool
 	var scale_3d: float
 	var files: bool
-	var outlines: bool
-	var toon: bool
 	var render_scale: float
 	var msaa: Viewport.MSAA
 	var reflections: bool
@@ -31,8 +29,6 @@ class Step:
 		shadows = flora[5] if flora.size() > 5 else true
 		scale_3d = flora[6] if flora.size() > 6 else 1.0
 		files = flora[7] if flora.size() > 7 else true
-		outlines = flora[8] if flora.size() > 8 else true
-		toon = flora[9] if flora.size() > 9 else true
 		render_scale = drawn.render_scale
 		msaa = drawn.msaa
 		reflections = drawn.reflections
@@ -50,8 +46,8 @@ const DRAWN := [
 	{"render_scale": 0.85, "msaa": Viewport.MSAA_2X, "reflections": false, "foveation": 3, "share": 0.47},
 	{"render_scale": 0.7, "msaa": Viewport.MSAA_2X, "reflections": false, "foveation": 3, "share": 0.0},
 ]
-## Cuts below DRAWN's last rung, columns in `Step`'s field order, least loss per saving first: toon shading (1.65 to
-## 4.28 ms an avatar on the Quest 2) before outlines (0.6 to 0.8 ms). Flowers past 60 m are under two pixels there.
+## Cuts below DRAWN's last rung, columns in `Step`'s field order, least loss per saving first. Flowers past 60 m are
+## under two pixels there.
 const FLORA := [
 	[60.0, 60.0, 2, 16.0, 35.0],
 	[48.0, 60.0, 2, 16.0, 35.0],
@@ -62,11 +58,9 @@ const FLORA := [
 	[24.0, 20.0, 2, 8.0, 25.0],
 	[24.0, 20.0, 1, 8.0, 25.0],
 	[24.0, 20.0, 1, 4.0, 12.0],
-	[24.0, 20.0, 1, 4.0, 12.0, true, 1.0, true, true, false],
-	[24.0, 20.0, 1, 4.0, 12.0, true, 1.0, true, false, false],
-	[24.0, 20.0, 1, 4.0, 12.0, false, 1.0, true, false, false],
-	[24.0, 20.0, 1, 4.0, 12.0, false, 0.78, true, false, false],
-	[24.0, 20.0, 1, 4.0, 12.0, false, 0.78, false, false, false],
+	[24.0, 20.0, 1, 4.0, 12.0, false, 1.0, true],
+	[24.0, 20.0, 1, 4.0, 12.0, false, 0.78, true],
+	[24.0, 20.0, 1, 4.0, 12.0, false, 0.78, false],
 ]
 ## The cheapest way of drawing the view with every reach whole.
 const START := 5
@@ -118,7 +112,7 @@ var people := People.new()
 var _watched: Avatar
 var _watched_under := []
 ## The file People measures off the view, drawn alone in a world of its own, and the GPU time last read of it.
-var _off_scene: PackedScene
+var _off_scene: Avatar.Worn
 var _off_view: SubViewport
 var _off_ms := 0.0
 var _said := ""
@@ -178,7 +172,7 @@ func _ready() -> void:
 ## Levels whose step up switches a knob seen at once across the view or on everyone, which must not flicker.
 static func popping() -> PackedInt32Array:
 	var out := PackedInt32Array()
-	for i in _changed(func(a: Step, b: Step) -> bool: return a.shadows != b.shadows or a.scale_3d != b.scale_3d or a.render_scale != b.render_scale or a.msaa != b.msaa or a.files != b.files or a.outlines != b.outlines or a.toon != b.toon):
+	for i in _changed(func(a: Step, b: Step) -> bool: return a.shadows != b.shadows or a.scale_3d != b.scale_3d or a.render_scale != b.render_scale or a.msaa != b.msaa or a.files != b.files):
 		out.append(i - 1)
 	return out
 
@@ -285,7 +279,7 @@ func _whole_in_view(a: Avatar) -> bool:
 
 ## Whether the file `key`, read as `scene`, is drawn whole (People.admit); unpaced, nothing is priced, and a built-in is
 ## always itself.
-func admit(key: String, scene: PackedScene) -> bool:
+func admit(key: String, scene: Avatar.Worn) -> bool:
 	if key == "":
 		return true
 	if budget_ms == 0.0 or not files():
@@ -354,10 +348,6 @@ func frame(ms: float, delta: float) -> void:
 	if n != _applied:
 		_apply(at, n)
 	_settled = _flora.approach(at, delta)
-	if Avatar.outlines != at.outlines:
-		Avatar.show_outlines(at.outlines)
-	if Avatar.toon != at.toon:
-		Avatar.show_toon(at.toon)
 	if _look != null and _look.sun.shadow_enabled != at.shadows:
 		_look.sun.shadow_enabled = at.shadows
 	var scale := at.scale_3d if _xr != null else at.scale_3d * at.render_scale
@@ -375,10 +365,9 @@ func _draw_off_view(trial: People.Trial) -> void:
 		_off_view.own_world_3d = true
 		_off_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		var a := Avatar.drawn(_off_scene, Color.WHITE, trial.key, true)
-		a.remove_from_group(Contacts.BODIES)
-		a.simulate_springs = false
 		_off_view.add_child(a)
 		a.stand()
+		a.evaluate(0.0)
 		a.set_process(false)
 		if _look != null:
 			var sun: DirectionalLight3D = _look.sun.duplicate(0)

@@ -24,11 +24,10 @@ func _initialize() -> void:
 
 func _finish(rig: Rig) -> void:
 	rig.set_process(false)
-	var model := Avatar.built_in(2).instantiate()
-	model.set_meta("eyes", (model.get_meta("forward") as Vector3) * 0.2)
-	var short := PackedScene.new()
-	short.pack(model)
-	model.free()
+	var short := Avatar.read(FileAccess.get_file_as_bytes(Avatar.BUILT_IN[2]))
+	var probe := Avatar.open(short, Color.WHITE)
+	short.view = probe._head.rest.origin + Vector3(0, 0, 0.2)
+	probe.free()
 	for which: Array in [[Avatar.built_in(2), "the hood"], [short, "an avatar shorter than its wearer, its eyes far ahead of its head"]]:
 		_sit_then_stand(rig, which[0], which[1])
 	finish()
@@ -49,7 +48,7 @@ static func _foot_tilt(a: Avatar) -> float:
 	return a.bone("leftFoot").basis.y.normalized().angle_to(Vector3.UP)
 
 
-func _sit_then_stand(rig: Rig, scene: PackedScene, what: String) -> void:
+func _sit_then_stand(rig: Rig, scene: Avatar.Worn, what: String) -> void:
 	rig.stature = Stature.new()
 	rig.floor_under = func(p: Vector3) -> float: return terrain.shown_at(p.x, p.z)
 	rig.wear(Avatar.open(scene, Color.WHITE))

@@ -111,7 +111,8 @@ also holds the people: avatars to wear, and nearby gardens to join.
   `%APPDATA%\Godot\app_userdata\Cairnfold` on Windows. An APK keeps the gardens
   (`gardens`) and avatars in `/sdcard/Android/data/io.github.bddapbot.cairnfold/files`,
   where adb reads them, and photos in `Pictures/Cairnfold` in shared storage.
-  Put VRM avatars (1.0 or 0.x) in its `avatars` folder to wear them: each is a slot on the
+  Put avatars in its `avatars` folder to wear them, VRM files (1.0 or 0.x) or the model files Avatar Workshop's
+  Unity exporter writes: each is a slot on the
   inventory wheel, the newest arrival is put on, and other players see the one you wear (see [docs/multiplayer.md](docs/multiplayer.md)). On a
   Quest the folder is `/sdcard/Android/data/io.github.bddapbot.cairnfold/files/avatars`:
   `adb push avatar.vrm /sdcard/Android/data/io.github.bddapbot.cairnfold/files/avatars/`.

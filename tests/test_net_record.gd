@@ -8,12 +8,11 @@ func _initialize() -> void:
 	main.record(PlayLog.new(folder))
 	var log := main.metrics.play_log
 	var eyes := Transform3D(Basis(Vector3.UP, 0.4), Vector3(1.25, 1.6, -2.5))
-	var springs := PackedVector3Array([Vector3(1, 2, 3), Vector3(0.1, 0.2, 0.3)])
 	var avatar := PackedByteArray([7, 7, 7])
 	var cmd := {"op": "plant", "kind": "tree", "seed": 1, "at": main.world.terrain.ground(2, 2), "id": 5, "seq": 1, "by": 9}
 	await frames(3)
 	var first := log._frames + log._input.size() / Replay.FRAME_BYTES
-	main.session._pose(eyes, eyes, eyes, Vector3.FORWARD, springs, {})
+	main.session._pose(eyes, eyes, eyes, Vector3.FORWARD, {})
 	main.world.hear("_commit", [cmd], 9)
 	await frames(2)
 	main.session._wear(avatar, 2)
@@ -44,7 +43,7 @@ func _initialize() -> void:
 	var calls := heard.map(func(m: Array) -> String: return m[3])
 	check(calls == ["_pose", "_commit", "_wear", "_wear", "_threw"], "every message is kept, in the order heard: %s" % [calls])
 	check(heard[0][0] == first and heard[1][0] == first and heard[2][0] == first + 2, "each with the frame it came in before: %s" % [heard.map(func(m): return m[0])])
-	check(heard[0][4] == [eyes, eyes, eyes, Vector3.FORWARD, springs, {}, PackedFloat32Array(), Transform3D(), Transform3D()], "a pose as it arrived")
+	check(heard[0][4] == [eyes, eyes, eyes, Vector3.FORWARD, {}, PackedFloat32Array(), Transform3D(), Transform3D()], "a pose as it arrived")
 	check(heard[1][2] == 9 and heard[1][4][0].seed == 1 and heard[1][4][0].at == cmd.at, "a build command as it arrived, about the player who made it, untouched by what came after")
 	var h := HashingContext.new()
 	h.start(HashingContext.HASH_SHA256)

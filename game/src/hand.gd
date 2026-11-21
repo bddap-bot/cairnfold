@@ -82,13 +82,15 @@ var people: SessionWheel:
 		_prepare_icons(-1)
 		_warming = 2
 ## Null unless the wheel shows the worn avatar's expression menu.
-var expressions: ExpressionPlayer
+var expressions: AvatarMenu
 var _expression_dial := false
 var _expression_latched := false
 var _expression_frame := Basis()
 var _expression_twist := 0.0
 var _expression_start := 0.0
 var _expression_count := 0
+## A level opens under the reach that chose it, so it takes nothing until the reach has come back to its centre.
+var _expression_centred := false
 var _wheel: ToolWheel
 var dial: Dial
 var _dial_keys: Array = []
@@ -216,7 +218,7 @@ static func _icon_material(mat: Material, g: GeometryInstance3D) -> ShaderMateri
 func inventory() -> Array:
 	var tree := TREE.duplicate(true)
 	var rig := get_parent() as Rig
-	if rig != null and rig.body != null and rig.body.expressions != null and rig.expression_store.loaded and not rig.body.expressions.state.data.get("menu", []).is_empty():
+	if rig != null and rig.body != null and rig.body.menu != null and rig.expression_store.loaded and not rig.body.menu.menu.is_empty():
 		tree[3].append_array(["expressions", "reset"])
 	if flat_only:
 		# The book opens only to the other hand's touch, which a flat player's never reaches.
@@ -231,7 +233,7 @@ func close_wheel() -> void:
 		Metrics.note("wheel: %s closed under the held button by %s" % [tracker, by])
 	_end_expression_dial()
 	if is_instance_valid(expressions):
-		expressions.state.close()
+		expressions.close()
 	expressions = null
 	_expression_latched = false
 	picking = false
@@ -471,14 +473,6 @@ func stick() -> Vector2:
 ## Metres a thing pulled at `reach` metres moves per metre of hand, so far things keep up.
 static func reach_gain(reach: float) -> float:
 	return maxf(1.0, reach / 1.2)
-
-
-## Spring colliders, shaped as Avatar Workshop's hands, for a hand whose `body` is in world space.
-static func touching(body: Transform3D, key: String, who: int) -> Array[Dictionary]:
-	var radius := minf(CONTROLLER.x, CONTROLLER.y) * 0.5
-	var half := Vector3(0, 0, CONTROLLER.z * 0.5 - radius)
-	var tip := body * CONTROLLER_TIP
-	return [{"key": key, "from": body * (HandStop.CENTRE - half), "to": body * (HandStop.CENTRE + half), "radius": radius, "who": who}, {"key": key + "/tip", "from": tip, "to": tip, "radius": 0.005, "who": who}]
 
 
 func tracked() -> bool:
@@ -753,7 +747,7 @@ func _show_wheel(delta: float) -> void:
 		if e.item is Dictionary and expressions != null:
 			var on := node.get_child(1).get_node_or_null("On") as Node3D
 			if on != null:
-				on.visible = expressions.state.active(e.item)
+				on.visible = expressions.active(e.item)
 		var target := 0.0
 		if path.size() == levels.size() and path.slice(0, -1) == opened:
 			target = HOT if levels[-1].hot == path[-1] else IDLE
@@ -824,7 +818,7 @@ func _expression_icon(control: Dictionary) -> Node3D:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(0.1, 0.65, 0.2)
 		on.material_override = mat
-		on.visible = expressions.state.active(control)
+		on.visible = expressions.active(control)
 		out.add_child(on)
 	var label := Label3D.new()
 	label.text = control.get("name", "")
@@ -872,16 +866,17 @@ func _open_expressions() -> void:
 	for hand in rig.hands:
 		if hand != self and hand.expressions != null:
 			hand.close_wheel()
-	expressions = rig.body.expressions
+	expressions = rig.body.menu
 	_expression_level()
 
 
 func _expression_level() -> void:
 	_clear_icons()
-	_wheel = ToolWheel.new(expressions.state.controls())
+	_wheel = ToolWheel.new(expressions.controls())
+	_expression_centred = false
 	_wheel_root.global_position = global_position
 	_wheel_root.visible = true
-	_expression_count = expressions.state.opened.size()
+	_expression_count = expressions.opened.size()
 
 
 func _expression_input(delta: float) -> void:
@@ -890,38 +885,38 @@ func _expression_input(delta: float) -> void:
 		return
 	if buttons.pressed("wheel") and _expression_latched:
 		_expression_latched = false
-		if not expressions.state.turning().is_empty():
-			expressions.state.back()
+		if not expressions.turning().is_empty():
+			expressions.back()
 			_end_expression_dial()
 		_expression_level()
 		return
 	if buttons.released("wheel"):
-		if not expressions.state.turning().is_empty():
+		if not expressions.turning().is_empty():
 			_expression_latched = true
 			return
-		var control: Variant = _wheel.chosen() if _wheel != null else null
+		var control: Variant = _wheel.chosen() if _wheel != null and _expression_centred else null
 		if control is Dictionary and control.type in ["toggle", "button"]:
-			expressions.state.activate(control)
+			expressions.activate(control)
 		close_wheel()
 		return
-	if expressions.state.opened.size() < _expression_count:
+	if expressions.opened.size() < _expression_count:
 		_end_expression_dial()
 		_expression_level()
 	if buttons.pressed("tool"):
 		_expression_latched = not buttons.held("wheel")
-		if not expressions.state.back():
+		if not expressions.back():
 			close_wheel()
 			return
 		_end_expression_dial()
 		_expression_level()
 		return
-	if not expressions.state.turning().is_empty():
+	if not expressions.turning().is_empty():
 		var rig := get_parent() as Rig
 		_expression_twist = Dial.unwound(_expression_twist, _expression_frame, global_basis)
 		var value := clampf(_expression_start + _expression_twist / 360.0, 0, 1)
-		expressions.state.puppet(expressions.state.turning(), rig.right.stick(), value)
+		expressions.puppet(expressions.turning(), rig.right.stick(), value)
 		if dial != null:
-			dial.cursor = Vector2(sin(value * TAU), cos(value * TAU)) if expressions.state.turning().type == "radial" else rig.right.stick()
+			dial.cursor = Vector2(sin(value * TAU), cos(value * TAU)) if expressions.turning().type == "radial" else rig.right.stick()
 			dial.follow(self)
 		return
 	if _expression_latched:
@@ -931,16 +926,17 @@ func _expression_input(delta: float) -> void:
 	_wheel.move(p)
 	_show_wheel(delta)
 	var pick: Variant = _wheel.chosen()
-	if pick is Dictionary and pick.type not in ["toggle", "button"] and p.length() >= ToolWheel.ENTER:
-		expressions.state.activate(pick)
-		_expression_count = expressions.state.opened.size()
+	_expression_centred = _expression_centred or p.length() < ToolWheel.ENTER
+	if pick is Dictionary and pick.type not in ["toggle", "button"] and p.length() >= ToolWheel.ENTER and _expression_centred:
+		expressions.activate(pick)
+		_expression_count = expressions.opened.size()
 		if pick.type == "submenu":
 			_expression_level()
 		else:
 			_expression_frame = global_basis.orthonormalized()
 			_expression_twist = 0.0
 			var axes: Array = pick.get("axes", [])
-			_expression_start = expressions.state.values.get(axes[0], 0.0) if not axes.is_empty() else 0.0
+			_expression_start = expressions.values.get(axes[0], 0.0) if not axes.is_empty() else 0.0
 			_hide_wheel()
 			var figure := _make_icon(pick)
 			dial = Dial.new()

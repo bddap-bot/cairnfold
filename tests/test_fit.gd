@@ -21,7 +21,7 @@ func _finish(rig: Rig) -> void:
 	var short := _one_avatar_fits_any_wearer(rig, crimsom, "Crimsom", 1.45)
 	var tall := _one_avatar_fits_any_wearer(rig, crimsom, "Crimsom", 1.85)
 	check(short < 1.1 and absf(short - tall) < 0.01, "Crimsom's arm reaches as far whoever wears it: the forearm %.2f and %.2f times its length at a wearer's full reach" % [short, tall])
-	for scene: PackedScene in [godette, Avatar.built_in(2)]:
+	for scene: Avatar.Worn in [godette, Avatar.built_in(2)]:
 		_one_avatar_fits_any_wearer(rig, scene, "Godette" if scene == godette else "the hood", 1.7)
 	_shoulders_stand_where_the_wearers_do(rig, crimsom)
 	_a_refit_waits_for_a_fade(rig, crimsom)
@@ -54,7 +54,7 @@ func _stature_is_the_height_stood_at() -> void:
 	check(absf(rises.eye(Rig.EYE) - 1.78) < 0.006, "neither a moment on tiptoe nor kneeling after moves it: %.3f" % rises.eye(Rig.EYE))
 
 
-func _wear(rig: Rig, scene: PackedScene, eye_m: float) -> Avatar:
+func _wear(rig: Rig, scene: Avatar.Worn, eye_m: float) -> Avatar:
 	rig.stature = Stature.new()
 	rig.wear(Avatar.open(scene, Color.WHITE))
 	rig.place(terrain.ground(0, 0), 0.0)
@@ -69,7 +69,7 @@ func _wear(rig: Rig, scene: PackedScene, eye_m: float) -> Avatar:
 
 
 ## Returns the forearm's stretch over its length at the wearer's full reach.
-func _one_avatar_fits_any_wearer(rig: Rig, scene: PackedScene, name: String, eye_m: float) -> float:
+func _one_avatar_fits_any_wearer(rig: Rig, scene: Avatar.Worn, name: String, eye_m: float) -> float:
 	var a := _wear(rig, scene, eye_m)
 	var what := "%s worn by a wearer with eyes %.2f m up" % [name, eye_m]
 	var floor_y := rig.global_position.y
@@ -98,12 +98,9 @@ func _one_avatar_fits_any_wearer(rig: Rig, scene: PackedScene, name: String, eye
 
 ## A file may put the eyes well ahead of the face: the body then stands forward under the
 ## view, so the shoulders stand behind the wearer's eyes as far as a person's do.
-func _shoulders_stand_where_the_wearers_do(rig: Rig, scene: PackedScene) -> void:
-	var model := scene.instantiate()
-	model.set_meta("eyes", (model.get_meta("eyes") as Vector3) + (model.get_meta("forward") as Vector3) * 0.25)
-	var forward := PackedScene.new()
-	forward.pack(model)
-	model.free()
+func _shoulders_stand_where_the_wearers_do(rig: Rig, scene: Avatar.Worn) -> void:
+	var forward := Avatar.read(FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm")))
+	forward.view = (forward.view as Vector3) + Vector3(0, 0, 0.25)
 	for which: Array in [[scene, "Crimsom", false], [forward, "Crimsom with its eyes 25 cm ahead", true]]:
 		var a := _wear(rig, which[0], 1.7)
 		var ahead := -rig.head.global_basis.z * Vector3(1, 0, 1)
@@ -114,7 +111,7 @@ func _shoulders_stand_where_the_wearers_do(rig: Rig, scene: PackedScene) -> void
 		check(stretch < 1.1, "%s reaches the wearer's hand at full reach: the forearm %.2f times its length" % [which[1], stretch])
 
 
-func _a_refit_waits_for_a_fade(rig: Rig, scene: PackedScene) -> void:
+func _a_refit_waits_for_a_fade(rig: Rig, scene: Avatar.Worn) -> void:
 	_wear(rig, scene, 1.6)
 	var before := rig.world_scale
 	rig.wear(Avatar.open(Avatar.built_in(0), Color.WHITE))

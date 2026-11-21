@@ -142,12 +142,11 @@ func _build_markers() -> void:
 func wear(a: Avatar) -> void:
 	for hand in hands:
 		hand.close_wheel()
-	expression_store.wear(a.expressions, a.source)
+	expression_store.wear(a.menu, a.source)
 	if body != null:
 		body.queue_free()
 	body = a
-	a.local = true
-	a.add_to_group(Contacts.BODIES)
+	a.evaluator.set_builtin("IsLocal", 1.0)
 	a.top_level = true
 	a.ground = func(p: Vector3) -> float: return floor_under.call(p)
 	a.visible = true

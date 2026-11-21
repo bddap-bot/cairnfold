@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scripts/records.sh
+cp -r "$(scripts/avatar_core.sh linux-x64)/bin" game/addons/avatar_workshop/
 runs=$(mktemp -d)
 trap 'rm -rf "$runs"' EXIT
 # Each test gets its own user:// (the XDG data home), which holds its scratch files: Godot's temp dir is /tmp whatever

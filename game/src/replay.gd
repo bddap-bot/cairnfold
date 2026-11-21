@@ -173,7 +173,7 @@ static func read(path: String, avatars := "") -> Dictionary:
 			continue
 		if held.is_empty() and avatars != "":
 			for f in DirAccess.get_files_at(avatars):
-				if f.get_extension().to_lower() == "vrm":
+				if f.get_extension().to_lower() in Avatar.FILES:
 					var bytes := Avatar.file_bytes(avatars.path_join(f))
 					if not bytes.is_empty():
 						held[Session.sha256(bytes)] = bytes

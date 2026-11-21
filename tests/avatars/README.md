@@ -17,13 +17,3 @@ Public VRM files the avatar tests and `scripts/coop.py` read. None ships with th
   at commit `94e82dd346fa6cf0337c4421728640e5252dd38e`,
   `samples/VRM1_Constraint_Twist_Sample/vrm/VRM1_Constraint_Twist_Sample.vrm`. A node that is no joint
   hangs from its head bone, so the importer puts a bone attachment where the head's node is.
-
-Unity source packages, which `tests/test_avatar.gd` converts with `scripts/unity_avatar.gd`:
-
-- `seed-san/`: "Seed-san" by VirtualCast, Inc., licensed under the VRM Public License 1.0
-  (https://vrm.dev/licenses/1.0/; its VRM metadata grants use by everyone, redistribution and
-  modified redistribution, with credit required). Taken unchanged from the Unity sample project
-  in https://github.com/vrm-c/UniVRM at commit `efd20f62f1bf0ac3fcc34de1e497324c5197d146`,
-  `Assets/VRM10_Samples/ModelSetup_SeedSan/Models/`: the FBX model (five SkinnedMeshRenderer
-  meshes, 43 blend shapes) and its `.meta`, whose humanDescription is the Unity humanoid
-  Avatar definition. The sample's textures, materials and prefab are not included.

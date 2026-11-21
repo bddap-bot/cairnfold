@@ -4,7 +4,7 @@ extends SceneTree
 ## godot4 --headless --path . --script ../scripts/avatars.gd
 ## Each a VRM 1.0 humanoid in T-pose facing +Z; surfaces whose material name starts with "tint" take the player's colour.
 
-const SpringDefinition = preload("res://addons/avatar_workshop/spring_definition.gd")
+const VrmWrite = preload("res://../scripts/vrm_write.gd")
 
 const STONE := Color(0.78, 0.74, 0.66)
 const DARK := Color(0.12, 0.1, 0.09)
@@ -19,7 +19,7 @@ func _init() -> void:
 		_tassel(a)
 		var body := _skinned(a)
 		a.free()
-		Vrm.write(body, folder.path_join(body.name + ".vrm"))
+		VrmWrite.write(body, folder.path_join(body.name + ".vrm"))
 		print("avatars: ", body.name)
 		body.free()
 	quit()
@@ -171,7 +171,7 @@ func _bone(parent: Node3D, name: String, at: Vector3) -> Node3D:
 func _eyes(root: Node3D, colour: Color, height: float, middle: Vector3, turn: Vector2) -> void:
 	var across := Vector2(LOOK_REACH, turn.x)
 	var upward := Vector2(LOOK_REACH, turn.y)
-	root.set_meta("look", {"type": Vrm.BONE, "ranges": [across, across, upward, upward]})
+	root.set_meta("look", {"type": "bone", "ranges": [across, across, upward, upward]})
 	var head: Node3D = root.find_child("head", true, false)
 	for side in [["leftEye", 0.045], ["rightEye", -0.045]]:
 		var eye := _bone(head, side[0], middle)
@@ -248,5 +248,5 @@ func _tassel(root: Node3D) -> void:
 	for i in nodes.size():
 		human["spring_%d" % i] = NodePath("skeleton:" + nodes[i])
 	root.set_meta("humanoid", human)
-	var everyone := SpringDefinition.WEARER | SpringDefinition.OTHERS
+	var everyone := ["wearer", "others"]
 	root.set_meta("springs", {"springs": [{"joints": joints, "center": -1, "colliders": [0], "collide": everyone, "grab": everyone}], "colliders": [{"node": nodes.find("head"), "offset": Vector3(0, 0.12, 0), "tail": Vector3(0, 0.12, 0), "radius": 0.145}]})

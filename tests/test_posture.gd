@@ -11,7 +11,7 @@ func _run() -> void:
 	_switches_wait_and_blend()
 	_a_still_player_is_probed_seldom()
 	_a_body_reads_at_its_own_size()
-	var scenes: Array[PackedScene] = []
+	var scenes: Array[Avatar.Worn] = []
 	var names: Array[String] = []
 	for i in Avatar.BUILT_IN.size():
 		scenes.append(Avatar.built_in(i))
@@ -152,7 +152,7 @@ func _a_body_reads_at_its_own_size() -> void:
 
 
 ## Driven at 60 Hz, as an avatar with a support drives its own each frame.
-func _poses_keep_head_and_hands_tracked(scene: PackedScene, what: String) -> void:
+func _poses_keep_head_and_hands_tracked(scene: Avatar.Worn, what: String) -> void:
 	var a := Avatar.open(scene, Color.WHITE)
 	root.add_child(a)
 	var floor := 0.6
@@ -196,7 +196,7 @@ func _poses_keep_head_and_hands_tracked(scene: PackedScene, what: String) -> voi
 
 
 ## The inventory wheel's figures must never lie down.
-func _a_figure_only_stands(scene: PackedScene, what: String) -> void:
+func _a_figure_only_stands(scene: Avatar.Worn, what: String) -> void:
 	var a := Avatar.open(scene, Color.WHITE)
 	root.add_child(a)
 	var t := _tracked(_index("back"), 0.0, Vector3.ZERO)

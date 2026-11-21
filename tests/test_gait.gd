@@ -1,6 +1,5 @@
 extends "res://../tests/support/suite.gd"
 
-const UnityAvatar = preload("res://../scripts/unity_avatar.gd")
 const STEP := 1.0 / 60.0
 ## Sloped, so a foot's height depends on where it lands.
 const SLOPE := 0.1
@@ -8,9 +7,9 @@ const SLOPE := 0.1
 
 func _run() -> void:
 	_balance_steps_before_distance()
-	var models := {"the built-in": Avatar.built_in(0), "Crimsom": Avatar.read(FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm"))), "Seed-san": Avatar.read(UnityAvatar.write(UnityAvatar.avatar_scene(avatar_file("seed-san")), ProjectSettings.globalize_path("user://seed-san.vrm")), true)}
+	var models := {"the built-in": Avatar.built_in(0), "Crimsom": Avatar.read(FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm"))), "the fixture": Avatar.read(FileAccess.get_file_as_bytes(Avatar.FIXTURE))}
 	for what: String in models:
-		var scene: PackedScene = models[what]
+		var scene: Avatar.Worn = models[what]
 		_sway_keeps_the_feet(scene, what)
 		_crouch_bends_the_knees(scene, what)
 		_lean_bends_the_spine(scene, what)
@@ -25,7 +24,7 @@ static func _floor(p: Vector3) -> float:
 	return SLOPE * p.x
 
 
-func _open(scene: PackedScene) -> Avatar:
+func _open(scene: Avatar.Worn) -> Avatar:
 	var a := Avatar.open(scene, Color.WHITE)
 	a.ground = _floor
 	root.add_child(a)
@@ -72,7 +71,7 @@ func _balance_steps_before_distance() -> void:
 		check(stepped == balance, "a 15 cm sway sideways %s with balance %s" % ["steps" if stepped else "stands", balance])
 
 
-func _sway_keeps_the_feet(scene: PackedScene, what: String) -> void:
+func _sway_keeps_the_feet(scene: Avatar.Worn, what: String) -> void:
 	var a := _open(scene)
 	var h := a.eye_height
 	_pose(a, _eyes(Vector3(0, h, 0)))
@@ -90,7 +89,7 @@ func _sway_keeps_the_feet(scene: PackedScene, what: String) -> void:
 	a.free()
 
 
-func _crouch_bends_the_knees(scene: PackedScene, what: String) -> void:
+func _crouch_bends_the_knees(scene: Avatar.Worn, what: String) -> void:
 	var a := _open(scene)
 	var h := a.eye_height
 	_pose(a, _eyes(Vector3(0, h, 0)))
@@ -110,7 +109,7 @@ func _crouch_bends_the_knees(scene: PackedScene, what: String) -> void:
 	a.free()
 
 
-func _lean_bends_the_spine(scene: PackedScene, what: String) -> void:
+func _lean_bends_the_spine(scene: Avatar.Worn, what: String) -> void:
 	var a := _open(scene)
 	var h := a.eye_height
 	_pose(a, _eyes(Vector3(0, h, 0)))
@@ -120,7 +119,7 @@ func _lean_bends_the_spine(scene: PackedScene, what: String) -> void:
 	a.free()
 
 
-func _turning_steps_around(scene: PackedScene, what: String) -> void:
+func _turning_steps_around(scene: Avatar.Worn, what: String) -> void:
 	var a := _open(scene)
 	var h := a.eye_height
 	for i in 120:
@@ -133,7 +132,7 @@ func _turning_steps_around(scene: PackedScene, what: String) -> void:
 	a.free()
 
 
-func _walking_steps_along(scene: PackedScene, what: String) -> void:
+func _walking_steps_along(scene: Avatar.Worn, what: String) -> void:
 	var a := _open(scene)
 	var h := a.eye_height
 	var steps := 0
@@ -160,7 +159,7 @@ func _walking_steps_along(scene: PackedScene, what: String) -> void:
 	a.free()
 
 
-func _teleport_and_float(scene: PackedScene, what: String) -> void:
+func _teleport_and_float(scene: Avatar.Worn, what: String) -> void:
 	var a := _open(scene)
 	var h := a.eye_height
 	_pose(a, _eyes(Vector3(0, h, 0)))
@@ -177,7 +176,7 @@ func _teleport_and_float(scene: PackedScene, what: String) -> void:
 	a.free()
 
 
-func _two_players_see_one_pose(scene: PackedScene, what: String) -> void:
+func _two_players_see_one_pose(scene: Avatar.Worn, what: String) -> void:
 	var here := _open(scene)
 	var there := _open(scene)
 	var h := here.eye_height

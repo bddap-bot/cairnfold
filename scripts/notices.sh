@@ -13,9 +13,13 @@ ndk=()
 case $kind in quest|lepton) ndk=("$android_ndk_version") ;; esac
 python3 "$root/scripts/notices.py" extract "$(fetch "${godot_source[@]}")" "$out/godot" "${ndk[@]}"
 cp "$(fetch "${cinzel_license[@]}")" "$out/Cinzel-OFL.txt"
+core=$("$root/scripts/avatar_core.sh" "$kind")
+cp -r "$core/notices" "$out/avatar-core"
 printf 'Godot %s\n%s\nSHA256 %s\nEngine patch\nscripts/engine.patch\nSHA256 %s\nCinzel OFL\n%s\nSHA256 %s\n' \
   "$godot_version" "${godot_source[@]}" "$(sha256sum < "$root/scripts/engine.patch" | cut -d' ' -f1)" "${cinzel_license[@]}" \
   > "$out/SOURCES.txt"
+python3 -c 'import json, sys; p = json.load(open(sys.argv[1])); print("Avatar Workshop evaluation core\n%s/tree/%s\nSHA256 %s" % (p["repository"], p["commit"], p["archive_sha256"]))' \
+  "$root/game/addons/avatar_workshop/source.json" >> "$out/SOURCES.txt"
 if [ "${3:-}" = steam ]; then
   mkdir -p "$out/godotsteam"
   unzip -p "$(fetch "${godotsteam[@]}")" addons/godotsteam/license.md > "$out/godotsteam/license.md"
