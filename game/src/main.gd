@@ -329,7 +329,11 @@ func open_photo(path: String) -> bool:
 func _process(_delta: float) -> void:
 	if not _editing():
 		if rig.left.buttons.pressed("undo"):
-			world.undo(rig.left)
+			var shelf: Array = rig.hands.filter(func(h: Hand) -> bool: return h.shelf_open())
+			if shelf.is_empty():
+				world.undo(rig.left)
+			else:
+				shelf[0].put_back()
 		if rig.right.buttons.pressed("redo"):
 			world.redo(rig.right)
 

@@ -79,6 +79,18 @@ func activate(key: String) -> void:
 		_shelve(key)
 
 
+## Takes shelf choice `key` off the shelf if it is a garden other than the one open; whether it did. Not while a
+## garden is opening, which may still be keeping the one it left.
+func take(key: String) -> bool:
+	return key.begins_with("garden:") and session.world.idle() and session.world.shelf.take(key.get_slice(":", 1).to_int())
+
+
+## Puts back the garden taken last; its choice, or "" when none was put back.
+func put_back() -> String:
+	var id := session.world.shelf.put_back()
+	return "" if id < 0 else "garden:%d" % id
+
+
 ## Home first, so a garden picked while visiting opens in your own. A pick while a garden is still opening is let go:
 ## the shelf names the garden open only once it has.
 func _shelve(key: String) -> void:

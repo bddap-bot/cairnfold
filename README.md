@@ -69,6 +69,8 @@ also holds the people: avatars to wear, and nearby gardens to join.
   on the sky, where aiming is what turns it.
 - On the inventory wheel, reach on into the mirror or the gate and twist the wrist to turn
   a dial of avatars or nearby gardens; let go to wear one or join it. The cairn there is home.
+  The gardens dial beside them keeps your gardens: let go on one to open it, or pull the
+  trigger to take the one at the top off the shelf; undo while the dial is open puts it back.
 - Plaster keeps stone bases, corners and opening trim; either material supports the same
   roofs and fittings.
 - A wall drawn round into a loop stays a wall.

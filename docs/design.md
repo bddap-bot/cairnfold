@@ -4265,6 +4265,12 @@ go untwisted changes nothing. Picking another garden keeps this one, then fades 
 backup returns this garden to it, the garden as last kept backed up first, so that too can be had again
 (`World.return_to`). Picked while visiting, a garden takes you home into it. Visitors in your garden go with it: the
 host sends each the garden that opened. A shelf holds `Shelf.MOST` gardens; when full it offers no new garden or starting build.
+The trigger on the dial takes the garden at the top off the shelf, any but the one you are in, and the dial stays open
+one choice fewer, so taking one from a full shelf brings back the new garden and the starting builds. Its file, its
+backups and any `.bad` file go with it into the shelf's `taken` folder, and undo while the dial is open puts back the
+garden taken last, on the top of the dial, while the shelf has room for it. A new garden takes an id past the gardens
+taken, so putting one back never meets another of its id. The `taken` folder is emptied as the shelf next opens, at
+the next launch (`Shelf.take`, `Shelf.put_back`, `tests/test_shelf.gd`).
 
 A garden changed is backed up as it is kept, at most every five minutes (`Shelf.EVERY`). Each age is offered the
 youngest backup at least that old: 5 and 10 minutes from every backup, 60 and 120 only from the first backup of each

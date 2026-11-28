@@ -92,6 +92,7 @@ var _expression_count := 0
 var _wheel: ToolWheel
 var dial: Dial
 var _dial_keys: Array = []
+var _dial_leaf := ""
 var _drawn_levels := 0
 var _holding := false
 var held_still := false:
@@ -235,6 +236,10 @@ func close_wheel() -> void:
 	_expression_latched = false
 	picking = false
 	_hide_wheel()
+	_release_dial()
+
+
+func _release_dial() -> void:
 	if dial != null:
 		for c in dial.release():
 			_wheel_root.add_child(c)
@@ -312,8 +317,9 @@ func _dial_key(key: String) -> String:
 	return "dial %s %s" % [key, people.signature(key)]
 
 
-func _open_dial(leaf: String) -> void:
+func _open_dial(leaf: String, first := -1) -> void:
 	_hide_wheel()
+	_dial_leaf = leaf
 	_dial_keys = people.choices(leaf)
 	var figures: Array[Node3D] = []
 	for key: String in _dial_keys:
@@ -323,11 +329,38 @@ func _open_dial(leaf: String) -> void:
 	dial = Dial.new()
 	dial.size = DIAL_SIZE
 	add_child(dial)
-	dial.open(self, figures, people.start(leaf))
+	dial.open(self, figures, people.start(leaf) if first < 0 else first)
 	Cues.play(Cues.Act.WHEEL_PICK, global_position, self)
 
 
+## The dial opened again on what it offers now, `key` at the top, or the slot that was there when `key` is gone.
+func _reopen_dial(key: String) -> void:
+	var at := dial.pick
+	_release_dial()
+	var keys := people.choices(_dial_leaf)
+	_open_dial(_dial_leaf, keys.find(key) if key in keys else mini(at, keys.size() - 1))
+
+
+func shelf_open() -> bool:
+	return dial != null and _dial_leaf == "gardens"
+
+
+## Undoing a taking on the gardens dial: the garden comes back to the top; whether one did.
+func put_back() -> bool:
+	var key := people.put_back()
+	if key == "":
+		return false
+	_reopen_dial(key)
+	Cues.play(Cues.Act.UNDO, global_position, self)
+	return true
+
+
+## The trigger on the gardens dial takes the garden at the top off the shelf.
 func _dial_input() -> void:
+	if shelf_open() and buttons.pressed("tool") and people.take(_dial_keys[dial.pick]):
+		_reopen_dial("")
+		Cues.play(Cues.Act.DELETE_SWEEP, global_position, self)
+		return
 	if not buttons.held("wheel"):
 		var key: String = _dial_keys[dial.pick]
 		var moved := dial.pick != dial.start

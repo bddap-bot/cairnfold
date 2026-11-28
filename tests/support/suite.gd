@@ -301,6 +301,24 @@ func play(steps: Array) -> Driver:
 	return d
 
 
+## Holds `button` and reaches the wheel's way to `leaf`, a people leaf, so its dial opens.
+func open_leaf(hand: Hand, button: String, leaf: String) -> void:
+	Buttons.injected[button] = true
+	await frames(2)
+	var tree := hand.inventory()
+	for at in ToolWheel.sweep(tree, ToolWheel.paths(tree)[leaf]):
+		Hand.injected_reach[hand.tracker] = at
+		await frames(2)
+	Hand.injected_reach.erase(hand.tracker)
+
+
+func twist_dial(hand: Hand, steps: int) -> void:
+	var from := hand.global_basis
+	for f in 6:
+		hand.global_basis = Basis(-from.z, deg_to_rad(steps * Dial.step(hand.dial.choices.size()) * (f + 1) / 6.0)) * from
+		await process_frame
+
+
 func turn_picker(target: Dictionary, steps: int) -> void:
 	var picker: PaletteTool = main.palette_tool
 	picker.open(main.rig.right, target)

@@ -26,23 +26,6 @@ func _meshes(model: Node) -> Array:
 	return model.find_children("*", "MeshInstance3D", true, false).map(func(m: MeshInstance3D) -> Array: return [m.mesh.get_class(), m.mesh.get_aabb()])
 
 
-func _open(hand: Hand, button: String, leaf: String) -> void:
-	Buttons.injected[button] = true
-	await frames(2)
-	var tree := hand.inventory()
-	for at in ToolWheel.sweep(tree, ToolWheel.paths(tree)[leaf]):
-		Hand.injected_reach[hand.tracker] = at
-		await frames(2)
-	Hand.injected_reach.erase(hand.tracker)
-
-
-func _twist(hand: Hand, steps: int) -> void:
-	var from := hand.global_basis
-	for f in 6:
-		hand.global_basis = Basis(-from.z, deg_to_rad(steps * Dial.step(hand.dial.choices.size()) * (f + 1) / 6.0)) * from
-		await process_frame
-
-
 func _run() -> void:
 	boot_main()
 	await process_frame
@@ -89,7 +72,7 @@ func _run() -> void:
 	check(hand.people.signature("avatars") != worn, "the mirror is drawn again when the player changes who they are")
 	session.avatar = 0
 	var button := Controls.key("wheel", "right_hand")
-	await _open(hand, button, "avatars")
+	await open_leaf(hand, button, "avatars")
 	check(hand.dial != null and hand.picking and not hand._wheel_root.visible, "reaching the mirror turns the wheel into the avatars dial")
 	check(hand.dial.choices.size() == hand.people.choices("avatars").size() and hand.dial.pick == 0, "one dial of every avatar, starting on the one worn")
 	var drawn_as_icons := func(n: Node) -> bool:
@@ -103,7 +86,7 @@ func _run() -> void:
 	check(hand._built.size() > 20 and hand._built.values().all(drawn_as_icons), "every wheel icon draws in the icon look alone, lit by nothing in the garden")
 	check(not drawn_as_icons.call(main.rig.body), "world avatars keep the garden's light")
 	var dialled: Array = range(Avatar.BUILT_IN.size()).map(func(i: int) -> Node3D: return hand.dial.choices[i])
-	await _twist(hand, 2)
+	await twist_dial(hand, 2)
 	check(hand.dial.pick == 2 and session.avatar == 0, "twisting turns the dial two avatars on, wearing nothing yet")
 	check(hand.dial.choices[2].scale.x > hand.dial.choices[0].scale.x, "the avatar at the top stands larger")
 	Buttons.injected.erase(button)
@@ -111,15 +94,15 @@ func _run() -> void:
 	check(session.avatar == 2 and hand.dial == null and not hand.picking, "letting go wears the avatar at the top")
 	check(hand._wheel_root.get_children().all(func(i: Node3D) -> bool: return not i.visible), "letting go leaves no figure shown")
 	var body := main.rig.body
-	await _open(hand, button, "avatars")
+	await open_leaf(hand, button, "avatars")
 	check(hand.dial.pick == 2, "the avatars dial opens again on the one now worn")
 	check(dialled.all(func(n: Node3D) -> bool: return hand.dial.choices.has(n)), "opening the dial again builds no built-in figure again")
 	Buttons.injected.erase(button)
 	await frames(2)
 	check(session.avatar == 2 and main.rig.body == body, "letting go where it opened changes no one")
-	await _open(hand, button, "friends")
+	await open_leaf(hand, button, "friends")
 	check(hand.dial.choices.size() == 13 and hand.dial.pick == 0, "reaching the gate turns the wheel into the friends dial, starting at home")
-	await _twist(hand, -1)
+	await twist_dial(hand, -1)
 	check(hand.people.choices("friends")[hand.dial.pick] == "join:192.0.2.1:8011", "a twist back reaches the last garden round the ring")
 	hand.tool = Hand.Tool.SEEDS
 	await process_frame
