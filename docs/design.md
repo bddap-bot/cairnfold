@@ -4277,7 +4277,7 @@ takes over 4 ms is logged (`shelf: a diorama of N parts`). `demo/shelf.json` bui
 backup after each, shows the shelf, starts the hamlet, goes back to the first garden and returns it two hours back; the stress scene's
 `shelf/dial` holds the dial open among as many two-storey houses with wings as the build budget admits, with the three starting
 builds on the shelf and, as five gardens and four backups, the full village of them the scene prices, every diorama in view.
-On the Steam Frame, unworn and governed, it holds 72 Hz with no late frame, 3.4 ms of GPU time a frame
+On the Steam Frame, governed, it holds 72 Hz with no late frame, 3.4 ms of GPU time a frame
 ([record](../perf/frame/stress/20261128T230547Z-b1e0e7b.json)).
 
 ## Build order
