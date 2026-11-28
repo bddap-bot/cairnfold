@@ -349,8 +349,9 @@ func _icon_key(path: Array[int], item: Variant) -> String:
 func _make_icon(item: Variant) -> Node3D:
 	var drawn := _draw_item(item)
 	var model := drawn if drawn != null else miniature(item, _draw_item)
-	var i := icon(model)
-	if drawn != null and drawn.name == "Diorama":
+	var diorama := drawn != null and drawn.name == "Diorama"
+	var i := icon(model, not diorama)
+	if diorama:
 		model.transform = Transform3D(Basis(Vector3.RIGHT, Diorama.TIP), Vector3(0, -0.012, 0))
 	elif drawn != null:
 		model.transform = Transform3D(Basis.IDENTITY, Vector3(0, -0.027, 0))
@@ -383,8 +384,9 @@ static func miniature(item: Variant, draw := Callable(), depth := 2) -> Node3D:
 	return model
 
 
-## The disc faces the eye (+z) and is pale so the icon reads against the meadow at any hour.
-static func icon(model: Node3D) -> Node3D:
+## The disc faces the eye (+z) and is pale so the icon reads against the meadow at any hour. A diorama goes without:
+## its own rim frames it, and a disc behind each of a full shelf's crowded its dial into a cloud of blank plates.
+static func icon(model: Node3D, backed := true) -> Node3D:
 	if _disc == null:
 		_disc = CylinderMesh.new()
 		_disc.top_radius = 0.034
@@ -396,11 +398,12 @@ static func icon(model: Node3D) -> Node3D:
 		mat.albedo_color = Color(0.86, 0.85, 0.8)
 		_disc.material = mat
 	var out := Node3D.new()
-	var back := MeshInstance3D.new()
-	back.mesh = _disc
-	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	back.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -0.025))
-	out.add_child(back)
+	if backed:
+		var back := MeshInstance3D.new()
+		back.mesh = _disc
+		back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		back.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -0.025))
+		out.add_child(back)
 	model.transform = Transform3D(Basis(Vector3.RIGHT, TILT), Vector3(0, -0.012, 0))
 	out.add_child(model)
 	return out
