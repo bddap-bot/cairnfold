@@ -4254,8 +4254,8 @@ roofs, walls and fences as blocks along them, trees, bushes, boulders, ponds, pa
 on a round patch of meadow in the garden's season, sized to fit whatever the garden spans (at least 14 m). Each kind
 of part is one multimesh, so a diorama is at most six draws whatever its garden holds. The rim tells them apart: stone for a
 garden, old wood for a backup of this one, pale new wood for a new garden or a starting build. A storey stands on the top of
-the build under it. On the dial a diorama tips its meadow toward the eye (`Diorama.TIP`), where the people's figures
-stand upright: upright it stood edge-on and its garden showed as a sliver, and at the tools' steeper tip a tower was
+the build under it. On the dial a diorama stands on its own rim, with no disc behind it as other icons have, and tips
+its meadow toward the eye (`Diorama.TIP`), where the people's figures stand upright: upright it stood edge-on and its garden showed as a sliver, and at the tools' steeper tip a tower was
 seen down its length.
 
 The dial opens on the garden you are in; clockwise come its backups, 5, 10, 60 and 120 minutes back, then the other
@@ -4278,7 +4278,7 @@ backup after each, shows the shelf, starts the hamlet, goes back to the first ga
 `shelf/dial` holds the dial open among as many two-storey houses with wings as the build budget admits, with the three starting
 builds on the shelf and, as five gardens and four backups, the full village of them the scene prices, every diorama in view.
 On the Steam Frame, unworn and governed, it holds 72 Hz with no late frame, 3.4 ms of GPU time a frame
-([record](../perf/frame/stress/20261128T220905Z-a7e88f4.json)).
+([record](../perf/frame/stress/20261128T230547Z-b1e0e7b.json)).
 
 ## Build order
 
