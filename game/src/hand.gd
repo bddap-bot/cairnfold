@@ -345,13 +345,14 @@ func _icon_key(path: Array[int], item: Variant) -> String:
 	return "%s %s %s" % [path, item, people.signature(item) if people != null else ""]
 
 
-## What `_draw_item` draws stands upright, since people are seen face on, but a garden's diorama stays tipped as
-## miniatures do, its meadow toward the eye.
+## What `_draw_item` draws stands upright, since people are seen face on; a garden's diorama tips its meadow to the eye.
 func _make_icon(item: Variant) -> Node3D:
 	var drawn := _draw_item(item)
 	var model := drawn if drawn != null else miniature(item, _draw_item)
 	var i := icon(model)
-	if drawn != null and drawn.name != "Diorama":
+	if drawn != null and drawn.name == "Diorama":
+		model.transform = Transform3D(Basis(Vector3.RIGHT, Diorama.TIP), Vector3(0, -0.012, 0))
+	elif drawn != null:
 		model.transform = Transform3D(Basis.IDENTITY, Vector3(0, -0.027, 0))
 	unlit(i)
 	i.scale = Vector3.ZERO

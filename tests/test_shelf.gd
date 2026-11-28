@@ -92,6 +92,12 @@ func _dioramas_show_the_builds() -> void:
 		return Vector2(far.x, far.z).length() > lay.radius)
 	check(outside.is_empty(), "the garden fits on its diorama's meadow: %s" % [outside])
 	built.free()
+	var cottage: Dictionary = Shelf.start("cottage", world.terrain, world.format()).cmds[0]
+	var storey: Dictionary = cottage.walls[0].duplicate(true)
+	storey.on = PackedInt32Array(cottage.ids)
+	var stacked := Diorama.layout([cottage, {"op": "wall", "ids": PackedInt32Array([cottage.ids[0] + 1]), "walls": [storey]}])
+	var blocks: Array = stacked.parts.filter(func(p: Array) -> bool: return p[0] == Diorama.Part.BLOCK).map(func(p: Array) -> AABB: return p[1] * UNIT)
+	check(blocks.size() == 2 and is_equal_approx(blocks[1].position.y, blocks[0].end.y), "a storey's diorama stands on the top of the house under it: %s" % [blocks])
 	var empty := Diorama.layout([])
 	check(empty.parts.is_empty(), "a blank garden's diorama is only meadow")
 	var wall := wall_data({"points": PackedVector3Array([Vector3(-40, 0, 0), Vector3(40, 0, 0)]), "height": 2.0})

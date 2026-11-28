@@ -9,6 +9,9 @@ enum Part { BLOCK, PRISM, CONE, BALL, DRUM }
 const LEAST := 14.0
 ## Metres: the miniature's radius.
 const RADIUS := 0.028
+## Radians a diorama tips toward the eye on a dial. With the hand's own tip it is seen from about 55° up: the whole
+## meadow shows and a tower still stands tall, where a tool's steeper tip looks down a tower's length.
+const TIP := PI * 0.12
 ## Metres along a wall or path one block stands for.
 const RUN := 2.0
 const STONE := Color(0.72, 0.68, 0.6)
@@ -28,12 +31,16 @@ static var _material: StandardMaterial3D
 static func layout(cmds: Array) -> Dictionary:
 	var parts := []
 	var trees := {}
+	var tops := {}
 	var season := Palette.SUMMER
 	for c: Dictionary in cmds:
 		match c.op:
 			"wall":
-				for w: Dictionary in c.walls:
-					_wall(w, parts)
+				var ids: PackedInt32Array = c.get("ids", PackedInt32Array())
+				for i in c.walls.size():
+					var top := _wall(c.walls[i], parts, tops)
+					if i < ids.size():
+						tops[ids[i]] = top
 			"plant":
 				if c.kind in Flora.PLACED:
 					trees[c.id] = [c.kind, c.at]
@@ -85,21 +92,26 @@ static func layout(cmds: Array) -> Dictionary:
 	return {"parts": parts, "centre": centre, "radius": radius, "ground": colour}
 
 
-## A wall line as a block a RUN along; a house as one block under its roof.
-static func _wall(w: Dictionary, parts: Array) -> void:
+## A wall line as a block a RUN along; a house as one block under its roof, a storey standing on the top of the builds
+## it stands on (`tops`, by id). Returns its top.
+static func _wall(w: Dictionary, parts: Array, tops: Dictionary) -> float:
 	var points: PackedVector3Array = w.points
 	var rise: float = w.get("rise", 0.0)
+	var low := INF
+	for p in points:
+		low = minf(low, p.y)
+	var on: Array = Array(w.get("on", PackedInt32Array())).filter(func(id: int) -> bool: return tops.has(id))
+	if not on.is_empty():
+		var floor_y: float = on.map(func(id: int) -> float: return tops[id]).max()
+		rise += floor_y - low
 	if w.closed and w.has("roof"):
 		var roof: Dictionary = w.roof
-		var low := INF
-		for p in points:
-			low = minf(low, p.y)
 		if roof.kind == RoofLayout.Kind.CONE:
 			var c: Vector3 = roof.center
 			var r: float = roof.radius
 			parts.append([Part.DRUM, Transform3D(Basis.from_scale(Vector3(r * 2.0, w.height, r * 2.0)), Vector3(c.x, low + rise + w.height * 0.5, c.z)), STONE])
 			parts.append([Part.CONE, Transform3D(Basis.from_scale(Vector3(r * 2.4, roof.pitch, r * 2.4)), Vector3(c.x, low + rise + w.height + roof.pitch * 0.5, c.z)), ROOF])
-			return
+			return low + rise + w.height
 		var along := points[1] - points[0]
 		var across := points[2] - points[1] if points.size() > 2 else Vector3(-along.z, 0, along.x)
 		along.y = 0.0
@@ -115,7 +127,7 @@ static func _wall(w: Dictionary, parts: Array) -> void:
 		parts.append([Part.BLOCK, Transform3D(basis.scaled_local(size), base + Vector3.UP * size.y * 0.5), _finish(w)])
 		var pitch: float = roof.pitch
 		parts.append([Part.PRISM, Transform3D(basis.scaled_local(Vector3(size.x + 0.4, maxf(pitch, 0.2), size.z + 0.4)) * Basis(Vector3.UP, PI * 0.5), base + Vector3.UP * (size.y + maxf(pitch, 0.2) * 0.5)), ROOF])
-		return
+		return low + rise + w.height
 	var tall: float = w.height
 	var thick := 0.15 if w.fence else 0.6
 	for i in _runs(points, w.closed):
@@ -124,6 +136,7 @@ static func _wall(w: Dictionary, parts: Array) -> void:
 		var t := _span(a, b, thick, tall)
 		t.origin.y += rise + tall * 0.5
 		parts.append([Part.BLOCK, t, TIMBER if w.fence else _finish(w)])
+	return low + rise + tall
 
 
 static func _finish(w: Dictionary) -> Color:

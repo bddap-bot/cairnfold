@@ -74,7 +74,7 @@ func _run() -> void:
 		icon.free()
 		return y
 	check(is_zero_approx(up.call("avatar:0")), "a figure stands upright on the dial")
-	check(["gardens", "new", "start:cottage"].all(func(k: String) -> bool: return is_equal_approx(up.call(k), sin(Hand.TILT))), "a garden's diorama tips its meadow to the eye, on the wheel and on the shelf's dial")
+	check(["gardens", "new", "start:cottage"].all(func(k: String) -> bool: return is_equal_approx(up.call(k), sin(Diorama.TIP))), "a garden's diorama tips its meadow to the eye, on the wheel and on the shelf's dial")
 	var unjoinable := hand.people.figure("join:192.0.2.1:8003")
 	var labels := unjoinable.find_children("*", "Label3D", true, false)
 	check(labels.size() == 1 and labels[0].text == "Friend 3", "a garden this build cannot join carries its name and no mark")
