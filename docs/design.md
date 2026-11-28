@@ -454,7 +454,8 @@ density, and no build the player can make may bring the frame rate down.
   beside the player, then two painted easels stood before them and the camera held up to them and a photo taken each
   second, each saving both paintings, then the selfie camera held out at the player, whose own avatar it draws, then
   the other players waving (`avatars/wave`). It plays governed, the ladder walking as it does in play. Its feature
-  phases stand on gardens the build budget admits, built bounded as a player builds; its pricing gardens (the wall
+  phases stand on gardens the build budget admits, built bounded as a player builds (the gardens `shelf/dial` keeps on
+  its shelf are a pricing village, so the dial draws more than a player's shelf can hold); its pricing gardens (the wall
   discs, villages and roof families) are built unbounded past the budget, which no player can do, and price what
   such a garden draws.
 - `scripts/bench.sh OUT_DIR` plays it and prints, per phase, frame time, draw
@@ -969,9 +970,9 @@ holds a phase to the line where the build budget admits its garden, with the gov
 scene's pricing gardens are past the build budget: the wall discs, villages and roof families run from 1.99 to 8.78
 times it (`World.fill`). On the Quest 2 no step of the ladder brings those within the line, so their phases, each
 label marked `past_budget`, measure what they cost and set no verdict. The features (hands, camera, selfie, other
-players, path materials, the wipe) are not pricing: they stand on gardens built bounded, at most the budget, and are
-held. At the 3.99 ms capacity a hill under 26 m of walls beside a 12 m path, with the camera's two easels, fills
-0.93 of the budget (the 973 m it stood under before read 8.37); a village built until the budget turns a house down,
+players, path materials, the wipe, the gardens shelf) are not pricing: they stand on gardens built bounded, at most the
+budget, and are held. At the 3.99 ms capacity a hill under 26 m of walls beside a 12 m path, with the camera's two
+easels, fills 0.93 of the budget (the 973 m it stood under before read 8.37); a village built until the budget turns a house down,
 0.96; the materials garden (cobbles, flagstones, sand, dirt and three 8 m beds), 0.93, where three cobble paths and
 six 14 m beds had read 1.87 (desktop `units` lines; the fill is the garden's, the same on every headset). The other
 players (`avatars/wave`, `avatars/chains`) stand on the hill garden too.
