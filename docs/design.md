@@ -4271,8 +4271,8 @@ five minutes older than it, 35 minutes for the longer two; after a long pause, f
 icons, and the one of the garden you are in only once it has stood unchanged five seconds (`Shelf.shown`); one that
 takes over 4 ms is logged (`shelf: a diorama of N parts`). `demo/shelf.json` builds a garden in four stages, a
 backup after each, shows the shelf, starts the hamlet, goes back to the first garden and returns it two hours back; the stress scene's
-`shelf/dial` holds the dial open in a village of two-storey houses with wings, with five copies of it, the three starting builds and four
-backups on the shelf, every diorama in view.
+`shelf/dial` holds the dial open among as many two-storey houses with wings as the build budget admits, with the three starting
+builds on the shelf and, as five gardens and four backups, the full village of them the scene prices, every diorama in view.
 
 ## Build order
 
