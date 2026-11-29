@@ -1145,7 +1145,10 @@ func _stair_sizing(grip: StairGrip, s: Sizing, in_hand: Callable) -> Sizing:
 		stairs.show_reshaped(grip.id, shown)
 	s.command = func() -> Dictionary:
 		var same: bool = shown.a.is_equal_approx(was.a) and shown.b.is_equal_approx(was.b) and is_equal_approx(shown.width, was.width)
-		return {} if same else {"op": "reshape", "of": "stairs", "id": grip.id, "data": shown.merged({"on": stair_supports(shown)})}
+		var data := shown.merged({"on": stair_supports(shown)})
+		if not StairLayout.decked(World.reshaped(was, data)):
+			data.carts = 0
+		return {} if same else {"op": "reshape", "of": "stairs", "id": grip.id, "data": data}
 	s.take = func() -> void: from.merge(shown, true)
 	s.follow = func(m: Mason, hand: Transform3D) -> void:
 		shown.merge(carry_stairs(from, m.took, hand, m.gain, world.terrain.height_at), true)

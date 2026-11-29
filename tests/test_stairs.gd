@@ -2,7 +2,7 @@ extends "res://../tests/support/suite.gd"
 
 
 func _run() -> void:
-	var d := {"a": Vector3.ZERO, "b": Vector3(0, 2, -4), "width": 1.2, "sag": 0.0, "rail": "stone", "seed": 8, "paint": Palette.plain(), "on": PackedInt32Array()}
+	var d := {"a": Vector3.ZERO, "b": Vector3(0, 2, -4), "width": 1.2, "sag": 0.0, "rail": "stone", "seed": 8, "paint": Palette.plain(), "on": PackedInt32Array(), "carts": 0, "train_at": 0.0}
 	var stairs := StairLayout.new()
 	stairs.build(d)
 	check(stairs.kind == StairLayout.Kind.FLIGHT and stairs.treads.size() == 10, "two metres rise makes ten steps")
@@ -43,7 +43,7 @@ func _run() -> void:
 	var bare := d.duplicate()
 	bare.rail = "none"
 	check(is_equal_approx(Budget.stairs(bare).wall_m2, 3.0 * d.width), "a landing without railings is charged for its treads alone")
-	var solid := {"a": Vector3.ZERO, "b": Vector3(0, 2, -4), "width": 1.2, "sag": 0.0, "rail": "none"}
+	var solid := {"a": Vector3.ZERO, "b": Vector3(0, 2, -4), "width": 1.2, "sag": 0.0, "rail": "none", "carts": 0}
 	check(is_equal_approx(Budget.stairs(solid).wall_m2, Vector3(0, 2, -4).length() * 1.2 + 4.0 * 2.0 * 0.5), "a flight is charged for its treads and its solid side, as a wall for one face")
 	check(is_equal_approx(Budget.stairs(d).wall_m2, 3.0 * (d.width + 2.0 * StairLayout.RAIL_HEIGHT)), "railings are charged on a railed flight")
 	var climb := d.duplicate()
@@ -53,7 +53,7 @@ func _run() -> void:
 		var invalid := d.duplicate()
 		invalid.b = bad
 		check(Commands._stairs(invalid) == null, "reject invalid endpoint")
-	var long := {"a": Vector3(0, 2, 0), "b": Vector3(0, 2, -60), "width": 1.2, "sag": 0.0, "rail": "stone", "seed": 5, "paint": Palette.plain(), "on": PackedInt32Array()}
+	var long := {"a": Vector3(0, 2, 0), "b": Vector3(0, 2, -60), "width": 1.2, "sag": 0.0, "rail": "stone", "seed": 5, "paint": Palette.plain(), "on": PackedInt32Array(), "carts": 0, "train_at": 0.0}
 	check(Commands._stairs(long) != null, "a sixty-metre landing is a valid command")
 	stairs.build(long)
 	check(stairs.kind == StairLayout.Kind.LANDING and is_equal_approx(stairs.surface(Vector3(0, 3, -59.5)), 2.0), "a sixty-metre landing is walkable to its far end")
@@ -185,7 +185,7 @@ func _painted_and_styled(main: Node) -> void:
 	var stone := Palette.Element.STONE
 	world.submit({"op": "wipe"})
 	var a := world.terrain.ground(10, 0)
-	world.submit({"op": "stairs", "a": a, "b": a + Vector3(0, 2, -4), "width": 1.2, "sag": 0.0, "rail": "stone", "seed": 5, "paint": Palette.plain(), "on": PackedInt32Array()})
+	world.submit({"op": "stairs", "a": a, "b": a + Vector3(0, 2, -4), "width": 1.2, "sag": 0.0, "rail": "stone", "seed": 5, "paint": Palette.plain(), "on": PackedInt32Array(), "carts": 0, "train_at": 0.0})
 	world.stairs._process(10.0)
 	var id: int = world.state.stairs.keys()[0]
 	check(Commands.ENVELOPE.all(func(k: String) -> bool: return not world.state.stairs[id].has(k)), "the garden keeps a build without its command's envelope: %s" % [world.state.stairs[id].keys()])
@@ -238,7 +238,7 @@ func _painted_and_styled(main: Node) -> void:
 	var fresh: Dictionary = world.state.stairs[world.state.stairs.keys().max()]
 	check(fresh.rail == "wood" and fresh.paint[stone] == 3, "new stairs take the last swatch and railings")
 	var ladder := world.terrain.ground(0, 10)
-	world.submit({"op": "stairs", "a": ladder, "b": ladder + Vector3(0, 3, -0.5), "width": 1.2, "sag": 0.0, "rail": "stone", "seed": 6, "paint": Palette.plain(), "on": PackedInt32Array()})
+	world.submit({"op": "stairs", "a": ladder, "b": ladder + Vector3(0, 3, -0.5), "width": 1.2, "sag": 0.0, "rail": "stone", "seed": 6, "paint": Palette.plain(), "on": PackedInt32Array(), "carts": 0, "train_at": 0.0})
 	world.stairs._process(10.0)
 	var facing := ladder + Vector3(0.6, 1.5, 3)
 	check(not world.stairs.pick(facing, Vector3.FORWARD, 10.0).is_empty() and picker.aim_style(facing, Vector3.FORWARD).is_empty(), "a ladder has no style")
@@ -257,7 +257,7 @@ func _path_steps_follow_terrain(main: Node3D) -> void:
 	var id: int = world.state.paths.keys().max()
 	world.submit({"op": "reshape", "of": "paths", "id": id, "data": {"clutter": PackedVector4Array()}})
 	var owner := Masonry.build_owner(id)
-	var twin := {"op": "stairs", "a": Vector3(-30, 0, -30), "b": Vector3(-30, 1, -28), "width": StairLayout.WIDTH.x, "sag": 0.0, "seed": 1, "rail": StairLayout.RAILS[0], "paint": Palette.plain(), "on": PackedInt32Array(), "seq": world.seq + 1, "by": 1}
+	var twin := {"op": "stairs", "a": Vector3(-30, 0, -30), "b": Vector3(-30, 1, -28), "width": StairLayout.WIDTH.x, "sag": 0.0, "seed": 1, "rail": StairLayout.RAILS[0], "paint": Palette.plain(), "on": PackedInt32Array(), "carts": 0, "train_at": 0.0, "seq": world.seq + 1, "by": 1}
 	check(not Commands.clean(twin.merged({"id": id + 1000}), world.state, true, world.terrain).is_empty() and Commands.clean(twin.merged({"id": id}), world.state, true, world.terrain).is_empty(), "no stairs take the id a path holds, so the two never share an owner's stones")
 	check(world.units != before, "paths reserve steps through World")
 	main.tool.paths.lay_now()
@@ -283,7 +283,7 @@ func _gripped(main: Node) -> void:
 	var world: World = main.world
 	var tool: WallTool = main.tool
 	var g := world.terrain.ground(6, -6)
-	world.submit({"op": "stairs", "a": g, "b": g + Vector3(0, 2, -4), "width": 1.2, "sag": 0.0, "rail": "stone", "seed": 9, "paint": Palette.plain(), "on": PackedInt32Array()})
+	world.submit({"op": "stairs", "a": g, "b": g + Vector3(0, 2, -4), "width": 1.2, "sag": 0.0, "rail": "stone", "seed": 9, "paint": Palette.plain(), "on": PackedInt32Array(), "carts": 0, "train_at": 0.0})
 	world.stairs._process(10.0)
 	var id: int = world.state.stairs.keys().filter(func(k: int) -> bool: return world.state.stairs[k].seed == 9)[0]
 	var was: Dictionary = world.state.stairs[id].duplicate()

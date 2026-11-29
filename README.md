@@ -78,7 +78,11 @@ also holds the people: avatars to wear, and nearby gardens to join.
 - Left stick forward: aim a teleport from the left hand, whatever it holds;
   release to go, into the sky to float. Ease the stick back to land nearer
   along the aim.
-- Left stick left/right: snap turn; back: turn round. The right stick does nothing.
+- Left stick left/right: snap turn; back: turn round.
+- Tap the stairs tool's trigger on a flight, landing or plank bridge to set a cart there; tap again
+  to couple on another. Teleport into a cart to ride it: the right stick, forward or back,
+  sets the pace along the stairs and landings it joins, and a teleport gets off. Otherwise
+  the right stick only works avatar expressions.
 - Left X (the Frame's D-pad down): undo. Right A: redo. One history across every
   tool; with others, each player undoes only their own steps.
 - Animals come on their own, drawn by what you make: ducks and fish to a pond, butterflies

@@ -15,7 +15,7 @@ const COMMAND_BYTES := 4096
 const LAID := ["stairs", "paths", "easels", "boulders"]
 const WIPED := "*"
 const DROWNING := ["heights", "ponds", "plant", "tree"]
-const FORMAT := 12
+const FORMAT := 13
 ## Of a day: a minute.
 const RUN_STEP := 1.0 / 1440.0
 ## Seconds: each keep copies the whole garden on the frame.

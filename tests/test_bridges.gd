@@ -17,7 +17,7 @@ func _run() -> void:
 
 
 func _bridge(sag: float, rail := "rope", width := 1.2) -> Dictionary:
-	return {"a": Vector3(0, 3, 0), "b": Vector3(10, 3.5, 0), "width": width, "sag": sag, "rail": rail, "seed": 4, "paint": Palette.plain(), "on": PackedInt32Array()}
+	return {"a": Vector3(0, 3, 0), "b": Vector3(10, 3.5, 0), "width": width, "sag": sag, "rail": rail, "seed": 4, "paint": Palette.plain(), "on": PackedInt32Array(), "carts": 0, "train_at": 0.0}
 
 
 func _hangs() -> void:

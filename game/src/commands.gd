@@ -33,7 +33,7 @@ const MAX_SUPPORTS := 8
 ## By garden table; `paint` and a wall's `roof` also change, by the entries they name (`_reshape`).
 const RESHAPES := {
 	"walls": ["points", "height", "rise", "top", "finish", "wear", "foundation", "planks", "gable_end", "openings", "lanterns", "flags", "clutter", "ruins"],
-	"stairs": ["rail", "a", "b", "width", "sag", "on"],
+	"stairs": ["rail", "a", "b", "width", "sag", "on", "carts", "train_at"],
 	"boulders": ["at", "turn", "sink", "scale", "style"],
 	"decorations": ["style", "at", "turn", "s", "lantern", "to"],
 	"easels": ["at", "yaw"],
@@ -701,4 +701,7 @@ static func _stairs(d: Dictionary) -> Variant:
 	var on: Variant = d.get("on")
 	if not _supports(on):
 		return null
-	return {"a": d.a, "b": d.b, "width": d.width, "sag": d.sag, "seed": d.seed, "rail": d.rail, "paint": d.paint, "on": on}
+	var carts: Variant = d.get("carts")
+	if typeof(carts) != TYPE_INT or carts < 0 or carts > CartTrack.MOST or carts > 0 and not StairLayout.decked(d) or not _in(d.get("train_at"), Vector2(0.0, 1.0)):
+		return null
+	return {"a": d.a, "b": d.b, "width": d.width, "sag": d.sag, "seed": d.seed, "rail": d.rail, "paint": d.paint, "on": on, "carts": carts, "train_at": d.train_at}

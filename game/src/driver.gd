@@ -2509,6 +2509,66 @@ func _stairs(s: Dictionary) -> void:
 	main.stair_tool.end(hand)
 
 
+## Taps the stairs tool `count` times on the stairs under `at` (x, z), each setting a cart or coupling one on.
+func _cart(s: Dictionary) -> void:
+	var hand: Hand = main.rig.right
+	hand.tool = Hand.Tool.STAIRS
+	var over := main.world.terrain.ground(s.at[0], s.at[1]) + Vector3.UP * 60.0
+	var hit: Dictionary = main.stair_tool.aim(over, Vector3.DOWN)
+	if not hit.has("stair"):
+		_fail("no stairs under %s to set a cart on" % [s.at])
+		return
+	for i in s.get("count", 1):
+		var had := _carts_set()
+		main.stair_tool.begin(hand, hit.point, StairTool.WIDTH, hit.stair)
+		main.stair_tool.end(hand)
+		await _frames(2)
+		if _carts_set() != had + 1:
+			_fail("the stairs under %s took no cart" % [s.at])
+			return
+	var carts: Carts = main.world.stairs.carts
+	carts.lay_now()
+	print("carts: %s" % [carts.trains.values().map(func(t: Carts.Train) -> String: return "%d on a %.1f m track of %d stairs" % [t.carts.size(), t.track.length, t.track.ids.size()])])
+
+
+## Teleports into the cart nearest `at` (x, z), then rides with the right stick pushed each [push, seconds] of `pace`
+## in turn, capturing the view at a leg's end where it names a capture.
+func _ride(s: Dictionary) -> void:
+	var carts: Carts = main.world.stairs.carts
+	carts.lay_now()
+	var near := Vector2(s.at[0], s.at[1])
+	var apart := func(c: Node3D) -> float: return Vector2(c.global_position.x, c.global_position.z).distance_to(near)
+	var best: Node3D
+	for t: Carts.Train in carts.trains.values():
+		for c in t.carts:
+			if best == null or apart.call(c) < apart.call(best):
+				best = c
+	if best == null:
+		_fail("no cart to ride")
+		return
+	main.rig.teleport(best.global_position, 0.0)
+	var waited := 0
+	while carts.riding == null and waited < 120:
+		await get_tree().process_frame
+		waited += 1
+	if carts.riding == null:
+		_fail("the teleport into a cart at %s did not board it" % best.global_position)
+		return
+	var from := main.rig.global_position
+	for leg: Array in s.pace:
+		Hand.injected_sticks["right_hand"] = Vector2(0, leg[0])
+		await get_tree().create_timer(leg[1]).timeout
+		if leg.size() > 2:
+			await _shot({"capture": leg[2]})
+	Hand.injected_sticks.erase("right_hand")
+	var ride := carts.riding
+	print("ride: its middle %.1f m along a %.1f m track, from %s to %s, pace %.2f m/s" % [ride.middle, ride.track.length, from, main.rig.global_position, ride.pace] if ride != null else "ride: left the train")
+
+
+func _carts_set() -> int:
+	return main.world.state.stairs.values().reduce(func(n: int, d: Dictionary) -> int: return n + d.carts, 0)
+
+
 ## Leaves whether later scripted builds are bounded as it was.
 func _stair_field(_s: Dictionary) -> void:
 	main.world.submit({"op": "wipe"})
@@ -2518,7 +2578,7 @@ func _stair_field(_s: Dictionary) -> void:
 	for row in 9:
 		for col in 9:
 			var a := main.world.terrain.ground((col - 4) * 3.5, (row - 4) * 6.0)
-			var d := {"a": a, "b": a + Vector3(0, 2.4, -4), "width": 1.2, "sag": 0.0, "rail": "stone" if col % 2 == 0 else "wood", "seed": row * 9 + col, "paint": Palette.plain(), "on": PackedInt32Array()}
+			var d := {"a": a, "b": a + Vector3(0, 2.4, -4), "width": 1.2, "sag": 0.0, "rail": "stone" if col % 2 == 0 else "wood", "seed": row * 9 + col, "paint": Palette.plain(), "on": PackedInt32Array(), "carts": 0, "train_at": 0.0}
 			if col % 3 == 1:
 				d.b = a + Vector3(0, 3, -1)
 			elif col % 3 == 2:

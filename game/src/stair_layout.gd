@@ -42,6 +42,7 @@ var _width := 0.0
 var _paint: PackedInt32Array
 var _rise := 0.0
 var _sag := 0.0
+var _decked := false
 
 static func classify(d: Dictionary) -> Kind:
 	if d.sag > 0.0:
@@ -53,9 +54,10 @@ static func classify(d: Dictionary) -> Kind:
 	return Kind.LADDER if rise > run * LADDER_SLOPE else Kind.FLIGHT
 
 static func railed(d: Dictionary) -> bool:
-	return d.rail != "none" and can_rail(d)
+	return d.rail != "none" and decked(d)
 
-static func can_rail(d: Dictionary) -> bool:
+## Whether it has a deck, which railings run along and carts ride: anything but a ladder or a single rope.
+static func decked(d: Dictionary) -> bool:
 	return classify(d) != Kind.LADDER and not single(d)
 
 static func single(d: Dictionary) -> bool:
@@ -124,6 +126,7 @@ func build(d: Dictionary) -> void:
 	_paint = d.paint
 	_rise = rise
 	_sag = d.sag
+	_decked = decked(d)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = d.seed
 	if kind == Kind.BRIDGE:
@@ -168,6 +171,24 @@ func build(d: Dictionary) -> void:
 			else:
 				_beam(a + offset + Vector3.UP * RAIL_HEIGHT, b + offset + Vector3.UP * RAIL_HEIGHT, 0.12, d.rail, rng)
 	_bound()
+
+
+## What a cart's wheels run on (`CartTrack`), from the lower end to the upper: up a flight over its treads' front
+## edges, from the ground a tread short of its foot, then level over its last tread; along a landing or a bridge's
+## deck. Empty where there is no deck (`decked`).
+func line() -> PackedVector3Array:
+	if not _decked:
+		return PackedVector3Array()
+	if kind == Kind.BRIDGE:
+		var out := PackedVector3Array()
+		var n := maxi(2, ceili(_run / 0.5))
+		for i in n + 1:
+			out.append(deck(float(i) / n))
+		return out
+	var top := _foot + _along * _run + Vector3.UP * _rise
+	if kind == Kind.LANDING:
+		return PackedVector3Array([_foot, top])
+	return PackedVector3Array([_foot - _along * _depth, top - _along * _depth, top])
 
 
 ## `t` runs from the lower end (0) to the upper (1).

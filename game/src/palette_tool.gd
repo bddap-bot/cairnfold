@@ -136,7 +136,7 @@ func aim_style(origin: Vector3, dir: Vector3) -> Dictionary:
 	if not rock.is_empty():
 		return _unwalled_style_target(Restyle.STONE, rock.point, "boulders", rock.boulder.id)
 	if not stair.is_empty():
-		if not StairLayout.can_rail(world.state.stairs[stair.stair]):
+		if not StairLayout.decked(world.state.stairs[stair.stair]):
 			return {}
 		return _unwalled_style_target(Restyle.RAIL, stair.point, "stairs", stair.stair)
 	if not floor.is_empty():

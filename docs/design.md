@@ -3042,6 +3042,7 @@ Stage numbers refer to the build order at the end.
 | Grass, flowers, bushes | Brush-painted vegetation, layered, painting again makes it bushier | Instanced geometry grass and flowers. Flowers and grass are two tools; the trigger of a hand holding one paints where it points; the brush widens with distance and painting a spot again thickens it. Flowers grow in clumps about 1.3 m across, each one of nine soft colours (white, butter, peach, pinks, lavender, violet, blues), so a stroke paints a few colour patches with nothing to pick | 1 (done), 3 (done) |
 | Trees, bushes | Placed one at a time, random look, billboards that suggest leaves | Procedural trunks and lumpy foliage blobs in five species the style tool picks per tree; the trigger of a hand holding the tree tool plants an oak where it points. The tree's entry on the wheel opens two, trees and bushes; a bush is one blob like the meadow's own, placed through the same command, save and budget as a tree. Directive (verbatim): "Can you give us a way to place bushes, not just trees"; a grip on a tree or bush, the meadow's own too, carries it along the ground, and two grips on a tree size it by their span (see "Moving and sizing a tree") | 1 (done), 3 (done) |
 | Boulders | Not in Tiny Glade | The boulder tool's trigger sets one down where it points, each a new shape from its own seed (`BoulderLayout`): a squat ellipsoid cut by six to ten fracture planes and a flat bed, its edges worn round by a soft minimum and its faces pitted by noise, so no two are alike and none is a ball. The seed alone is stored, with where it stands and its turn, so a boulder loads and networks the same everywhere. One hand's grip carries it, turning it every way with the hand, and two size it by their span, from 0.08 times up without bound (`WallTool.Sizing`, as for trees and openings, each of which one hand carries); its far-mesh distance grows with it. Directive (verbatim): "During that grab and move, boulders position and 3D orientation both map to the boulder, not just position and 2D orientation like when placing houses." Wherever it is let go over the ground it drops straight down until some point of it meets the ground, then sinks a fifth of how far it reaches below its centre (`BoulderLayout.rest`), so it rests whichever way it is turned; pushed into the ground it stays as deep as it was let go, down to the depth that leaves 15% of its height showing, so a ray still finds it to grip, delete or restyle and a mostly buried one still reads as a stone (directive (verbatim): "Let's allow players to mostly bury a boulder. It need not snap up after placing it halfway underground."); its depth is stored with it, and a ray meeting its buried part through the ground meets nothing; it rides the ground as it is reshaped, rising on a hill pulled under it and sinking into a hollow, and undoing the ground edit sets it back; the colour tool paints it any stone swatch, and the style tool gives it any of painted stone's styles (see "Ground materials"). It draws in wall stone, near as 1280 triangles and past 30 m times its scale as 80; the delete beam, the teleport ray and a hand stop at its own surface, and a player over it stands on its top. The budget counts a boulder by its scale squared (a metre-wide one a unit, a pebble a quarter) up to `Budget.BOULDER_MOST_US`, the most one costs however large (see "Boulder cost by size"), so the room alone bounds how many giants a garden holds, never how big one grows. A unit costs `Budget.COSTS.boulder`, the Quest 2's crowd price `demo/costs.json` fits (its records under "Build budget"), charged the same on every device as every budget cost is | 7 (done) |
+| Cart rides | None | A tap of the stairs tool on a flight, landing or plank bridge sets a cart there and further taps couple carts into a train; rails run along the stairs and landings joined end to end; a teleport into a cart rides it, the right stick setting the pace (see "Cart rides") | 30 (done) |
 | Terrain | Stroke-drawn hills with editable height and steepness; steep means rocky | Not a tool: a grip on the ground, whatever the hand holds, grabs it where it points (a pond's bed under its water too) and the hand pulls it up into a hill or pushes it into a hollow; farther ground grabs a wider hill, and taller hills widen so their flanks stay walkable. Grass, flowers, trees and walls follow the ground live; earth and then stone ground show on steep slopes | 7 (shaping done) |
 | Water | Dug holes with a flat surface and normal-map waves | The pond tool fills the hollow beside the point it is aimed at up to that point's height, at most to just below its rim, with depth-tinted water, shore foam and ripples where a hand breaks it (see "Water") | 7 (water done) |
 | Water life and winter | Fish and lilypads in ponds; in winter ponds freeze, snow lies on roofs, wall tops and the ground, and trees stand bare | Fish come to every pond deep enough (see "Wildlife") and lilypads float on it in rafts, placed by the pond's own ground. The meadow's winter swatch freezes ponds to still, frosted ice with the fish showing under it, lays snow on whatever faces up under the open sky (roofs, wall tops, sills, benches, the ground, less on paths) and bares the broadleaved trees to their boughs; firs and bushes keep their leaves (see "Water life and winter") | 24 (done) |
@@ -3722,8 +3723,9 @@ subtree means letting go and opening the wheel again.
 Directive (verbatim): "I think making teleport its own item was- was a mistake for me. And I think we can get rid of it, and keep the- the old teleport"
 
 Teleport is not a tool. The left stick pushed forward aims from the left hand whatever it holds, so no
-choice of tools leaves you unable to move, and aiming at the ground is how you come back down. The same stick turns,
-so one thumb moves the body and the right stick stays free for avatar menus.
+choice of tools leaves you unable to move, and aiming at the ground is how you come back down. A teleport is a cut;
+the one glide is a cart's ride, level across and no harder than 1.5 m/s each second (see "Cart rides"). The same stick turns,
+so one thumb moves the body and the right stick stays free for avatar menus and a cart's pace (see "Cart rides").
 
 Directive (verbatim): "Free up our right joystick in preparation then by putting our snap turning onto the left joystick."
 
@@ -4088,7 +4090,7 @@ One table, `Controls.ACTIONS`, says what each hand's inputs do, and both hands a
 tool, grip to grab, upper face button held for the wheel. The lower face buttons walk the history: left X
 undoes, right A redoes. The left stick moves the body: forward teleports from the left hand, left or right turns,
 back turns round; a stick flick reads as a button (`Hand.FLICKS`). No action reads the right stick, kept for avatar
-menus. `Controls.DEVICES` lists what each shipped device's controls arrive
+menus and, in a cart, its pace (see "Cart rides"). `Controls.DEVICES` lists what each shipped device's controls arrive
 as, so each device's bindings derive from the one table; `tests/test_bindings.gd` holds every control of
 every device and checks it does its action alone, that every action reaches a control on every hand it
 names, that no wheel opens on a stick click, and that each device's profile binds every control. The Frame's
@@ -4320,6 +4322,7 @@ the epic, https://github.com/bddap-bot/cairnfold/issues/1, in this order:
 27. Photo styles: painterly, sculpture and colour-filtered photos chosen on the camera, a style able to stay on the whole view. (Done.)
 28. Gardens shelf: several gardens side by side as dioramas to pick from, a new blank garden or a starting build, and backups 5, 10, 60 and 120 minutes back to return to. (Done.)
 29. Music for each season: each season has its own piece in the adaptive music, and winter's carries a festive layer. (Done.)
+30. Cart rides: carts set on stairs ride them with the player aboard, coupled into trains, the stick setting the pace. (Done.)
 
 ## Water
 
@@ -6050,7 +6053,7 @@ time a frame from the air and 4.5 on the ground, at step 6.
 Report (verbatim): "I liked the stair slash bridge object that you had in a previous build. It didn't work in that build, but I did like the idea. Um, and I would like to see it in the real game"
 
 The stairs tool lives beside paths on the tool wheel. Hold the trigger at one end,
-point at the other, then release. Either end can be ground, a wall top, a flat roof
+point at the other, then release; a tap on stairs sets a cart on them instead (see "Cart rides"). Either end can be ground, a wall top, a flat roof
 or an existing landing. A level stroke along the ground is a landing, and one between two high points hangs as a
 bridge (see "Bridges"); a near-vertical run becomes a wooden ladder. A flight, landing or ladder runs as long as a wall
 can, its treads and railings charged by the metre against the build budget. Railings are stone until
@@ -6115,6 +6118,51 @@ bank across every pond in the meadow's ring, the railing styles in turn. On the 
 72 Hz with no late frame ([record](../perf/frame/stress/20261025T165208Z-b4e2a39.json)): 3.5 ms of GPU time a frame
 from the air and on the ground, at step 16, where the ladder came down at the village and stayed. The same phases
 alone with the ladder pinned at its top step hold too, with no late frame, at 9.2 ms from the air and 9.0 on the ground.
+
+## Cart rides
+
+A tap of the stairs tool's trigger on a flight, landing or plank bridge, let go before it draws stairs
+(`Commands.STAIRS_SHORTEST`), sets a cart where it points (`StairTool.set_cart`). A tap anywhere on a track that
+already holds a train couples another cart on behind it, up to six (`CartTrack.MOST`) and no longer than the track.
+A cart is a plank tub on four iron wheels in its stairs' woodwork colour, and rails run under every track a train
+stands on. The stairs keep their train as `carts`, how many, and `train_at`, where its middle stands along their line
+(0 at the lower end, 1 at the upper), so a train stands alike whichever way its track runs: a tap is one `reshape`, so undo takes the last cart off, and saving, the shelf's
+backups and joining a garden keep the train. A ladder or a single rope has no deck to take one
+(`StairLayout.decked`); a grip that carries or narrows stairs into one takes their carts off. Delete takes stairs
+with their train. Each cart is charged `Budget.CART_M2` against the build budget.
+
+The track (`CartTrack.through`) joins the line of each flight, landing and plank bridge (`StairLayout.line`) end to
+end wherever two ends lie within 1 m (`CartTrack.JOIN`), either way round, so a flight drawn down from a landing's far
+end carries the track on; at a branch it takes the nearest end, and never one that turns back on it (`CartTrack.TURN`),
+so stairs side by side make no hairpin. A flight's line runs up over its treads' front edges, from the ground a tread
+short of its foot, then level over its last tread; a landing's along its deck; a bridge's along the deck's hang.
+Where two lines run over each other at a join, the track takes the first only as far as the second begins, so it
+never runs back. Landings round a square close into a loop a train runs round and round; any other track has two ends,
+and the whole train stays between them. Carts held by several stairs on one track make one train of up to six, held by
+the first laid. Coupled carts follow `CartTrack.PITCH` (1.4 m) apart, each faced and pitched along the track between its
+wheels.
+
+A teleport that lands in a cart stands the player in the middle of its floor, and the train carries them
+(`Carts.landed`, `Rig.ride`). The right stick sets the pace: held forward it gains 1.5 m/s each second the way the
+rider faces along the track, held back it slows the train and then runs it the other way; let go, the train keeps its
+pace, and one slower than 0.3 m/s eases to a stop, so a pull back brings it to rest. It goes no faster than 4 m/s, and an open
+track's end brakes it to rest. While an avatar expression turns on either hand, the stick works that instead. The
+left stick keeps its teleport and snap turns: a teleport out of the cart gets off and sets the train where it stopped,
+on the stairs under its middle, one edit, so undo puts it back. Until then the ride is the rider's own: other players
+see the train jump to where it stopped when they get off. Stairs laid or taken while a train runs may turn its track to
+run the other way or end it; the rider rides on in the cart standing where theirs stood, the way they were going.
+
+`tests/test_carts.gd` lays the track up a flight over the front edge of each of its treads, along a landing and down
+a flight drawn from its far end, on or over every tread and never back on itself; checks ladders, single ropes, stairs apart and side by side, a
+bridge's hang and a loop; spaces and pitches a train, alike whichever way its track runs; and paces a ride with the stick to a stop at the track's end and
+back. In the game it sets a cart and couples two more with the tool, undoes, keeps the train through a snapshot, rides
+it with the stick through a snap turn, gets off by teleport where the train then stands and undoes that, and takes the
+stairs with their train; joins two trains' tracks into one train of six, which getting off sets on one stairs; and
+turns a track under a rider, who rides on. `demo/carts.json` runs a track from the meadow up a flight onto a capped wall, across a rope
+bridge to a second wall and down a flight to the meadow, couples a train of four and rides it end to end
+(`carts-train` before and `carts-end` after from one view outside, `carts-aboard` and `carts-onward` from a rider in a
+cart behind the first). The stress scene's `carts/ride` phase rides a train of six, set at the foot of a flight into the bounded
+village of two-storey houses with wings, along the street between its rows and up a flight at its far end.
 
 ## Standing on what you built
 

@@ -163,6 +163,9 @@ func _ready() -> void:
 	rig.placed.connect(func() -> void:
 		for hand in rig.hands:
 			hand.close_wheel())
+	world.stairs.carts.rig = rig
+	# After the head takes a refit's scale, which place() defers.
+	rig.placed.connect(world.stairs.carts.landed, CONNECT_DEFERRED)
 	if args.has("join"):
 		var at: PackedStringArray = str(args.join).split(":")
 		session.join.call_deferred(at[0], int(at[1]) if at.size() > 1 else Session.PORT)

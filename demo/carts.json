@@ -1,0 +1,21 @@
+[
+  {"op": "place", "x": -18, "z": 8},
+  {"op": "wall", "points": [[-4, -4], [-4, 4]], "seconds": 0.5},
+  {"op": "top", "index": 0, "style": "cap"},
+  {"op": "wall", "points": [[3, -4], [3, 4]], "seconds": 0.5},
+  {"op": "top", "index": 1, "style": "cap"},
+  {"op": "stairs", "a": [-16, 0, 0], "b": [-10, 0, 0], "ground": true, "rail": "none", "seconds": 0.5},
+  {"op": "stairs", "a": [-10, 0, 0], "b": [-4, 0, 0], "on": true, "rail": "wood", "seconds": 1},
+  {"op": "stairs", "a": [-4, 0, 0], "b": [3, 0, 0], "on": true, "rail": "rope", "seconds": 1},
+  {"op": "stairs", "a": [3, 0, 0], "b": [9, 0, 0], "on": true, "rail": "wood", "seconds": 1},
+  {"op": "stairs", "a": [9, 0, 0], "b": [15, 0, 0], "ground": true, "rail": "none", "seconds": 0.5},
+  {"op": "cart", "at": [-12, 0], "count": 4},
+  {"op": "wait", "seconds": 3},
+  {"op": "view", "eye": [-4, 10, 17], "at": [-4, 0, 0]},
+  {"op": "capture", "name": "carts-train"},
+  {"op": "view", "ground": true, "eye": [-12.7, 1.65, 0], "at": [-6.5, -0.6, 0]},
+  {"op": "ride", "at": [-12.7, 0], "pace": [[0.6, 2.5, "carts-aboard"], [0, 1.2, "carts-onward"], [0, 14]]},
+  {"op": "view", "eye": [-4, 10, 17], "at": [-4, 0, 0]},
+  {"op": "capture", "name": "carts-end"},
+  {"op": "quit"}
+]

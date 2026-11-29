@@ -324,9 +324,9 @@ func _on_stairs_and_a_bridge(rig: Rig, world: World) -> void:
 		var on := w.layout.point_at(3.5)
 		tops.append(rig.solid_hit.call(on + Vector3.UP * 20.0, Vector3.DOWN, 40.0).point.y)
 	var deck := maxf(tops[0], tops[1])
-	var bridge := {"a": Vector3(-4, deck, -0.5), "b": Vector3(3, deck, -0.5), "width": 1.2, "sag": 0.4, "rail": "wood", "seed": 5, "paint": Palette.plain(), "on": ids}
+	var bridge := {"a": Vector3(-4, deck, -0.5), "b": Vector3(3, deck, -0.5), "width": 1.2, "sag": 0.4, "rail": "wood", "seed": 5, "paint": Palette.plain(), "on": ids, "carts": 0, "train_at": 0.0}
 	var foot := main.world.terrain.ground(-9, 1.5)
-	var flight := {"a": foot, "b": Vector3(-4, tops[0], 1.5), "width": 1.2, "sag": 0.0, "rail": "stone", "seed": 6, "paint": Palette.plain(), "on": PackedInt32Array([ids[0]])}
+	var flight := {"a": foot, "b": Vector3(-4, tops[0], 1.5), "width": 1.2, "sag": 0.0, "rail": "stone", "seed": 6, "paint": Palette.plain(), "on": PackedInt32Array([ids[0]]), "carts": 0, "train_at": 0.0}
 	world._order(bridge.merged({"op": "stairs"}), 1)
 	world._order(flight.merged({"op": "stairs"}), 1)
 	var keys: Array = world.stairs.layouts.keys()

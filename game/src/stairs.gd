@@ -7,10 +7,12 @@ var layouts := {}
 var rail := "stone"
 var _growing := {}
 var world: World
+var carts := Carts.new(self)
 
 func _init(shared: Masonry, garden: World) -> void:
 	masonry = shared
 	world = garden
+	add_child(carts)
 
 func put(id: int, data: Dictionary) -> void:
 	var layout := StairLayout.new()
@@ -21,11 +23,13 @@ func put(id: int, data: Dictionary) -> void:
 	shown.reveal(0)
 	add_child(shown)
 	_growing[id] = {"node": shown, "count": 0.0, "shown": -1}
+	carts.lay_later()
 
 func take(id: int) -> void:
 	layouts.erase(id)
 	_stop_growing(id)
 	masonry.remove(Masonry.build_owner(id))
+	carts.lay_later()
 
 func _process(delta: float) -> void:
 	for id: int in _growing.keys():
@@ -45,6 +49,7 @@ func show_reshaped(id: int, data := {}) -> void:
 	layout.build(World.reshaped(world.state.stairs[id], data))
 	layouts[id] = layout
 	_place(id)
+	carts.lay_later()
 
 func _place(id: int) -> void:
 	masonry.place(Masonry.build_owner(id), Wall.stone_parts(layouts[id].stones, Wall.kinds()))

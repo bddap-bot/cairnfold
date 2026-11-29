@@ -355,13 +355,18 @@ static func boulder(scale: float) -> float:
 	return clampf(scale * scale, BOULDER_LEAST, BOULDER_MOST_US / COSTS.boulder)
 
 
+## A cart as metres of wall: about what its 13 boards and wheels cost as stone. Its track's rails are a few long boxes
+## a stairs, two a half metre on a bridge, measured with the train in the stress scene's `carts/ride`.
+const CART_M2 := 3.0
+
+
 static func stairs(d: Dictionary) -> Dictionary:
 	var run := d.a.distance_to(d.b) as float
 	var rails := 2.0 * StairLayout.RAIL_HEIGHT * run if StairLayout.railed(d) else 0.0
 	var sides := 0.0
 	if StairLayout.classify(d) == StairLayout.Kind.FLIGHT:
 		sides = Vector2(d.b.x - d.a.x, d.b.z - d.a.z).length() * absf(d.b.y - d.a.y) * 0.5
-	return {"wall_m2": run * d.width + rails + sides}
+	return {"wall_m2": run * d.width + rails + sides + d.carts * CART_M2}
 
 
 static func ground(d: Dictionary) -> Dictionary:

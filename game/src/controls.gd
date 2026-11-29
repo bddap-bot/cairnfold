@@ -1,7 +1,7 @@
 class_name Controls
 extends RefCounted
 
-## Code reads actions through `Buttons`, never inputs. The right stick is kept free for avatar menus.
+## Code reads actions through `Buttons`, never inputs. The right stick is kept free for avatar menus and a cart's pace.
 const ACTIONS := {
 	"tool": {"left_hand": "trigger_click", "right_hand": "trigger_click"},
 	"grab": {"left_hand": "grip_click", "right_hand": "grip_click"},
