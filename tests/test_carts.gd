@@ -1,5 +1,8 @@
 extends "res://../tests/support/suite.gd"
 
+## How far the stress village's wings stand off their houses' middles (`Driver._village`, step * 0.2), and a margin.
+const WING_OFF := 1.5
+
 
 func _run() -> void:
 	_along_stairs_and_landings()
@@ -447,26 +450,40 @@ func _stress() -> void:
 	check(at >= 0, "the stress scene has a carts/ride phase")
 	if at < 0:
 		return
-	var village := step_before(steps, at, "village")
+	var wipe := step_before(steps, at, "bare")
+	var bound := step_before(steps, wipe, "budget")
+	var own := steps.slice(wipe, at).all(func(s: Dictionary) -> bool: return s.op != "label")
+	check(own and steps[bound].bounded, "the phase is built on its own wipe within the build budget")
+	if not own:
+		return
 	var ride := steps.find_custom(func(s: Dictionary) -> bool: return s.op == "ride", at)
 	check(ride > at, "it rides in the phase")
-	main.world.limit = 1.0
-	var phase := steps.slice(village, ride + 1).filter(func(s: Dictionary) -> bool: return s.op != "capture")
+	var phase := steps.slice(wipe, ride + 1).filter(func(s: Dictionary) -> bool: return s.op != "capture")
 	for leg: Array in phase[-1].pace:
 		leg.resize(2)
-	var played := await play([steps[0]] + phase)
+	var played := await play([steps[bound]] + phase)
 	var carts: Carts = main.world.stairs.carts
 	check(not played.failed, "the phase plays")
-	check(carts.trains.size() == 1 and carts.trains.values()[0].carts.size() >= 4, "a long train stands on the track")
+	check(main.world.fill() <= main.world.limit, "within the build budget: fill %.3f of %.3f" % [main.world.fill(), main.world.limit])
+	check(main.world.stairs.layouts.size() == phase.filter(func(s: Dictionary) -> bool: return s.op == "stairs").size(), "every flight of the track stands")
+	check(carts.trains.size() == 1 and carts.trains.values()[0].carts.size() == 6, "a train of six stands on the track")
 	var houses: Array = main.tool.walls
-	check(houses.size() > 60, "the densest village stands: %d buildings" % houses.size())
+	check(houses.size() >= 3, "a two-storey house and its wing stand where the budget leaves room: %d buildings" % houses.size())
 	var t: Carts.Train = carts.trains.values()[0]
-	var near := 0
-	for i in 100:
-		var p := t.track.at(t.track.length * i / 99.0)
-		if houses.any(func(w: Wall) -> bool: return Vector2(w.layout.points[0].x, w.layout.points[0].z).distance_to(Vector2(p.x, p.z)) < 6.0):
-			near += 1
-	check(near > 50, "the track runs among the houses: %d of 100 points within 6 m of one" % near)
-	check(carts.riding == t and t.middle > t.track.middle_range(t.carts.size()).y - 0.5, "the phase rides the train through the village to its far end: %.1f of %.1f" % [t.middle, t.track.length])
+	var line := PackedVector2Array()
+	for i in 200:
+		var p := t.track.at(t.track.length * i / 199.0)
+		line.append(Vector2(p.x, p.z))
+	var last := 0.0
+	for w: Wall in houses:
+		var mid := Vector2.ZERO
+		for q in w.layout.points:
+			mid += Vector2(q.x, q.z) / w.layout.points.size()
+		var apart := INF
+		for p in line:
+			apart = minf(apart, p.distance_to(mid))
+		check(apart >= last - WING_OFF and (last > 0.0 or apart < 4.0), "the village grows from the street outward: a building %.1f m from the track after one %.1f m" % [apart, last])
+		last = maxf(last, apart)
+	check(carts.riding == t and t.middle > t.track.middle_range(t.carts.size()).y - 0.5, "the phase rides the train past the houses to the track's far end: %.1f of %.1f" % [t.middle, t.track.length])
 	main.world.limit = INF
 	await play([{"op": "bare"}])

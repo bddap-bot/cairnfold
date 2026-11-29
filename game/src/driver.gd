@@ -1278,6 +1278,7 @@ func _layer_parts(name: String) -> Array[Array]:
 	return out
 
 
+## With `street` it lays the houses nearest the stairs standing first, so those a bounded budget admits line the track.
 func _village(s: Dictionary) -> void:
 	var tool: WallTool = main.tool
 	var start := Time.get_ticks_usec()
@@ -1287,57 +1288,63 @@ func _village(s: Dictionary) -> void:
 	_lay_materials(s)
 	main.tool.thatch = s.get("thatch", false)
 	var stood := tool.walls.size()
-	var k := 0
-	var fronts: Array[Dictionary] = []
+	var cells: Array[Vector2] = []
 	for z in range(-int(r / step), int(r / step) + 1):
 		for x in range(-int(r / step), int(r / step) + 1):
 			var c := Vector2(x, z) * step
-			if c.length() > r - step * 0.5 or c.length() < s.get("inner", 0.0) * sqrt(_area):
-				continue
-			k += 1
-			var yaw := PI * 0.5 * (k % 2)
-			var at := main.world.terrain.ground(c.x, c.y)
-			var on := PackedInt32Array()
-			var entry: Dictionary = s.roofs[k % s.roofs.size()] if s.has("roofs") else {}
-			var size := Vector2(0.7, 0.44) * step
-			for storey in int(entry.get("storeys", s.get("storeys", 1))):
-				var round: bool = entry.get("round", false)
-				var stance := WallTool.stance(at, yaw, round)
-				stance.size = Vector2.ONE * size.y if round else size
-				stance.height = WallTool.HOUSE_HEIGHT
-				stance.curve = s.get("curve", 0.0)
-				stance.rise = entry.get("rise", 0.0) if on.is_empty() else 0.0
-				stance.pitch = entry.get("pitch", s.get("pitch", WallTool.pitch_for(stance)))
-				var house := tool.new_house(stance, on)
-				house.layout.foundation = WallLayout.Foundation[String(entry.get("foundation", "pillars")).to_upper()]
-				_dress_roof(house, entry, size)
-				if s.get("windows", false) and not round:
-					_open_windows(house, k + storey, on.is_empty())
-				if not main.world.fits({"op": "wall", "walls": [house.data()]}):
-					house.free()
-					main.world.cap(null)
-					break
-				tool.build([house])
-				if s.has("doors") and on.is_empty():
-					var front := house.layout.points[0].lerp(house.layout.points[1], 0.5)
-					fronts.append({"at": front, "out": ((front - at) * Vector3(1, 0, 1)).normalized(), "half": s.doors[k % s.doors.size()]})
-				size *= entry.get("upper", 1.0)
+			if c.length() <= r - step * 0.5 and c.length() >= s.get("inner", 0.0) * sqrt(_area):
+				cells.append(c)
+	var order := range(cells.size())
+	if s.get("street", false):
+		var apart := cells.map(_off_stairs)
+		order.sort_custom(func(i: int, j: int) -> bool: return apart[i] < apart[j] or apart[i] == apart[j] and i < j)
+	var fronts: Array[Dictionary] = []
+	for i: int in order:
+		var c := cells[i]
+		var k := i + 1
+		var yaw := PI * 0.5 * (k % 2)
+		var at := main.world.terrain.ground(c.x, c.y)
+		var on := PackedInt32Array()
+		var entry: Dictionary = s.roofs[k % s.roofs.size()] if s.has("roofs") else {}
+		var size := Vector2(0.7, 0.44) * step
+		for storey in int(entry.get("storeys", s.get("storeys", 1))):
+			var round: bool = entry.get("round", false)
+			var stance := WallTool.stance(at, yaw, round)
+			stance.size = Vector2.ONE * size.y if round else size
+			stance.height = WallTool.HOUSE_HEIGHT
+			stance.curve = s.get("curve", 0.0)
+			stance.rise = entry.get("rise", 0.0) if on.is_empty() else 0.0
+			stance.pitch = entry.get("pitch", s.get("pitch", WallTool.pitch_for(stance)))
+			var house := tool.new_house(stance, on)
+			house.layout.foundation = WallLayout.Foundation[String(entry.get("foundation", "pillars")).to_upper()]
+			_dress_roof(house, entry, size)
+			if s.get("windows", false) and not round:
+				_open_windows(house, k + storey, on.is_empty())
+			if not main.world.fits({"op": "wall", "walls": [house.data()]}):
+				house.free()
+				main.world.cap(null)
+				break
+			tool.build([house])
+			if s.has("doors") and on.is_empty():
+				var front := house.layout.points[0].lerp(house.layout.points[1], 0.5)
+				fronts.append({"at": front, "out": ((front - at) * Vector3(1, 0, 1)).normalized(), "half": s.doors[k % s.doors.size()]})
+			size *= entry.get("upper", 1.0)
+			tool.walls[-1].ivy_age = INF
+			on = PackedInt32Array([tool.walls[-1].id])
+		if s.get("wings", false):
+			var wing := at + Vector3.RIGHT.rotated(Vector3.UP, yaw) * step * 0.2
+			wing = main.world.terrain.ground(wing.x, wing.z)
+			var wing_at := WallTool.stance(wing, yaw)
+			wing_at.size = Vector2(0.3, 0.6) * step
+			wing_at.curve = s.get("curve", 0.0)
+			wing_at.pitch = s.get("pitch", WallTool.pitch_for(wing_at))
+			var wing_house := tool.new_house(wing_at)
+			if main.world.fits({"op": "wall", "walls": [wing_house.data()]}):
+				tool.build([wing_house])
 				tool.walls[-1].ivy_age = INF
-				on = PackedInt32Array([tool.walls[-1].id])
-			if s.get("wings", false):
-				var wing := at + Vector3.RIGHT.rotated(Vector3.UP, yaw) * step * 0.2
-				wing = main.world.terrain.ground(wing.x, wing.z)
-				var wing_at := WallTool.stance(wing, yaw)
-				wing_at.size = Vector2(0.3, 0.6) * step
-				wing_at.curve = s.get("curve", 0.0)
-				wing_at.pitch = s.get("pitch", WallTool.pitch_for(wing_at))
-				var wing_house := tool.new_house(wing_at)
-				if main.world.fits({"op": "wall", "walls": [wing_house.data()]}):
-					tool.build([wing_house])
-					tool.walls[-1].ivy_age = INF
-				else:
-					wing_house.free()
-					main.world.cap(null)
+			else:
+				wing_house.free()
+				main.world.cap(null)
 	for n in fronts.size():
 		var f := fronts[n]
 		var path := PathLayout.new()
@@ -1347,6 +1354,17 @@ func _village(s: Dictionary) -> void:
 			path.add(main.world.terrain.ground(p.x, p.z), f.half)
 		main.world.submit(path.data().merged({"op": "path"}))
 	print("village: %d buildings in %.0f ms" % [tool.walls.size() - stood, (Time.get_ticks_usec() - start) / 1000.0])
+
+
+## How far `c` (x, z) stands from the nearest stairs, to the centimetre so rows equally far tie.
+func _off_stairs(c: Vector2) -> float:
+	var near := INF
+	for l: StairLayout in main.world.stairs.layouts.values():
+		var line := l.line()
+		for n in range(1, line.size()):
+			var p := Geometry2D.get_closest_point_to_segment(c, Vector2(line[n - 1].x, line[n - 1].z), Vector2(line[n].x, line[n].z))
+			near = minf(near, p.distance_to(c))
+	return snappedf(near, 0.01)
 
 
 func _open_windows(house: Wall, k: int, ground: bool) -> void:

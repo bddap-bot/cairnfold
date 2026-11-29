@@ -6161,8 +6161,10 @@ stairs with their train; joins two trains' tracks into one train of six, which g
 turns a track under a rider, who rides on. `demo/carts.json` runs a track from the meadow up a flight onto a capped wall, across a rope
 bridge to a second wall and down a flight to the meadow, couples a train of four and rides it end to end
 (`carts-train` before and `carts-end` after from one view outside, `carts-aboard` and `carts-onward` from a rider in a
-cart behind the first). The stress scene's `carts/ride` phase rides a train of six, set at the foot of a flight into the bounded
-village of two-storey houses with wings, along the street between its rows and up a flight at its far end.
+cart behind the first). The stress scene's `carts/ride` phase stands on its own wipe within the build budget, as a player builds: a train of six
+set at the foot of a flight, along a street of landings and up a flight at its far end, then as many two-storey houses
+with wings as the budget leaves, grown from the street outward, so the train rides past the house beside it.
+`tests/test_carts.gd` plays the phase from that wipe with the bound kept.
 
 ## Standing on what you built
 
