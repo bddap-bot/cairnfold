@@ -96,17 +96,17 @@ func put_back() -> String:
 func _shelve(key: String) -> void:
 	var world := session.world
 	var shelf := world.shelf
-	if not world.idle():
+	var id := key.get_slice(":", 1).to_int()
+	if not world.idle() or key.begins_with("garden:") and not id in shelf.gardens:
 		return
 	var snap: Variant = _snapshot(key)
 	session.go_home()
 	if not _whole(snap, key):
 		return
-	var id := key.get_slice(":", 1).to_int()
 	if key.begins_with("backup:"):
 		world.return_to(snap)
 	elif key.begins_with("garden:"):
-		if id != shelf.current and id in shelf.gardens:
+		if id != shelf.current:
 			world.go_to(id, snap)
 	elif not shelf.full():
 		world.go_to(shelf.fresh(), snap)

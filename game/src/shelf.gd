@@ -110,14 +110,18 @@ static func files_of(at: String, id: int) -> Array[String]:
 	return out
 
 
-## Every file of garden `id` in `from` to `to`; false, logged, when one would not move.
+## Every file of garden `id` in `from` to `to`; false, logged and with those moved moved back, when one would not move.
 static func _move(id: int, from: String, to: String) -> bool:
 	DirAccess.make_dir_recursive_absolute(to)
+	var moved: Array[String] = []
 	for f in files_of(from, id):
 		var err := DirAccess.rename_absolute(from.path_join(f), to.path_join(f))
 		if err != OK:
 			push_error("shelf: moving %s to %s: %s" % [f, to, error_string(err)])
+			for back in moved:
+				DirAccess.rename_absolute(to.path_join(back), from.path_join(back))
 			return false
+		moved.append(f)
 	return true
 
 
