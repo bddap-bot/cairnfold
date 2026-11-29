@@ -12,7 +12,10 @@ SR = 44100
 TAIL = 3.0
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "game" / "audio"
 STEMS = ("bed", "lead", "orn")
+FESTIVE = "bells"
 rng = np.random.default_rng(7)
+# Its own generator, so the festive music changes no other sound.
+frng = np.random.default_rng(67)
 
 NAMES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 QUALITY = {
@@ -87,7 +90,7 @@ def pluck(m, dur, vel, g=rng):
     return vel * out
 
 
-def mallet(m, dur, vel):
+def mallet(m, dur, vel, g=rng):
     f = hz(m)
     t = _t(dur + 1.5)
     out = np.exp(-t * 2.2) * np.sin(2 * np.pi * f * t) + 0.1 * np.exp(-t * 14) * np.sin(2 * np.pi * 4 * f * t)
@@ -95,25 +98,25 @@ def mallet(m, dur, vel):
     return vel * out
 
 
-def flute(m, dur, vel):
+def flute(m, dur, vel, g=rng):
     f = hz(m)
     t = _t(dur + 0.6)
     depth = 0.0035 * np.clip((t - 0.3) / 0.5, 0, 1)
     ph = 2 * np.pi * f * np.cumsum(1 + depth * np.sin(2 * np.pi * 5.1 * t)) / SR
     tone = np.sin(ph) + 0.25 * np.sin(2 * ph) + 0.07 * np.sin(3 * ph)
-    breath = _fft_lowpass(rng.standard_normal(len(t)), min(3 * f, 2000)) * 0.05
+    breath = _fft_lowpass(g.standard_normal(len(t)), min(3 * f, 2000)) * 0.05
     env = np.clip(t / 0.09, 0, 1) ** 2 * np.exp(-t * 0.25)
     env *= np.where(t > dur, np.exp(-(t - dur) / 0.12), 1.0)
     return vel * (tone + breath) * env
 
 
-def pad(notes, dur, vel):
+def pad(notes, dur, vel, g=rng):
     t = _t(dur + 2.5)
     out = np.zeros((len(t), 2))
     for m in notes:
         for detune, pan in ((-6, -0.6), (0, 0.0), (6, 0.6)):
             f = hz(m) * 2 ** (detune / 1200)
-            ph = 2 * np.pi * f * t + rng.uniform(0, 6.28)
+            ph = 2 * np.pi * f * t + g.uniform(0, 6.28)
             v = np.sin(ph) + 0.22 * np.sin(2 * ph) + 0.06 * np.sin(3 * ph)
             out += _pan(v, pan)
     env = np.clip(t / 1.4, 0, 1) ** 1.5 * np.where(t > dur, np.exp(-(t - dur) / 0.8), 1.0)
@@ -121,7 +124,7 @@ def pad(notes, dur, vel):
     return vel * out * env[:, None] / (3 * len(notes)) ** 0.5
 
 
-def bass(m, dur, vel):
+def bass(m, dur, vel, g=rng):
     f = hz(m)
     t = _t(dur + 0.8)
     ph = 2 * np.pi * f * t
@@ -131,7 +134,33 @@ def bass(m, dur, vel):
     return vel * v * env
 
 
-INSTRUMENTS = {"pluck": pluck, "mallet": mallet, "flute": flute, "bass": bass}
+def bell(m, dur, vel, g=rng):
+    """A small felted bell: near-harmonic partials, the upper ones gone within a fraction of a second."""
+    f = hz(m)
+    t = _t(dur + 2.0)
+    out = np.zeros_like(t)
+    for ratio, amp, decay in ((1.0, 1.0, 1.6), (2.0, 0.3, 4.0), (2.76, 0.12, 7.0), (4.07, 0.04, 11.0)):
+        if f * ratio > 3000:
+            break
+        out += amp * np.exp(-t * decay) * np.sin(2 * np.pi * f * ratio * t + g.uniform(0, 6.28))
+    out *= 1 - np.exp(-t / 0.003)
+    return vel * out
+
+
+def jingle(m, dur, vel, g=rng):
+    """A shaken string of tiny bells, pitched low and rolled off by 2 kHz so it twinkles without a hiss."""
+    t = _t(0.5)
+    out = np.zeros_like(t)
+    for _ in range(g.integers(4, 7)):
+        f = hz(m) * g.uniform(0.97, 1.03) * g.choice([1.0, 1.26, 1.5])
+        at = int(g.uniform(0, 0.05) * SR)
+        tt = t[: len(t) - at]
+        ring = np.exp(-tt * g.uniform(14, 22)) * (np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(2 * np.pi * 2.4 * f * tt))
+        out[at:] += ring * g.uniform(0.4, 1.0)
+    return vel * _fft_lowpass(out * (1 - np.exp(-t / 0.002)), 2000)
+
+
+INSTRUMENTS = {"pluck": pluck, "mallet": mallet, "flute": flute, "bass": bass, "bell": bell, "jingle": jingle}
 
 
 def _fft_lowpass(x, cutoff, order=2):
@@ -176,23 +205,32 @@ def reverb(x, wet):
 
 
 class Section:
-    def __init__(self, name, bpm, beats, chords, beats_per_chord=4):
-        self.name, self.bpm, self.beats = name, bpm, beats
-        self.parts = {s: [] for s in STEMS}
+    """`season` names the Palette season whose piece it belongs to; a winter section carries the festive stem."""
+
+    def __init__(self, name, season, bpm, beats, chords, beats_per_chord=4, g=rng):
+        self.name, self.season, self.bpm, self.beats, self.g = name, season, bpm, beats, g
+        self.meter = 3 if beats_per_chord % 3 == 0 else 4
+        self.chords = []
+        self.parts = {s: [] for s in STEMS + ((FESTIVE,) if season == "winter" else ())}
         at = 0.0
         for spec in chords:
             span = beats_per_chord
             if isinstance(spec, tuple):
                 spec, span = spec
             notes, root = chord(spec)
+            self.chords.append((at, span, notes))
             self.parts["bed"].append((at, span, notes, "pad", 0.17, 0.0))
             self.parts["bed"].append((at, span, [root], "bass", 0.2, 0.0))
             at += span
 
+    def _g(self, stem):
+        return frng if stem == FESTIVE else self.g
+
     def add(self, stem, events, inst, vel, pan=0.0, shift=0):
+        g = self._g(stem)
         for b, d, n in events:
             if b < self.beats:
-                self.parts[stem].append((b, d, [n + shift], inst, vel * rng.uniform(0.85, 1.05), pan))
+                self.parts[stem].append((b, d, [n + shift], inst, vel * g.uniform(0.85, 1.05), pan))
         return self
 
     def render(self):
@@ -200,13 +238,14 @@ class Section:
         n = int((self.beats * spb + TAIL) * SR)
         stems = {}
         for stem, events in self.parts.items():
+            g = self._g(stem)
             buf = np.zeros((n, 2))
             for b, d, notes, inst, vel, p in events:
                 if inst == "pad":
-                    sig = pad(notes, d * spb, vel)
+                    sig = pad(notes, d * spb, vel, g)
                 else:
-                    sig = _pan(INSTRUMENTS[inst](notes[0], d * spb, vel), p)
-                _add(buf, sig, max(0, int((b * spb + rng.normal(0, 0.006) * (inst != "pad")) * SR)))
+                    sig = _pan(INSTRUMENTS[inst](notes[0], d * spb, vel, g), p)
+                _add(buf, sig, max(0, int((b * spb + g.normal(0, 0.006) * (inst != "pad")) * SR)))
             stems[stem] = reverb(buf, 0.22 if stem == "bed" else 0.32)
         return stems
 
@@ -224,18 +263,18 @@ def sections():
     D, Ds = 2, 3
     out = []
 
-    s = Section("first-light", 100, 32, ["B", "G#m", "E", "F#", "B", "D#m", "E", "F#sus4"])
+    s = Section("first-light", "spring", 100, 32, ["B", "G#m", "E", "F#", "B", "D#m", "E", "F#sus4"])
     s.add("lead", moved(M1, 0, -12), "pluck", 0.5, -0.15).add("lead", moved(M1, 16, -12), "pluck", 0.4, -0.15)
     s.add("orn", [(16, 4, note("D#4")), (20, 4, note("B3")), (24, 4, note("G#3")), (28, 4, note("A#3"))], "flute", 0.22, 0.3)
     out.append(s)
 
-    s = Section("ostinato", 108, 32, ["Bm", "G", "Em", "F#", "Bm", "G", "Em7", ("F#sus4", 2), ("F#", 2)])
+    s = Section("ostinato", "autumn", 108, 32, ["Bm", "G", "Em", "F#", "Bm", "G", "Em7", ("F#sus4", 2), ("F#", 2)])
     s.add("lead", moved(M2, 0, -12), "pluck", 0.42, -0.2).add("lead", moved(M2, 16, -12), "pluck", 0.38, -0.2)
     s.add("lead", [(8, 4, note("F#4")), (12, 2, note("E4")), (14, 2, note("D4")), (24, 4, note("F#4")), (28, 4, note("C#4"))], "flute", 0.3)
     s.add("orn", ostinato(8, 32, note("D4"), note("C#4")), "mallet", 0.22, 0.35)
     out.append(s)
 
-    s = Section("waltz", 138, 48, ["B", "G#m", "E", "F#", "B", "D#m", ("E", 3), ("F#", 3), "B"], 6)
+    s = Section("waltz", "summer", 138, 48, ["B", "G#m", "E", "F#", "B", "D#m", ("E", 3), ("F#", 3), "B"], 6)
     for half, (inst, shift, vel) in enumerate((("pluck", -12, 0.42), ("flute", -24, 0.32))):
         long_notes = [n for _, d, n in M1 if d >= 1]
         pickups = [n for _, d, n in M1 if d < 1]
@@ -251,26 +290,26 @@ def sections():
                 s.parts["bed"].append((bar * 3 + beat, 0.6, [n + 12], "pluck", 0.07, 0.25))
     out.append(s)
 
-    s = Section("overlay-minor", 104, 32, ["Bm", "Gmaj7", "Em7", "F#sus4", "Bm", "Gmaj7", "Em7", "F#"])
+    s = Section("overlay-minor", "autumn", 104, 32, ["Bm", "Gmaj7", "Em7", "F#sus4", "Bm", "Gmaj7", "Em7", "F#"])
     s.add("orn", moved(M2[:4], 0, -24) + ostinato(2, 32, note("D4"), note("C#4")), "pluck", 0.2, 0.3)
     s.add("lead", moved(M1, 0, -12, swap=(Ds, D)), "flute", 0.34, -0.2)
     s.add("lead", moved(M1, 16, -12, swap=(Ds, D)), "pluck", 0.44, -0.2)
     out.append(s)
 
-    s = Section("fragments", 72, 32, [("Badd9", 8), ("Emaj7/B", 8), ("Badd9", 8), ("Bsus4", 4), ("B", 4)])
+    s = Section("fragments", "late summer", 72, 32, [("Badd9", 8), ("Emaj7/B", 8), ("Badd9", 8), ("Bsus4", 4), ("B", 4)])
     s.add("lead", [(3.5, 0.5, note("B3")), (4, 3, note("D#4")), (11.5, 0.5, note("C#4")), (12, 3, note("B3")),
                    (19.5, 0.5, note("B3")), (20, 4, note("F#3"))], "flute", 0.34, -0.25)
     s.add("orn", [(7.5, 0.5, note("B4")), (8, 2, note("D#5")), (15.5, 0.5, note("C#5")), (16, 2, note("B4")),
                   (23.5, 0.5, note("B4")), (24, 3, note("F#4")), (28, 3, note("B3"))], "pluck", 0.3, 0.3)
     out.append(s)
 
-    s = Section("relative", 100, 32, ["D", "Bm", "G", "A", "D", "Bm7", "Gmaj7", ("Asus4", 2), ("A", 2)])
+    s = Section("relative", "late summer", 100, 32, ["D", "Bm", "G", "A", "D", "Bm7", "Gmaj7", ("Asus4", 2), ("A", 2)])
     s.add("lead", moved(diatonic(M2, B_MINOR, 2), 0, -24), "pluck", 0.45, -0.15)
     s.add("lead", moved(diatonic(moved(M1, swap=(Ds, D)), B_MINOR, 2), 16, -24), "flute", 0.36, -0.15)
     s.add("orn", ostinato(8, 32, note("E4"), note("F#4")), "mallet", 0.2, 0.35)
     out.append(s)
 
-    s = Section("slow-reharm", 84, 32, ["Emaj7", "D#m7", "C#m9", "F#sus4", "Gmaj7", "F#sus4", "Emaj7", "Bmaj9"])
+    s = Section("slow-reharm", "autumn", 84, 32, ["Emaj7", "D#m7", "C#m9", "F#sus4", "Gmaj7", "F#sus4", "Emaj7", "Bmaj9"])
     s.add("lead", moved(M1, 0, -24), "flute", 0.4).add("lead", moved(M1, 16, -24), "flute", 0.36)
     answers = {0: ("D#5", "B4"), 1: ("C#5", "A#4"), 2: ("B4", "G#4"), 3: ("A#4", "C#5"),
                4: ("B4", "D5"), 5: ("A#4", "C#5"), 6: ("G#4", "B4"), 7: ("A#4", "F#4")}
@@ -278,35 +317,65 @@ def sections():
         s.add("orn", [(bar * 4 + 2, 0.5, note(a)), (bar * 4 + 2.5, 1, note(b))], "pluck", 0.18, 0.35)
     out.append(s)
 
-    s = Section("dorian", 120, 32, ["Bm7", "E9", "Bm7", "E9", "Gmaj7", "A", "Bm7", "F#sus4"])
+    s = Section("dorian", "late summer", 120, 32, ["Bm7", "E9", "Bm7", "E9", "Gmaj7", "A", "Bm7", "F#sus4"])
     s.add("orn", ostinato(0, 32, note("D4"), note("C#4"), 1.0), "mallet", 0.2, 0.3)
     for at in (0, 8):
         s.add("lead", moved(M2[:4], at, -12, 2) + [(at + 4, 3.5, note("C#5"))], "flute", 0.3, -0.2)
     s.add("lead", moved(M1, 16, -24, swap=(Ds, D)), "pluck", 0.46, -0.2)
     out.append(s)
 
-    s = Section("overlay-major", 104, 32, ["B", "E/B", "G#m", "F#", "B", "E", "G#m7", ("F#sus4", 2), ("F#", 2)])
+    s = Section("overlay-major", "summer", 104, 32, ["B", "E/B", "G#m", "F#", "B", "E", "G#m7", ("F#sus4", 2), ("F#", 2)])
     s.add("orn", ostinato(0, 32, note("D#4"), note("C#4")), "mallet", 0.18, 0.35)
     s.add("lead", moved(M1, 0, -12), "pluck", 0.46, -0.2).add("lead", moved(M1, 16, -12), "flute", 0.34, -0.2)
     out.append(s)
 
     mirror = [(b, d, 59 + {0: 0, 2: 4, 3: 5, 4: 7, 7: 12}[k]) for (b, d, _), k in zip(M1, [0, 4, 2, 3, 4, 4, 7])]
-    s = Section("mirror", 92, 32, ["B", "D#m", "Eadd9", "B", "B", "G#m", "Eadd9", "Bmaj7"])
+    s = Section("mirror", "spring", 92, 32, ["B", "D#m", "Eadd9", "B", "B", "G#m", "Eadd9", "Bmaj7"])
     s.add("lead", mirror, "flute", 0.36, -0.2).add("lead", moved(mirror, 16), "pluck", 0.44, -0.25)
     s.add("orn", moved(M1, 16, -24), "flute", 0.26, 0.3)
     out.append(s)
 
-    s = Section("canon", 96, 32, ["B", "G#m", "E", "F#", "B", "G#m", "E", "F#"])
+    s = Section("canon", "spring", 96, 32, ["B", "G#m", "E", "F#", "B", "G#m", "E", "F#"])
     s.add("lead", moved(M1, 0, -12), "pluck", 0.46, -0.3).add("lead", moved(M1, 16, -12), "pluck", 0.38, -0.3)
     s.add("orn", moved(M1, 8, -24), "flute", 0.3, 0.35).add("orn", moved(M1, 24, -24), "flute", 0.26, 0.35)
     out.append(s)
 
-    s = Section("lullaby", 80, 24, ["Bmaj9", "Emaj9/B", "G#m7", "F#sus4", ("Bmaj9", 8)])
+    s = Section("lullaby", "winter", 80, 24, ["Bmaj9", "Emaj9/B", "G#m7", "F#sus4", ("Bmaj9", 8)])
     s.add("lead", [(0, 1.5, note("F#5")), (3.5, 0.5, note("B4")), (4, 1, note("D#5")), (7.5, 0.5, note("C#5")),
                    (8, 6, note("B4"))], "pluck", 0.36, -0.1)
     s.add("orn", [(11.5, 0.5, note("B3")), (12, 4, note("F#3")), (16, 6, note("B3"))], "flute", 0.26, 0.25)
     out.append(s)
+
+    s = Section("snowfall", "winter", 88, 32, ["B", "Emaj7/B", "G#m7", "F#sus4", "Eadd9", "B/D#", "C#m7", "F#"], g=frng)
+    s.add("lead", moved(M1, 0, -12), "flute", 0.34, -0.15).add("lead", moved(M1, 16, -12), "mallet", 0.4, -0.15)
+    s.add("orn", ostinato(0, 32, note("F#4"), note("D#4"), 1.0), "pluck", 0.16, 0.3)
+    s.add(FESTIVE, moved(M1, 16, -12), "bell", 0.1, 0.35)
+    out.append(s)
+
+    s = Section("hearth", "winter", 116, 48, ["B", "E", "G#m", "F#", "E", "B/D#", ("C#m7", 3), ("F#", 3), "B"], 6, g=frng)
+    s.add("lead", moved(M2, 0, -12, swap=(D, Ds)) + moved(M2, 12, -12, swap=(D, Ds)), "pluck", 0.4, -0.2)
+    s.add("lead", moved(M1, 24, -12, 1.5), "flute", 0.32, -0.2)
+    s.add("orn", ostinato(24, 48, note("D#4"), note("C#4"), 1.5), "mallet", 0.18, 0.35)
+    for at, span, notes in s.chords:
+        for beat in range(0, span, 3):
+            for n in notes[:3]:
+                s.parts["bed"].append((at + beat + 1, 0.6, [n + 12], "pluck", 0.07, 0.25))
+                s.parts["bed"].append((at + beat + 2, 0.6, [n + 12], "pluck", 0.06, 0.25))
+    out.append(s)
+
+    for s in out:
+        if FESTIVE in s.parts:
+            festive(s)
     return out
+
+
+def festive(s):
+    """Winter's layer: bells shaken on the offbeats and a falling bell arpeggio into each change of chord."""
+    offbeats = (1, 3) if s.meter == 4 else (1, 2)
+    s.add(FESTIVE, [(bar + o, 0.3, note("B4")) for bar in range(0, s.beats, s.meter) for o in offbeats], "jingle", 0.08, -0.35)
+    for at, span, notes in s.chords:
+        top = sorted(notes, reverse=True)[:3]
+        s.add(FESTIVE, [(at + span - 1.5 + 0.5 * i, 1.5, n + 12) for i, n in enumerate(top)], "bell", 0.12, 0.4)
 
 
 def _clack(fund, decay, bright, g=rng):
@@ -678,7 +747,7 @@ def main():
         name = f"{i:02d}-{s.name}"
         for stem, x in stems.items():
             write_ogg(music / f"{name}.{stem}.ogg", _fft_lowpass(x * gain, 6000))
-        manifest.append({"name": name, "bpm": s.bpm, "beats": s.beats})
+        manifest.append({"name": name, "season": s.season, "bpm": s.bpm, "beats": s.beats, "stems": list(stems)})
         print(f"music: {name} {s.beats * 60 / s.bpm:.1f} s at {s.bpm} bpm")
     (ROOT / "music.json").write_text(json.dumps(manifest, indent=1) + "\n")
     write_ogg(ROOT / "meadow.ogg", meadow(), 2)

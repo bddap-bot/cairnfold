@@ -428,6 +428,10 @@ for name, secs in phases.items():
         timed = [s[part] for s in secs if part in s]
         if timed:
             summary[name][part] = round(mid(timed), 3)
+    # The quietest frame of any second: the music played throughout the phase only if this is far above silence (-200).
+    music = [s["music_db"] for s in phases[name] if "music_db" in s]
+    if music:
+        summary[name]["music_db"] = min(music)
     mem = [s["mem_mb"] for s in secs if "mem_mb" in s]
     if mem:
         summary[name]["mem_mb"] = {k: max(m[k] for m in mem) for k in mem[0]}

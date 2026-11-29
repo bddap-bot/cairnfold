@@ -5,6 +5,8 @@ const TAIL := 3.0
 
 func _init() -> void:
 	_every_section_has_its_stems()
+	_every_season_has_its_piece()
+	_the_shown_season_fades_in_and_the_last_out()
 	_every_effect_loads()
 	_birds_keep_the_hour_and_the_ground()
 	_the_tune_recedes_quickly_and_returns_slowly()
@@ -16,13 +18,38 @@ func _every_section_has_its_stems() -> void:
 	check(manifest.size() >= 8, "%d music sections" % manifest.size())
 	for s in manifest:
 		var musical: float = s.beats * 60.0 / s.bpm
-		for stem in Soundscape.STEMS:
+		for stem: String in s.stems:
+			check(stem in Soundscape.STEMS, "%s's %s is a layer the mix sets" % [s.name, stem])
 			var path := "res://audio/music/%s.%s.ogg" % [s.name, stem]
 			var ogg: AudioStream = load(path)
 			check(ogg != null, "%s loads" % path)
 			if ogg != null:
 				var len := ogg.get_length()
 				check(len >= musical and len <= musical + TAIL + 0.1, "%s is %.2f s for %.2f s of music" % [path, len, musical])
+
+
+func _every_season_has_its_piece() -> void:
+	var manifest: Array = JSON.parse_string(FileAccess.get_file_as_string("res://audio/music.json"))
+	var names := Palette.SEASONS.map(func(season: Dictionary) -> String: return season.name)
+	for s in manifest:
+		check(s.season in names, "%s belongs to %s, a season on the wheel" % [s.name, s.season])
+	for season: Dictionary in Palette.SEASONS:
+		var own := manifest.filter(func(s: Dictionary) -> bool: return s.season == season.name)
+		check(own.size() >= 2, "%s's piece has %d sections" % [season.name, own.size()])
+		for s: Dictionary in own:
+			var festive: bool = "bells" in s.stems
+			check(festive == season.winter, "%s %s the festive bells" % [s.name, "carries" if festive else "has none of"])
+			check(s.stems.size() >= 3 and s.stems == Soundscape.STEMS.slice(0, s.stems.size()), "%s's stems %s lead off Soundscape.STEMS" % [s.name, s.stems])
+
+
+func _the_shown_season_fades_in_and_the_last_out() -> void:
+	var levels := PackedFloat32Array([0.0, 1.0, 0.0, 0.0, 0.0])
+	for frame in 90:
+		levels = Soundscape.faded(levels, 4, 1.0 / 60.0)
+	check(absf(levels[4] - 0.5) < 0.01 and absf(levels[1] - 0.5) < 0.01, "1.5 s in, the two pieces cross at %s" % levels)
+	for frame in 91:
+		levels = Soundscape.faded(levels, 4, 1.0 / 60.0)
+	check(levels == PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 1.0]), "3 s in, winter's piece alone plays: %s" % levels)
 
 
 func _every_effect_loads() -> void:

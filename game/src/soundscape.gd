@@ -1,13 +1,19 @@
 class_name Soundscape
 extends Node
 
-## Music and meadow beds pre-rendered by scripts/compose.py; this node sets layer volumes and places the birds. Action
-## sounds are Cues'.
+## Music and meadow beds pre-rendered by scripts/compose.py; this node plays the piece of the season on show, sets
+## layer volumes and places the birds. Action sounds are Cues'.
 
-const STEMS := ["bed", "lead", "orn"]
-## dB per STEMS layer; building keeps the bed and lets the tune recede.
-const IDLE := [0.0, 0.0, 0.0]
-const BUILDING := [-3.0, -14.0, -40.0]
+## A section's stems are the first of these: winter's sections alone carry `bells`, its festive layer.
+const STEMS := ["bed", "lead", "orn", "bells"]
+## dB per STEMS layer; building keeps the bed and lets the tune and the bells recede.
+const IDLE := [0.0, 0.0, 0.0, 0.0]
+const BUILDING := [-3.0, -14.0, -40.0, -40.0]
+const MUSIC_DB := -5.0
+## Seconds for one season's piece to fade out and the next one's to fade in.
+const SEASON_FADE := 3.0
+## Its own bus, so its loudness reads apart from the meadow's.
+const MUSIC_BUS := "Music"
 const QUIET_AFTER := 4.0
 ## Sun elevation in degrees.
 const DAWN := Vector2(-10.0, 2.0)
@@ -36,12 +42,16 @@ var _songs: Array[AudioStream] = []
 var _hoots: Array[AudioStream] = []
 var bird := AudioStreamPlayer3D.new()
 var _dark := 0.0
-var music := AudioStreamPlayer.new()
+## One looping playlist of its sections per Palette.SEASONS entry; only the shown season's is heard.
+var pieces: Array[AudioStreamPlayer] = []
+var levels := PackedFloat32Array()
 var meadow := AudioStreamPlayer.new()
 var sections: Array[AudioStreamSynchronized] = []
 var gains := IDLE.duplicate()
 var since_edit := INF
-var _offsets: Array[float] = []
+## Per piece, the second each of its sections starts at.
+var _starts: Array[PackedFloat32Array] = []
+var _shown := -1
 
 
 func _init(builder: WallTool, flora_tool: FloraTool, player: Rig, land: Terrain, light: Look, seed: int) -> void:
@@ -52,28 +62,37 @@ func _init(builder: WallTool, flora_tool: FloraTool, player: Rig, land: Terrain,
 	rng.seed = seed
 	tool.built.connect(_on_edit)
 	flora_tool.planted.connect(_on_edit)
-	var list := AudioStreamPlaylist.new()
-	list.loop = true
-	list.fade_time = 3.0
+	bus(MUSIC_BUS)
 	var manifest: Array = preload("res://audio/music.json").data
-	list.stream_count = manifest.size()
-	var at := 0.0
-	for i in manifest.size():
-		var s: Dictionary = manifest[i]
-		var sync := AudioStreamSynchronized.new()
-		sync.stream_count = STEMS.size()
-		for j in STEMS.size():
-			var ogg: AudioStreamOggVorbis = load("res://audio/music/%s.%s.ogg" % [s.name, STEMS[j]])
-			ogg.bpm = s.bpm
-			ogg.beat_count = int(s.beats)
-			sync.set_sync_stream(j, ogg)
-		list.set_list_stream(i, sync)
-		sections.append(sync)
-		_offsets.append(at)
-		at += s.beats * 60.0 / s.bpm
-	music.stream = list
-	music.volume_db = -5.0
-	add_child(music)
+	for season: Dictionary in Palette.SEASONS:
+		var list := AudioStreamPlaylist.new()
+		list.loop = true
+		list.fade_time = 3.0
+		var starts := PackedFloat32Array()
+		var at := 0.0
+		for s: Dictionary in manifest:
+			if s.season != season.name:
+				continue
+			var sync := AudioStreamSynchronized.new()
+			sync.stream_count = s.stems.size()
+			for j in s.stems.size():
+				var ogg: AudioStreamOggVorbis = load("res://audio/music/%s.%s.ogg" % [s.name, s.stems[j]])
+				ogg.bpm = s.bpm
+				ogg.beat_count = int(s.beats)
+				sync.set_sync_stream(j, ogg)
+			list.stream_count = starts.size() + 1
+			list.set_list_stream(starts.size(), sync)
+			sections.append(sync)
+			starts.append(at)
+			at += s.beats * 60.0 / s.bpm
+		var piece := AudioStreamPlayer.new()
+		piece.stream = list
+		piece.bus = MUSIC_BUS
+		piece.volume_db = -80.0
+		add_child(piece)
+		pieces.append(piece)
+		levels.append(0.0)
+		_starts.append(starts)
 	var bed: AudioStreamOggVorbis = preload("res://audio/meadow.ogg")
 	bed.loop = true
 	meadow.stream = bed
@@ -95,13 +114,17 @@ func _init(builder: WallTool, flora_tool: FloraTool, player: Rig, land: Terrain,
 
 
 func _ready() -> void:
-	play_from(randi() % _offsets.size())
+	var start := randi()
+	for i in pieces.size():
+		pieces[i].play(_starts[i][start % _starts[i].size()])
+		pieces[i].stream_paused = true
 	meadow.play(randf() * meadow.stream.get_length())
 	night.play(randf() * night.stream.get_length())
 
 
-func play_from(section: int) -> void:
-	music.play(_offsets[section])
+## Restarts the shown season's piece from its first section.
+func restart() -> void:
+	pieces[Palette.shown].play()
 
 
 func _process(delta: float) -> void:
@@ -113,7 +136,18 @@ func _process(delta: float) -> void:
 		if absf(g - gains[j]) > 0.01:
 			gains[j] = g
 			for s in sections:
-				s.set_sync_stream_volume(j, g)
+				if j < s.stream_count:
+					s.set_sync_stream_volume(j, g)
+	if Palette.shown != _shown:
+		# The first frame comes after the garden has loaded and set its season, which starts at full.
+		if _shown == -1:
+			levels[Palette.shown] = 1.0
+		_shown = Palette.shown
+		print("music: %s's piece" % Palette.SEASONS[_shown].name)
+	levels = faded(levels, Palette.shown, delta)
+	for i in pieces.size():
+		pieces[i].volume_db = MUSIC_DB + linear_to_db(maxf(levels[i], 0.001))
+		pieces[i].stream_paused = levels[i] < 0.001
 	_meadow(delta)
 
 
@@ -132,6 +166,32 @@ func _meadow(delta: float) -> void:
 		_call(_songs, head, day)
 	elif rng.randf() < delta * dark / HOOT_EVERY:
 		_call(_hoots, head, dark)
+
+
+## Each piece's level, 0 to 1, a frame on: the shown season's toward 1, the others toward 0.
+static func faded(from: PackedFloat32Array, shown: int, delta: float) -> PackedFloat32Array:
+	var out := from.duplicate()
+	for i in out.size():
+		out[i] = move_toward(out[i], 1.0 if i == shown else 0.0, delta / SEASON_FADE)
+	return out
+
+
+## The bus named so, added sending to the master bus if there is none yet.
+static func bus(name: String) -> int:
+	var at := AudioServer.get_bus_index(name)
+	if at == -1:
+		AudioServer.add_bus()
+		at = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(at, name)
+	return at
+
+
+## The music's peak this mix in dB, -200 silent; NAN without a Music bus.
+static func music_db() -> float:
+	var at := AudioServer.get_bus_index(MUSIC_BUS)
+	if at == -1:
+		return NAN
+	return maxf(AudioServer.get_bus_peak_volume_left_db(at, 0), AudioServer.get_bus_peak_volume_right_db(at, 0))
 
 
 static func eased(gain: float, target: float, delta: float) -> float:

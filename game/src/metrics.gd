@@ -56,6 +56,8 @@ var _gpu_reader: Thread
 var _drm_scan := 0
 var _draws := 0
 var _prims := 0
+## The quietest the music peaked in a frame this second, so a row shows whether it played throughout.
+var _music_db := INF
 ## A second with draws skipped for compiling reads low GPU time; shadow skips also count deferred shadows, so go unread.
 var _skipped := 0
 ## Pipelines compiled so far: x while drawing, which holds the frame, y on worker threads.
@@ -179,6 +181,9 @@ func _process(delta: float) -> void:
 		late_at_us = now
 	_draws = maxi(_draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	_prims = maxi(_prims, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	var music := Soundscape.music_db()
+	if not is_nan(music):
+		_music_db = minf(_music_db, music)
 	var view := get_viewport()
 	if view != null:
 		_skipped = maxi(_skipped, RenderingServer.viewport_get_render_info(view.get_viewport_rid(),
@@ -258,6 +263,9 @@ func _process(delta: float) -> void:
 			for k in charges:
 				charges[k] = snappedf(charges[k], 0.001)
 			row.charges = charges
+		if _music_db != INF:
+			row.music_db = snappedf(_music_db, 0.1)
+			_music_db = INF
 		_draws = 0
 		_prims = 0
 		_skipped = 0

@@ -1868,8 +1868,8 @@ func _dial(s: Dictionary, hand: Hand, target: Dictionary, to: int) -> void:
 	await get_tree().process_frame
 
 
-func _music(s: Dictionary) -> void:
-	main.sound.play_from(s.section)
+func _music(_s: Dictionary) -> void:
+	main.sound.restart()
 
 
 func _view(s: Dictionary) -> void:

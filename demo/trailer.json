@@ -1,6 +1,6 @@
 [
   {"op": "place", "x": 0, "z": 9},
-  {"op": "music", "section": 0},
+  {"op": "music"},
   {"op": "view", "eye": [7, 1.3, 9], "at": [3, 0.2, 2.5]},
   {"op": "glide", "eye": [6, 1.6, 7.5], "at": [3.2, 0, 2.6], "seconds": 4, "background": true},
   {"op": "dig", "x": 2.5, "z": 3.2, "seconds": 1.8},

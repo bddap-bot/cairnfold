@@ -1,62 +1,159 @@
 [
  {
   "name": "00-first-light",
+  "season": "spring",
   "bpm": 100,
-  "beats": 32
+  "beats": 32,
+  "stems": [
+   "bed",
+   "lead",
+   "orn"
+  ]
  },
  {
   "name": "01-ostinato",
+  "season": "autumn",
   "bpm": 108,
-  "beats": 32
+  "beats": 32,
+  "stems": [
+   "bed",
+   "lead",
+   "orn"
+  ]
  },
  {
   "name": "02-waltz",
+  "season": "summer",
   "bpm": 138,
-  "beats": 48
+  "beats": 48,
+  "stems": [
+   "bed",
+   "lead",
+   "orn"
+  ]
  },
  {
   "name": "03-overlay-minor",
+  "season": "autumn",
   "bpm": 104,
-  "beats": 32
+  "beats": 32,
+  "stems": [
+   "bed",
+   "lead",
+   "orn"
+  ]
  },
  {
   "name": "04-fragments",
+  "season": "late summer",
   "bpm": 72,
-  "beats": 32
+  "beats": 32,
+  "stems": [
+   "bed",
+   "lead",
+   "orn"
+  ]
  },
  {
   "name": "05-relative",
+  "season": "late summer",
   "bpm": 100,
-  "beats": 32
+  "beats": 32,
+  "stems": [
+   "bed",
+   "lead",
+   "orn"
+  ]
  },
  {
   "name": "06-slow-reharm",
+  "season": "autumn",
   "bpm": 84,
-  "beats": 32
+  "beats": 32,
+  "stems": [
+   "bed",
+   "lead",
+   "orn"
+  ]
  },
  {
   "name": "07-dorian",
+  "season": "late summer",
   "bpm": 120,
-  "beats": 32
+  "beats": 32,
+  "stems": [
+   "bed",
+   "lead",
+   "orn"
+  ]
  },
  {
   "name": "08-overlay-major",
+  "season": "summer",
   "bpm": 104,
-  "beats": 32
+  "beats": 32,
+  "stems": [
+   "bed",
+   "lead",
+   "orn"
+  ]
  },
  {
   "name": "09-mirror",
+  "season": "spring",
   "bpm": 92,
-  "beats": 32
+  "beats": 32,
+  "stems": [
+   "bed",
+   "lead",
+   "orn"
+  ]
  },
  {
   "name": "10-canon",
+  "season": "spring",
   "bpm": 96,
-  "beats": 32
+  "beats": 32,
+  "stems": [
+   "bed",
+   "lead",
+   "orn"
+  ]
  },
  {
   "name": "11-lullaby",
+  "season": "winter",
   "bpm": 80,
-  "beats": 24
+  "beats": 24,
+  "stems": [
+   "bed",
+   "lead",
+   "orn",
+   "bells"
+  ]
+ },
+ {
+  "name": "12-snowfall",
+  "season": "winter",
+  "bpm": 88,
+  "beats": 32,
+  "stems": [
+   "bed",
+   "lead",
+   "orn",
+   "bells"
+  ]
+ },
+ {
+  "name": "13-hearth",
+  "season": "winter",
+  "bpm": 116,
+  "beats": 48,
+  "stems": [
+   "bed",
+   "lead",
+   "orn",
+   "bells"
+  ]
  }
 ]

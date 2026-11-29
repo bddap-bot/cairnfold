@@ -4319,6 +4319,7 @@ the epic, https://github.com/bddap-bot/cairnfold/issues/1, in this order:
 26. Petting sheep: a hand reaching to a sheep pets it; it leans into the hand, then follows a little way. (Done.)
 27. Photo styles: painterly, sculpture and colour-filtered photos chosen on the camera, a style able to stay on the whole view. (Done.)
 28. Gardens shelf: several gardens side by side as dioramas to pick from, a new blank garden or a starting build, and backups 5, 10, 60 and 120 minutes back to return to. (Done.)
+29. Music for each season: each season has its own piece in the adaptive music, and winter's carries a festive layer. (Done.)
 
 ## Water
 
@@ -4799,14 +4800,26 @@ it, never edit the files by hand. The runtime only plays them: Godot mixes on it
 sound costs no frame time.
 
 - Music: two short motifs (a B-major call with a pickup into each long note, and a
-  B-minor arpeggio that settles into a D–C# eighth-note ostinato) worked into twelve
+  B-minor arpeggio that settles into a D–C# eighth-note ostinato) worked into fourteen
   sections: plain statements, reharmonisations, a waltz, a canon, a mirror
-  inversion, fragments traded between voices, the relative major, dorian colour, and
-  both motifs overlaid in minor and in major, at 72–138 bpm. Each section has three
-  synchronized stems: bed (pad and bass), lead and ornament. They loop as one
-  playlist from a random start, crossfading at section ends.
+  inversion, fragments traded between voices, the relative major, dorian colour,
+  both motifs overlaid in minor and in major, and winter's snowfall and fireside waltz, at 72–138 bpm. Each section
+  has three synchronized stems: bed (pad and bass), lead and ornament.
+- A piece for each season: each season on the colour wheel has its own sections (`season` in
+  `game/audio/music.json`), which loop as one playlist from a random start, crossfading at section ends. Spring
+  has the first statement, the mirror and the canon; summer the waltz and the major overlay; late summer the
+  fragments, the relative major and dorian; autumn the minor ostinato, the minor overlay and the slow
+  reharmonisation; winter the lullaby, snowfall and the fireside waltz. Turning the wheel to another season fades
+  the last piece out and the new one in over 3 s (`Soundscape.SEASON_FADE`); a piece not heard pauses where it was
+  and resumes there.
+- Winter's festive layer: each winter section carries a fourth stem, `bells`, of small felted bells shaken on the
+  offbeats, rolled off by 2 kHz, and a falling bell arpeggio into each change of chord whose partials stop below
+  3 kHz, all pitched in octaves 4 and 5; `tests/test_music.py` holds it to no more energy above 2, 3 and 4 kHz than the rest of the music.
+- The music plays on its own bus, `Music`, and each metrics second records its quietest frame's peak as
+  `music_db` (-200 is silence); `scripts/bench.sh` keeps each phase's lowest as its `music_db`, so a phase shows
+  whether the music played throughout it.
 - Building thins the music: while a wall is being drawn or pulled or flora is
-  painted, and for a few seconds after any edit, the ornament fades out and the
+  painted, and for a few seconds after any edit, the ornament and the bells fade out and the
   lead drops 14 dB; the bed carries on. The tune returns gradually once you stop.
 - Comfort in a headset: soft felt plucks, a low breathy flute, mallets and pads,
   melodies in octaves 3–5, harmonics cut off below 3 kHz, a dark reverb. Keep it
@@ -4855,7 +4868,8 @@ sound costs no frame time.
   `CAIRNFOLD_QUIT_AFTER=420 scripts/render.sh demo/animals.json OUT --write-movie
   OUT/animals.avi --fixed-fps 30` records five minutes of a garden the animals come to.
 - `scripts/render.sh demo/sound.json OUT --write-movie OUT/sound.avi --fixed-fps 30`
-  records the game's own mix through an idle stretch, a build and the return.
+  records the game's own mix through an idle stretch, a build and the return, then turns the wheel through
+  spring, late summer, autumn and winter, each season's piece in turn.
 
 ## Canvas contact feedback
 

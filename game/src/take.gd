@@ -21,12 +21,8 @@ func _ready() -> void:
 		push_warning("a performance take needs RECORD_AUDIO granted before it starts; nothing is captured")
 		queue_free()
 		return
-	var bus := AudioServer.get_bus_index(BUS)
-	if bus == -1:
-		AudioServer.add_bus()
-		bus = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(bus, BUS)
-		AudioServer.set_bus_mute(bus, true)
+	var bus := Soundscape.bus(BUS)
+	AudioServer.set_bus_mute(bus, true)
 	_capture.buffer_length = BUFFER_SECONDS
 	AudioServer.add_bus_effect(bus, _capture)
 	_microphone.stream = AudioStreamMicrophone.new()
