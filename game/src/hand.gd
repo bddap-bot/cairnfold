@@ -240,6 +240,7 @@ func close_wheel() -> void:
 
 
 func _release_dial() -> void:
+	_dial_leaf = ""
 	if dial != null:
 		for c in dial.release():
 			_wheel_root.add_child(c)
@@ -330,36 +331,43 @@ func _open_dial(leaf: String, first := -1) -> void:
 	dial.size = DIAL_SIZE
 	add_child(dial)
 	dial.open(self, figures, people.start(leaf) if first < 0 else first)
-	Cues.play(Cues.Act.WHEEL_PICK, global_position, self)
 
 
 ## The dial opened again on what it offers now, `key` at the top, or the slot that was there when `key` is gone.
 func _reopen_dial(key: String) -> void:
 	var at := dial.pick
+	var leaf := _dial_leaf
 	_release_dial()
-	var keys := people.choices(_dial_leaf)
-	_open_dial(_dial_leaf, keys.find(key) if key in keys else mini(at, keys.size() - 1))
+	var keys := people.choices(leaf)
+	_open_dial(leaf, keys.find(key) if key in keys else mini(at, keys.size() - 1))
 
 
-func shelf_open() -> bool:
+func on_gardens_dial() -> bool:
 	return dial != null and _dial_leaf == "gardens"
 
 
-## Undoing a taking on the gardens dial: the garden comes back to the top; whether one did.
-func put_back() -> bool:
+## Undo on the gardens dial: the garden taken last comes back to the top.
+func put_back() -> void:
 	var key := people.put_back()
 	if key == "":
-		return false
+		Cues.play(Cues.Act.REFUSED, global_position, self)
+		return
 	_reopen_dial(key)
 	Cues.play(Cues.Act.UNDO, global_position, self)
-	return true
 
 
 ## The trigger on the gardens dial takes the garden at the top off the shelf.
+func _take() -> void:
+	if not people.take(_dial_keys[dial.pick]):
+		Cues.play(Cues.Act.REFUSED, global_position, self)
+		return
+	_reopen_dial("")
+	Cues.play(Cues.Act.DELETE_SWEEP, global_position, self)
+
+
 func _dial_input() -> void:
-	if shelf_open() and buttons.pressed("tool") and people.take(_dial_keys[dial.pick]):
-		_reopen_dial("")
-		Cues.play(Cues.Act.DELETE_SWEEP, global_position, self)
+	if on_gardens_dial() and buttons.pressed("tool"):
+		_take()
 		return
 	if not buttons.held("wheel"):
 		var key: String = _dial_keys[dial.pick]
@@ -705,6 +713,7 @@ func _select_input(delta: float) -> void:
 			_open_expressions()
 			return
 		_open_dial(pick)
+		Cues.play(Cues.Act.WHEEL_PICK, global_position, self)
 		return
 	_show_wheel(delta)
 	if buttons.released("wheel"):

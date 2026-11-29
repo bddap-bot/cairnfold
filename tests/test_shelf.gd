@@ -173,27 +173,27 @@ func _taking_a_garden_off_the_shelf() -> void:
 	var shelf := world.shelf
 	var hand: Hand = main.rig.right
 	var trees := _trees()
-	var files := _files(dir, 3)
+	var files := Shelf.files_of(dir, 3)
 	check(files.has("3.save") and files.has("3.save.bad") and files.any(func(f: String) -> bool: return f.ends_with(".backup")), "the garden to take has its file, its backup and its file set aside: %s" % [files])
 	var wheel := Controls.key("wheel", "right_hand")
 	await open_leaf(hand, wheel, "gardens")
-	check(hand.shelf_open() and hand.dial.choices.size() == hand.people.choices("gardens").size(), "the people slot's last leaf opens the gardens dial")
+	check(hand.on_gardens_dial() and hand.dial.choices.size() == hand.people.choices("gardens").size(), "the people slot's last leaf opens the gardens dial")
 	await twist_dial(hand, hand.people.choices("gardens").find("garden:3") - hand.dial.start)
 	check(hand.people.choices("gardens")[hand.dial.pick] == "garden:3", "a twist brings the third garden to the top")
 	var size := hand.dial.choices.size()
 	await _press(Controls.key("tool", "right_hand"))
-	check(shelf.gardens == [1, 2] and not shelf.backups.has(3) and not "garden:3" in hand.people.choices("gardens"), "the trigger takes the garden at the top off the shelf: %s" % [shelf.gardens])
-	check(_files(dir, 3).is_empty() and _files(dir.path_join(Shelf.TAKEN), 3) == files, "its file, backups and set-aside file go with it: %s" % [_files(dir, 3)])
+	check(shelf.gardens == [1, 2] and not "garden:3" in hand.people.choices("gardens"), "the trigger takes the garden at the top off the shelf: %s" % [shelf.gardens])
+	check(Shelf.files_of(dir, 3).is_empty() and Shelf.files_of(dir.path_join(Shelf.TAKEN), 3) == files, "its file, backups and set-aside file go with it: %s" % [Shelf.files_of(dir, 3)])
 	check(hand.dial != null and hand.dial.choices.size() == size - 1, "the dial stays open, one choice fewer: %d" % hand.dial.choices.size())
 	check(shelf.current == 1 and _trees() == trees, "the garden open is left as it was")
 	check(not hand.people.take("garden:1") and not hand.people.take("backup:5") and not hand.people.take("new"), "only a garden other than the one open can be taken")
 	await _press(Controls.key("undo", "left_hand"))
-	check(shelf.gardens == [1, 2, 3] and shelf.backups.has(3) and _files(dir, 3) == files, "undo on the dial puts the garden back with its backups: %s" % [_files(dir, 3)])
+	check(shelf.gardens == [1, 2, 3] and Shelf.files_of(dir, 3) == files, "undo on the dial puts the garden back with its backups: %s" % [Shelf.files_of(dir, 3)])
 	check(hand.people.choices("gardens")[hand.dial.pick] == "garden:3", "back at the top of the dial")
 	check(_trees() == trees and world.state.groups.size() > 0, "undo on the dial undoes the taking, not the garden's last change: %d trees" % _trees())
 	Buttons.injected.erase(wheel)
 	await frames(2)
-	check(hand.dial == null and shelf.current == 1, "letting go after a taking opens nothing")
+	check(hand.dial == null and not hand.on_gardens_dial() and shelf.current == 1, "letting go after a taking opens nothing")
 	await open_leaf(hand, wheel, "gardens")
 	await twist_dial(hand, hand.people.choices("gardens").find("garden:2") - hand.dial.start)
 	await _press(Controls.key("tool", "right_hand"))
@@ -218,15 +218,19 @@ func _a_full_shelf_makes_room_once_one_is_taken() -> void:
 	check(not choices.any(fresh), "a full shelf offers no new garden: %s" % [choices])
 	check(choices.size() == Shelf.MOST + shelf.offered().size(), "but every garden on it: %d" % choices.size())
 	check(people.take("garden:2"), "a garden comes off a full shelf")
+	var open := shelf.current
+	people.activate("garden:2")
+	await _opened()
+	check(shelf.current == open and not 2 in shelf.gardens, "a dial that still shows a garden taken opens nothing for it")
 	check(people.choices("gardens").filter(fresh) == ["new"] + Shelf.STARTS.map(func(s: String) -> String: return "start:" + s), "and the shelf offers a new garden and the starting builds again: %s" % [people.choices("gardens")])
 	check(people.put_back() == "garden:2" and not people.choices("gardens").any(fresh), "undone, the shelf is full again")
 	people.take("garden:2")
 	people.activate("start:tower")
 	await _opened()
 	check(shelf.full() and shelf.current == Shelf.MOST + 1 and world.state.walls.size() == 2, "the room a taking makes opens a starting build: garden %d" % shelf.current)
-	check(people.put_back() == "" and shelf.gardens.size() == Shelf.MOST and _files(dir.path_join(Shelf.TAKEN), 2).has("2.save"), "a garden taken stays aside while the shelf it would go back to is full")
+	check(people.put_back() == "" and shelf.gardens.size() == Shelf.MOST and Shelf.files_of(dir.path_join(Shelf.TAKEN), 2).has("2.save"), "a garden taken stays aside while the shelf it would go back to is full")
 	var again := Shelf.open(dir)
-	check(not 2 in again.gardens and _files(dir, 2).is_empty() and DirAccess.get_files_at(dir.path_join(Shelf.TAKEN)).is_empty(), "a garden taken is gone for good once the shelf opens again: %s" % [again.gardens])
+	check(not 2 in again.gardens and Shelf.files_of(dir, 2).is_empty() and DirAccess.get_files_at(dir.path_join(Shelf.TAKEN)).is_empty(), "a garden taken is gone for good once the shelf opens again: %s" % [again.gardens])
 
 
 func _press(button: String) -> void:
@@ -234,12 +238,6 @@ func _press(button: String) -> void:
 	await frames(2)
 	Buttons.injected.erase(button)
 	await frames(2)
-
-
-func _files(at: String, id: int) -> Array:
-	var out := Array(DirAccess.get_files_at(at)).filter(func(f: String) -> bool: return f.get_slice(".", 0).get_slice("-", 0) == str(id))
-	out.sort()
-	return out
 
 
 func _kept() -> void:

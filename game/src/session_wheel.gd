@@ -106,7 +106,7 @@ func _shelve(key: String) -> void:
 	if key.begins_with("backup:"):
 		world.return_to(snap)
 	elif key.begins_with("garden:"):
-		if id != shelf.current:
+		if id != shelf.current and id in shelf.gardens:
 			world.go_to(id, snap)
 	elif not shelf.full():
 		world.go_to(shelf.fresh(), snap)

@@ -24,9 +24,9 @@ var backups := {}
 var clock := func() -> int: return int(Time.get_unix_time_from_system())
 ## By garden, its `World.seq` when last left, so a diorama is built again only when its garden changed.
 var seqs := {}
-## Gardens taken off the shelf since it opened, the last taken last, each as [id, its backups' times]: their files wait in
-## TAKEN until the shelf next opens, so a taking can be undone till then.
-var taken: Array = []
+## Gardens taken off the shelf since it opened, the last taken last: their files wait in TAKEN until the shelf next
+## opens, so a taking can be undone till then.
+var taken: Array[int] = []
 var _shown := -1
 var _seen := -1
 var _seen_msec := 0
@@ -73,46 +73,52 @@ static func read(file: String) -> Variant:
 
 ## Past every garden on the shelf and every one taken off it, so putting one back never meets a garden of its id.
 func fresh() -> int:
-	return (gardens + taken.map(func(t: Array) -> int: return t[0])).max() + 1
+	return (gardens + taken).max() + 1
 
 
 ## Any garden but the one open.
-func takes(id: int) -> bool:
+func can_take(id: int) -> bool:
 	return dir != "" and id != current and id in gardens
 
 
 ## Takes garden `id` off the shelf, its backups and any `.bad` file with it; false when it cannot be.
 func take(id: int) -> bool:
-	if not takes(id):
+	if not can_take(id) or not _move(id, dir, dir.path_join(TAKEN)):
 		return false
-	_move(id, dir, dir.path_join(TAKEN))
 	gardens.erase(id)
-	taken.append([id, backups.get(id, [])])
-	backups.erase(id)
+	taken.append(id)
 	return true
 
 
-## Puts back the garden taken last: its id, or -1 when none was taken or the shelf is full.
+## Puts back the garden taken last: its id, or -1 when none was taken, the shelf is full or its files would not move.
 func put_back() -> int:
-	if taken.is_empty() or full():
+	if taken.is_empty() or full() or not _move(taken.back(), dir.path_join(TAKEN), dir):
 		return -1
-	var last: Array = taken.pop_back()
-	_move(last[0], dir.path_join(TAKEN), dir)
-	gardens.append(last[0])
+	var id: int = taken.pop_back()
+	gardens.append(id)
 	gardens.sort()
-	if not last[1].is_empty():
-		backups[last[0]] = last[1]
-	return last[0]
+	return id
 
 
-## Every file of garden `id` in `from` to `to`.
-static func _move(id: int, from: String, to: String) -> void:
-	DirAccess.make_dir_recursive_absolute(to)
-	for f in DirAccess.get_files_at(from):
+## The names of garden `id`'s files in `at`: its save, its backups and any set aside.
+static func files_of(at: String, id: int) -> Array[String]:
+	var out: Array[String] = []
+	for f in DirAccess.get_files_at(at):
 		if f.get_slice(".", 0).get_slice("-", 0) == str(id):
-			var err := DirAccess.rename_absolute(from.path_join(f), to.path_join(f))
-			if err != OK:
-				push_error("shelf: moving %s to %s: %s" % [f, to, error_string(err)])
+			out.append(f)
+	out.sort()
+	return out
+
+
+## Every file of garden `id` in `from` to `to`; false, logged, when one would not move.
+static func _move(id: int, from: String, to: String) -> bool:
+	DirAccess.make_dir_recursive_absolute(to)
+	for f in files_of(from, id):
+		var err := DirAccess.rename_absolute(from.path_join(f), to.path_join(f))
+		if err != OK:
+			push_error("shelf: moving %s to %s: %s" % [f, to, error_string(err)])
+			return false
+	return true
 
 
 ## Puts `bytes`, a garden, on the shelf as a new one beside this; its id.
