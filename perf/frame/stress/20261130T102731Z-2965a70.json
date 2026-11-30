@@ -1,0 +1,7859 @@
+{
+ "budget_gpu_ms": 11.1111111111111,
+ "phases": {
+  "held/walls": {
+   "p50": 13.8859996795654,
+   "p99": 14.9460000991821,
+   "late": 0,
+   "draws": 198,
+   "prims": 236522,
+   "worst": {
+    "late": 0,
+    "p50": 13.8760004043579,
+    "p99": 14.7159996032715
+   },
+   "step": 3,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.768,
+    "other": 0.327,
+    "physics": 0.01,
+    "scripts": 2.764,
+    "sync": 0.0,
+    "xr_wait": 3.032
+   },
+   "springs_ms": 0.048,
+   "expressions_ms": 0.0,
+   "music_db": -22.4,
+   "mem_mb": {
+    "buffers": 46.9,
+    "textures": 882.5,
+    "video": 965.1
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.452
+   },
+   "gpu_ms": 6.395
+  },
+  "held/flowers": {
+   "p50": 13.8570003509521,
+   "p99": 14.8319997787476,
+   "late": 0,
+   "draws": 226,
+   "prims": 229214,
+   "worst": {
+    "late": 0,
+    "p50": 13.826000213623,
+    "p99": 14.7340002059937
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.238,
+    "other": 0.328,
+    "physics": 0.015,
+    "scripts": 3.001,
+    "sync": 0.0,
+    "xr_wait": 3.211
+   },
+   "springs_ms": 0.054,
+   "expressions_ms": 0.0,
+   "music_db": -20.8,
+   "mem_mb": {
+    "buffers": 47.0,
+    "textures": 882.5,
+    "video": 965.2
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.553
+  },
+  "held/grass": {
+   "p50": 13.875,
+   "p99": 15.0260000228882,
+   "late": 0,
+   "draws": 198,
+   "prims": 228850,
+   "worst": {
+    "late": 0,
+    "p50": 13.871000289917,
+    "p99": 14.9250001907349
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.29,
+    "other": 0.328,
+    "physics": 0.016,
+    "scripts": 3.017,
+    "sync": 0.0,
+    "xr_wait": 3.163
+   },
+   "springs_ms": 0.051,
+   "expressions_ms": 0.0,
+   "music_db": -22.0,
+   "mem_mb": {
+    "buffers": 47.0,
+    "textures": 882.5,
+    "video": 965.2
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.454
+   },
+   "gpu_ms": 6.527
+  },
+  "held/trees": {
+   "p50": 13.8660001754761,
+   "p99": 14.9840002059937,
+   "late": 0,
+   "draws": 212,
+   "prims": 265138,
+   "worst": {
+    "late": 0,
+    "p50": 13.8850002288818,
+    "p99": 14.8330001831055
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.291,
+    "other": 0.324,
+    "physics": 0.014,
+    "scripts": 3.146,
+    "sync": 0.0,
+    "xr_wait": 3.061
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -24.1,
+   "mem_mb": {
+    "buffers": 47.0,
+    "textures": 882.5,
+    "video": 965.2
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.459
+   },
+   "gpu_ms": 6.697
+  },
+  "held/delete": {
+   "p50": 13.8870000839233,
+   "p99": 14.9429998397827,
+   "late": 0,
+   "draws": 226,
+   "prims": 229802,
+   "worst": {
+    "late": 0,
+    "p50": 13.8959999084473,
+    "p99": 14.8620004653931
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.392,
+    "other": 0.334,
+    "physics": 0.016,
+    "scripts": 3.011,
+    "sync": 0.0,
+    "xr_wait": 3.162
+   },
+   "springs_ms": 0.049,
+   "expressions_ms": 0.0,
+   "music_db": -22.9,
+   "mem_mb": {
+    "buffers": 46.9,
+    "textures": 882.5,
+    "video": 965.1
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.459
+   },
+   "gpu_ms": 6.553
+  },
+  "held/pond": {
+   "p50": 13.8959999084473,
+   "p99": 14.960000038147,
+   "late": 0,
+   "draws": 268,
+   "prims": 236690,
+   "worst": {
+    "late": 0,
+    "p50": 13.8959999084473,
+    "p99": 14.960000038147
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.287,
+    "other": 0.342,
+    "physics": 0.016,
+    "scripts": 3.059,
+    "sync": 0.0,
+    "xr_wait": 3.18
+   },
+   "springs_ms": 0.048,
+   "expressions_ms": 0.0,
+   "music_db": -22.5,
+   "mem_mb": {
+    "buffers": 47.0,
+    "textures": 882.5,
+    "video": 965.2
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.613
+  },
+  "held/fence": {
+   "p50": 13.8979997634888,
+   "p99": 14.8249998092651,
+   "late": 0,
+   "draws": 198,
+   "prims": 229802,
+   "worst": {
+    "late": 0,
+    "p50": 13.923999786377,
+    "p99": 14.6339998245239
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.404,
+    "other": 0.333,
+    "physics": 0.016,
+    "scripts": 2.975,
+    "sync": 0.0,
+    "xr_wait": 3.154
+   },
+   "springs_ms": 0.049,
+   "expressions_ms": 0.0,
+   "music_db": -22.6,
+   "mem_mb": {
+    "buffers": 46.9,
+    "textures": 882.5,
+    "video": 965.1
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.453
+   },
+   "gpu_ms": 6.51
+  },
+  "held/windows": {
+   "p50": 13.9139995574951,
+   "p99": 15.0959997177124,
+   "late": 0,
+   "draws": 200,
+   "prims": 234330,
+   "worst": {
+    "late": 0,
+    "p50": 13.8900003433228,
+    "p99": 14.8459997177124
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.269,
+    "other": 0.317,
+    "physics": 0.014,
+    "scripts": 3.22,
+    "sync": 0.0,
+    "xr_wait": 3.063
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -22.0,
+   "mem_mb": {
+    "buffers": 47.1,
+    "textures": 882.5,
+    "video": 965.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.454
+   },
+   "gpu_ms": 6.74
+  },
+  "held/decorations": {
+   "p50": 13.8509998321533,
+   "p99": 14.9739999771118,
+   "late": 0,
+   "draws": 256,
+   "prims": 235422,
+   "worst": {
+    "late": 0,
+    "p50": 13.8319997787476,
+    "p99": 14.8879995346069
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.156,
+    "other": 0.328,
+    "physics": 0.015,
+    "scripts": 3.241,
+    "sync": 0.0,
+    "xr_wait": 3.109
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -23.1,
+   "mem_mb": {
+    "buffers": 47.1,
+    "textures": 882.5,
+    "video": 965.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.454
+   },
+   "gpu_ms": 6.72
+  },
+  "held/stone": {
+   "p50": 13.8629999160767,
+   "p99": 14.9930000305176,
+   "late": 0,
+   "draws": 214,
+   "prims": 235170,
+   "worst": {
+    "late": 0,
+    "p50": 13.8540000915527,
+    "p99": 14.621000289917
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.12,
+    "other": 0.333,
+    "physics": 0.016,
+    "scripts": 3.246,
+    "sync": 0.0,
+    "xr_wait": 3.096
+   },
+   "springs_ms": 0.051,
+   "expressions_ms": 0.0,
+   "music_db": -24.0,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.61
+  },
+  "held/colour": {
+   "p50": 13.8229999542236,
+   "p99": 15.1420001983643,
+   "late": 0,
+   "draws": 312,
+   "prims": 246034,
+   "worst": {
+    "late": 0,
+    "p50": 13.8520002365112,
+    "p99": 14.8120002746582
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.108,
+    "other": 0.335,
+    "physics": 0.013,
+    "scripts": 3.26,
+    "sync": 0.0,
+    "xr_wait": 3.176
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -23.3,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.691
+  },
+  "held/camera": {
+   "p50": 13.878999710083,
+   "p99": 15.2889995574951,
+   "late": 0,
+   "draws": 270,
+   "prims": 237718,
+   "worst": {
+    "late": 0,
+    "p50": 13.8479995727539,
+    "p99": 15.2889995574951
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.148,
+    "other": 0.325,
+    "physics": 0.015,
+    "scripts": 3.273,
+    "sync": 0.0,
+    "xr_wait": 3.043
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -21.5,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.643
+  },
+  "held/house": {
+   "p50": 13.8929996490479,
+   "p99": 14.9680004119873,
+   "late": 0,
+   "draws": 214,
+   "prims": 370410,
+   "worst": {
+    "late": 0,
+    "p50": 13.8929996490479,
+    "p99": 14.9680004119873
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.87,
+    "other": 0.32,
+    "physics": 0.014,
+    "scripts": 3.389,
+    "sync": 0.0,
+    "xr_wait": 3.205
+   },
+   "springs_ms": 0.043,
+   "expressions_ms": 0.0,
+   "music_db": -22.1,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.459
+   },
+   "gpu_ms": 6.998
+  },
+  "held/seeds": {
+   "p50": 13.8590002059937,
+   "p99": 15.1850004196167,
+   "late": 0,
+   "draws": 214,
+   "prims": 248386,
+   "worst": {
+    "late": 0,
+    "p50": 13.8590002059937,
+    "p99": 14.8129997253418
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.003,
+    "other": 0.331,
+    "physics": 0.016,
+    "scripts": 3.267,
+    "sync": 0.0,
+    "xr_wait": 3.164
+   },
+   "springs_ms": 0.049,
+   "expressions_ms": 0.0,
+   "music_db": -22.1,
+   "mem_mb": {
+    "buffers": 48.5,
+    "textures": 882.5,
+    "video": 966.7
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.659
+  },
+  "held/path": {
+   "p50": 13.8420000076294,
+   "p99": 15.0869998931885,
+   "late": 0,
+   "draws": 200,
+   "prims": 233350,
+   "worst": {
+    "late": 0,
+    "p50": 13.8889999389648,
+    "p99": 14.8579998016357
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.049,
+    "other": 0.34,
+    "physics": 0.017,
+    "scripts": 3.362,
+    "sync": 0.0,
+    "xr_wait": 3.074
+   },
+   "springs_ms": 0.05,
+   "expressions_ms": 0.0,
+   "music_db": -23.8,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.452
+   },
+   "gpu_ms": 6.559
+  },
+  "held/style": {
+   "p50": 13.8380002975464,
+   "p99": 14.9090003967285,
+   "late": 0,
+   "draws": 242,
+   "prims": 234946,
+   "worst": {
+    "late": 0,
+    "p50": 13.9230003356934,
+    "p99": 14.71399974823
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.015,
+    "other": 0.328,
+    "physics": 0.016,
+    "scripts": 3.306,
+    "sync": 0.0,
+    "xr_wait": 3.143
+   },
+   "springs_ms": 0.05,
+   "expressions_ms": 0.0,
+   "music_db": -24.7,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.621
+  },
+  "held/stairs": {
+   "p50": 13.8559999465942,
+   "p99": 15.0380001068115,
+   "late": 0,
+   "draws": 214,
+   "prims": 235914,
+   "worst": {
+    "late": 0,
+    "p50": 13.7950000762939,
+    "p99": 14.8950004577637
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.998,
+    "other": 0.302,
+    "physics": 0.011,
+    "scripts": 3.416,
+    "sync": 0.0,
+    "xr_wait": 3.127
+   },
+   "springs_ms": 0.044,
+   "expressions_ms": 0.0,
+   "music_db": -21.1,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.454
+   },
+   "gpu_ms": 6.981
+  },
+  "held/tower": {
+   "p50": 13.8620004653931,
+   "p99": 15.0059995651245,
+   "late": 0,
+   "draws": 214,
+   "prims": 339162,
+   "worst": {
+    "late": 0,
+    "p50": 13.8730001449585,
+    "p99": 15.0059995651245
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.114,
+    "other": 0.321,
+    "physics": 0.01,
+    "scripts": 3.453,
+    "sync": 0.0,
+    "xr_wait": 3.034
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -23.1,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.951
+  },
+  "held/arch": {
+   "p50": 13.8940000534058,
+   "p99": 14.8970003128052,
+   "late": 0,
+   "draws": 200,
+   "prims": 246258,
+   "worst": {
+    "late": 0,
+    "p50": 13.8529996871948,
+    "p99": 14.8879995346069
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.035,
+    "other": 0.336,
+    "physics": 0.016,
+    "scripts": 3.293,
+    "sync": 0.0,
+    "xr_wait": 3.118
+   },
+   "springs_ms": 0.048,
+   "expressions_ms": 0.0,
+   "music_db": -21.8,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.637
+  },
+  "held/selfie": {
+   "p50": 13.878999710083,
+   "p99": 14.9119997024536,
+   "late": 0,
+   "draws": 284,
+   "prims": 238558,
+   "worst": {
+    "late": 0,
+    "p50": 13.878999710083,
+    "p99": 14.5620002746582
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.028,
+    "other": 0.327,
+    "physics": 0.016,
+    "scripts": 3.372,
+    "sync": 0.0,
+    "xr_wait": 3.125
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -22.8,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.459
+   },
+   "gpu_ms": 6.771
+  },
+  "held/bushes": {
+   "p50": 13.8439998626709,
+   "p99": 15.081000328064,
+   "late": 0,
+   "draws": 200,
+   "prims": 246258,
+   "worst": {
+    "late": 0,
+    "p50": 13.8900003433228,
+    "p99": 14.8190002441406
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.003,
+    "other": 0.339,
+    "physics": 0.015,
+    "scripts": 3.341,
+    "sync": 0.0,
+    "xr_wait": 3.098
+   },
+   "springs_ms": 0.049,
+   "expressions_ms": 0.0,
+   "music_db": -24.1,
+   "mem_mb": {
+    "buffers": 47.3,
+    "textures": 882.5,
+    "video": 965.5
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.453
+   },
+   "gpu_ms": 6.637
+  },
+  "held/boulder": {
+   "p50": 13.875,
+   "p99": 15.0069999694824,
+   "late": 0,
+   "draws": 214,
+   "prims": 241778,
+   "worst": {
+    "late": 0,
+    "p50": 13.8839998245239,
+    "p99": 14.826000213623
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.156,
+    "other": 0.333,
+    "physics": 0.013,
+    "scripts": 3.309,
+    "sync": 0.0,
+    "xr_wait": 3.05
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -22.4,
+   "mem_mb": {
+    "buffers": 47.3,
+    "textures": 882.5,
+    "video": 965.5
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.459
+   },
+   "gpu_ms": 6.615
+  },
+  "held/moss": {
+   "p50": 13.9250001907349,
+   "p99": 14.8319997787476,
+   "late": 0,
+   "draws": 214,
+   "prims": 233322,
+   "worst": {
+    "late": 0,
+    "p50": 13.9250001907349,
+    "p99": 14.6389999389648
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.001,
+    "other": 0.332,
+    "physics": 0.015,
+    "scripts": 3.245,
+    "sync": 0.0,
+    "xr_wait": 3.225
+   },
+   "springs_ms": 0.053,
+   "expressions_ms": 0.0,
+   "music_db": -20.7,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 6.554
+  },
+  "held/mirror": {
+   "p50": 13.8839998245239,
+   "p99": 15.2480001449585,
+   "late": 0,
+   "draws": 228,
+   "prims": 239034,
+   "worst": {
+    "late": 0,
+    "p50": 13.8409996032715,
+    "p99": 14.8009996414185
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.025,
+    "other": 0.335,
+    "physics": 0.015,
+    "scripts": 3.269,
+    "sync": 0.0,
+    "xr_wait": 3.239
+   },
+   "springs_ms": 0.049,
+   "expressions_ms": 0.0,
+   "music_db": -21.7,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.459
+   },
+   "gpu_ms": 6.648
+  },
+  "held/weather": {
+   "p50": 13.8640003204346,
+   "p99": 15.0089998245239,
+   "late": 0,
+   "draws": 200,
+   "prims": 242618,
+   "worst": {
+    "late": 0,
+    "p50": 13.8940000534058,
+    "p99": 14.8290004730225
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.07,
+    "other": 0.332,
+    "physics": 0.015,
+    "scripts": 3.34,
+    "sync": 0.0,
+    "xr_wait": 3.142
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -23.1,
+   "mem_mb": {
+    "buffers": 48.1,
+    "textures": 882.5,
+    "video": 966.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.459
+   },
+   "gpu_ms": 6.581
+  },
+  "held/oil-palette": {
+   "p50": 13.8739995956421,
+   "p99": 15.1920003890991,
+   "late": 0,
+   "draws": 214,
+   "prims": 267874,
+   "worst": {
+    "late": 0,
+    "p50": 13.871000289917,
+    "p99": 15.0329999923706
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.797,
+    "other": 0.324,
+    "physics": 0.016,
+    "scripts": 3.408,
+    "sync": 0.0,
+    "xr_wait": 3.265
+   },
+   "springs_ms": 0.049,
+   "expressions_ms": 0.0,
+   "music_db": -23.2,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.453
+   },
+   "gpu_ms": 6.81
+  },
+  "held/water-palette": {
+   "p50": 13.8879995346069,
+   "p99": 14.9460000991821,
+   "late": 0,
+   "draws": 214,
+   "prims": 239930,
+   "worst": {
+    "late": 0,
+    "p50": 13.8030004501343,
+    "p99": 14.6879997253418
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.967,
+    "other": 0.321,
+    "physics": 0.016,
+    "scripts": 3.395,
+    "sync": 0.0,
+    "xr_wait": 3.129
+   },
+   "springs_ms": 0.051,
+   "expressions_ms": 0.0,
+   "music_db": -23.8,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.453
+   },
+   "gpu_ms": 6.698
+  },
+  "held/small": {
+   "p50": 13.8819999694824,
+   "p99": 14.8839998245239,
+   "late": 0,
+   "draws": 228,
+   "prims": 235338,
+   "worst": {
+    "late": 0,
+    "p50": 13.8420000076294,
+    "p99": 14.7449998855591
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.054,
+    "other": 0.323,
+    "physics": 0.016,
+    "scripts": 3.277,
+    "sync": 0.0,
+    "xr_wait": 3.135
+   },
+   "springs_ms": 0.049,
+   "expressions_ms": 0.0,
+   "music_db": -22.2,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.622
+  },
+  "held/big": {
+   "p50": 13.8730001449585,
+   "p99": 14.9469995498657,
+   "late": 0,
+   "draws": 228,
+   "prims": 235338,
+   "worst": {
+    "late": 0,
+    "p50": 13.914999961853,
+    "p99": 14.4209995269775
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.965,
+    "other": 0.328,
+    "physics": 0.015,
+    "scripts": 3.3,
+    "sync": 0.0,
+    "xr_wait": 3.142
+   },
+   "springs_ms": 0.053,
+   "expressions_ms": 0.0,
+   "music_db": -21.2,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 6.622
+  },
+  "held/flat": {
+   "p50": 13.878999710083,
+   "p99": 14.9049997329712,
+   "late": 0,
+   "draws": 228,
+   "prims": 235338,
+   "worst": {
+    "late": 0,
+    "p50": 13.8549995422363,
+    "p99": 14.6979999542236
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.123,
+    "other": 0.323,
+    "physics": 0.015,
+    "scripts": 3.31,
+    "sync": 0.0,
+    "xr_wait": 3.062
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -22.4,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.633
+  },
+  "held/stick": {
+   "p50": 13.8690004348755,
+   "p99": 14.8269996643066,
+   "late": 0,
+   "draws": 200,
+   "prims": 235338,
+   "worst": {
+    "late": 0,
+    "p50": 13.8529996871948,
+    "p99": 14.8269996643066
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.05,
+    "other": 0.336,
+    "physics": 0.015,
+    "scripts": 3.311,
+    "sync": 0.0,
+    "xr_wait": 3.165
+   },
+   "springs_ms": 0.051,
+   "expressions_ms": 0.0,
+   "music_db": -22.2,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.452
+   },
+   "gpu_ms": 6.553
+  },
+  "held/thin_stick": {
+   "p50": 13.8599996566772,
+   "p99": 14.7720003128052,
+   "late": 0,
+   "draws": 200,
+   "prims": 235338,
+   "worst": {
+    "late": 0,
+    "p50": 13.914999961853,
+    "p99": 14.6840000152588
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.006,
+    "other": 0.329,
+    "physics": 0.016,
+    "scripts": 3.335,
+    "sync": 0.0,
+    "xr_wait": 3.173
+   },
+   "springs_ms": 0.053,
+   "expressions_ms": 0.0,
+   "music_db": -23.3,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.452
+   },
+   "gpu_ms": 6.561
+  },
+  "held/thick_stick": {
+   "p50": 13.8649997711182,
+   "p99": 14.8339996337891,
+   "late": 0,
+   "draws": 200,
+   "prims": 235338,
+   "worst": {
+    "late": 0,
+    "p50": 13.8269996643066,
+    "p99": 14.7530002593994
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.02,
+    "other": 0.338,
+    "physics": 0.014,
+    "scripts": 3.257,
+    "sync": 0.0,
+    "xr_wait": 3.274
+   },
+   "springs_ms": 0.051,
+   "expressions_ms": 0.0,
+   "music_db": -23.8,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.453
+   },
+   "gpu_ms": 6.539
+  },
+  "held/book": {
+   "p50": 13.83899974823,
+   "p99": 15.0570001602173,
+   "late": 0,
+   "draws": 340,
+   "prims": 241862,
+   "worst": {
+    "late": 0,
+    "p50": 13.83899974823,
+    "p99": 14.7770004272461
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.955,
+    "other": 0.325,
+    "physics": 0.015,
+    "scripts": 3.389,
+    "sync": 0.0,
+    "xr_wait": 3.21
+   },
+   "springs_ms": 0.037,
+   "expressions_ms": 0.0,
+   "music_db": -22.1,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.46
+   },
+   "gpu_ms": 7.315
+  },
+  "meadow/aerial": {
+   "p50": 13.9530000686646,
+   "p99": 15.3929996490479,
+   "late": 0,
+   "draws": 252,
+   "prims": 243160,
+   "worst": {
+    "late": 0,
+    "p50": 13.9739999771118,
+    "p99": 14.9720001220703
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.908,
+     "late": 0
+    }
+   ],
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.973,
+    "other": 0.295,
+    "physics": 0.009,
+    "scripts": 3.451,
+    "sync": 0.001,
+    "xr_wait": 3.136
+   },
+   "springs_ms": 0.045,
+   "expressions_ms": 0.0,
+   "music_db": -22.2,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 882.5,
+    "video": 965.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.462
+   },
+   "gpu_ms": 8.042
+  },
+  "meadow/ground": {
+   "p50": 13.8920001983643,
+   "p99": 14.9540004730225,
+   "late": 0,
+   "draws": 172,
+   "prims": 233207,
+   "worst": {
+    "late": 0,
+    "p50": 13.9119997024536,
+    "p99": 14.9540004730225
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.22,
+     "late": 0
+    }
+   ],
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.09,
+    "other": 0.326,
+    "physics": 0.014,
+    "scripts": 3.348,
+    "sync": 0.0,
+    "xr_wait": 3.066
+   },
+   "springs_ms": 0.041,
+   "expressions_ms": 0.0,
+   "music_db": -21.5,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 966.2,
+    "video": 1056.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.453
+   },
+   "gpu_ms": 6.809
+  },
+  "book/tucked": {
+   "p50": 13.8870000839233,
+   "p99": 15.1599998474121,
+   "late": 0,
+   "draws": 175,
+   "prims": 238155,
+   "worst": {
+    "late": 0,
+    "p50": 13.9230003356934,
+    "p99": 14.7290000915527
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.14,
+    "other": 0.329,
+    "physics": 0.014,
+    "scripts": 3.211,
+    "sync": 0.0,
+    "xr_wait": 3.179
+   },
+   "springs_ms": 0.053,
+   "expressions_ms": 0.0,
+   "music_db": -23.4,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 966.2,
+    "video": 1056.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.528
+  },
+  "book/shut": {
+   "p50": 13.8800001144409,
+   "p99": 14.9490003585815,
+   "late": 0,
+   "draws": 172,
+   "prims": 233207,
+   "worst": {
+    "late": 0,
+    "p50": 13.8409996032715,
+    "p99": 14.6990003585815
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.951,
+    "other": 0.327,
+    "physics": 0.014,
+    "scripts": 3.344,
+    "sync": 0.0,
+    "xr_wait": 3.243
+   },
+   "springs_ms": 0.048,
+   "expressions_ms": 0.0,
+   "music_db": -24.0,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 966.2,
+    "video": 1056.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.796
+  },
+  "book/open": {
+   "p50": 13.8669996261597,
+   "p99": 15.2370004653931,
+   "late": 0,
+   "draws": 312,
+   "prims": 268035,
+   "worst": {
+    "late": 0,
+    "p50": 13.8129997253418,
+    "p99": 14.8159999847412
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.872,
+    "other": 0.33,
+    "physics": 0.014,
+    "scripts": 3.513,
+    "sync": 0.0,
+    "xr_wait": 3.123
+   },
+   "springs_ms": 0.049,
+   "expressions_ms": 0.0,
+   "music_db": -24.8,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 966.2,
+    "video": 1056.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 6.845
+  },
+  "book/turning": {
+   "p50": 13.8859996795654,
+   "p99": 15.0989999771118,
+   "late": 0,
+   "draws": 411,
+   "prims": 282683,
+   "worst": {
+    "late": 0,
+    "p50": 13.8299999237061,
+    "p99": 14.7639999389648
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.778,
+    "other": 0.32,
+    "physics": 0.014,
+    "scripts": 3.671,
+    "sync": 0.0,
+    "xr_wait": 3.088
+   },
+   "springs_ms": 0.05,
+   "expressions_ms": 0.0,
+   "music_db": -25.0,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 966.2,
+    "video": 1056.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.459
+   },
+   "gpu_ms": 7.012
+  },
+  "meadow/edge": {
+   "p50": 13.8540000915527,
+   "p99": 15.3090000152588,
+   "late": 0,
+   "draws": 227,
+   "prims": 236633,
+   "worst": {
+    "late": 0,
+    "p50": 13.8540000915527,
+    "p99": 15.3090000152588
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.395,
+     "late": 0
+    }
+   ],
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.873,
+    "other": 0.304,
+    "physics": 0.009,
+    "scripts": 3.547,
+    "sync": 0.0,
+    "xr_wait": 3.141
+   },
+   "springs_ms": 0.058,
+   "expressions_ms": 0.0,
+   "music_db": -24.8,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 966.2,
+    "video": 1056.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.46
+   },
+   "gpu_ms": 7.615
+  },
+  "paths/ground": {
+   "p50": 13.8590002059937,
+   "p99": 15.3360004425049,
+   "late": 0,
+   "draws": 238,
+   "prims": 238199,
+   "worst": {
+    "late": 0,
+    "p50": 13.9010000228882,
+    "p99": 14.9180002212524
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.564,
+   "charges_ms": {
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 7.023,
+    "other": 0.307,
+    "physics": 0.009,
+    "scripts": 3.476,
+    "sync": 0.0,
+    "xr_wait": 3.113
+   },
+   "springs_ms": 0.055,
+   "expressions_ms": 0.0,
+   "music_db": -27.8,
+   "mem_mb": {
+    "buffers": 47.2,
+    "textures": 966.2,
+    "video": 1056.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.461
+   },
+   "gpu_ms": 7.634
+  },
+  "flora/aerial": {
+   "p50": 13.8649997711182,
+   "p99": 15.9940004348755,
+   "late": 0,
+   "draws": 307,
+   "prims": 573924,
+   "worst": {
+    "late": 0,
+    "p50": 13.8649997711182,
+    "p99": 15.0290002822876
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.467,
+     "late": 0
+    }
+   ],
+   "step": 0,
+   "pinned": false,
+   "fill": 0.564,
+   "charges_ms": {
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 9.95,
+    "other": 0.307,
+    "physics": 0.011,
+    "scripts": 3.401,
+    "sync": 0.0,
+    "xr_wait": 0.061
+   },
+   "springs_ms": 0.04,
+   "expressions_ms": 0.0,
+   "music_db": -24.1,
+   "mem_mb": {
+    "buffers": 50.9,
+    "textures": 966.2,
+    "video": 1060.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.456
+   },
+   "gpu_ms": 10.032
+  },
+  "flora/ground": {
+   "p50": 13.8470001220703,
+   "p99": 15.5419998168945,
+   "late": 0,
+   "draws": 204,
+   "prims": 636245,
+   "worst": {
+    "late": 0,
+    "p50": 13.8470001220703,
+    "p99": 15.1070003509521
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.64,
+     "late": 0
+    }
+   ],
+   "step": 0,
+   "pinned": false,
+   "fill": 0.564,
+   "charges_ms": {
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.853,
+    "other": 0.304,
+    "physics": 0.008,
+    "scripts": 3.482,
+    "sync": 0.001,
+    "xr_wait": 3.132
+   },
+   "springs_ms": 0.039,
+   "expressions_ms": 0.0,
+   "music_db": -24.8,
+   "mem_mb": {
+    "buffers": 50.9,
+    "textures": 966.2,
+    "video": 1060.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.456
+   },
+   "gpu_ms": 9.286
+  },
+  "butterflies/aerial": {
+   "p50": 13.8549995422363,
+   "p99": 15.1870002746582,
+   "late": 0,
+   "draws": 308,
+   "prims": 580172,
+   "worst": {
+    "late": 0,
+    "p50": 13.9320001602173,
+    "p99": 15.1809997558594
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.564,
+   "charges_ms": {
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 7.294,
+    "other": 0.298,
+    "physics": 0.009,
+    "scripts": 3.162,
+    "sync": 0.001,
+    "xr_wait": 3.068
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -26.3,
+   "mem_mb": {
+    "buffers": 50.9,
+    "textures": 966.2,
+    "video": 1060.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.463
+   },
+   "gpu_ms": 10.013
+  },
+  "butterflies/ground": {
+   "p50": 13.9230003356934,
+   "p99": 15.4409999847412,
+   "late": 0,
+   "draws": 212,
+   "prims": 640664,
+   "worst": {
+    "late": 0,
+    "p50": 13.9230003356934,
+    "p99": 15.4409999847412
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 16.552,
+     "late": 0
+    }
+   ],
+   "step": 0,
+   "pinned": false,
+   "fill": 0.564,
+   "charges_ms": {
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.835,
+    "other": 0.301,
+    "physics": 0.009,
+    "scripts": 3.564,
+    "sync": 0.001,
+    "xr_wait": 3.091
+   },
+   "springs_ms": 0.057,
+   "expressions_ms": 0.0,
+   "music_db": -25.4,
+   "mem_mb": {
+    "buffers": 50.9,
+    "textures": 966.2,
+    "video": 1060.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.462
+   },
+   "gpu_ms": 9.286
+  },
+  "drawing": {
+   "p50": 13.8459997177124,
+   "p99": 18.0090007781982,
+   "late": 0,
+   "draws": 300,
+   "prims": 629048,
+   "worst": {
+    "late": 0,
+    "p50": 13.7559995651245,
+    "p99": 17.3969993591309
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.564,
+   "charges_ms": {
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.096,
+    "other": 0.314,
+    "physics": 0.012,
+    "scripts": 4.268,
+    "sync": 0.001,
+    "xr_wait": 3.068
+   },
+   "springs_ms": 0.053,
+   "expressions_ms": 0.0,
+   "music_db": -26.5,
+   "mem_mb": {
+    "buffers": 51.0,
+    "textures": 966.2,
+    "video": 1060.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.463
+   },
+   "gpu_ms": 10.75
+  },
+  "r10/aerial": {
+   "p50": 13.8809995651245,
+   "p99": 16.0310001373291,
+   "late": 0,
+   "draws": 338,
+   "prims": 779300,
+   "worst": {
+    "late": 0,
+    "p50": 13.8809995651245,
+    "p99": 15.4650001525879
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.465,
+     "late": 0
+    }
+   ],
+   "step": 3,
+   "pinned": false,
+   "fill": 2.465,
+   "charges_ms": {
+    "arch": 1.08,
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 4.897,
+    "wall_m2_near": 2.806
+   },
+   "main_ms": {
+    "draw": 7.17,
+    "other": 0.301,
+    "physics": 0.008,
+    "scripts": 3.338,
+    "sync": 0.001,
+    "xr_wait": 3.084
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -25.4,
+   "mem_mb": {
+    "buffers": 56.6,
+    "textures": 966.2,
+    "video": 1066.0
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.456
+   },
+   "gpu_ms": 8.612
+  },
+  "r10/ground": {
+   "p50": 13.9010000228882,
+   "p99": 15.539999961853,
+   "late": 0,
+   "draws": 219,
+   "prims": 872238,
+   "worst": {
+    "late": 0,
+    "p50": 13.9250001907349,
+    "p99": 15.2019996643066
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.836,
+     "late": 0
+    }
+   ],
+   "step": 4,
+   "pinned": false,
+   "fill": 2.465,
+   "charges_ms": {
+    "arch": 1.08,
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 4.897,
+    "wall_m2_near": 2.806
+   },
+   "main_ms": {
+    "draw": 9.673,
+    "other": 0.322,
+    "physics": 0.01,
+    "scripts": 3.797,
+    "sync": 0.0,
+    "xr_wait": 0.059
+   },
+   "springs_ms": 0.055,
+   "expressions_ms": 0.0,
+   "music_db": -26.9,
+   "mem_mb": {
+    "buffers": 56.6,
+    "textures": 966.2,
+    "video": 1066.0
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.456
+   },
+   "gpu_ms": 11.019
+  },
+  "r15/aerial": {
+   "p50": 13.9099998474121,
+   "p99": 16.5779991149902,
+   "late": 0,
+   "draws": 343,
+   "prims": 1015984,
+   "worst": {
+    "late": 0,
+    "p50": 13.8669996261597,
+    "p99": 16.5779991149902
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.798,
+     "late": 0
+    }
+   ],
+   "step": 6,
+   "pinned": false,
+   "fill": 4.503,
+   "charges_ms": {
+    "arch": 2.94,
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 10.149,
+    "wall_m2_near": 4.394
+   },
+   "main_ms": {
+    "draw": 7.105,
+    "other": 0.299,
+    "physics": 0.008,
+    "scripts": 3.468,
+    "sync": 0.0,
+    "xr_wait": 2.903
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -27.6,
+   "mem_mb": {
+    "buffers": 63.4,
+    "textures": 966.2,
+    "video": 1072.8
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.455
+   },
+   "gpu_ms": 7.184
+  },
+  "r15/ground": {
+   "p50": 13.8830003738403,
+   "p99": 14.951000213623,
+   "late": 0,
+   "draws": 238,
+   "prims": 1101405,
+   "worst": {
+    "late": 0,
+    "p50": 13.7869997024536,
+    "p99": 14.9429998397827
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.932,
+     "late": 0
+    }
+   ],
+   "step": 5,
+   "pinned": false,
+   "fill": 4.503,
+   "charges_ms": {
+    "arch": 2.94,
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 10.149,
+    "wall_m2_near": 4.394
+   },
+   "main_ms": {
+    "draw": 6.68,
+    "other": 0.292,
+    "physics": 0.008,
+    "scripts": 3.758,
+    "sync": 0.0,
+    "xr_wait": 3.164
+   },
+   "springs_ms": 0.045,
+   "expressions_ms": 0.0,
+   "music_db": -24.8,
+   "mem_mb": {
+    "buffers": 63.4,
+    "textures": 966.2,
+    "video": 1072.8
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.456
+   },
+   "gpu_ms": 11.318
+  },
+  "r20/aerial": {
+   "p50": 13.9329996109009,
+   "p99": 15.28600025177,
+   "late": 0,
+   "draws": 315,
+   "prims": 1160811,
+   "worst": {
+    "late": 0,
+    "p50": 13.9329996109009,
+    "p99": 14.9139995574951
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 19.161,
+     "late": 0
+    }
+   ],
+   "step": 11,
+   "pinned": false,
+   "fill": 7.164,
+   "charges_ms": {
+    "arch": 5.52,
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 18.021,
+    "wall_m2_near": 5.306
+   },
+   "main_ms": {
+    "draw": 7.473,
+    "other": 0.303,
+    "physics": 0.008,
+    "scripts": 3.083,
+    "sync": 0.0,
+    "xr_wait": 3.018
+   },
+   "springs_ms": 0.048,
+   "expressions_ms": 0.0,
+   "music_db": -25.2,
+   "mem_mb": {
+    "buffers": 73.3,
+    "textures": 966.2,
+    "video": 1082.7
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.46
+   },
+   "gpu_ms": 7.962
+  },
+  "r20/ground": {
+   "p50": 13.9090003967285,
+   "p99": 15.1379995346069,
+   "late": 0,
+   "draws": 238,
+   "prims": 1385060,
+   "worst": {
+    "late": 0,
+    "p50": 13.8719997406006,
+    "p99": 15.0939998626709
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 16.421,
+     "late": 0
+    }
+   ],
+   "step": 11,
+   "pinned": false,
+   "fill": 7.164,
+   "charges_ms": {
+    "arch": 5.52,
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 18.021,
+    "wall_m2_near": 5.306
+   },
+   "main_ms": {
+    "draw": 6.68,
+    "other": 0.285,
+    "physics": 0.008,
+    "scripts": 3.764,
+    "sync": 0.0,
+    "xr_wait": 3.119
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -25.3,
+   "mem_mb": {
+    "buffers": 73.3,
+    "textures": 966.2,
+    "video": 1082.7
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.456
+   },
+   "gpu_ms": 11.749
+  },
+  "r25/aerial": {
+   "p50": 13.8950004577637,
+   "p99": 15.1510000228882,
+   "late": 0,
+   "draws": 345,
+   "prims": 1266255,
+   "worst": {
+    "late": 0,
+    "p50": 13.91100025177,
+    "p99": 15.1510000228882
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.469,
+     "late": 0
+    }
+   ],
+   "step": 12,
+   "pinned": false,
+   "fill": 9.663,
+   "charges_ms": {
+    "arch": 6.3,
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 27.81,
+    "wall_m2_near": 5.407
+   },
+   "main_ms": {
+    "draw": 7.551,
+    "other": 0.297,
+    "physics": 0.008,
+    "scripts": 3.043,
+    "sync": 0.0,
+    "xr_wait": 2.996
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -26.4,
+   "mem_mb": {
+    "buffers": 87.1,
+    "textures": 966.2,
+    "video": 1096.5
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.455
+   },
+   "gpu_ms": 8.677
+  },
+  "r25/ground": {
+   "p50": 13.8739995956421,
+   "p99": 15.2200002670288,
+   "late": 0,
+   "draws": 254,
+   "prims": 1368832,
+   "worst": {
+    "late": 0,
+    "p50": 13.8739995956421,
+    "p99": 15.2200002670288
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 16.467,
+     "late": 0
+    }
+   ],
+   "step": 13,
+   "pinned": false,
+   "fill": 9.663,
+   "charges_ms": {
+    "arch": 6.3,
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 27.81,
+    "wall_m2_near": 5.407
+   },
+   "main_ms": {
+    "draw": 6.591,
+    "other": 0.287,
+    "physics": 0.008,
+    "scripts": 3.879,
+    "sync": 0.0,
+    "xr_wait": 3.019
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -25.2,
+   "mem_mb": {
+    "buffers": 87.1,
+    "textures": 966.2,
+    "video": 1096.5
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.455
+   },
+   "gpu_ms": 10.138
+  },
+  "r15-tall/aerial": {
+   "p50": 13.9180002212524,
+   "p99": 15.1540002822876,
+   "late": 0,
+   "draws": 302,
+   "prims": 836577,
+   "worst": {
+    "late": 0,
+    "p50": 13.9289999008179,
+    "p99": 14.9619998931885
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 17.143,
+     "late": 0
+    }
+   ],
+   "step": 13,
+   "pinned": false,
+   "fill": 7.604,
+   "charges_ms": {
+    "arch": 2.94,
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 19.442,
+    "wall_m2_near": 8.342
+   },
+   "main_ms": {
+    "draw": 7.153,
+    "other": 0.3,
+    "physics": 0.008,
+    "scripts": 3.172,
+    "sync": 0.0,
+    "xr_wait": 3.158
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -25.6,
+   "mem_mb": {
+    "buffers": 72.0,
+    "textures": 966.2,
+    "video": 1081.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.452
+   },
+   "gpu_ms": 7.09
+  },
+  "r15-tall/ground": {
+   "p50": 13.9029998779297,
+   "p99": 15.1840000152588,
+   "late": 0,
+   "draws": 227,
+   "prims": 1094728,
+   "worst": {
+    "late": 0,
+    "p50": 13.8620004653931,
+    "p99": 14.8500003814697
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 16.987,
+     "late": 0
+    }
+   ],
+   "step": 13,
+   "pinned": false,
+   "fill": 7.604,
+   "charges_ms": {
+    "arch": 2.94,
+    "bush": 0.283,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 19.442,
+    "wall_m2_near": 8.342
+   },
+   "main_ms": {
+    "draw": 6.855,
+    "other": 0.297,
+    "physics": 0.008,
+    "scripts": 3.552,
+    "sync": 0.0,
+    "xr_wait": 3.259
+   },
+   "springs_ms": 0.049,
+   "expressions_ms": 0.0,
+   "music_db": -26.1,
+   "mem_mb": {
+    "buffers": 72.0,
+    "textures": 966.2,
+    "video": 1081.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.456
+   },
+   "gpu_ms": 11.261
+  },
+  "village/aerial": {
+   "p50": 13.9130001068115,
+   "p99": 15.4519996643066,
+   "late": 0,
+   "draws": 388,
+   "prims": 692349,
+   "worst": {
+    "late": 0,
+    "p50": 13.9130001068115,
+    "p99": 15.4139995574951
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.613,
+     "late": 0
+    }
+   ],
+   "step": 16,
+   "pinned": false,
+   "fill": 13.694,
+   "charges_ms": {
+    "bush": 0.283,
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 17.424,
+    "wall_m2_near": 6.158
+   },
+   "main_ms": {
+    "draw": 7.0,
+    "other": 0.29,
+    "physics": 0.008,
+    "scripts": 3.519,
+    "sync": 0.0,
+    "xr_wait": 3.104
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -24.9,
+   "mem_mb": {
+    "buffers": 93.7,
+    "textures": 966.2,
+    "video": 1103.1
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.46
+   },
+   "gpu_ms": 8.67
+  },
+  "village/ground": {
+   "p50": 13.8950004577637,
+   "p99": 15.4750003814697,
+   "late": 0,
+   "draws": 204,
+   "prims": 873747,
+   "worst": {
+    "late": 0,
+    "p50": 13.8879995346069,
+    "p99": 14.8140001296997
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.407,
+     "late": 0
+    }
+   ],
+   "step": 16,
+   "pinned": false,
+   "fill": 13.694,
+   "charges_ms": {
+    "bush": 0.283,
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 17.424,
+    "wall_m2_near": 6.158
+   },
+   "main_ms": {
+    "draw": 6.503,
+    "other": 0.295,
+    "physics": 0.008,
+    "scripts": 3.793,
+    "sync": 0.0,
+    "xr_wait": 3.27
+   },
+   "springs_ms": 0.048,
+   "expressions_ms": 0.0,
+   "music_db": -24.6,
+   "mem_mb": {
+    "buffers": 93.7,
+    "textures": 966.2,
+    "video": 1103.1
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.461
+   },
+   "gpu_ms": 11.124
+  },
+  "village-boards/aerial": {
+   "p50": 13.8920001983643,
+   "p99": 15.2159996032715,
+   "late": 0,
+   "draws": 389,
+   "prims": 694493,
+   "worst": {
+    "late": 0,
+    "p50": 13.9180002212524,
+    "p99": 14.9659996032715
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.966,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": false,
+   "fill": 13.766,
+   "charges_ms": {
+    "bush": 0.283,
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 17.649,
+    "wall_m2_near": 6.239
+   },
+   "main_ms": {
+    "draw": 6.932,
+    "other": 0.296,
+    "physics": 0.008,
+    "scripts": 3.622,
+    "sync": 0.0,
+    "xr_wait": 3.093
+   },
+   "springs_ms": 0.049,
+   "expressions_ms": 0.0,
+   "music_db": -25.3,
+   "mem_mb": {
+    "buffers": 94.2,
+    "textures": 966.2,
+    "video": 1103.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.46
+   },
+   "gpu_ms": 8.594
+  },
+  "village-boards/ground": {
+   "p50": 13.8950004577637,
+   "p99": 15.0469999313354,
+   "late": 0,
+   "draws": 212,
+   "prims": 863305,
+   "worst": {
+    "late": 0,
+    "p50": 13.8950004577637,
+    "p99": 14.9879999160767
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.937,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": false,
+   "fill": 13.766,
+   "charges_ms": {
+    "bush": 0.283,
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 17.649,
+    "wall_m2_near": 6.239
+   },
+   "main_ms": {
+    "draw": 6.763,
+    "other": 0.284,
+    "physics": 0.008,
+    "scripts": 3.706,
+    "sync": 0.0,
+    "xr_wait": 3.104
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -27.2,
+   "mem_mb": {
+    "buffers": 94.2,
+    "textures": 966.2,
+    "video": 1103.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 6.433
+  },
+  "village-steps/aerial": {
+   "p50": 13.8730001449585,
+   "p99": 15.1269998550415,
+   "late": 0,
+   "draws": 388,
+   "prims": 662385,
+   "worst": {
+    "late": 0,
+    "p50": 13.8599996566772,
+    "p99": 15.1269998550415
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.82,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 14.122,
+   "charges_ms": {
+    "bush": 0.283,
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 18.787,
+    "wall_m2_near": 6.623
+   },
+   "main_ms": {
+    "draw": 6.784,
+    "other": 0.296,
+    "physics": 0.008,
+    "scripts": 3.631,
+    "sync": 0.0,
+    "xr_wait": 3.167
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -24.7,
+   "mem_mb": {
+    "buffers": 90.6,
+    "textures": 966.2,
+    "video": 1100.0
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.455
+   },
+   "gpu_ms": 8.383
+  },
+  "village-steps/ground": {
+   "p50": 13.8739995956421,
+   "p99": 15.2329998016357,
+   "late": 0,
+   "draws": 203,
+   "prims": 811951,
+   "worst": {
+    "late": 0,
+    "p50": 13.8739995956421,
+    "p99": 14.9689998626709
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.725,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 14.122,
+   "charges_ms": {
+    "bush": 0.283,
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 18.787,
+    "wall_m2_near": 6.623
+   },
+   "main_ms": {
+    "draw": 6.689,
+    "other": 0.284,
+    "physics": 0.008,
+    "scripts": 3.782,
+    "sync": 0.0,
+    "xr_wait": 3.06
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -25.3,
+   "mem_mb": {
+    "buffers": 90.7,
+    "textures": 966.2,
+    "video": 1100.1
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.451
+   },
+   "gpu_ms": 6.353
+  },
+  "thatched/aerial": {
+   "p50": 13.8990001678467,
+   "p99": 15.2299995422363,
+   "late": 0,
+   "draws": 445,
+   "prims": 543161,
+   "worst": {
+    "late": 0,
+    "p50": 13.9049997329712,
+    "p99": 15.0839996337891
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.589,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 11.032,
+   "charges_ms": {
+    "bush": 0.283,
+    "thatch_m2": 12.662,
+    "thatch_m2_near": 9.177,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 17.35,
+    "wall_m2_near": 6.174
+   },
+   "main_ms": {
+    "draw": 6.539,
+    "other": 0.286,
+    "physics": 0.008,
+    "scripts": 3.935,
+    "sync": 0.0,
+    "xr_wait": 3.025
+   },
+   "springs_ms": 0.05,
+   "expressions_ms": 0.0,
+   "music_db": -24.2,
+   "mem_mb": {
+    "buffers": 102.5,
+    "textures": 966.2,
+    "video": 1111.9
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.451
+   },
+   "gpu_ms": 6.736
+  },
+  "thatched/ground": {
+   "p50": 13.8760004043579,
+   "p99": 14.9309997558594,
+   "late": 0,
+   "draws": 215,
+   "prims": 562234,
+   "worst": {
+    "late": 0,
+    "p50": 13.9390001296997,
+    "p99": 14.6969995498657
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.945,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 11.032,
+   "charges_ms": {
+    "bush": 0.283,
+    "thatch_m2": 12.662,
+    "thatch_m2_near": 9.177,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 17.35,
+    "wall_m2_near": 6.174
+   },
+   "main_ms": {
+    "draw": 6.455,
+    "other": 0.278,
+    "physics": 0.008,
+    "scripts": 3.979,
+    "sync": 0.0,
+    "xr_wait": 3.134
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -25.8,
+   "mem_mb": {
+    "buffers": 102.5,
+    "textures": 966.2,
+    "video": 1111.9
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.456
+   },
+   "gpu_ms": 5.536
+  },
+  "plaster/aerial": {
+   "p50": 13.8819999694824,
+   "p99": 20.306999206543,
+   "late": 1,
+   "draws": 271,
+   "prims": 919523,
+   "worst": {
+    "late": 1,
+    "p50": 13.9119997024536,
+    "p99": 15.0530004501343
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.053,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 5.429,
+   "charges_ms": {
+    "arch": 6.3,
+    "bush": 0.283,
+    "plaster_m2": 7.675,
+    "plaster_m2_near": 5.031,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 1.881,
+    "wall_m2_near": 0.551
+   },
+   "main_ms": {
+    "draw": 7.247,
+    "other": 0.298,
+    "physics": 0.008,
+    "scripts": 3.195,
+    "sync": 0.0,
+    "xr_wait": 3.055
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -25.8,
+   "mem_mb": {
+    "buffers": 67.0,
+    "textures": 966.2,
+    "video": 1076.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 4.175
+  },
+  "plaster/ground": {
+   "p50": 13.9130001068115,
+   "p99": 15.1309995651245,
+   "late": 0,
+   "draws": 187,
+   "prims": 508084,
+   "worst": {
+    "late": 0,
+    "p50": 13.8870000839233,
+    "p99": 14.923999786377
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.873,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 5.429,
+   "charges_ms": {
+    "arch": 6.3,
+    "bush": 0.283,
+    "plaster_m2": 7.675,
+    "plaster_m2_near": 5.031,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 1.881,
+    "wall_m2_near": 0.551
+   },
+   "main_ms": {
+    "draw": 6.31,
+    "other": 0.29,
+    "physics": 0.008,
+    "scripts": 4.047,
+    "sync": 0.0,
+    "xr_wait": 3.252
+   },
+   "springs_ms": 0.048,
+   "expressions_ms": 0.0,
+   "music_db": -23.7,
+   "mem_mb": {
+    "buffers": 67.0,
+    "textures": 966.2,
+    "video": 1076.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 4.395
+  },
+  "plaster-village/aerial": {
+   "p50": 13.8739995956421,
+   "p99": 15.0780000686646,
+   "late": 0,
+   "draws": 328,
+   "prims": 393197,
+   "worst": {
+    "late": 0,
+    "p50": 13.9119997024536,
+    "p99": 14.8590002059937
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.293,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 4.734,
+   "charges_ms": {
+    "bush": 0.283,
+    "plaster_m2": 1.585,
+    "plaster_m2_near": 1.887,
+    "roof_m2": 12.346,
+    "roof_m2_near": 0.0,
+    "timber": 1.014,
+    "tree": 1.225,
+    "wall_m2": 1.288,
+    "wall_m2_near": 0.588
+   },
+   "main_ms": {
+    "draw": 7.216,
+    "other": 0.291,
+    "physics": 0.009,
+    "scripts": 3.292,
+    "sync": 0.0,
+    "xr_wait": 3.0
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -25.4,
+   "mem_mb": {
+    "buffers": 69.4,
+    "textures": 966.2,
+    "video": 1079.0
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.451
+   },
+   "gpu_ms": 5.634
+  },
+  "plaster-village/ground": {
+   "p50": 13.8800001144409,
+   "p99": 15.1160001754761,
+   "late": 0,
+   "draws": 184,
+   "prims": 552078,
+   "worst": {
+    "late": 0,
+    "p50": 13.8699998855591,
+    "p99": 14.9989995956421
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.771,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 4.734,
+   "charges_ms": {
+    "bush": 0.283,
+    "plaster_m2": 1.585,
+    "plaster_m2_near": 1.887,
+    "roof_m2": 12.346,
+    "roof_m2_near": 0.0,
+    "timber": 1.014,
+    "tree": 1.225,
+    "wall_m2": 1.288,
+    "wall_m2_near": 0.588
+   },
+   "main_ms": {
+    "draw": 7.106,
+    "other": 0.286,
+    "physics": 0.008,
+    "scripts": 3.229,
+    "sync": 0.0,
+    "xr_wait": 3.262
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -26.0,
+   "mem_mb": {
+    "buffers": 69.4,
+    "textures": 966.2,
+    "video": 1079.0
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.445
+   },
+   "gpu_ms": 4.35
+  },
+  "winter/village-aerial": {
+   "p50": 13.8940000534058,
+   "p99": 14.9479999542236,
+   "late": 0,
+   "draws": 353,
+   "prims": 429742,
+   "worst": {
+    "late": 0,
+    "p50": 13.8769998550415,
+    "p99": 14.7360000610352
+   },
+   "step": 18,
+   "pinned": false,
+   "fill": 4.734,
+   "charges_ms": {
+    "bush": 0.283,
+    "plaster_m2": 1.585,
+    "plaster_m2_near": 1.887,
+    "roof_m2": 12.346,
+    "roof_m2_near": 0.0,
+    "timber": 1.014,
+    "tree": 1.225,
+    "wall_m2": 1.288,
+    "wall_m2_near": 0.588
+   },
+   "main_ms": {
+    "draw": 7.374,
+    "other": 0.294,
+    "physics": 0.008,
+    "scripts": 3.217,
+    "sync": 0.0,
+    "xr_wait": 2.998
+   },
+   "springs_ms": 0.048,
+   "expressions_ms": 0.0,
+   "music_db": -24.5,
+   "mem_mb": {
+    "buffers": 69.4,
+    "textures": 966.2,
+    "video": 1079.0
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 6.127
+  },
+  "ponds/aerial": {
+   "p50": 13.9049997329712,
+   "p99": 15.1350002288818,
+   "late": 0,
+   "draws": 246,
+   "prims": 200175,
+   "worst": {
+    "late": 0,
+    "p50": 13.9049997329712,
+    "p99": 14.8809995651245
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.593,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 7.187,
+    "other": 0.301,
+    "physics": 0.008,
+    "scripts": 3.072,
+    "sync": 0.0,
+    "xr_wait": 3.269
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -25.9,
+   "mem_mb": {
+    "buffers": 51.0,
+    "textures": 966.2,
+    "video": 1060.6
+   },
+   "gpu_cycles_per_busy_us": 770.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.528
+   },
+   "gpu_ms": 3.54
+  },
+  "ponds/ground": {
+   "p50": 13.9010000228882,
+   "p99": 15.4200000762939,
+   "late": 0,
+   "draws": 216,
+   "prims": 243546,
+   "worst": {
+    "late": 0,
+    "p50": 13.8800001144409,
+    "p99": 15.4200000762939
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.054,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 7.097,
+    "other": 0.305,
+    "physics": 0.008,
+    "scripts": 3.033,
+    "sync": 0.0,
+    "xr_wait": 3.397
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -24.9,
+   "mem_mb": {
+    "buffers": 51.0,
+    "textures": 966.2,
+    "video": 1060.6
+   },
+   "gpu_cycles_per_busy_us": 720.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.555
+   },
+   "gpu_ms": 3.609
+  },
+  "underwater/level": {
+   "p50": 13.8929996490479,
+   "p99": 14.8520002365112,
+   "late": 0,
+   "draws": 90,
+   "prims": 144212,
+   "worst": {
+    "late": 0,
+    "p50": 13.8879995346069,
+    "p99": 14.7959995269775
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.955,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.601,
+    "other": 0.313,
+    "physics": 0.009,
+    "scripts": 3.446,
+    "sync": 0.0,
+    "xr_wait": 3.789
+   },
+   "springs_ms": 0.051,
+   "expressions_ms": 0.0,
+   "music_db": -24.7,
+   "mem_mb": {
+    "buffers": 51.0,
+    "textures": 966.2,
+    "video": 1060.7
+   },
+   "gpu_cycles_per_busy_us": 578.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.693
+   },
+   "gpu_ms": 3.433
+  },
+  "underwater/up": {
+   "p50": 13.8629999160767,
+   "p99": 15.0229997634888,
+   "late": 0,
+   "draws": 124,
+   "prims": 206965,
+   "worst": {
+    "late": 0,
+    "p50": 13.9029998779297,
+    "p99": 14.7489995956421
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.922,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.882,
+    "other": 0.304,
+    "physics": 0.008,
+    "scripts": 3.27,
+    "sync": 0.0,
+    "xr_wait": 3.388
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -27.4,
+   "mem_mb": {
+    "buffers": 51.0,
+    "textures": 966.2,
+    "video": 1060.7
+   },
+   "gpu_cycles_per_busy_us": 629.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.629
+   },
+   "gpu_ms": 3.51
+  },
+  "ducks/aerial": {
+   "p50": 13.9479999542236,
+   "p99": 15.5920000076294,
+   "late": 0,
+   "draws": 270,
+   "prims": 240477,
+   "worst": {
+    "late": 0,
+    "p50": 13.9499998092651,
+    "p99": 14.7810001373291
+   },
+   "step": 16,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.321,
+    "other": 0.304,
+    "physics": 0.008,
+    "scripts": 4.019,
+    "sync": 0.0,
+    "xr_wait": 3.206
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -26.0,
+   "mem_mb": {
+    "buffers": 51.2,
+    "textures": 966.2,
+    "video": 1060.9
+   },
+   "gpu_cycles_per_busy_us": 834.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.492
+   },
+   "gpu_ms": 3.717
+  },
+  "ducks/ground": {
+   "p50": 13.8489999771118,
+   "p99": 15.2320003509521,
+   "late": 0,
+   "draws": 224,
+   "prims": 269748,
+   "worst": {
+    "late": 0,
+    "p50": 13.8979997634888,
+    "p99": 14.6719999313354
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.14,
+     "late": 0
+    }
+   ],
+   "step": 16,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.305,
+    "other": 0.303,
+    "physics": 0.008,
+    "scripts": 4.004,
+    "sync": 0.0,
+    "xr_wait": 3.262
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -27.4,
+   "mem_mb": {
+    "buffers": 51.2,
+    "textures": 966.2,
+    "video": 1060.9
+   },
+   "gpu_cycles_per_busy_us": 831.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.487
+   },
+   "gpu_ms": 3.539
+  },
+  "snails/underwater": {
+   "p50": 13.9060001373291,
+   "p99": 15.0989999771118,
+   "late": 0,
+   "draws": 198,
+   "prims": 210374,
+   "worst": {
+    "late": 0,
+    "p50": 13.9060001373291,
+    "p99": 14.9429998397827
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.84,
+     "late": 0
+    }
+   ],
+   "step": 16,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.382,
+    "other": 0.305,
+    "physics": 0.008,
+    "scripts": 3.979,
+    "sync": 0.0,
+    "xr_wait": 3.171
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -24.1,
+   "mem_mb": {
+    "buffers": 51.2,
+    "textures": 966.2,
+    "video": 1060.8
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.453
+   },
+   "gpu_ms": 3.639
+  },
+  "conures/aerial": {
+   "p50": 13.8529996871948,
+   "p99": 15.0609998703003,
+   "late": 0,
+   "draws": 405,
+   "prims": 347195,
+   "worst": {
+    "late": 0,
+    "p50": 13.8889999389648,
+    "p99": 15.0609998703003
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.222,
+    "other": 0.313,
+    "physics": 0.01,
+    "scripts": 4.16,
+    "sync": 0.0,
+    "xr_wait": 3.156
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -26.5,
+   "mem_mb": {
+    "buffers": 51.2,
+    "textures": 966.2,
+    "video": 1060.9
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.451
+   },
+   "gpu_ms": 4.17
+  },
+  "conures/ground": {
+   "p50": 13.923999786377,
+   "p99": 15.03600025177,
+   "late": 0,
+   "draws": 325,
+   "prims": 377092,
+   "worst": {
+    "late": 0,
+    "p50": 13.9169998168945,
+    "p99": 14.878999710083
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.283,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.3,
+    "other": 0.314,
+    "physics": 0.009,
+    "scripts": 4.111,
+    "sync": 0.0,
+    "xr_wait": 3.144
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -24.9,
+   "mem_mb": {
+    "buffers": 51.2,
+    "textures": 966.2,
+    "video": 1060.9
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 4.061
+  },
+  "conures/carried": {
+   "p50": 13.9119997024536,
+   "p99": 15.6059999465942,
+   "late": 0,
+   "draws": 328,
+   "prims": 380220,
+   "worst": {
+    "late": 0,
+    "p50": 13.9139995574951,
+    "p99": 14.6709995269775
+   },
+   "step": 14,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.332,
+    "other": 0.324,
+    "physics": 0.009,
+    "scripts": 4.122,
+    "sync": 0.0,
+    "xr_wait": 3.028
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -25.9,
+   "mem_mb": {
+    "buffers": 51.2,
+    "textures": 966.2,
+    "video": 1060.9
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 4.081
+  },
+  "sheep/ground": {
+   "p50": 13.8950004577637,
+   "p99": 15.2659997940063,
+   "late": 0,
+   "draws": 375,
+   "prims": 386848,
+   "worst": {
+    "late": 0,
+    "p50": 13.9329996109009,
+    "p99": 15.0790004730225
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.602,
+     "late": 0
+    },
+    {
+     "frames": 36,
+     "max": 14.639,
+     "late": 0
+    }
+   ],
+   "step": 14,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.028,
+    "other": 0.335,
+    "physics": 0.011,
+    "scripts": 4.274,
+    "sync": 0.0,
+    "xr_wait": 3.231
+   },
+   "springs_ms": 0.049,
+   "expressions_ms": 0.0,
+   "music_db": -27.2,
+   "mem_mb": {
+    "buffers": 51.3,
+    "textures": 966.2,
+    "video": 1061.0
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.452
+   },
+   "gpu_ms": 4.373
+  },
+  "fish-frenzy/ground": {
+   "p50": 13.8990001678467,
+   "p99": 15.2510004043579,
+   "late": 0,
+   "draws": 334,
+   "prims": 342315,
+   "worst": {
+    "late": 0,
+    "p50": 13.8559999465942,
+    "p99": 14.956000328064
+   },
+   "step": 14,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 5.909,
+    "other": 0.327,
+    "physics": 0.011,
+    "scripts": 4.522,
+    "sync": 0.0,
+    "xr_wait": 3.155
+   },
+   "springs_ms": 0.045,
+   "expressions_ms": 0.0,
+   "music_db": -23.9,
+   "mem_mb": {
+    "buffers": 51.3,
+    "textures": 966.2,
+    "video": 1061.0
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.452
+   },
+   "gpu_ms": 4.328
+  },
+  "winter/aerial": {
+   "p50": 13.8610000610352,
+   "p99": 15.0570001602173,
+   "late": 0,
+   "draws": 415,
+   "prims": 415854,
+   "worst": {
+    "late": 0,
+    "p50": 13.9350004196167,
+    "p99": 14.8210000991821
+   },
+   "step": 14,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.404,
+    "other": 0.308,
+    "physics": 0.009,
+    "scripts": 4.061,
+    "sync": 0.0,
+    "xr_wait": 3.052
+   },
+   "springs_ms": 0.044,
+   "expressions_ms": 0.0,
+   "music_db": -25.2,
+   "mem_mb": {
+    "buffers": 51.3,
+    "textures": 966.2,
+    "video": 1061.0
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.452
+   },
+   "gpu_ms": 3.861
+  },
+  "winter/ground": {
+   "p50": 13.8800001144409,
+   "p99": 15.048999786377,
+   "late": 0,
+   "draws": 419,
+   "prims": 487565,
+   "worst": {
+    "late": 0,
+    "p50": 13.8640003204346,
+    "p99": 15.048999786377
+   },
+   "step": 14,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.455,
+    "other": 0.308,
+    "physics": 0.009,
+    "scripts": 4.178,
+    "sync": 0.0,
+    "xr_wait": 2.957
+   },
+   "springs_ms": 0.051,
+   "expressions_ms": 0.0,
+   "music_db": -26.8,
+   "mem_mb": {
+    "buffers": 51.3,
+    "textures": 966.2,
+    "video": 1061.0
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 4.58
+  },
+  "weather/ground": {
+   "p50": 13.9530000686646,
+   "p99": 14.9320001602173,
+   "late": 0,
+   "draws": 458,
+   "prims": 544111,
+   "worst": {
+    "late": 0,
+    "p50": 13.9530000686646,
+    "p99": 14.9320001602173
+   },
+   "step": 14,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.783,
+    "other": 0.291,
+    "physics": 0.008,
+    "scripts": 3.923,
+    "sync": 0.0,
+    "xr_wait": 2.807
+   },
+   "springs_ms": 0.053,
+   "expressions_ms": 0.0,
+   "music_db": -27.4,
+   "mem_mb": {
+    "buffers": 51.0,
+    "textures": 966.2,
+    "video": 1060.7
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 4.982
+  },
+  "weather/aerial": {
+   "p50": 13.9029998779297,
+   "p99": 15.4029998779297,
+   "late": 0,
+   "draws": 427,
+   "prims": 458890,
+   "worst": {
+    "late": 0,
+    "p50": 13.9029998779297,
+    "p99": 14.7950000762939
+   },
+   "step": 14,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.759,
+    "other": 0.293,
+    "physics": 0.009,
+    "scripts": 3.712,
+    "sync": 0.0,
+    "xr_wait": 3.059
+   },
+   "springs_ms": 0.045,
+   "expressions_ms": 0.0,
+   "music_db": -26.5,
+   "mem_mb": {
+    "buffers": 51.0,
+    "textures": 966.2,
+    "video": 1060.7
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 4.033
+  },
+  "neck/clips": {
+   "p50": 13.8769998550415,
+   "p99": 15.2869997024536,
+   "late": 0,
+   "draws": 336,
+   "prims": 390811,
+   "worst": {
+    "late": 0,
+    "p50": 13.8769998550415,
+    "p99": 14.8830003738403
+   },
+   "step": 14,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.197,
+    "other": 0.326,
+    "physics": 0.011,
+    "scripts": 4.271,
+    "sync": 0.0,
+    "xr_wait": 3.028
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -26.0,
+   "mem_mb": {
+    "buffers": 51.9,
+    "textures": 966.2,
+    "video": 1061.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.456
+   },
+   "gpu_ms": 4.496
+  },
+  "neck/feeding": {
+   "p50": 13.8950004577637,
+   "p99": 15.3199996948242,
+   "late": 0,
+   "draws": 336,
+   "prims": 390731,
+   "worst": {
+    "late": 0,
+    "p50": 13.8269996643066,
+    "p99": 14.9280004501343
+   },
+   "step": 13,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.129,
+    "other": 0.321,
+    "physics": 0.01,
+    "scripts": 4.479,
+    "sync": 0.0,
+    "xr_wait": 2.894
+   },
+   "springs_ms": 0.048,
+   "expressions_ms": 0.0,
+   "music_db": -25.4,
+   "mem_mb": {
+    "buffers": 51.9,
+    "textures": 966.2,
+    "video": 1061.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 4.507
+  },
+  "deer/ground": {
+   "p50": 13.8959999084473,
+   "p99": 15.1579999923706,
+   "late": 0,
+   "draws": 186,
+   "prims": 290622,
+   "worst": {
+    "late": 0,
+    "p50": 13.8959999084473,
+    "p99": 15.0699996948242
+   },
+   "step": 12,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.361,
+    "other": 0.302,
+    "physics": 0.008,
+    "scripts": 3.937,
+    "sync": 0.0,
+    "xr_wait": 3.268
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -24.9,
+   "mem_mb": {
+    "buffers": 51.2,
+    "textures": 966.2,
+    "video": 1060.9
+   },
+   "gpu_cycles_per_busy_us": 798.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.51
+   },
+   "gpu_ms": 3.593
+  },
+  "fox/ground": {
+   "p50": 13.8590002059937,
+   "p99": 15.581000328064,
+   "late": 0,
+   "draws": 143,
+   "prims": 575187,
+   "worst": {
+    "late": 0,
+    "p50": 13.8590002059937,
+    "p99": 14.8620004653931
+   },
+   "step": 11,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.473,
+    "other": 0.305,
+    "physics": 0.008,
+    "scripts": 3.966,
+    "sync": 0.0,
+    "xr_wait": 3.126
+   },
+   "springs_ms": 0.048,
+   "expressions_ms": 0.0,
+   "music_db": -24.4,
+   "mem_mb": {
+    "buffers": 51.2,
+    "textures": 966.2,
+    "video": 1060.9
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.452
+   },
+   "gpu_ms": 3.881
+  },
+  "daylight/aerial": {
+   "p50": 13.8839998245239,
+   "p99": 17.1459999084473,
+   "late": 0,
+   "draws": 446,
+   "prims": 672257,
+   "worst": {
+    "late": 0,
+    "p50": 13.8059997558594,
+    "p99": 17.1459999084473
+   },
+   "step": 10,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 5.648,
+    "other": 0.29,
+    "physics": 0.009,
+    "scripts": 4.665,
+    "sync": 0.0,
+    "xr_wait": 3.004
+   },
+   "springs_ms": 0.067,
+   "expressions_ms": 0.0,
+   "music_db": -25.6,
+   "mem_mb": {
+    "buffers": 51.0,
+    "textures": 966.2,
+    "video": 1060.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 5.277
+  },
+  "fireflies/aerial": {
+   "p50": 13.9090003967285,
+   "p99": 16.1949996948242,
+   "late": 0,
+   "draws": 492,
+   "prims": 679371,
+   "worst": {
+    "late": 0,
+    "p50": 13.9630002975464,
+    "p99": 16.0480003356934
+   },
+   "step": 6,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.234,
+    "other": 0.26,
+    "physics": 0.009,
+    "scripts": 4.188,
+    "sync": 0.0,
+    "xr_wait": 3.15
+   },
+   "springs_ms": 0.071,
+   "expressions_ms": 0.0,
+   "music_db": -27.4,
+   "mem_mb": {
+    "buffers": 51.0,
+    "textures": 966.2,
+    "video": 1060.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.459
+   },
+   "gpu_ms": 5.599
+  },
+  "fireflies/ground": {
+   "p50": 13.9069995880127,
+   "p99": 15.7620000839233,
+   "late": 0,
+   "draws": 375,
+   "prims": 662730,
+   "worst": {
+    "late": 0,
+    "p50": 13.9079999923706,
+    "p99": 15.2170000076294
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.067,
+     "late": 0
+    }
+   ],
+   "step": 5,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.587,
+    "other": 0.278,
+    "physics": 0.009,
+    "scripts": 4.17,
+    "sync": 0.0,
+    "xr_wait": 2.792
+   },
+   "springs_ms": 0.064,
+   "expressions_ms": 0.0,
+   "music_db": -26.3,
+   "mem_mb": {
+    "buffers": 51.0,
+    "textures": 966.2,
+    "video": 1060.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 4.989
+  },
+  "shy/ground": {
+   "p50": 13.8839998245239,
+   "p99": 15.7049999237061,
+   "late": 0,
+   "draws": 248,
+   "prims": 610321,
+   "worst": {
+    "late": 0,
+    "p50": 13.8409996032715,
+    "p99": 15.2069997787476
+   },
+   "step": 5,
+   "pinned": false,
+   "fill": 0.864,
+   "charges_ms": {
+    "bush": 0.278,
+    "fence_m2": 0.1,
+    "fence_m2_near": 0.058,
+    "pond_m2": 1.129,
+    "timber": 0.237,
+    "tree": 1.225,
+    "wall_m2": 0.406,
+    "wall_m2_near": 0.258
+   },
+   "main_ms": {
+    "draw": 6.391,
+    "other": 0.273,
+    "physics": 0.009,
+    "scripts": 4.313,
+    "sync": 0.0,
+    "xr_wait": 2.905
+   },
+   "springs_ms": 0.066,
+   "expressions_ms": 0.0,
+   "music_db": -23.6,
+   "mem_mb": {
+    "buffers": 51.0,
+    "textures": 966.2,
+    "video": 1060.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 5.13
+  },
+  "paths/stroke": {
+   "p50": 13.8769998550415,
+   "p99": 15.9340000152588,
+   "late": 0,
+   "draws": 393,
+   "prims": 265384,
+   "worst": {
+    "late": 0,
+    "p50": 13.875,
+    "p99": 15.1569995880127
+   },
+   "step": 5,
+   "pinned": false,
+   "fill": 0.409,
+   "charges_ms": {
+    "timber": 0.087,
+    "wall_m2": 1.014,
+    "wall_m2_near": 0.644
+   },
+   "main_ms": {
+    "draw": 8.004,
+    "other": 0.299,
+    "physics": 0.01,
+    "scripts": 2.637,
+    "sync": 0.0,
+    "xr_wait": 2.961
+   },
+   "springs_ms": 0.034,
+   "expressions_ms": 0.0,
+   "music_db": -29.9,
+   "mem_mb": {
+    "buffers": 51.8,
+    "textures": 966.2,
+    "video": 1061.5
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 3.906
+  },
+  "hills/stroke": {
+   "p50": 13.8420000076294,
+   "p99": 16.7549991607666,
+   "late": 1,
+   "draws": 404,
+   "prims": 255721,
+   "worst": {
+    "late": 1,
+    "p50": 13.9809999465942,
+    "p99": 16.7549991607666
+   },
+   "step": 5,
+   "pinned": false,
+   "fill": 0.409,
+   "charges_ms": {
+    "timber": 0.087,
+    "wall_m2": 1.014,
+    "wall_m2_near": 0.644
+   },
+   "main_ms": {
+    "draw": 7.819,
+    "other": 0.308,
+    "physics": 0.01,
+    "scripts": 2.911,
+    "sync": 0.0,
+    "xr_wait": 2.809
+   },
+   "springs_ms": 0.033,
+   "expressions_ms": 0.0,
+   "music_db": -27.4,
+   "mem_mb": {
+    "buffers": 51.6,
+    "textures": 966.2,
+    "video": 1061.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 3.936
+  },
+  "hills/aerial": {
+   "p50": 13.8760004043579,
+   "p99": 15.4479999542236,
+   "late": 0,
+   "draws": 393,
+   "prims": 251722,
+   "worst": {
+    "late": 0,
+    "p50": 13.8719997406006,
+    "p99": 14.6569995880127
+   },
+   "step": 5,
+   "pinned": false,
+   "fill": 0.409,
+   "charges_ms": {
+    "timber": 0.087,
+    "wall_m2": 1.014,
+    "wall_m2_near": 0.644
+   },
+   "main_ms": {
+    "draw": 7.903,
+    "other": 0.292,
+    "physics": 0.01,
+    "scripts": 2.497,
+    "sync": 0.0,
+    "xr_wait": 3.118
+   },
+   "springs_ms": 0.035,
+   "expressions_ms": 0.0,
+   "music_db": -25.6,
+   "mem_mb": {
+    "buffers": 51.6,
+    "textures": 966.2,
+    "video": 1061.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 3.843
+  },
+  "hills/ground": {
+   "p50": 13.8900003433228,
+   "p99": 14.9799995422363,
+   "late": 0,
+   "draws": 298,
+   "prims": 250819,
+   "worst": {
+    "late": 0,
+    "p50": 13.8900003433228,
+    "p99": 14.8599996566772
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.758,
+     "late": 0
+    }
+   ],
+   "step": 5,
+   "pinned": false,
+   "fill": 0.409,
+   "charges_ms": {
+    "timber": 0.087,
+    "wall_m2": 1.014,
+    "wall_m2_near": 0.644
+   },
+   "main_ms": {
+    "draw": 7.635,
+    "other": 0.273,
+    "physics": 0.01,
+    "scripts": 2.648,
+    "sync": 0.0,
+    "xr_wait": 3.294
+   },
+   "springs_ms": 0.038,
+   "expressions_ms": 0.0,
+   "music_db": -25.5,
+   "mem_mb": {
+    "buffers": 51.6,
+    "textures": 966.2,
+    "video": 1061.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 4.895
+  },
+  "hands/walls": {
+   "p50": 13.8730001449585,
+   "p99": 15.1560001373291,
+   "late": 0,
+   "draws": 295,
+   "prims": 250057,
+   "worst": {
+    "late": 0,
+    "p50": 13.8030004501343,
+    "p99": 14.789999961853
+   },
+   "step": 5,
+   "pinned": false,
+   "fill": 0.409,
+   "charges_ms": {
+    "timber": 0.087,
+    "wall_m2": 1.014,
+    "wall_m2_near": 0.644
+   },
+   "main_ms": {
+    "draw": 7.63,
+    "other": 0.276,
+    "physics": 0.01,
+    "scripts": 2.955,
+    "sync": 0.0,
+    "xr_wait": 3.01
+   },
+   "springs_ms": 0.042,
+   "expressions_ms": 0.0,
+   "music_db": -26.8,
+   "mem_mb": {
+    "buffers": 51.6,
+    "textures": 966.2,
+    "video": 1061.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 4.893
+  },
+  "camera/ground": {
+   "p50": 13.9040002822876,
+   "p99": 15.6420001983643,
+   "late": 0,
+   "draws": 543,
+   "prims": 279801,
+   "worst": {
+    "late": 0,
+    "p50": 13.8520002365112,
+    "p99": 15.2600002288818
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.825,
+   "charges_ms": {
+    "easel": 1.78,
+    "timber": 0.087,
+    "wall_m2": 1.014,
+    "wall_m2_near": 0.644
+   },
+   "main_ms": {
+    "draw": 7.027,
+    "other": 0.29,
+    "physics": 0.01,
+    "scripts": 3.719,
+    "sync": 0.0,
+    "xr_wait": 2.87
+   },
+   "springs_ms": 0.049,
+   "expressions_ms": 0.0,
+   "music_db": -23.7,
+   "mem_mb": {
+    "buffers": 54.6,
+    "textures": 1144.2,
+    "video": 1242.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 5.655
+  },
+  "camera/shutter": {
+   "p50": 13.8900003433228,
+   "p99": 16.2670001983643,
+   "late": 1,
+   "draws": 544,
+   "prims": 519651,
+   "worst": {
+    "late": 1,
+    "p50": 13.8599996566772,
+    "p99": 16.253999710083
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.825,
+   "charges_ms": {
+    "easel": 1.78,
+    "timber": 0.087,
+    "wall_m2": 1.014,
+    "wall_m2_near": 0.644
+   },
+   "main_ms": {
+    "draw": 7.003,
+    "other": 0.295,
+    "physics": 0.009,
+    "scripts": 3.881,
+    "sync": 0.0,
+    "xr_wait": 2.706
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -25.8,
+   "mem_mb": {
+    "buffers": 55.8,
+    "textures": 1186.5,
+    "video": 1293.0
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 5.619
+  },
+  "camera/recording": {
+   "p50": 13.9060001373291,
+   "p99": 16.6860008239746,
+   "late": 0,
+   "draws": 539,
+   "prims": 273507,
+   "worst": {
+    "late": 0,
+    "p50": 13.9750003814697,
+    "p99": 15.621000289917
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.825,
+   "charges_ms": {
+    "easel": 1.78,
+    "timber": 0.087,
+    "wall_m2": 1.014,
+    "wall_m2_near": 0.644
+   },
+   "main_ms": {
+    "draw": 6.893,
+    "other": 0.287,
+    "physics": 0.01,
+    "scripts": 4.058,
+    "sync": 0.0,
+    "xr_wait": 2.606
+   },
+   "springs_ms": 0.045,
+   "expressions_ms": 0.0,
+   "music_db": -23.2,
+   "mem_mb": {
+    "buffers": 55.8,
+    "textures": 1148.3,
+    "video": 1254.8
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.459
+   },
+   "gpu_ms": 5.977
+  },
+  "camera/selfie": {
+   "p50": 13.8629999160767,
+   "p99": 16.5599994659424,
+   "late": 0,
+   "draws": 526,
+   "prims": 582562,
+   "worst": {
+    "late": 0,
+    "p50": 13.871000289917,
+    "p99": 14.8719997406006
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.825,
+   "charges_ms": {
+    "easel": 1.78,
+    "timber": 0.087,
+    "wall_m2": 1.014,
+    "wall_m2_near": 0.644
+   },
+   "main_ms": {
+    "draw": 6.844,
+    "other": 0.299,
+    "physics": 0.01,
+    "scripts": 3.722,
+    "sync": 0.0,
+    "xr_wait": 2.987
+   },
+   "springs_ms": 0.044,
+   "expressions_ms": 0.0,
+   "music_db": -25.1,
+   "mem_mb": {
+    "buffers": 55.8,
+    "textures": 1185.5,
+    "video": 1292.0
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.453
+   },
+   "gpu_ms": 5.579
+  },
+  "camera/two": {
+   "p50": 13.8570003509521,
+   "p99": 15.3430004119873,
+   "late": 0,
+   "draws": 547,
+   "prims": 288477,
+   "worst": {
+    "late": 0,
+    "p50": 13.8570003509521,
+    "p99": 15.3430004119873
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.825,
+   "charges_ms": {
+    "easel": 1.78,
+    "timber": 0.087,
+    "wall_m2": 1.014,
+    "wall_m2_near": 0.644
+   },
+   "main_ms": {
+    "draw": 7.096,
+    "other": 0.285,
+    "physics": 0.01,
+    "scripts": 3.514,
+    "sync": 0.0,
+    "xr_wait": 2.764
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -24.3,
+   "mem_mb": {
+    "buffers": 55.8,
+    "textures": 1145.3,
+    "video": 1251.8
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.459
+   },
+   "gpu_ms": 5.571
+  },
+  "camera/whole-view": {
+   "p50": 13.8920001983643,
+   "p99": 14.9919996261597,
+   "late": 0,
+   "draws": 542,
+   "prims": 275379,
+   "worst": {
+    "late": 0,
+    "p50": 13.9010000228882,
+    "p99": 14.871000289917
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.825,
+   "charges_ms": {
+    "easel": 1.78,
+    "timber": 0.087,
+    "wall_m2": 1.014,
+    "wall_m2_near": 0.644
+   },
+   "main_ms": {
+    "draw": 7.488,
+    "other": 0.278,
+    "physics": 0.009,
+    "scripts": 3.159,
+    "sync": 0.0,
+    "xr_wait": 2.888
+   },
+   "springs_ms": 0.052,
+   "expressions_ms": 0.0,
+   "music_db": -22.6,
+   "mem_mb": {
+    "buffers": 55.8,
+    "textures": 1150.8,
+    "video": 1257.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.462
+   },
+   "gpu_ms": 9.494
+  },
+  "avatars/wave": {
+   "p50": 13.8879995346069,
+   "p99": 15.4049997329712,
+   "late": 0,
+   "draws": 699,
+   "prims": 299116,
+   "worst": {
+    "late": 0,
+    "p50": 13.9049997329712,
+    "p99": 14.6029996871948
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.77,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 0.825,
+   "charges_ms": {
+    "easel": 1.78,
+    "timber": 0.087,
+    "wall_m2": 1.014,
+    "wall_m2_near": 0.644
+   },
+   "main_ms": {
+    "draw": 7.695,
+    "other": 0.277,
+    "physics": 0.009,
+    "scripts": 3.049,
+    "sync": 0.0,
+    "xr_wait": 2.819
+   },
+   "springs_ms": 0.049,
+   "expressions_ms": 0.0,
+   "music_db": -23.5,
+   "mem_mb": {
+    "buffers": 55.8,
+    "textures": 1144.9,
+    "video": 1251.4
+   },
+   "gpu_cycles_per_busy_us": 887.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.466
+   },
+   "gpu_ms": 3.638
+  },
+  "avatars/chains": {
+   "p50": 13.8970003128052,
+   "p99": 15.3030004501343,
+   "late": 0,
+   "draws": 727,
+   "prims": 305752,
+   "worst": {
+    "late": 0,
+    "p50": 13.8430004119873,
+    "p99": 15.1370000839233
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.825,
+   "charges_ms": {
+    "easel": 1.78,
+    "timber": 0.087,
+    "wall_m2": 1.014,
+    "wall_m2_near": 0.644
+   },
+   "main_ms": {
+    "draw": 6.939,
+    "other": 0.283,
+    "physics": 0.009,
+    "scripts": 3.895,
+    "sync": 0.0,
+    "xr_wait": 2.747
+   },
+   "springs_ms": 0.134,
+   "expressions_ms": 0.0,
+   "music_db": -23.4,
+   "mem_mb": {
+    "buffers": 55.8,
+    "textures": 1144.9,
+    "video": 1251.5
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 3.703
+  },
+  "garden/aerial": {
+   "p50": 13.8909997940063,
+   "p99": 16.6310005187988,
+   "late": 0,
+   "draws": 855,
+   "prims": 895653,
+   "worst": {
+    "late": 0,
+    "p50": 13.8909997940063,
+    "p99": 16.6310005187988
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 2.27,
+   "charges_ms": {
+    "easel": 1.78,
+    "roof_m2": 1.487,
+    "timber": 0.087,
+    "tree": 1.065,
+    "wall_m2": 4.581,
+    "wall_m2_near": 0.692
+   },
+   "main_ms": {
+    "draw": 7.186,
+    "other": 0.295,
+    "physics": 0.009,
+    "scripts": 3.497,
+    "sync": 0.0,
+    "xr_wait": 2.853
+   },
+   "springs_ms": 0.038,
+   "expressions_ms": 0.0,
+   "music_db": -25.5,
+   "mem_mb": {
+    "buffers": 63.2,
+    "textures": 1144.9,
+    "video": 1258.8
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 5.425
+  },
+  "garden/ground": {
+   "p50": 13.9429998397827,
+   "p99": 15.1479997634888,
+   "late": 0,
+   "draws": 593,
+   "prims": 611105,
+   "worst": {
+    "late": 0,
+    "p50": 13.8360004425049,
+    "p99": 15.0190000534058
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.002,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 2.27,
+   "charges_ms": {
+    "easel": 1.78,
+    "roof_m2": 1.487,
+    "timber": 0.087,
+    "tree": 1.065,
+    "wall_m2": 4.581,
+    "wall_m2_near": 0.692
+   },
+   "main_ms": {
+    "draw": 6.699,
+    "other": 0.306,
+    "physics": 0.011,
+    "scripts": 3.779,
+    "sync": 0.0,
+    "xr_wait": 2.958
+   },
+   "springs_ms": 0.045,
+   "expressions_ms": 0.0,
+   "music_db": -25.7,
+   "mem_mb": {
+    "buffers": 63.2,
+    "textures": 1144.9,
+    "video": 1258.8
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.452
+   },
+   "gpu_ms": 5.744
+  },
+  "lanterns/ground": {
+   "p50": 13.9049997329712,
+   "p99": 16.4360008239746,
+   "late": 0,
+   "draws": 608,
+   "prims": 604107,
+   "worst": {
+    "late": 0,
+    "p50": 13.9820003509521,
+    "p99": 16.4360008239746
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.903,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 2.722,
+   "charges_ms": {
+    "easel": 1.78,
+    "fitting": 1.929,
+    "roof_m2": 1.487,
+    "timber": 0.087,
+    "tree": 1.065,
+    "wall_m2": 4.581,
+    "wall_m2_near": 0.692
+   },
+   "main_ms": {
+    "draw": 6.741,
+    "other": 0.311,
+    "physics": 0.014,
+    "scripts": 3.902,
+    "sync": 0.0,
+    "xr_wait": 2.866
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -26.3,
+   "mem_mb": {
+    "buffers": 63.7,
+    "textures": 1144.9,
+    "video": 1259.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 5.687
+  },
+  "lanterns/aerial": {
+   "p50": 13.878999710083,
+   "p99": 15.4390001296997,
+   "late": 0,
+   "draws": 913,
+   "prims": 700923,
+   "worst": {
+    "late": 0,
+    "p50": 13.8739995956421,
+    "p99": 14.5869998931885
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.662,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 2.722,
+   "charges_ms": {
+    "easel": 1.78,
+    "fitting": 1.929,
+    "roof_m2": 1.487,
+    "timber": 0.087,
+    "tree": 1.065,
+    "wall_m2": 4.581,
+    "wall_m2_near": 0.692
+   },
+   "main_ms": {
+    "draw": 6.913,
+    "other": 0.3,
+    "physics": 0.009,
+    "scripts": 3.684,
+    "sync": 0.0,
+    "xr_wait": 2.924
+   },
+   "springs_ms": 0.039,
+   "expressions_ms": 0.0,
+   "music_db": -24.7,
+   "mem_mb": {
+    "buffers": 63.7,
+    "textures": 1144.9,
+    "video": 1259.3
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.453
+   },
+   "gpu_ms": 5.445
+  },
+  "stairs/aerial": {
+   "p50": 13.9029998779297,
+   "p99": 15.0319995880127,
+   "late": 0,
+   "draws": 318,
+   "prims": 161608,
+   "worst": {
+    "late": 0,
+    "p50": 13.8459997177124,
+    "p99": 15.0319995880127
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.748,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 0.966,
+   "charges_ms": {
+    "timber": 0.027,
+    "wall_m2": 2.845,
+    "wall_m2_near": 1.252
+   },
+   "main_ms": {
+    "draw": 7.676,
+    "other": 0.307,
+    "physics": 0.008,
+    "scripts": 2.713,
+    "sync": 0.0,
+    "xr_wait": 3.099
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -25.6,
+   "mem_mb": {
+    "buffers": 53.4,
+    "textures": 968.0,
+    "video": 1072.1
+   },
+   "gpu_cycles_per_busy_us": 834.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.487
+   },
+   "gpu_ms": 3.544
+  },
+  "stairs/ground": {
+   "p50": 13.8950004577637,
+   "p99": 14.8579998016357,
+   "late": 0,
+   "draws": 266,
+   "prims": 164112,
+   "worst": {
+    "late": 0,
+    "p50": 13.8760004043579,
+    "p99": 14.7220001220703
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.898,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 0.966,
+   "charges_ms": {
+    "timber": 0.027,
+    "wall_m2": 2.845,
+    "wall_m2_near": 1.252
+   },
+   "main_ms": {
+    "draw": 7.668,
+    "other": 0.308,
+    "physics": 0.008,
+    "scripts": 2.705,
+    "sync": 0.0,
+    "xr_wait": 3.202
+   },
+   "springs_ms": 0.032,
+   "expressions_ms": 0.0,
+   "music_db": -26.6,
+   "mem_mb": {
+    "buffers": 53.4,
+    "textures": 968.0,
+    "video": 1072.1
+   },
+   "gpu_cycles_per_busy_us": 770.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.528
+   },
+   "gpu_ms": 3.646
+  },
+  "timber-village/aerial": {
+   "p50": 13.8800001144409,
+   "p99": 15.2080001831055,
+   "late": 0,
+   "draws": 688,
+   "prims": 897414,
+   "worst": {
+    "late": 0,
+    "p50": 13.8800001144409,
+    "p99": 14.8990001678467
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.717,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 11.195,
+   "charges_ms": {
+    "plaster_m2": 4.596,
+    "plaster_m2_near": 5.559,
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 2.457,
+    "wall_m2": 1.521,
+    "wall_m2_near": 0.523
+   },
+   "main_ms": {
+    "draw": 6.304,
+    "other": 0.286,
+    "physics": 0.008,
+    "scripts": 4.19,
+    "sync": 0.0,
+    "xr_wait": 3.047
+   },
+   "springs_ms": 0.032,
+   "expressions_ms": 0.0,
+   "music_db": -23.8,
+   "mem_mb": {
+    "buffers": 82.9,
+    "textures": 968.0,
+    "video": 1101.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 7.428
+  },
+  "timber-village/ground": {
+   "p50": 13.8870000839233,
+   "p99": 15.043999671936,
+   "late": 0,
+   "draws": 383,
+   "prims": 1309149,
+   "worst": {
+    "late": 0,
+    "p50": 13.8959999084473,
+    "p99": 14.7740001678467
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.142,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 11.195,
+   "charges_ms": {
+    "plaster_m2": 4.596,
+    "plaster_m2_near": 5.559,
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 2.457,
+    "wall_m2": 1.521,
+    "wall_m2_near": 0.523
+   },
+   "main_ms": {
+    "draw": 6.652,
+    "other": 0.278,
+    "physics": 0.008,
+    "scripts": 3.987,
+    "sync": 0.0,
+    "xr_wait": 3.032
+   },
+   "springs_ms": 0.032,
+   "expressions_ms": 0.0,
+   "music_db": -25.5,
+   "mem_mb": {
+    "buffers": 82.9,
+    "textures": 968.0,
+    "video": 1101.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.456
+   },
+   "gpu_ms": 10.36
+  },
+  "timber-village/interior": {
+   "p50": 13.8900003433228,
+   "p99": 15.0200004577637,
+   "late": 0,
+   "draws": 355,
+   "prims": 1296093,
+   "worst": {
+    "late": 0,
+    "p50": 13.8929996490479,
+    "p99": 15.0200004577637
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.934,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 11.195,
+   "charges_ms": {
+    "plaster_m2": 4.596,
+    "plaster_m2_near": 5.559,
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 2.457,
+    "wall_m2": 1.521,
+    "wall_m2_near": 0.523
+   },
+   "main_ms": {
+    "draw": 6.51,
+    "other": 0.279,
+    "physics": 0.008,
+    "scripts": 3.999,
+    "sync": 0.0,
+    "xr_wait": 3.039
+   },
+   "springs_ms": 0.032,
+   "expressions_ms": 0.0,
+   "music_db": -25.3,
+   "mem_mb": {
+    "buffers": 82.9,
+    "textures": 968.0,
+    "video": 1101.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.46
+   },
+   "gpu_ms": 10.434
+  },
+  "avatars/posture": {
+   "p50": 13.8889999389648,
+   "p99": 15.0920000076294,
+   "late": 0,
+   "draws": 355,
+   "prims": 1295934,
+   "worst": {
+    "late": 0,
+    "p50": 13.9020004272461,
+    "p99": 14.996000289917
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 11.195,
+   "charges_ms": {
+    "plaster_m2": 4.596,
+    "plaster_m2_near": 5.559,
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 2.457,
+    "wall_m2": 1.521,
+    "wall_m2_near": 0.523
+   },
+   "main_ms": {
+    "draw": 5.553,
+    "other": 0.281,
+    "physics": 0.008,
+    "scripts": 4.94,
+    "sync": 0.0,
+    "xr_wait": 3.098
+   },
+   "springs_ms": 0.113,
+   "expressions_ms": 0.0,
+   "music_db": -26.5,
+   "mem_mb": {
+    "buffers": 82.9,
+    "textures": 968.0,
+    "video": 1101.7
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.455
+   },
+   "gpu_ms": 10.395
+  },
+  "curved-tile/aerial": {
+   "p50": 13.8979997634888,
+   "p99": 15.0419998168945,
+   "late": 0,
+   "draws": 433,
+   "prims": 759758,
+   "worst": {
+    "late": 0,
+    "p50": 13.8739995956421,
+    "p99": 14.956000328064
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.151,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 5.188,
+   "charges_ms": {
+    "roof_m2": 13.653,
+    "roof_m2_near": 0.0,
+    "wall_m2": 6.318,
+    "wall_m2_near": 2.182
+   },
+   "main_ms": {
+    "draw": 7.101,
+    "other": 0.295,
+    "physics": 0.008,
+    "scripts": 3.47,
+    "sync": 0.0,
+    "xr_wait": 2.999
+   },
+   "springs_ms": 0.032,
+   "expressions_ms": 0.0,
+   "music_db": -23.7,
+   "mem_mb": {
+    "buffers": 76.8,
+    "textures": 968.0,
+    "video": 1095.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 6.763
+  },
+  "curved-tile/ground": {
+   "p50": 13.8570003509521,
+   "p99": 14.8879995346069,
+   "late": 0,
+   "draws": 286,
+   "prims": 1032579,
+   "worst": {
+    "late": 0,
+    "p50": 13.8109998703003,
+    "p99": 14.8140001296997
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.868,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 5.188,
+   "charges_ms": {
+    "roof_m2": 13.653,
+    "roof_m2_near": 0.0,
+    "wall_m2": 6.318,
+    "wall_m2_near": 2.182
+   },
+   "main_ms": {
+    "draw": 7.378,
+    "other": 0.296,
+    "physics": 0.008,
+    "scripts": 3.127,
+    "sync": 0.0,
+    "xr_wait": 3.032
+   },
+   "springs_ms": 0.033,
+   "expressions_ms": 0.0,
+   "music_db": -23.8,
+   "mem_mb": {
+    "buffers": 76.8,
+    "textures": 968.0,
+    "video": 1095.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.461
+   },
+   "gpu_ms": 8.886
+  },
+  "curved-thatch/aerial": {
+   "p50": 13.8640003204346,
+   "p99": 14.7869997024536,
+   "late": 0,
+   "draws": 448,
+   "prims": 426262,
+   "worst": {
+    "late": 0,
+    "p50": 13.8540000915527,
+    "p99": 14.7049999237061
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.013,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 4.115,
+   "charges_ms": {
+    "thatch_m2": 5.215,
+    "thatch_m2_near": 3.73,
+    "wall_m2": 6.421,
+    "wall_m2_near": 2.205
+   },
+   "main_ms": {
+    "draw": 7.171,
+    "other": 0.301,
+    "physics": 0.01,
+    "scripts": 3.418,
+    "sync": 0.0,
+    "xr_wait": 2.962
+   },
+   "springs_ms": 0.039,
+   "expressions_ms": 0.0,
+   "music_db": -26.1,
+   "mem_mb": {
+    "buffers": 78.4,
+    "textures": 968.0,
+    "video": 1097.2
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 4.83
+  },
+  "curved-thatch/ground": {
+   "p50": 13.8850002288818,
+   "p99": 15.1169996261597,
+   "late": 0,
+   "draws": 284,
+   "prims": 482053,
+   "worst": {
+    "late": 0,
+    "p50": 13.8920001983643,
+    "p99": 15.1169996261597
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.492,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 4.115,
+   "charges_ms": {
+    "thatch_m2": 5.215,
+    "thatch_m2_near": 3.73,
+    "wall_m2": 6.421,
+    "wall_m2_near": 2.205
+   },
+   "main_ms": {
+    "draw": 7.006,
+    "other": 0.289,
+    "physics": 0.008,
+    "scripts": 3.511,
+    "sync": 0.0,
+    "xr_wait": 3.052
+   },
+   "springs_ms": 0.034,
+   "expressions_ms": 0.0,
+   "music_db": -25.3,
+   "mem_mb": {
+    "buffers": 78.4,
+    "textures": 968.0,
+    "video": 1097.2
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.459
+   },
+   "gpu_ms": 7.252
+  },
+  "curved-deck/aerial": {
+   "p50": 13.8839998245239,
+   "p99": 14.9289999008179,
+   "late": 0,
+   "draws": 393,
+   "prims": 414302,
+   "worst": {
+    "late": 0,
+    "p50": 13.9300003051758,
+    "p99": 14.5900001525879
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.053,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 4.586,
+   "charges_ms": {
+    "roof_m2": 10.118,
+    "roof_m2_near": 0.0,
+    "timber": 1.953,
+    "wall_m2": 5.592,
+    "wall_m2_near": 1.918
+   },
+   "main_ms": {
+    "draw": 7.131,
+    "other": 0.295,
+    "physics": 0.008,
+    "scripts": 3.56,
+    "sync": 0.0,
+    "xr_wait": 2.941
+   },
+   "springs_ms": 0.043,
+   "expressions_ms": 0.0,
+   "music_db": -24.6,
+   "mem_mb": {
+    "buffers": 65.3,
+    "textures": 968.0,
+    "video": 1084.1
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.456
+   },
+   "gpu_ms": 5.657
+  },
+  "curved-deck/ground": {
+   "p50": 13.8610000610352,
+   "p99": 15.0790004730225,
+   "late": 0,
+   "draws": 251,
+   "prims": 489197,
+   "worst": {
+    "late": 0,
+    "p50": 13.9079999923706,
+    "p99": 14.8540000915527
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.239,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 4.586,
+   "charges_ms": {
+    "roof_m2": 10.118,
+    "roof_m2_near": 0.0,
+    "timber": 1.953,
+    "wall_m2": 5.592,
+    "wall_m2_near": 1.918
+   },
+   "main_ms": {
+    "draw": 7.238,
+    "other": 0.293,
+    "physics": 0.008,
+    "scripts": 3.437,
+    "sync": 0.0,
+    "xr_wait": 2.918
+   },
+   "springs_ms": 0.034,
+   "expressions_ms": 0.0,
+   "music_db": -24.3,
+   "mem_mb": {
+    "buffers": 65.3,
+    "textures": 968.0,
+    "video": 1084.1
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.46
+   },
+   "gpu_ms": 7.405
+  },
+  "roofs/aerial": {
+   "p50": 13.9090003967285,
+   "p99": 15.4350004196167,
+   "late": 0,
+   "draws": 429,
+   "prims": 911966,
+   "worst": {
+    "late": 0,
+    "p50": 13.8030004501343,
+    "p99": 15.1429996490479
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.385,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 8.452,
+   "charges_ms": {
+    "fitting": 0.516,
+    "roof_m2": 21.79,
+    "roof_m2_near": 0.0,
+    "timber": 1.625,
+    "wall_m2": 8.942,
+    "wall_m2_near": 3.217
+   },
+   "main_ms": {
+    "draw": 6.569,
+    "other": 0.293,
+    "physics": 0.008,
+    "scripts": 3.858,
+    "sync": 0.0,
+    "xr_wait": 3.073
+   },
+   "springs_ms": 0.032,
+   "expressions_ms": 0.0,
+   "music_db": -26.1,
+   "mem_mb": {
+    "buffers": 83.0,
+    "textures": 968.0,
+    "video": 1101.8
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.459
+   },
+   "gpu_ms": 8.104
+  },
+  "roofs/ground": {
+   "p50": 13.8430004119873,
+   "p99": 15.1870002746582,
+   "late": 0,
+   "draws": 271,
+   "prims": 1191527,
+   "worst": {
+    "late": 0,
+    "p50": 13.835000038147,
+    "p99": 15.1870002746582
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.125,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 8.452,
+   "charges_ms": {
+    "fitting": 0.516,
+    "roof_m2": 21.79,
+    "roof_m2_near": 0.0,
+    "timber": 1.625,
+    "wall_m2": 8.942,
+    "wall_m2_near": 3.217
+   },
+   "main_ms": {
+    "draw": 6.85,
+    "other": 0.286,
+    "physics": 0.008,
+    "scripts": 3.597,
+    "sync": 0.0,
+    "xr_wait": 3.083
+   },
+   "springs_ms": 0.032,
+   "expressions_ms": 0.0,
+   "music_db": -24.3,
+   "mem_mb": {
+    "buffers": 83.0,
+    "textures": 968.0,
+    "video": 1101.8
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.455
+   },
+   "gpu_ms": 10.1
+  },
+  "standing/along": {
+   "p50": 13.8579998016357,
+   "p99": 17.298999786377,
+   "late": 0,
+   "draws": 255,
+   "prims": 788470,
+   "worst": {
+    "late": 0,
+    "p50": 13.8420000076294,
+    "p99": 14.96399974823
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.256,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": false,
+   "fill": 8.669,
+   "charges_ms": {
+    "fitting": 0.516,
+    "roof_m2": 21.79,
+    "roof_m2_near": 0.0,
+    "timber": 1.625,
+    "wall_m2": 9.627,
+    "wall_m2_near": 3.46
+   },
+   "main_ms": {
+    "draw": 5.884,
+    "other": 0.281,
+    "physics": 0.008,
+    "scripts": 4.463,
+    "sync": 0.0,
+    "xr_wait": 3.23
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -25.7,
+   "mem_mb": {
+    "buffers": 84.1,
+    "textures": 968.0,
+    "video": 1102.9
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.451
+   },
+   "gpu_ms": 6.345
+  },
+  "standing/across": {
+   "p50": 13.9350004196167,
+   "p99": 14.9029998779297,
+   "late": 0,
+   "draws": 249,
+   "prims": 691262,
+   "worst": {
+    "late": 0,
+    "p50": 13.9619998931885,
+    "p99": 14.9029998779297
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.837,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": false,
+   "fill": 8.669,
+   "charges_ms": {
+    "fitting": 0.516,
+    "roof_m2": 21.79,
+    "roof_m2_near": 0.0,
+    "timber": 1.625,
+    "wall_m2": 9.627,
+    "wall_m2_near": 3.46
+   },
+   "main_ms": {
+    "draw": 6.08,
+    "other": 0.282,
+    "physics": 0.008,
+    "scripts": 4.285,
+    "sync": 0.0,
+    "xr_wait": 3.211
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -27.8,
+   "mem_mb": {
+    "buffers": 84.1,
+    "textures": 968.0,
+    "video": 1102.9
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.451
+   },
+   "gpu_ms": 6.27
+  },
+  "raised/aerial": {
+   "p50": 13.878999710083,
+   "p99": 14.8819999694824,
+   "late": 0,
+   "draws": 275,
+   "prims": 291062,
+   "worst": {
+    "late": 0,
+    "p50": 13.8680000305176,
+    "p99": 14.6899995803833
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 17.102,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": false,
+   "fill": 3.31,
+   "charges_ms": {
+    "roof_m2": 8.305,
+    "roof_m2_near": 0.0,
+    "timber": 0.06,
+    "wall_m2": 4.372,
+    "wall_m2_near": 1.397
+   },
+   "main_ms": {
+    "draw": 7.587,
+    "other": 0.302,
+    "physics": 0.008,
+    "scripts": 2.965,
+    "sync": 0.0,
+    "xr_wait": 3.041
+   },
+   "springs_ms": 0.036,
+   "expressions_ms": 0.0,
+   "music_db": -27.1,
+   "mem_mb": {
+    "buffers": 67.7,
+    "textures": 968.0,
+    "video": 1086.5
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 4.737
+  },
+  "raised/ground": {
+   "p50": 13.871000289917,
+   "p99": 15.1599998474121,
+   "late": 0,
+   "draws": 186,
+   "prims": 251212,
+   "worst": {
+    "late": 0,
+    "p50": 13.9119997024536,
+    "p99": 14.710000038147
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.08,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": false,
+   "fill": 3.31,
+   "charges_ms": {
+    "roof_m2": 8.305,
+    "roof_m2_near": 0.0,
+    "timber": 0.06,
+    "wall_m2": 4.372,
+    "wall_m2_near": 1.397
+   },
+   "main_ms": {
+    "draw": 7.411,
+    "other": 0.301,
+    "physics": 0.008,
+    "scripts": 2.956,
+    "sync": 0.0,
+    "xr_wait": 3.29
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -24.2,
+   "mem_mb": {
+    "buffers": 67.7,
+    "textures": 968.0,
+    "video": 1086.5
+   },
+   "gpu_cycles_per_busy_us": 834.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.485
+   },
+   "gpu_ms": 3.643
+  },
+  "finishes/aerial": {
+   "p50": 13.8850002288818,
+   "p99": 15.2340002059937,
+   "late": 0,
+   "draws": 383,
+   "prims": 624286,
+   "worst": {
+    "late": 0,
+    "p50": 13.8909997940063,
+    "p99": 14.8660001754761
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.282,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": false,
+   "fill": 12.987,
+   "charges_ms": {
+    "plaster_m2": 3.931,
+    "plaster_m2_near": 4.748,
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 8.568,
+    "wall_m2": 3.757,
+    "wall_m2_near": 1.303
+   },
+   "main_ms": {
+    "draw": 6.474,
+    "other": 0.287,
+    "physics": 0.009,
+    "scripts": 4.04,
+    "sync": 0.0,
+    "xr_wait": 3.098
+   },
+   "springs_ms": 0.033,
+   "expressions_ms": 0.0,
+   "music_db": -26.5,
+   "mem_mb": {
+    "buffers": 95.1,
+    "textures": 968.0,
+    "video": 1113.9
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.458
+   },
+   "gpu_ms": 7.315
+  },
+  "finishes/ground": {
+   "p50": 13.8549995422363,
+   "p99": 15.3149995803833,
+   "late": 0,
+   "draws": 115,
+   "prims": 667317,
+   "worst": {
+    "late": 0,
+    "p50": 13.8549995422363,
+    "p99": 14.8000001907349
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.1,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": false,
+   "fill": 12.987,
+   "charges_ms": {
+    "plaster_m2": 3.931,
+    "plaster_m2_near": 4.748,
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 8.568,
+    "wall_m2": 3.757,
+    "wall_m2_near": 1.303
+   },
+   "main_ms": {
+    "draw": 6.363,
+    "other": 0.281,
+    "physics": 0.007,
+    "scripts": 3.989,
+    "sync": 0.0,
+    "xr_wait": 3.19
+   },
+   "springs_ms": 0.032,
+   "expressions_ms": 0.0,
+   "music_db": -26.2,
+   "mem_mb": {
+    "buffers": 95.1,
+    "textures": 968.0,
+    "video": 1113.9
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.444
+   },
+   "gpu_ms": 4.793
+  },
+  "windows/aerial": {
+   "p50": 13.8360004425049,
+   "p99": 15.9580001831055,
+   "late": 0,
+   "draws": 334,
+   "prims": 505317,
+   "worst": {
+    "late": 0,
+    "p50": 13.8929996490479,
+    "p99": 15.2889995574951
+   },
+   "step": 17,
+   "pinned": false,
+   "fill": 10.325,
+   "charges_ms": {
+    "fitting": 4.647,
+    "roof_m2": 22.358,
+    "roof_m2_near": 0.0,
+    "timber": 2.046,
+    "wall_m2": 11.198,
+    "wall_m2_near": 3.839
+   },
+   "main_ms": {
+    "draw": 9.561,
+    "other": 0.307,
+    "physics": 0.009,
+    "scripts": 3.919,
+    "sync": 0.0,
+    "xr_wait": 0.058
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -24.7,
+   "mem_mb": {
+    "buffers": 84.8,
+    "textures": 968.0,
+    "video": 1103.5
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.454
+   },
+   "gpu_ms": 7.135
+  },
+  "windows/ground": {
+   "p50": 13.8929996490479,
+   "p99": 15.6330003738403,
+   "late": 0,
+   "draws": 174,
+   "prims": 522581,
+   "worst": {
+    "late": 0,
+    "p50": 13.923999786377,
+    "p99": 15.6330003738403
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.561,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": false,
+   "fill": 10.325,
+   "charges_ms": {
+    "fitting": 4.647,
+    "roof_m2": 22.358,
+    "roof_m2_near": 0.0,
+    "timber": 2.046,
+    "wall_m2": 11.198,
+    "wall_m2_near": 3.839
+   },
+   "main_ms": {
+    "draw": 9.939,
+    "other": 0.285,
+    "physics": 0.008,
+    "scripts": 3.597,
+    "sync": 0.0,
+    "xr_wait": 0.056
+   },
+   "springs_ms": 0.032,
+   "expressions_ms": 0.0,
+   "music_db": -25.3,
+   "mem_mb": {
+    "buffers": 84.8,
+    "textures": 968.0,
+    "video": 1103.5
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.46
+   },
+   "gpu_ms": 5.541
+  },
+  "sweep/foundation-stone": {
+   "p50": 13.8970003128052,
+   "p99": 14.8170003890991,
+   "late": 0,
+   "draws": 222,
+   "prims": 121486,
+   "worst": {
+    "late": 0,
+    "p50": 13.8889999389648,
+    "p99": 14.6630001068115
+   },
+   "step": 17,
+   "pinned": false,
+   "fill": 0.625,
+   "charges_ms": {
+    "plaster_m2": 0.179,
+    "plaster_m2_near": 0.396,
+    "roof_m2": 1.47,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.382,
+    "wall_m2_near": 0.243
+   },
+   "main_ms": {
+    "draw": 7.218,
+    "other": 0.294,
+    "physics": 0.008,
+    "scripts": 2.931,
+    "sync": 0.0,
+    "xr_wait": 3.393
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -23.3,
+   "mem_mb": {
+    "buffers": 54.2,
+    "textures": 968.0,
+    "video": 1073.0
+   },
+   "gpu_cycles_per_busy_us": 670.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.599
+   },
+   "gpu_ms": 3.392
+  },
+  "sweep/foundation-plaster": {
+   "p50": 13.8950004577637,
+   "p99": 15.53600025177,
+   "late": 0,
+   "draws": 222,
+   "prims": 118342,
+   "worst": {
+    "late": 0,
+    "p50": 13.8950004577637,
+    "p99": 14.8979997634888
+   },
+   "step": 16,
+   "pinned": false,
+   "fill": 0.625,
+   "charges_ms": {
+    "plaster_m2": 0.179,
+    "plaster_m2_near": 0.396,
+    "roof_m2": 1.47,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.382,
+    "wall_m2_near": 0.243
+   },
+   "main_ms": {
+    "draw": 7.22,
+    "other": 0.295,
+    "physics": 0.008,
+    "scripts": 3.028,
+    "sync": 0.0,
+    "xr_wait": 3.348
+   },
+   "springs_ms": 0.032,
+   "expressions_ms": 0.0,
+   "music_db": -26.1,
+   "mem_mb": {
+    "buffers": 53.9,
+    "textures": 968.0,
+    "video": 1072.6
+   },
+   "gpu_cycles_per_busy_us": 678.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.587
+   },
+   "gpu_ms": 3.375
+  },
+  "sweep/foundation-stone-repeat": {
+   "p50": 13.871000289917,
+   "p99": 15.9940004348755,
+   "late": 0,
+   "draws": 223,
+   "prims": 122572,
+   "worst": {
+    "late": 0,
+    "p50": 13.8809995651245,
+    "p99": 14.7239999771118
+   },
+   "step": 16,
+   "pinned": false,
+   "fill": 0.625,
+   "charges_ms": {
+    "plaster_m2": 0.179,
+    "plaster_m2_near": 0.396,
+    "roof_m2": 1.47,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.382,
+    "wall_m2_near": 0.243
+   },
+   "main_ms": {
+    "draw": 7.152,
+    "other": 0.297,
+    "physics": 0.008,
+    "scripts": 2.966,
+    "sync": 0.0,
+    "xr_wait": 3.42
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -26.3,
+   "mem_mb": {
+    "buffers": 54.2,
+    "textures": 968.0,
+    "video": 1072.9
+   },
+   "gpu_cycles_per_busy_us": 680.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.584
+   },
+   "gpu_ms": 3.491
+  },
+  "ruins/no-delete": {
+   "p50": 13.8819999694824,
+   "p99": 14.9969997406006,
+   "late": 0,
+   "draws": 203,
+   "prims": 128513,
+   "worst": {
+    "late": 0,
+    "p50": 13.8570003509521,
+    "p99": 14.8839998245239
+   },
+   "step": 16,
+   "pinned": false,
+   "fill": 0.407,
+   "charges_ms": {
+    "wall_m2": 1.063,
+    "wall_m2_near": 0.675
+   },
+   "main_ms": {
+    "draw": 8.077,
+    "other": 0.315,
+    "physics": 0.008,
+    "scripts": 2.22,
+    "sync": 0.0,
+    "xr_wait": 3.195
+   },
+   "springs_ms": 0.053,
+   "expressions_ms": 0.0,
+   "music_db": -25.5,
+   "mem_mb": {
+    "buffers": 52.8,
+    "textures": 968.0,
+    "video": 1071.6
+   },
+   "gpu_cycles_per_busy_us": 845.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.484
+   },
+   "gpu_ms": 3.479
+  },
+  "ruins/pick-gap": {
+   "p50": 13.8489999771118,
+   "p99": 14.9499998092651,
+   "late": 0,
+   "draws": 293,
+   "prims": 183677,
+   "worst": {
+    "late": 0,
+    "p50": 13.83899974823,
+    "p99": 14.7110004425049
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.407,
+   "charges_ms": {
+    "wall_m2": 1.063,
+    "wall_m2_near": 0.675
+   },
+   "main_ms": {
+    "draw": 7.723,
+    "other": 0.328,
+    "physics": 0.009,
+    "scripts": 2.702,
+    "sync": 0.0,
+    "xr_wait": 3.115
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -26.4,
+   "mem_mb": {
+    "buffers": 52.8,
+    "textures": 968.0,
+    "video": 1071.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 4.019
+  },
+  "ruins/pick-rubble": {
+   "p50": 13.8620004653931,
+   "p99": 14.8489999771118,
+   "late": 0,
+   "draws": 293,
+   "prims": 183677,
+   "worst": {
+    "late": 0,
+    "p50": 13.8470001220703,
+    "p99": 14.5939998626709
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.407,
+   "charges_ms": {
+    "wall_m2": 1.063,
+    "wall_m2_near": 0.675
+   },
+   "main_ms": {
+    "draw": 7.781,
+    "other": 0.318,
+    "physics": 0.009,
+    "scripts": 2.679,
+    "sync": 0.0,
+    "xr_wait": 3.061
+   },
+   "springs_ms": 0.045,
+   "expressions_ms": 0.0,
+   "music_db": -25.0,
+   "mem_mb": {
+    "buffers": 52.8,
+    "textures": 968.0,
+    "video": 1071.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.451
+   },
+   "gpu_ms": 3.992
+  },
+  "doors/aerial": {
+   "p50": 13.8690004348755,
+   "p99": 15.0900001525879,
+   "late": 0,
+   "draws": 723,
+   "prims": 1242005,
+   "worst": {
+    "late": 0,
+    "p50": 13.9230003356934,
+    "p99": 14.960000038147
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.94,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 13.539,
+   "charges_ms": {
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 0.504,
+    "wall_m2": 17.867,
+    "wall_m2_near": 6.296
+   },
+   "main_ms": {
+    "draw": 6.8,
+    "other": 0.279,
+    "physics": 0.009,
+    "scripts": 3.74,
+    "sync": 0.0,
+    "xr_wait": 3.112
+   },
+   "springs_ms": 0.033,
+   "expressions_ms": 0.0,
+   "music_db": -26.1,
+   "mem_mb": {
+    "buffers": 94.9,
+    "textures": 968.0,
+    "video": 1113.7
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.46
+   },
+   "gpu_ms": 9.384
+  },
+  "doors/ground": {
+   "p50": 13.8680000305176,
+   "p99": 15.3159999847412,
+   "late": 0,
+   "draws": 329,
+   "prims": 1300531,
+   "worst": {
+    "late": 0,
+    "p50": 13.8190002441406,
+    "p99": 15.1630001068115
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.97,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 13.539,
+   "charges_ms": {
+    "roof_m2": 33.147,
+    "roof_m2_near": 0.0,
+    "timber": 0.504,
+    "wall_m2": 17.867,
+    "wall_m2_near": 6.296
+   },
+   "main_ms": {
+    "draw": 6.83,
+    "other": 0.28,
+    "physics": 0.008,
+    "scripts": 3.558,
+    "sync": 0.0,
+    "xr_wait": 3.131
+   },
+   "springs_ms": 0.033,
+   "expressions_ms": 0.0,
+   "music_db": -24.1,
+   "mem_mb": {
+    "buffers": 94.9,
+    "textures": 968.0,
+    "video": 1113.7
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.452
+   },
+   "gpu_ms": 6.62
+  },
+  "easels/palette": {
+   "p50": 13.8970003128052,
+   "p99": 15.076000213623,
+   "late": 0,
+   "draws": 528,
+   "prims": 191464,
+   "worst": {
+    "late": 0,
+    "p50": 13.8489999771118,
+    "p99": 14.7709999084473
+   },
+   "step": 18,
+   "pinned": false,
+   "fill": 0.834,
+   "charges_ms": {
+    "easel": 3.56
+   },
+   "main_ms": {
+    "draw": 7.605,
+    "other": 0.293,
+    "physics": 0.008,
+    "scripts": 2.681,
+    "sync": 0.0,
+    "xr_wait": 3.333
+   },
+   "springs_ms": 0.047,
+   "expressions_ms": 0.0,
+   "music_db": -24.4,
+   "mem_mb": {
+    "buffers": 57.6,
+    "textures": 1208.8,
+    "video": 1317.2
+   },
+   "gpu_cycles_per_busy_us": 643.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.624
+   },
+   "gpu_ms": 3.245
+  },
+  "easels/preview": {
+   "p50": 13.8870000839233,
+   "p99": 14.8330001831055,
+   "late": 0,
+   "draws": 511,
+   "prims": 184020,
+   "worst": {
+    "late": 0,
+    "p50": 13.8990001678467,
+    "p99": 14.6040000915527
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.722,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": false,
+   "fill": 0.834,
+   "charges_ms": {
+    "easel": 3.56
+   },
+   "main_ms": {
+    "draw": 7.627,
+    "other": 0.301,
+    "physics": 0.008,
+    "scripts": 2.563,
+    "sync": 0.0,
+    "xr_wait": 3.39
+   },
+   "springs_ms": 0.052,
+   "expressions_ms": 0.0,
+   "music_db": -26.4,
+   "mem_mb": {
+    "buffers": 57.6,
+    "textures": 1208.8,
+    "video": 1317.2
+   },
+   "gpu_cycles_per_busy_us": 643.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.625
+   },
+   "gpu_ms": 3.485
+  },
+  "easels/rag": {
+   "p50": 13.9069995880127,
+   "p99": 14.8149995803833,
+   "late": 0,
+   "draws": 254,
+   "prims": 92297,
+   "worst": {
+    "late": 0,
+    "p50": 13.923999786377,
+    "p99": 14.6909999847412
+   },
+   "step": 18,
+   "pinned": false,
+   "fill": 0.834,
+   "charges_ms": {
+    "easel": 3.56
+   },
+   "main_ms": {
+    "draw": 7.332,
+    "other": 0.304,
+    "physics": 0.009,
+    "scripts": 2.741,
+    "sync": 0.0,
+    "xr_wait": 3.474
+   },
+   "springs_ms": 0.05,
+   "expressions_ms": 0.0,
+   "music_db": -26.7,
+   "mem_mb": {
+    "buffers": 57.6,
+    "textures": 1208.8,
+    "video": 1317.2
+   },
+   "gpu_cycles_per_busy_us": 605.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.656
+   },
+   "gpu_ms": 3.316
+  },
+  "decorations/night": {
+   "p50": 13.8909997940063,
+   "p99": 15.8970003128052,
+   "late": 0,
+   "draws": 222,
+   "prims": 158340,
+   "worst": {
+    "late": 0,
+    "p50": 13.8990001678467,
+    "p99": 14.6859998703003
+   },
+   "step": 18,
+   "pinned": true,
+   "fill": 0.755,
+   "charges_ms": {
+    "fitting": 0.584,
+    "flower": 0.008,
+    "roof_m2": 1.576,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.646,
+    "wall_m2_near": 0.41
+   },
+   "main_ms": {
+    "draw": 7.884,
+    "other": 0.305,
+    "physics": 0.008,
+    "scripts": 2.419,
+    "sync": 0.0,
+    "xr_wait": 3.261
+   },
+   "springs_ms": 0.052,
+   "expressions_ms": 0.0,
+   "music_db": -23.7,
+   "mem_mb": {
+    "buffers": 54.1,
+    "textures": 968.0,
+    "video": 1072.9
+   },
+   "gpu_cycles_per_busy_us": 729.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.553
+   },
+   "gpu_ms": 3.469
+  },
+  "furniture/night": {
+   "p50": 13.8839998245239,
+   "p99": 15.6999998092651,
+   "late": 0,
+   "draws": 256,
+   "prims": 148254,
+   "worst": {
+    "late": 0,
+    "p50": 13.8400001525879,
+    "p99": 14.6040000915527
+   },
+   "step": 18,
+   "pinned": true,
+   "fill": 1.041,
+   "charges_ms": {
+    "fitting": 0.797,
+    "flower": 0.013,
+    "roof_m2": 1.998,
+    "roof_m2_near": 0.0,
+    "timber": 0.176,
+    "wall_m2": 0.893,
+    "wall_m2_near": 0.567
+   },
+   "main_ms": {
+    "draw": 7.829,
+    "other": 0.302,
+    "physics": 0.008,
+    "scripts": 2.647,
+    "sync": 0.0,
+    "xr_wait": 3.097
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -26.0,
+   "mem_mb": {
+    "buffers": 54.5,
+    "textures": 968.0,
+    "video": 1073.3
+   },
+   "gpu_cycles_per_busy_us": 770.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.521
+   },
+   "gpu_ms": 3.601
+  },
+  "wheel/avatars": {
+   "p50": 13.8859996795654,
+   "p99": 15.5649995803833,
+   "late": 0,
+   "draws": 449,
+   "prims": 392574,
+   "worst": {
+    "late": 0,
+    "p50": 13.8940000534058,
+    "p99": 14.7550001144409
+   },
+   "step": 18,
+   "pinned": true,
+   "fill": 1.041,
+   "charges_ms": {
+    "fitting": 0.797,
+    "flower": 0.013,
+    "roof_m2": 1.998,
+    "roof_m2_near": 0.0,
+    "timber": 0.176,
+    "wall_m2": 0.893,
+    "wall_m2_near": 0.567
+   },
+   "main_ms": {
+    "draw": 7.865,
+    "other": 0.302,
+    "physics": 0.008,
+    "scripts": 2.655,
+    "sync": 0.0,
+    "xr_wait": 3.115
+   },
+   "springs_ms": 0.045,
+   "expressions_ms": 0.0,
+   "music_db": -25.2,
+   "mem_mb": {
+    "buffers": 54.5,
+    "textures": 968.0,
+    "video": 1073.3
+   },
+   "gpu_cycles_per_busy_us": 844.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.484
+   },
+   "gpu_ms": 3.467
+  },
+  "wheel/friends": {
+   "p50": 13.871000289917,
+   "p99": 14.8129997253418,
+   "late": 0,
+   "draws": 444,
+   "prims": 385072,
+   "worst": {
+    "late": 0,
+    "p50": 13.8839998245239,
+    "p99": 14.8129997253418
+   },
+   "step": 18,
+   "pinned": true,
+   "fill": 1.041,
+   "charges_ms": {
+    "fitting": 0.797,
+    "flower": 0.013,
+    "roof_m2": 1.998,
+    "roof_m2_near": 0.0,
+    "timber": 0.176,
+    "wall_m2": 0.893,
+    "wall_m2_near": 0.567
+   },
+   "main_ms": {
+    "draw": 7.834,
+    "other": 0.3,
+    "physics": 0.008,
+    "scripts": 2.666,
+    "sync": 0.0,
+    "xr_wait": 3.063
+   },
+   "springs_ms": 0.045,
+   "expressions_ms": 0.0,
+   "music_db": -25.3,
+   "mem_mb": {
+    "buffers": 54.5,
+    "textures": 968.0,
+    "video": 1073.3
+   },
+   "gpu_cycles_per_busy_us": 848.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.478
+   },
+   "gpu_ms": 3.493
+  },
+  "ceilings/inside": {
+   "p50": 13.8929996490479,
+   "p99": 15.1759996414185,
+   "late": 0,
+   "draws": 173,
+   "prims": 118154,
+   "worst": {
+    "late": 0,
+    "p50": 13.91100025177,
+    "p99": 15.1759996414185
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.639,
+     "late": 0
+    }
+   ],
+   "step": 18,
+   "pinned": true,
+   "fill": 0.39,
+   "charges_ms": {
+    "roof_m2": 0.802,
+    "roof_m2_near": 0.0,
+    "timber": 0.146,
+    "wall_m2": 0.438,
+    "wall_m2_near": 0.278
+   },
+   "main_ms": {
+    "draw": 7.73,
+    "other": 0.302,
+    "physics": 0.008,
+    "scripts": 2.643,
+    "sync": 0.0,
+    "xr_wait": 3.271
+   },
+   "springs_ms": 0.045,
+   "expressions_ms": 0.0,
+   "music_db": -25.3,
+   "mem_mb": {
+    "buffers": 52.7,
+    "textures": 968.0,
+    "video": 1071.4
+   },
+   "gpu_cycles_per_busy_us": 732.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.549
+   },
+   "gpu_ms": 3.506
+  },
+  "ceilings/curved-join": {
+   "p50": 13.878999710083,
+   "p99": 15.460000038147,
+   "late": 0,
+   "draws": 140,
+   "prims": 123626,
+   "worst": {
+    "late": 0,
+    "p50": 13.878999710083,
+    "p99": 15.460000038147
+   },
+   "step": 18,
+   "pinned": true,
+   "fill": 0.654,
+   "charges_ms": {
+    "roof_m2": 1.45,
+    "roof_m2_near": 0.0,
+    "timber": 0.309,
+    "wall_m2": 0.631,
+    "wall_m2_near": 0.401
+   },
+   "main_ms": {
+    "draw": 7.375,
+    "other": 0.293,
+    "physics": 0.008,
+    "scripts": 2.815,
+    "sync": 0.0,
+    "xr_wait": 3.416
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -25.7,
+   "mem_mb": {
+    "buffers": 53.2,
+    "textures": 968.0,
+    "video": 1072.0
+   },
+   "gpu_cycles_per_busy_us": 681.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.581
+   },
+   "gpu_ms": 3.606
+  },
+  "sweep/arches/aerial": {
+   "p50": 13.9029998779297,
+   "p99": 14.8680000305176,
+   "late": 0,
+   "draws": 243,
+   "prims": 389990,
+   "worst": {
+    "late": 0,
+    "p50": 13.8319997787476,
+    "p99": 14.6239995956421
+   },
+   "step": 18,
+   "pinned": true,
+   "fill": 6.022,
+   "charges_ms": {
+    "arch": 0.72,
+    "plaster_m2": 1.698,
+    "plaster_m2_near": 1.882,
+    "roof_m2": 14.269,
+    "roof_m2_near": 0.0,
+    "timber": 0.197,
+    "wall_m2": 5.911,
+    "wall_m2_near": 1.036
+   },
+   "main_ms": {
+    "draw": 7.834,
+    "other": 0.301,
+    "physics": 0.008,
+    "scripts": 2.682,
+    "sync": 0.0,
+    "xr_wait": 3.049
+   },
+   "springs_ms": 0.058,
+   "expressions_ms": 0.0,
+   "music_db": -25.5,
+   "mem_mb": {
+    "buffers": 72.9,
+    "textures": 968.0,
+    "video": 1091.7
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.456
+   },
+   "gpu_ms": 4.631
+  },
+  "sweep/arches/ground": {
+   "p50": 13.8830003738403,
+   "p99": 15.3800001144409,
+   "late": 0,
+   "draws": 234,
+   "prims": 369733,
+   "worst": {
+    "late": 0,
+    "p50": 13.8830003738403,
+    "p99": 14.5579996109009
+   },
+   "step": 18,
+   "pinned": true,
+   "fill": 6.022,
+   "charges_ms": {
+    "arch": 0.72,
+    "plaster_m2": 1.698,
+    "plaster_m2_near": 1.882,
+    "roof_m2": 14.269,
+    "roof_m2_near": 0.0,
+    "timber": 0.197,
+    "wall_m2": 5.911,
+    "wall_m2_near": 1.036
+   },
+   "main_ms": {
+    "draw": 7.764,
+    "other": 0.295,
+    "physics": 0.008,
+    "scripts": 2.687,
+    "sync": 0.0,
+    "xr_wait": 3.125
+   },
+   "springs_ms": 0.057,
+   "expressions_ms": 0.0,
+   "music_db": -25.2,
+   "mem_mb": {
+    "buffers": 72.9,
+    "textures": 968.0,
+    "video": 1091.7
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 4.468
+  },
+  "canvas-contact": {
+   "p50": 13.9020004272461,
+   "p99": 14.8400001525879,
+   "late": 0,
+   "draws": 202,
+   "prims": 92059,
+   "worst": {
+    "late": 0,
+    "p50": 13.8830003738403,
+    "p99": 14.8400001525879
+   },
+   "step": 18,
+   "pinned": true,
+   "fill": 0.208,
+   "charges_ms": {
+    "easel": 0.89
+   },
+   "main_ms": {
+    "draw": 4.252,
+    "other": 0.319,
+    "physics": 0.009,
+    "scripts": 3.034,
+    "sync": 0.0,
+    "xr_wait": 7.517
+   },
+   "springs_ms": 0.052,
+   "expressions_ms": 0.0,
+   "music_db": -25.9,
+   "mem_mb": {
+    "buffers": 53.3,
+    "textures": 1136.3,
+    "video": 1240.4
+   },
+   "gpu_cycles_per_busy_us": 578.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.682
+   },
+   "gpu_ms": 3.358
+  },
+  "wheel/boulders": {
+   "p50": 13.8920001983643,
+   "p99": 15.0109996795654,
+   "late": 0,
+   "draws": 255,
+   "prims": 124601,
+   "worst": {
+    "late": 0,
+    "p50": 13.8859996795654,
+    "p99": 14.5749998092651
+   },
+   "step": 16,
+   "pinned": false,
+   "fill": 0.391,
+   "charges_ms": {
+    "boulder": 0.074,
+    "easel": 0.89,
+    "roof_m2": 0.371,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.206,
+    "wall_m2_near": 0.131
+   },
+   "main_ms": {
+    "draw": 7.574,
+    "other": 0.306,
+    "physics": 0.008,
+    "scripts": 2.696,
+    "sync": 0.0,
+    "xr_wait": 3.309
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -25.2,
+   "mem_mb": {
+    "buffers": 54.1,
+    "textures": 1163.4,
+    "video": 1268.3
+   },
+   "gpu_cycles_per_busy_us": 741.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.548
+   },
+   "gpu_ms": 3.479
+  },
+  "wheel/houses": {
+   "p50": 13.8839998245239,
+   "p99": 15.1999998092651,
+   "late": 0,
+   "draws": 222,
+   "prims": 187500,
+   "worst": {
+    "late": 0,
+    "p50": 13.8489999771118,
+    "p99": 14.4670000076294
+   },
+   "step": 16,
+   "pinned": false,
+   "fill": 0.391,
+   "charges_ms": {
+    "boulder": 0.074,
+    "easel": 0.89,
+    "roof_m2": 0.371,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.206,
+    "wall_m2_near": 0.131
+   },
+   "main_ms": {
+    "draw": 7.638,
+    "other": 0.303,
+    "physics": 0.008,
+    "scripts": 2.686,
+    "sync": 0.0,
+    "xr_wait": 3.243
+   },
+   "springs_ms": 0.045,
+   "expressions_ms": 0.0,
+   "music_db": -26.2,
+   "mem_mb": {
+    "buffers": 54.1,
+    "textures": 1163.4,
+    "video": 1268.3
+   },
+   "gpu_cycles_per_busy_us": 824.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.496
+   },
+   "gpu_ms": 3.529
+  },
+  "sky/stars": {
+   "p50": 13.9010000228882,
+   "p99": 16.1359996795654,
+   "late": 0,
+   "draws": 621,
+   "prims": 298946,
+   "worst": {
+    "late": 0,
+    "p50": 13.8780002593994,
+    "p99": 14.8079996109009
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.362,
+   "charges_ms": {
+    "boulder": 0.074,
+    "easel": 0.89,
+    "plaster_m2": 0.055,
+    "plaster_m2_near": 0.122,
+    "roof_m2": 0.371,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.02,
+    "wall_m2_near": 0.013
+   },
+   "main_ms": {
+    "draw": 7.586,
+    "other": 0.306,
+    "physics": 0.008,
+    "scripts": 2.675,
+    "sync": 0.0,
+    "xr_wait": 3.279
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -24.5,
+   "mem_mb": {
+    "buffers": 53.7,
+    "textures": 1163.4,
+    "video": 1267.8
+   },
+   "gpu_cycles_per_busy_us": 683.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.587
+   },
+   "gpu_ms": 3.456
+  },
+  "move/carry": {
+   "p50": 13.9040002822876,
+   "p99": 17.8759994506836,
+   "late": 0,
+   "draws": 454,
+   "prims": 186772,
+   "worst": {
+    "late": 0,
+    "p50": 13.9309997558594,
+    "p99": 15.6239995956421
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.908,
+   "charges_ms": {
+    "boulder": 0.074,
+    "easel": 0.89,
+    "roof_m2": 1.578,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.816,
+    "wall_m2_near": 0.518
+   },
+   "main_ms": {
+    "draw": 6.535,
+    "other": 0.307,
+    "physics": 0.008,
+    "scripts": 3.019,
+    "sync": 0.0,
+    "xr_wait": 4.035
+   },
+   "springs_ms": 0.045,
+   "expressions_ms": 0.0,
+   "music_db": -29.9,
+   "mem_mb": {
+    "buffers": 55.4,
+    "textures": 1163.4,
+    "video": 1269.6
+   },
+   "gpu_cycles_per_busy_us": 889.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.46
+   },
+   "gpu_ms": 3.584
+  },
+  "carts/ride": {
+   "p50": 13.8819999694824,
+   "p99": 15.5290002822876,
+   "late": 0,
+   "draws": 778,
+   "prims": 440055,
+   "worst": {
+    "late": 0,
+    "p50": 13.8400001525879,
+    "p99": 14.5120000839233
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.779,
+     "late": 0
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 0.927,
+   "charges_ms": {
+    "roof_m2": 1.578,
+    "roof_m2_near": 0.0,
+    "wall_m2": 1.618,
+    "wall_m2_near": 0.764
+   },
+   "main_ms": {
+    "draw": 7.897,
+    "other": 0.318,
+    "physics": 0.009,
+    "scripts": 2.567,
+    "sync": 0.0,
+    "xr_wait": 3.052
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -27.4,
+   "mem_mb": {
+    "buffers": 54.0,
+    "textures": 968.0,
+    "video": 1072.8
+   },
+   "gpu_cycles_per_busy_us": 834.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.485
+   },
+   "gpu_ms": 3.63
+  },
+  "shelf/dial": {
+   "p50": 13.8859996795654,
+   "p99": 14.8809995651245,
+   "late": 0,
+   "draws": 728,
+   "prims": 469144,
+   "worst": {
+    "late": 0,
+    "p50": 13.8489999771118,
+    "p99": 14.75
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.926,
+   "charges_ms": {
+    "roof_m2": 2.166,
+    "roof_m2_near": 0.0,
+    "wall_m2": 1.093,
+    "wall_m2_near": 0.694
+   },
+   "main_ms": {
+    "draw": 8.195,
+    "other": 0.316,
+    "physics": 0.009,
+    "scripts": 2.424,
+    "sync": 0.0,
+    "xr_wait": 2.988
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -26.4,
+   "mem_mb": {
+    "buffers": 54.7,
+    "textures": 968.0,
+    "video": 1073.5
+   },
+   "gpu_cycles_per_busy_us": 888.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.461
+   },
+   "gpu_ms": 3.625
+  },
+  "wipe/village": {
+   "p50": 13.8859996795654,
+   "p99": 15.4840002059937,
+   "late": 1,
+   "draws": 268,
+   "prims": 205194,
+   "worst": {
+    "late": 1,
+    "p50": 13.8030004501343,
+    "p99": 15.4840002059937
+   },
+   "stalls": [
+    {
+     "ms": 60.1,
+     "notes": [
+      {
+       "ms": 27.6,
+       "what": "world: applying wipe"
+      }
+     ],
+     "compiled": [
+      0,
+      0
+     ]
+    }
+   ],
+   "step": 15,
+   "pinned": false,
+   "fill": 0.926,
+   "charges_ms": {
+    "roof_m2": 2.166,
+    "roof_m2_near": 0.0,
+    "wall_m2": 1.093,
+    "wall_m2_near": 0.694
+   },
+   "main_ms": {
+    "draw": 8.007,
+    "other": 0.313,
+    "physics": 0.008,
+    "scripts": 2.371,
+    "sync": 0.0,
+    "xr_wait": 3.198
+   },
+   "springs_ms": 0.046,
+   "expressions_ms": 0.0,
+   "music_db": -27.0,
+   "mem_mb": {
+    "buffers": 54.7,
+    "textures": 968.0,
+    "video": 1073.5
+   },
+   "gpu_cycles_per_busy_us": 734.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.553
+   },
+   "gpu_ms": 3.519
+  },
+  "materials/aerial": {
+   "p50": 13.8990001678467,
+   "p99": 15.6009998321533,
+   "late": 0,
+   "draws": 371,
+   "prims": 128650,
+   "worst": {
+    "late": 0,
+    "p50": 13.9379997253418,
+    "p99": 14.6590003967285
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.893,
+   "charges_ms": {
+    "pond_m2": 0.175,
+    "stone_m2": 0.092,
+    "timber": 0.729,
+    "wall_m2": 2.166,
+    "wall_m2_near": 0.653
+   },
+   "main_ms": {
+    "draw": 8.146,
+    "other": 0.316,
+    "physics": 0.008,
+    "scripts": 2.284,
+    "sync": 0.0,
+    "xr_wait": 3.044
+   },
+   "springs_ms": 0.03,
+   "expressions_ms": 0.0,
+   "music_db": -25.3,
+   "mem_mb": {
+    "buffers": 53.1,
+    "textures": 968.0,
+    "video": 1071.9
+   },
+   "gpu_cycles_per_busy_us": 831.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.493
+   },
+   "gpu_ms": 3.521
+  },
+  "materials/ground": {
+   "p50": 13.9040002822876,
+   "p99": 14.8129997253418,
+   "late": 0,
+   "draws": 322,
+   "prims": 133831,
+   "worst": {
+    "late": 0,
+    "p50": 13.9300003051758,
+    "p99": 14.4820003509521
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.893,
+   "charges_ms": {
+    "pond_m2": 0.175,
+    "stone_m2": 0.092,
+    "timber": 0.729,
+    "wall_m2": 2.166,
+    "wall_m2_near": 0.653
+   },
+   "main_ms": {
+    "draw": 8.146,
+    "other": 0.332,
+    "physics": 0.009,
+    "scripts": 2.367,
+    "sync": 0.0,
+    "xr_wait": 2.992
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -26.1,
+   "mem_mb": {
+    "buffers": 53.1,
+    "textures": 968.0,
+    "video": 1071.9
+   },
+   "gpu_cycles_per_busy_us": 770.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.528
+   },
+   "gpu_ms": 3.677
+  },
+  "bridges/aerial": {
+   "p50": 13.8509998321533,
+   "p99": 15.6789999008179,
+   "late": 0,
+   "draws": 389,
+   "prims": 146808,
+   "worst": {
+    "late": 0,
+    "p50": 13.8430004119873,
+    "p99": 15.1870002746582
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.657,
+   "charges_ms": {
+    "pond_m2": 1.32,
+    "wall_m2": 1.135,
+    "wall_m2_near": 0.349
+   },
+   "main_ms": {
+    "draw": 7.937,
+    "other": 0.317,
+    "physics": 0.008,
+    "scripts": 2.758,
+    "sync": 0.0,
+    "xr_wait": 2.902
+   },
+   "springs_ms": 0.03,
+   "expressions_ms": 0.0,
+   "music_db": -24.5,
+   "mem_mb": {
+    "buffers": 53.0,
+    "textures": 968.0,
+    "video": 1071.8
+   },
+   "gpu_cycles_per_busy_us": 861.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.471
+   },
+   "gpu_ms": 3.463
+  },
+  "bridges/ground": {
+   "p50": 13.8730001449585,
+   "p99": 14.8529996871948,
+   "late": 0,
+   "draws": 359,
+   "prims": 164141,
+   "worst": {
+    "late": 0,
+    "p50": 13.8520002365112,
+    "p99": 14.7449998855591
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.657,
+   "charges_ms": {
+    "pond_m2": 1.32,
+    "wall_m2": 1.135,
+    "wall_m2_near": 0.349
+   },
+   "main_ms": {
+    "draw": 7.712,
+    "other": 0.318,
+    "physics": 0.009,
+    "scripts": 2.96,
+    "sync": 0.0,
+    "xr_wait": 2.857
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -27.2,
+   "mem_mb": {
+    "buffers": 53.0,
+    "textures": 968.0,
+    "video": 1071.8
+   },
+   "gpu_cycles_per_busy_us": 885.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.46
+   },
+   "gpu_ms": 3.629
+  },
+  "lights/aerial": {
+   "p50": 13.8879995346069,
+   "p99": 15.7779998779297,
+   "late": 0,
+   "draws": 412,
+   "prims": 235704,
+   "worst": {
+    "late": 0,
+    "p50": 13.8879995346069,
+    "p99": 14.7700004577637
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.999,
+   "charges_ms": {
+    "fitting": 1.575,
+    "roof_m2": 1.47,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.782,
+    "wall_m2_near": 0.439
+   },
+   "main_ms": {
+    "draw": 7.884,
+    "other": 0.314,
+    "physics": 0.009,
+    "scripts": 2.718,
+    "sync": 0.0,
+    "xr_wait": 2.904
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -25.0,
+   "mem_mb": {
+    "buffers": 54.8,
+    "textures": 968.0,
+    "video": 1073.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.451
+   },
+   "gpu_ms": 3.67
+  },
+  "lights/ground": {
+   "p50": 13.8819999694824,
+   "p99": 15.2130002975464,
+   "late": 0,
+   "draws": 371,
+   "prims": 271426,
+   "worst": {
+    "late": 0,
+    "p50": 13.8970003128052,
+    "p99": 14.7639999389648
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.999,
+   "charges_ms": {
+    "fitting": 1.575,
+    "roof_m2": 1.47,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.782,
+    "wall_m2_near": 0.439
+   },
+   "main_ms": {
+    "draw": 7.589,
+    "other": 0.319,
+    "physics": 0.01,
+    "scripts": 2.863,
+    "sync": 0.0,
+    "xr_wait": 2.976
+   },
+   "springs_ms": 0.032,
+   "expressions_ms": 0.0,
+   "music_db": -24.3,
+   "mem_mb": {
+    "buffers": 54.8,
+    "textures": 968.0,
+    "video": 1073.6
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 4.338
+  },
+  "clutter/aerial": {
+   "p50": 13.8599996566772,
+   "p99": 15.0839996337891,
+   "late": 0,
+   "draws": 359,
+   "prims": 253306,
+   "worst": {
+    "late": 0,
+    "p50": 13.8599996566772,
+    "p99": 14.7869997024536
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.985,
+   "charges_ms": {
+    "roof_m2": 1.47,
+    "roof_m2_near": 0.0,
+    "timber": 0.174,
+    "wall_m2": 1.613,
+    "wall_m2_near": 0.949
+   },
+   "main_ms": {
+    "draw": 7.903,
+    "other": 0.315,
+    "physics": 0.009,
+    "scripts": 2.651,
+    "sync": 0.0,
+    "xr_wait": 2.996
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -27.7,
+   "mem_mb": {
+    "buffers": 55.6,
+    "textures": 968.0,
+    "video": 1074.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.451
+   },
+   "gpu_ms": 3.656
+  },
+  "clutter/ground": {
+   "p50": 13.8780002593994,
+   "p99": 14.9799995422363,
+   "late": 0,
+   "draws": 271,
+   "prims": 291434,
+   "worst": {
+    "late": 0,
+    "p50": 13.8809995651245,
+    "p99": 14.7690000534058
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.985,
+   "charges_ms": {
+    "roof_m2": 1.47,
+    "roof_m2_near": 0.0,
+    "timber": 0.174,
+    "wall_m2": 1.613,
+    "wall_m2_near": 0.949
+   },
+   "main_ms": {
+    "draw": 7.566,
+    "other": 0.326,
+    "physics": 0.011,
+    "scripts": 2.802,
+    "sync": 0.0,
+    "xr_wait": 3.17
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -26.7,
+   "mem_mb": {
+    "buffers": 55.6,
+    "textures": 968.0,
+    "video": 1074.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 4.308
+  },
+  "clutter/carry": {
+   "p50": 13.9169998168945,
+   "p99": 17.1280002593994,
+   "late": 0,
+   "draws": 270,
+   "prims": 288592,
+   "worst": {
+    "late": 0,
+    "p50": 13.9010000228882,
+    "p99": 15.2519998550415
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.985,
+   "charges_ms": {
+    "roof_m2": 1.47,
+    "roof_m2_near": 0.0,
+    "timber": 0.174,
+    "wall_m2": 1.613,
+    "wall_m2_near": 0.949
+   },
+   "main_ms": {
+    "draw": 7.174,
+    "other": 0.322,
+    "physics": 0.011,
+    "scripts": 3.309,
+    "sync": 0.0,
+    "xr_wait": 2.957
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.0,
+   "music_db": -26.2,
+   "mem_mb": {
+    "buffers": 55.6,
+    "textures": 968.0,
+    "video": 1074.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.457
+   },
+   "gpu_ms": 4.342
+  },
+  "clutter/copy": {
+   "p50": 13.8649997711182,
+   "p99": 23.2999992370605,
+   "late": 27,
+   "draws": 270,
+   "prims": 285518,
+   "worst": {
+    "late": 16,
+    "p50": 13.7829999923706,
+    "p99": 23.2999992370605
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.989,
+   "charges_ms": {
+    "roof_m2": 1.47,
+    "roof_m2_near": 0.0,
+    "timber": 0.174,
+    "wall_m2": 1.623,
+    "wall_m2_near": 0.955
+   },
+   "main_ms": {
+    "draw": 6.717,
+    "other": 0.309,
+    "physics": 0.01,
+    "scripts": 3.518,
+    "sync": 0.0,
+    "xr_wait": 3.006
+   },
+   "springs_ms": 0.03,
+   "expressions_ms": 0.0,
+   "music_db": -26.4,
+   "mem_mb": {
+    "buffers": 55.7,
+    "textures": 968.0,
+    "video": 1074.4
+   },
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.453
+   },
+   "gpu_ms": 4.353
+  },
+  "expressions/open": {
+   "p50": 13.878999710083,
+   "p99": 15.0450000762939,
+   "late": 0,
+   "draws": 412,
+   "prims": 128530,
+   "worst": {
+    "late": 0,
+    "p50": 13.8559999465942,
+    "p99": 14.878999710083
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 7.561,
+    "other": 0.304,
+    "physics": 0.008,
+    "scripts": 2.716,
+    "sync": 0.0,
+    "xr_wait": 3.205
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.034,
+   "music_db": -27.3,
+   "mem_mb": {
+    "buffers": 52.0,
+    "textures": 968.3,
+    "video": 1071.2
+   },
+   "gpu_cycles_per_busy_us": 723.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.56
+   },
+   "gpu_ms": 3.542
+  },
+  "expressions/radial": {
+   "p50": 13.8879995346069,
+   "p99": 14.8199996948242,
+   "late": 0,
+   "draws": 313,
+   "prims": 107986,
+   "worst": {
+    "late": 0,
+    "p50": 13.8959999084473,
+    "p99": 14.5749998092651
+   },
+   "step": 15,
+   "pinned": false,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 7.614,
+    "other": 0.308,
+    "physics": 0.008,
+    "scripts": 2.683,
+    "sync": 0.0,
+    "xr_wait": 3.336
+   },
+   "springs_ms": 0.031,
+   "expressions_ms": 0.048,
+   "music_db": -26.2,
+   "mem_mb": {
+    "buffers": 52.1,
+    "textures": 968.3,
+    "video": 1071.2
+   },
+   "gpu_cycles_per_busy_us": 732.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.553
+   },
+   "gpu_ms": 3.485
+  }
+ }
+}
