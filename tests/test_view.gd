@@ -17,6 +17,7 @@ func _initialize() -> void:
 		check(main.rig.head.global_transform.is_equal_approx(pose), "scripted view drifts from %s to %s" % [eye, main.rig.head.global_position])
 	await _a_view_holds_through_a_refit(main)
 	await _a_view_holds_through_a_later_refit(main)
+	_a_view_rides_with_what_it_stands_in(main)
 	_metrics_name_the_head_off_its_view(main)
 	main.rig.free()
 	main.metrics.free()
@@ -63,6 +64,18 @@ func _a_view_holds_through_a_later_refit(main) -> void:
 	await process_frame
 	check(rig.head.global_position.distance_to(eye) < 0.001, "a view taken before the refit holds: the head at %s" % rig.head.global_position)
 	rig.set_process(false)
+
+
+## A cart carries a tilted headset's scripted view with it: the eye keeps its height over the rising floor.
+func _a_view_rides_with_what_it_stands_in(main) -> void:
+	var rig: Rig = main.rig
+	rig.head.transform = Transform3D(Basis(Vector3(1, 0, 0.4).normalized(), 1.2), Vector3(0.4, 0.3, -0.6))
+	var eye := Vector3(2, 2.0, 5)
+	main.view(eye, Vector3(9, 1.6, 5))
+	var by := Vector3(1.5, 0.6, 0)
+	rig.ride(by, 0.95)
+	check(rig.head.global_position.distance_to(eye + by) < 0.001, "the view rides with the floor: the head at %s" % rig.head.global_position)
+	check(rig.view_eye != null and rig.head.global_position.distance_to(rig.view_eye) < 0.001, "the view's eye rides along, so the head stands on its view")
 
 
 ## A second of the metrics carries the furthest the head stood that second from where the last view put it.

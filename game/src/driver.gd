@@ -2242,7 +2242,7 @@ func _wear(s: Dictionary) -> void:
 func _posture(s: Dictionary) -> void:
 	var rig: Rig = main.rig
 	var which := Posture.poses.find_custom(func(q: Dictionary) -> bool: return q.name == s.pose)
-	var eye_height: float = rig.body.eye_height if rig.body else Rig.EYE
+	var eye_height := _eye_height()
 	var points := Posture.held(which, eye_height)
 	var eyes := points[0]
 	var held: Array[Transform3D] = [points[1], points[2]]
@@ -2550,7 +2550,9 @@ func _cart(s: Dictionary) -> void:
 
 
 ## Teleports into the cart nearest `at` (x, z), then rides with the right stick pushed each [push, seconds] of `pace`
-## in turn, capturing the view at a leg's end where it names a capture.
+## in turn, capturing the view at a leg's end where it names a capture. The rider's eye stands its eye height over the
+## cart's floor, facing level as the scene's view did: the teleport keeps the head where it stood in the play space,
+## which a scripted view or an unworn headset puts anywhere.
 func _ride(s: Dictionary) -> void:
 	var carts: Carts = main.world.stairs.carts
 	carts.lay_now()
@@ -2572,6 +2574,10 @@ func _ride(s: Dictionary) -> void:
 	if carts.riding == null:
 		_fail("the teleport into a cart at %s did not board it" % best.global_position)
 		return
+	var head := main.rig.head.global_position
+	var eye := Vector3(head.x, carts.seat_cart().global_position.y + Carts.TUB.y + _eye_height(), head.z)
+	var ahead := Vector3(-main.rig.head.global_basis.z.x, 0.0, -main.rig.head.global_basis.z.z)
+	await _view({"eye": [eye.x, eye.y, eye.z], "at": [eye.x + ahead.x, eye.y, eye.z + ahead.z]})
 	var from := main.rig.global_position
 	for leg: Array in s.pace:
 		Hand.injected_sticks["right_hand"] = Vector2(0, leg[0])
@@ -2581,6 +2587,10 @@ func _ride(s: Dictionary) -> void:
 	Hand.injected_sticks.erase("right_hand")
 	var ride := carts.riding
 	print("ride: its middle %.1f m along a %.1f m track, from %s to %s, pace %.2f m/s" % [ride.middle, ride.track.length, from, main.rig.global_position, ride.pace] if ride != null else "ride: left the train")
+
+
+func _eye_height() -> float:
+	return main.rig.body.eye_height if main.rig.body else Rig.EYE
 
 
 func _carts_set() -> int:

@@ -46,12 +46,12 @@ func lay_later() -> void:
 
 
 func _process(delta: float) -> void:
-	var was := riding.carts[_seat_cart].global_position if riding != null else Vector3.ZERO
+	var was := seat_cart().global_position if riding != null else Vector3.ZERO
 	if _stale:
 		lay_now()
 	if riding == null:
 		return
-	var cart := riding.carts[_seat_cart]
+	var cart := seat_cart()
 	var facing := (-rig.head.global_basis.z).dot(-cart.global_basis.z)
 	if absf(facing) > 0.3:
 		_facing = signf(facing)
@@ -61,6 +61,11 @@ func _process(delta: float) -> void:
 	riding.pace = moved.y
 	_pose(riding)
 	rig.ride(cart.global_position - was, cart.global_position.y + TUB.y)
+
+
+## The cart the rider stands in.
+func seat_cart() -> Node3D:
+	return riding.carts[_seat_cart]
 
 
 ## Lays every train again from the garden, one a track: carts held by several stairs on one track join the first's
@@ -222,8 +227,8 @@ func landed() -> void:
 		return
 	riding = found[0]
 	_seat_cart = found[1]
-	var cart := riding.carts[_seat_cart].global_position
-	rig.ride(Vector3(cart.x - head.x, 0.0, cart.z - head.z), cart.y + TUB.y)
+	var cart := seat_cart().global_position
+	rig.ride(Vector3(cart.x - head.x, cart.y + TUB.y - rig.global_position.y, cart.z - head.z), cart.y + TUB.y)
 
 
 ## Sets the train the player leaves where it stopped: the stairs under its middle hold all of it there, and any other

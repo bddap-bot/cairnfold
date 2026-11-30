@@ -485,5 +485,8 @@ func _stress() -> void:
 		check(apart >= last - WING_OFF and (last > 0.0 or apart < 4.0), "the village grows from the street outward: a building %.1f m from the track after one %.1f m" % [apart, last])
 		last = maxf(last, apart)
 	check(carts.riding == t and t.middle > t.track.middle_range(t.carts.size()).y - 0.5, "the phase rides the train past the houses to the track's far end: %.1f of %.1f" % [t.middle, t.track.length])
+	var eye := main.rig.head.global_position.y - carts.seat_cart().global_position.y - Carts.TUB.y
+	check(absf(eye - Rig.EYE) < 0.05, "the rider's eye stands an eye height over the cart's floor: %.2f m" % eye)
+	check(carts.seat_cart() == t.carts.reduce(func(a: Node3D, c: Node3D) -> Node3D: return c if c.global_position.y > a.global_position.y else a), "the rider rides the front cart, at the top of the far flight")
 	main.world.limit = INF
 	await play([{"op": "bare"}])

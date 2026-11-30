@@ -427,10 +427,13 @@ func place(ground: Vector3, lift_m: float) -> void:
 	placed.emit()
 
 
-## Carries the player with what they stand in, a glide rather than a cut: across by `by`, standing at `floor_y`.
+## Carries the player by `by` with what they stand in, onto a floor at `floor_y`. A scripted view rides along: it may have
+## turned the play space any way under the head, so the rig's own height is no measure of the eye's.
 func ride(by: Vector3, floor_y: float) -> void:
 	_floor_y = floor_y
-	global_position = Vector3(global_position.x + by.x, floor_y, global_position.z + by.z)
+	global_position += by
+	if view_eye != null:
+		view_eye += by
 
 
 func snap_turn(angle: float, hand: Hand) -> void:
