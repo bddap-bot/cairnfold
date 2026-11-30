@@ -2551,7 +2551,7 @@ func _cart(s: Dictionary) -> void:
 
 ## Teleports into the cart nearest `at` (x, z), then rides with the right stick pushed each [push, seconds] of `pace`
 ## in turn, capturing the view at a leg's end where it names a capture. The rider's eye stands its eye height over the
-## cart's floor, facing level as the scene's view did: the teleport keeps the head where it stood in the play space,
+## cart's floor, facing as the scene's view did: the teleport keeps the head where it stood in the play space,
 ## which a scripted view or an unworn headset puts anywhere.
 func _ride(s: Dictionary) -> void:
 	var carts: Carts = main.world.stairs.carts
@@ -2576,8 +2576,8 @@ func _ride(s: Dictionary) -> void:
 		return
 	var head := main.rig.head.global_position
 	var eye := Vector3(head.x, carts.seat_cart().global_position.y + Carts.TUB.y + _eye_height(), head.z)
-	var ahead := Vector3(-main.rig.head.global_basis.z.x, 0.0, -main.rig.head.global_basis.z.z)
-	await _view({"eye": [eye.x, eye.y, eye.z], "at": [eye.x + ahead.x, eye.y, eye.z + ahead.z]})
+	var at := eye - main.rig.head.global_basis.z
+	await _view({"eye": [eye.x, eye.y, eye.z], "at": [at.x, at.y, at.z]})
 	var from := main.rig.global_position
 	for leg: Array in s.pace:
 		Hand.injected_sticks["right_hand"] = Vector2(0, leg[0])

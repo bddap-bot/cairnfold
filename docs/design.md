@@ -6164,8 +6164,8 @@ bridge to a second wall and down a flight to the meadow, couples a train of four
 cart behind the first). The stress scene's `carts/ride` phase stands on its own wipe within the build budget, as a player builds: a train of six
 set at the foot of a flight, along a street of landings and up a flight at its far end, then as many two-storey houses
 with wings as the budget leaves, grown from the street outward, so the train rides past the house beside it. The
-rider rides the front cart, its eye at its eye height over the cart's floor however the headset lies,
-and at the track's far end looks back down the train and along the street to the house (`carts-ride`).
+rider rides the last cart, its eye at its eye height over the cart's floor however the headset lies, and a second
+into the ride looks down the train and along the street to the house (`carts-ride`).
 `tests/test_carts.gd` plays the phase from that wipe with the bound kept.
 
 ## Standing on what you built
