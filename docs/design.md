@@ -2707,7 +2707,10 @@ with inverse-square falloff into the room; sealed rooms contribute none. Boundar
 probes include half a cell around the shell, and a face inside a room reads the
 volume a metre from the nearest wall's centre line and a metre and a half under its ceiling (`room_read`), so linear
 filtering never brings the outside column's sky onto a ceiling's edge, a wall's top, a stone at a corner or a gable's
-top course. A stone is in the room by its lowest point at its middle, so one rising through the roof stays whole, and
+top course. A stone facing out of a room steps its read out the same way, to two and a half metres past the centre
+line, clear of the wall's own column and the one beside it, so how its wall falls on the grid no longer decides its
+light; a reveal's keeps its read, and ivy reads a metre further out than its leaves. A stone of a wall facing another
+house across a lane narrower than about three and a half metres reads that house's shell. A stone is in the room by its lowest point at its middle, so one rising through the roof stays whole, and
 a read that starts just past the centre line stays in the room unless it looks out of it or lies across an opening,
 whose reveals keep the light of the outer half; a roof's covering and its rafters never count as the room's. Over the roof they reach a full
 layer further: a gable or ceiling face reads half a metre out between layers a

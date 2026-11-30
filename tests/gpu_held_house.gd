@@ -60,8 +60,10 @@ func _lit_through(what: String, to: Callable, wall: Rect2) -> void:
 	tool.take_build(w)
 	var start: Dictionary = tool.held_at.duplicate()
 	for i in 120:
-		tool.stand_build(to.call(start, (i + 1) / 120.0))
-		await look.call("held, frame %d" % i)
+		# Held still a third and two thirds of the way, as a hand pauses, so a lay lands at those shapes.
+		for still in 60 if i in [40, 80] else 1:
+			tool.stand_build(to.call(start, (i + 1) / 120.0))
+			await look.call("held, frame %d" % i)
 	tool.end_build()
 	var calm := 0
 	var frame := 0

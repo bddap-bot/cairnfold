@@ -23,7 +23,10 @@ void vertex() {
 	COLOR = vec4(seasoned(COLOR.rgb, season_foliage), 1.0);
 	given = vec4(0.0);
 	if (shown > 0.0) {
-		given = given_over(origin, normalize(mat3(MODEL_MATRIX) * vec3(0.0, 0.0, 1.0)), foot);
+		// Read further out than a face reads (read_over), past the probes Bounce keeps dark for the room behind its wall,
+		// so the sprig's light does not change as its wall falls on the grid.
+		vec3 face = normalize(mat3(MODEL_MATRIX) * vec3(0.0, 0.0, 1.0));
+		given = given_over(origin + face, face, foot);
 	}
 }
 

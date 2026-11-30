@@ -97,7 +97,12 @@ void vertex() {
 #else
 		float reach = cover ? 0.0 : ROOM_STONE_REACH;
 #endif
-		vec3 at = volume_coord(room_read(room_row, q, world_nrm, cover ? q : lowest, reach), ground);
+		// A front or back face reads along the stone's across axis, the same for its every vertex however the face is
+		// lumped: a read stepped along each vertex's own normal scatters its fragments' reads over metres.
+		vec3 across = laid_dir(normalize(piece[2].xyz));
+		float side = dot(world_nrm, across);
+		vec3 facing = abs(side) > 0.5 ? across * sign(side) : world_nrm;
+		vec3 at = volume_coord(room_read(room_row, q, facing, cover ? q : lowest, reach), ground);
 #ifdef GIVEN_PER_VERTEX
 		given = given_read(at, lamp_over(world_pos, world_nrm, ground));
 #else

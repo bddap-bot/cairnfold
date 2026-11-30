@@ -14,6 +14,9 @@ const BELOW := 0.5
 const OPENING_MARK := 0.25
 ## A stack shares its height this far outside its centre line, over its walls' stones.
 const SHELL_REACH := WallLayout.THICKNESS * 0.5 + STEP
+## Metres the field reaches past a room's outline: past an outside stone's read, half a metre beyond its face, which
+## interior.gdshaderinc steps out from (room_read_out).
+const SHELL_FIELD := WallLayout.THICKNESS * 0.5 + 0.5 + 2.0 * STEP
 ## room_data row: the count, then OPENING texels per opening.
 const WIDTH := 256
 const GROUPS := 256
@@ -134,7 +137,7 @@ static func crossing(o: Dictionary, toward: Vector3) -> Array:
 ## Storeys stacked on one wall line share a texel's floor-to-ceiling span, so a stone rising into the next storey
 ## stays in; a wing or set-in storey keeps its own.
 static func _fill(field: PackedFloat32Array, room: Lamps.Room, row: int) -> void:
-	var bounds := room.rect.grow(WallLayout.THICKNESS + STEP)
+	var bounds := room.rect.grow(SHELL_FIELD)
 	var a := _texel_of(bounds.position)
 	var b := _texel_of(bounds.end)
 	for j in range(maxi(a.y, 0), mini(b.y + 1, SIZE)):

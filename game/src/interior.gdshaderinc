@@ -18,6 +18,10 @@ const float ROOM_EDGE = 0.02;
 // line and a read filters probes a metre apart, so a read nearer the walls than this takes in the open sky of a column
 // outside.
 const float ROOM_READ = 1.0;
+// Metres outside the centre line a wall's outside face reads from, for the same reason from the other side: a read
+// nearer filters in the column the wall stands in, which Bounce keeps dark for the room, or the one beside it, whose
+// sky the wall cuts off steeply, each more or less as the wall falls on the grid.
+const float ROOM_OUT = 2.5;
 // Texels per opening in a room_data row, after the row's count texel (Interior.OPENING).
 const int OPENING = 4;
 // The room_data row no room uses (Interior.NO_ROOM).
@@ -89,7 +93,16 @@ bool room_looks_out(vec2 xz, vec2 n) {
 	return at < -ROOM_MIDDLE || room_at(xz + n * ROOM_MIDDLE).x < at - ROOM_MIDDLE * 0.3;
 }
 
-// Moves a read into the room so a filtered read takes no probe of the open air round the shell. A stone passes its
+// An outside stone's read stepped out along its facing `n` to ROOM_OUT past the centre line, `at` past it now.
+vec3 room_read_out(vec3 q, vec3 n, float at) {
+	float flat_share = dot(n.xz, n.xz);
+	return flat_share < 0.25 ? q : q + vec3(n.x, 0.0, n.z) * inversesqrt(flat_share) * (ROOM_OUT + at);
+}
+
+
+// Moves a read into the room so a filtered read takes no probe of the open air round the shell, or an outside stone's
+// (reach > 0) out of it: the field reaches only Interior.SHELL_FIELD past the centre line, so a stone's read this near
+// is of a face of the room's own wall. A stone passes its
 // lowest point at its middle as `anchor`, so one rising through the ceiling stays whole where its corners would
 // disagree. The step is over the slope's square as the slope shortens along a corner's bisector.
 vec3 room_read(int row, vec3 q, vec3 n, vec3 anchor, float reach) {
@@ -98,14 +111,14 @@ vec3 room_read(int row, vec3 q, vec3 n, vec3 anchor, float reach) {
 	}
 	vec4 room = room_at(q.xz);
 	if (room.x <= -reach || room.x >= ROOM_READ || anchor.y >= room_at(anchor.xz).z) {
-		return q;
+		return room.x <= -reach && reach > 0.0 && room.x < 0.0 ? room_read_out(q, n, room.x) : q;
 	}
 	float texel = bounce_grid.y / float(textureSize(room_field, 0).x);
 	vec2 slope = room_slope(q.xz, texel);
 	float steep = dot(slope, slope);
 	// Where two joined rooms' fields meet the slope flattens, and both sides of the old wall are dark already.
 	if (steep < 0.25 || (room.x <= 0.0 && (room_looks_out(anchor.xz, n.xz) || room_across_opening(q.xz)))) {
-		return q;
+		return steep >= 0.25 && room.x <= 0.0 && reach > 0.0 && !room_across_opening(q.xz) ? room_read_out(q, n, room.x) : q;
 	}
 	q.xz += slope * (ROOM_READ - room.x) / steep;
 	// A step from outside the centre line falls short where the field bends, at a corner or a stack's set-in walls.
