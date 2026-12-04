@@ -14,8 +14,8 @@ void main() {
 layout(location = 0) in vec2 uv;
 layout(location = 0) out vec4 colour;
 layout(set = 0, binding = 0) uniform sampler2D seen;
-// A pipeline of its own lays daubs, so the eyes' Kuwahara pass carries none of their registers.
-layout(constant_id = 0) const bool DAUBS = false;
+// StylePass.Strokes: each kind of stroke has a pipeline of its own, so a pass carries no other kind's registers.
+layout(constant_id = 0) const int STROKES = 0;
 
 // The scene's colour is held as the square root of its light (scripts/engine.patch, scene_encode).
 vec3 light(vec2 at) {
@@ -23,8 +23,9 @@ vec3 light(vec2 at) {
 	return c * c;
 }
 
-// `tone` rows map linear rgb to rgb; `brush`: Kuwahara's reach in texels (x, y), samples a side (z), the lift (w); 1
-// to copy; `daubs`: their width in texels (x) and where this view's corner lies in the picture, in texels (y, z).
+// `tone` rows map linear rgb to rgb; `brush`: Kuwahara's reach in texels (x, y) and steps along a quadrant's side (z),
+// the lift (w); 1 to copy; `daubs`: their width in texels (x) and where this view's corner lies in the picture, in
+// texels (y, z).
 layout(push_constant, std430) uniform Style {
 	vec4 r;
 	vec4 g;
@@ -35,31 +36,54 @@ layout(push_constant, std430) uniform Style {
 
 // Kuwahara's four quadrants, each sampled on a fixed grid whatever the reach, so a photo's strokes cost what a
 // preview's do a pixel. The quadrants blend by how evenly each is lit, the evenest all but alone, rather than the
-// evenest taken outright, whose hard switches drew blocks and streaks along edges.
+// evenest taken outright, whose hard switches drew blocks and streaks along edges. The texture reads bound this pass
+// over the eyes, so a tap on an axis two or four quadrants share is read once.
+void tap(vec2 at, inout vec3 sum, inout vec3 squares) {
+	vec3 c = light(at);
+	sum += c;
+	squares += c * c;
+}
+
+void weigh(vec3 sum, vec3 squares, float count, inout vec3 blended, inout float weights) {
+	vec3 mean = sum / count;
+	vec3 spread = max(squares / count - mean * mean, vec3(0.0));
+	float v = spread.r + spread.g + spread.b;
+	float w = 1.0 / pow(1e-5 + v, 4.0);
+	blended += mean * w;
+	weights += w;
+}
+
 vec3 kuwahara() {
 	int n = int(style.brush.z);
 	vec2 stride = style.brush.xy / float(n);
+	vec3 s0 = vec3(0.0), s1 = vec3(0.0), s2 = vec3(0.0), s3 = vec3(0.0);
+	vec3 q0 = vec3(0.0), q1 = vec3(0.0), q2 = vec3(0.0), q3 = vec3(0.0);
+	for (int y = 1; y <= n; y++) {
+		for (int x = 1; x <= n; x++) {
+			tap(uv + stride * vec2(-x, -y), s0, q0);
+			tap(uv + stride * vec2(x, -y), s1, q1);
+			tap(uv + stride * vec2(-x, y), s2, q2);
+			tap(uv + stride * vec2(x, y), s3, q3);
+		}
+	}
+	for (int i = 1; i <= n; i++) {
+		vec3 l = light(uv + stride * vec2(-i, 0));
+		vec3 r = light(uv + stride * vec2(i, 0));
+		vec3 a = light(uv + stride * vec2(0, -i));
+		vec3 b = light(uv + stride * vec2(0, i));
+		s0 += l + a; q0 += l * l + a * a;
+		s1 += r + a; q1 += r * r + a * a;
+		s2 += l + b; q2 += l * l + b * b;
+		s3 += r + b; q3 += r * r + b * b;
+	}
+	vec3 c = light(uv);
+	float count = float((n + 1) * (n + 1));
 	vec3 blended = vec3(0.0);
 	float weights = 0.0;
-	for (int q = 0; q < 4; q++) {
-		vec2 dir = vec2((q & 1) == 0 ? -1.0 : 1.0, (q & 2) == 0 ? -1.0 : 1.0);
-		vec3 sum = vec3(0.0);
-		vec3 squares = vec3(0.0);
-		for (int y = 0; y <= n; y++) {
-			for (int x = 0; x <= n; x++) {
-				vec3 c = light(uv + dir * stride * vec2(x, y));
-				sum += c;
-				squares += c * c;
-			}
-		}
-		float count = float((n + 1) * (n + 1));
-		vec3 mean = sum / count;
-		vec3 spread = max(squares / count - mean * mean, vec3(0.0));
-		float v = spread.r + spread.g + spread.b;
-		float w = 1.0 / pow(1e-5 + v, 4.0);
-		blended += mean * w;
-		weights += w;
-	}
+	weigh(s0 + c, q0 + c * c, count, blended, weights);
+	weigh(s1 + c, q1 + c * c, count, blended, weights);
+	weigh(s2 + c, q2 + c * c, count, blended, weights);
+	weigh(s3 + c, q3 + c * c, count, blended, weights);
 	return blended / weights;
 }
 
@@ -136,7 +160,7 @@ vec3 daubs() {
 }
 
 void main() {
-	vec3 c = DAUBS ? daubs() : style.brush.z > 0.0 ? kuwahara() : light(uv);
+	vec3 c = STROKES == 2 ? daubs() : STROKES == 1 ? kuwahara() : light(uv);
 	vec3 toned = max(vec3(dot(style.r.rgb, c), dot(style.g.rgb, c), dot(style.b.rgb, c)), vec3(0.0));
 	float lift = style.brush.w;
 	if (lift > 0.0) {

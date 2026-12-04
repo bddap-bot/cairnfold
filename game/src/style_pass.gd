@@ -6,6 +6,9 @@ extends CompositorEffect
 ## Kuwahara's flat patches where it draws the eyes' two, since a grid fixed to each eye's screen would float apart from
 ## what both eyes see. The mobile renderer gives effects no storage images, so the view is drawn into a copy and back.
 
+## The strokes a pass lays, each drawn by a pipeline of its own (photo_style.glsl's STROKES).
+enum Strokes { NONE, KUWAHARA, DAUBS }
+
 ## Steps along a quadrant's side; it takes one sample more than this, whatever the reach.
 const STEPS := 3
 ## Kuwahara's shortest reach, which binds over the eyes at the ladder's lowest render sizes.
@@ -32,7 +35,7 @@ static var _users := 0
 static var _rd: RenderingDevice
 static var _shader: RID
 static var _sampler: RID
-## [framebuffer format, daubs] -> pipeline.
+## [framebuffer format, Strokes] -> pipeline.
 static var _pipelines := {}
 
 
@@ -100,16 +103,16 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	for row in 3:
 		var v: Vector3 = tone[row]
 		styled.append_array([v.x, v.y, v.z, 0.0])
-	var daubs := reach > 0.0 and buffers.get_view_count() == 1
+	var strokes := Strokes.NONE if reach <= 0.0 else Strokes.DAUBS if buffers.get_view_count() == 1 else Strokes.KUWAHARA
 	var texels := maxf(reach * size.y, STROKE_TEXELS)
-	styled.append_array([texels / size.x, texels / size.y, float(STEPS) if reach > 0.0 else 0.0, lift])
+	styled.append_array([texels / size.x, texels / size.y, float(STEPS), lift])
 	styled.append_array([DAUB_TEXELS, origin.x, origin.y, 0.0])
 	var copied := PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 	for view in buffers.get_view_count():
 		var colour := buffers.get_color_layer(view)
 		_keep_copy(size, _rd.texture_get_format(colour).format)
-		_draw(colour, _copy, styled.to_byte_array(), daubs)
-		_draw(_copy, colour, copied.to_byte_array(), false)
+		_draw(colour, _copy, styled.to_byte_array(), strokes)
+		_draw(_copy, colour, copied.to_byte_array(), Strokes.NONE)
 
 
 func _keep_copy(size: Vector2i, format: int) -> void:
@@ -127,16 +130,16 @@ func _keep_copy(size: Vector2i, format: int) -> void:
 	_copy_format = format
 
 
-func _draw(from: RID, to: RID, push: PackedByteArray, daubs: bool) -> void:
+func _draw(from: RID, to: RID, push: PackedByteArray, strokes: Strokes) -> void:
 	var fb := FramebufferCacheRD.get_cache_multipass([to], [], 1)
 	var format := _rd.framebuffer_get_format(fb)
-	var key := [format, daubs]
+	var key := [format, strokes]
 	if not _pipelines.has(key):
 		var blend := RDPipelineColorBlendState.new()
 		blend.attachments = [RDPipelineColorBlendStateAttachment.new()]
 		var constant := RDPipelineSpecializationConstant.new()
 		constant.constant_id = 0
-		constant.value = daubs
+		constant.value = strokes
 		_pipelines[key] = _rd.render_pipeline_create(_shader, format, RenderingDevice.INVALID_FORMAT_ID, RenderingDevice.RENDER_PRIMITIVE_TRIANGLES,
 			RDPipelineRasterizationState.new(), RDPipelineMultisampleState.new(), RDPipelineDepthStencilState.new(), blend, 0, 0, [constant])
 	var u := RDUniform.new()
