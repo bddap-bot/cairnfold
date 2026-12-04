@@ -430,10 +430,11 @@ func view(eye: Vector3, at: Vector3) -> void:
 		rig.view_eye = eye
 	else:
 		rig.head.global_transform = want
-	# The body is posed in the frame's process, which may already have run, so a cut's first frame would draw it posed
-	# for the old view.
+	# The body is posed and evaluated in the frame's process, which may already have run, so a cut's first frame would
+	# draw it posed for the old view.
 	if rig.body != null:
 		rig.pose_body()
+		rig.body.catch_up()
 
 
 ## `screen`: the camera screen's view from the eyes, as a tracked hand points anywhere; `lens`: that lens's view, as

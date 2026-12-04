@@ -199,6 +199,7 @@ var _skeleton_frame: Transform3D
 var _root_frame: Transform3D
 var _root_joint: Joint
 var _evaluated := false
+var _processed := -1
 ## Held: a mesh frees its own materials before its render instance, whose teardown then reads them.
 var _tints: Array[Material] = []
 
@@ -902,11 +903,18 @@ func _notification(what: int) -> void:
 ## Posed or not, an avatar moves each frame: its animator plays and its PhysBones swing.
 func _process(delta: float) -> void:
 	_unposed += delta
-	_evaluate(delta)
+	evaluate(delta)
+	_processed = Engine.get_process_frames()
+
+
+## A pose set after this frame's evaluation, as a cut's, reaches the scene before the frame is drawn.
+func catch_up() -> void:
+	if is_visible_in_tree() and _processed == Engine.get_process_frames():
+		evaluate(0.0)
 
 
 ## The joints the game placed since the last `pose`, from where it placed them, and the fingers, into the core's frame.
-func _evaluate(delta: float) -> void:
+func evaluate(delta: float) -> void:
 	var start := Time.get_ticks_usec()
 	var root_pose := _skeleton.get_bone_pose(_root_joint.bone) if _root_joint else Transform3D()
 	var root_placed := _root_joint != null and _placed.has(_root_joint)

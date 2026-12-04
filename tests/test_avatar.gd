@@ -158,7 +158,7 @@ func _a_worker_thread_reads_a_file() -> void:
 	var a := Avatar.open(worn, Color.WHITE)
 	root.add_child(a)
 	a.stand()
-	a._evaluate(0.0)
+	a.evaluate(0.0)
 	check(a.find_children("*", "MeshInstance3D", true, false).size() > 0 and a.bone("hips").origin.y > 0.3, "and opens and stands on the main thread")
 	a.free()
 
@@ -542,7 +542,7 @@ func _pose_puts_the_eyes_on_the_head(worn: Avatar.Worn, what: String) -> void:
 	var l := Transform3D(Basis(Vector3.UP, 0.7), Vector3(2.75, 1.2, -2.35))
 	var r := Transform3D(Basis(Vector3.UP, 0.7), Vector3(3.25, 1.2, -2.35))
 	a.pose(eyes, l, r)
-	a._evaluate(1.0 / 60.0)
+	a.evaluate(1.0 / 60.0)
 	var head := _evaluated(a, "head")
 	var seen: Vector3 = head * a._eye_to_head.affine_inverse().origin
 	check(seen.distance_to(eyes.origin) < 0.001, "%s: eyes sit at the tracked head (%s vs %s)" % [what, seen, eyes.origin])
@@ -565,14 +565,14 @@ func _pose_puts_the_eyes_on_the_head(worn: Avatar.Worn, what: String) -> void:
 	var neck := Torso.NECK * a.eye_height / Rig.EYE
 	var tilted := Transform3D(tipped, Vector3(1, a.eye_height, 1) + Basis(Vector3.UP, 1.1) * neck - tipped * neck)
 	a.pose(tilted, l, r)
-	a._evaluate(1.0 / 60.0)
+	a.evaluate(1.0 / 60.0)
 	var hips: Basis = _evaluated(a, "hips").basis * a._joints.hips.rest.basis.inverse()
 	check(hips.y.is_equal_approx(Vector3.UP), "%s: the body stays upright when the head tips" % what)
 	var ahead: Vector3 = hips * a._facing.inverse() * Vector3.FORWARD
 	var was := faced * Vector3.FORWARD
 	check(Vector2(ahead.x, ahead.z).normalized().is_equal_approx(Vector2(was.x, was.z).normalized()), "%s: and keeps facing as it was while the head turns within a neck's reach" % what)
 	a.pose(Transform3D(Basis(Vector3.UP, 0.7 + Torso.TURN + 0.3), tilted.origin), l, r)
-	a._evaluate(1.0 / 60.0)
+	a.evaluate(1.0 / 60.0)
 	hips = _evaluated(a, "hips").basis * a._joints.hips.rest.basis.inverse()
 	ahead = hips * a._facing.inverse() * Vector3.FORWARD
 	check(Vector2(ahead.x, ahead.z).normalized().is_equal_approx(Vector2(-sin(1.0), -cos(1.0))), "%s: and turns once the head turns further" % what)
@@ -589,7 +589,7 @@ func _headless_leaves_the_eyes_clear(worn: Avatar.Worn, what: String) -> void:
 	var seen := a.headless()
 	var eyes := Vector3(0, 1.6, 0)
 	a.pose(Transform3D(Basis.IDENTITY, eyes), Transform3D(Basis.IDENTITY, Vector3(-0.25, 1.2, -0.4)), Transform3D(Basis.IDENTITY, Vector3(0.25, 1.2, -0.4)))
-	a._evaluate(1.0 / 60.0)
+	a.evaluate(1.0 / 60.0)
 	var head := {}
 	for b in a._skeleton.get_bone_count():
 		var up := b
@@ -687,7 +687,7 @@ func _arms_join_shoulders_to_hands(worn: Avatar.Worn, what: String) -> void:
 		var shoulder := a.bone(side + "UpperArm").origin
 		held.append(Transform3D(Basis.IDENTITY, shoulder + Vector3(0.3 * signf(shoulder.x), -0.6, -0.6).normalized() * reach * 0.7))
 	a.pose(eyes, held[0], held[1])
-	a._evaluate(1.0 / 60.0)
+	a.evaluate(1.0 / 60.0)
 	var bent := 0
 	for side in ["left", "right"]:
 		var upper: Avatar.Joint = a._joints[side + "UpperArm"]
@@ -709,7 +709,7 @@ func _arms_join_shoulders_to_hands(worn: Avatar.Worn, what: String) -> void:
 func _fingers_curl_into_the_palm(worn: Avatar.Worn, what: String) -> void:
 	var a := Avatar.open(worn, Color.WHITE)
 	root.add_child(a)
-	a._evaluate(0.0)
+	a.evaluate(0.0)
 	var at := func(b: String) -> Vector3: return _evaluated(a, b).origin
 	var tips := {}
 	for side in ["left", "right"]:
@@ -721,7 +721,7 @@ func _fingers_curl_into_the_palm(worn: Avatar.Worn, what: String) -> void:
 	closed.resize(10)
 	closed.fill(1.0)
 	a.curl(closed)
-	a._evaluate(1.0 / 60.0)
+	a.evaluate(1.0 / 60.0)
 	for tip: String in tips:
 		var hand: Vector3 = at.call(("left" if tip.begins_with("left") else "right") + "Hand")
 		var now: Vector3 = at.call(tip)
@@ -733,7 +733,7 @@ func _fingers_curl_into_the_palm(worn: Avatar.Worn, what: String) -> void:
 			check(now.distance_to(hand) < 0.8 * tips[tip].distance_to(hand), "%s: the curled %s folds back toward the wrist" % [what, tip])
 	closed.fill(0.0)
 	a.curl(closed)
-	a._evaluate(1.0 / 60.0)
+	a.evaluate(1.0 / 60.0)
 	for tip: String in tips:
 		check((at.call(tip) as Vector3).is_equal_approx(tips[tip]), "%s: the %s straightens with its curl undone" % [what, tip])
 	a.free()
@@ -749,7 +749,7 @@ func _both_versions_stand_alike() -> void:
 		var a := Avatar.open(Avatar.read(FileAccess.get_file_as_bytes(avatar_file(path))), Color.WHITE)
 		root.add_child(a)
 		a.pose(at, l, r)
-		a._evaluate(1.0 / 60.0)
+		a.evaluate(1.0 / 60.0)
 		posed.append(["hips", "leftLowerArm", "rightUpperArm", "leftHand"].map(func(b: String) -> Vector3: return _evaluated(a, b).origin))
 		a.free()
 	for k in 4:
@@ -764,7 +764,7 @@ func _eye_bones_follow_the_look(worn: Avatar.Worn, what: String) -> void:
 	var points := func(e: Array) -> Vector3: return a._skeleton.global_basis * a._skeleton.get_bone_global_pose((e[0] as Avatar.Joint).bone).basis * (e[0] as Avatar.Joint).rest.basis.inverse() * Vector3.BACK
 	var look := func(toward: Vector3) -> void:
 		a.pose(at, at, at, toward)
-		a._evaluate(1.0 / 60.0)
+		a.evaluate(1.0 / 60.0)
 	look.call(Vector3.FORWARD)
 	for e: Array in a._eyes:
 		check((turned.call(e) as Quaternion).angle_to(e[1]) < 1e-3, "%s: an eye looks ahead by default" % what)
@@ -809,10 +809,10 @@ func _a_folded_hand_reaches_the_skeleton() -> void:
 	root.add_child(a)
 	a.stand()
 	a.fold(0)
-	a._evaluate(1.0 / 60.0)
+	a.evaluate(1.0 / 60.0)
 	check(a.folded(0) and not a.folded(1) and _evaluated(a, "leftHand").basis.get_scale().x < 0.01 and _evaluated(a, "rightHand").basis.get_scale().x > 0.9, "a folded hand shrinks into its wrist through the frame; the other keeps its size")
 	a.stand()
-	a._evaluate(1.0 / 60.0)
+	a.evaluate(1.0 / 60.0)
 	check(not a.folded(0) and _evaluated(a, "leftHand").basis.get_scale().x > 0.9, "the next pose unfolds it")
 	a.free()
 
