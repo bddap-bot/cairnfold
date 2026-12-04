@@ -418,8 +418,9 @@ static func _fov(p: Projection) -> Array:
 	return Array(Metrics.eye_half_angles(p)).map(func(d: float) -> float: return snappedf(d, 0.1))
 
 
-## In a headset the play space moves under the tracked head instead.
-func view(eye: Vector3, at: Vector3) -> void:
+## In a headset the play space moves under the tracked head instead. A `cut` starts the body's PhysBones afresh
+## where it stands, as if it had always stood there.
+func view(eye: Vector3, at: Vector3, cut := false) -> void:
 	var want := Transform3D(Basis.looking_at(at - eye, Vector3.UP), eye)
 	if flat:
 		rig.global_position += eye - rig.head.global_position
@@ -433,6 +434,7 @@ func view(eye: Vector3, at: Vector3) -> void:
 	# The body is posed and evaluated in the frame's process, which may already have run, so a cut's first frame would
 	# draw it posed for the old view.
 	if rig.body != null:
+		rig.body.restart = rig.body.restart or cut
 		rig.pose_body()
 		rig.body.catch_up()
 

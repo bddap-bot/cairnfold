@@ -14,6 +14,8 @@ const FIXTURE := "res://addons/avatar_workshop/unity-synthetic.glb"
 ## A Quest 2 read held up to 19.5 bytes a file byte, the low-memory killer taking background apps but never the game.
 ## Decoded pixels cost time, not memory, so they set no floor (docs/multiplayer.md, "Limits").
 const FLOOR_BYTES := 100 << 20
+## Past the core's catch-up limit, a quarter second, so its PhysBones start afresh where the body stands.
+const RESTART_S := 1.0
 const READ_BYTES_PER_BYTE := 20
 const READ_LOW := 512 << 20
 ## What a Quest 2's game and seven heavy avatars need besides textures: it leaves each the 8.4 million texels seven ran
@@ -152,6 +154,8 @@ var ground := Callable()
 var posture := Posture.new()
 ## A built-in standing in for an undrawn file.
 var stand_in := false
+## Set at a cut: the body's next frame restarts its PhysBones, which would otherwise swing from where it was.
+var restart := false
 var evaluator: AvatarEvaluator
 var menu: AvatarMenu
 ## The host's name for this avatar's player, naming its hands to the avatars around it.
@@ -939,7 +943,8 @@ func evaluate(delta: float) -> void:
 	var root := _parts((global_transform if is_inside_tree() else transform) * _root_frame)
 	var head := evaluator.space(_head.node)
 	var dt := delta if _evaluated else 0.0
-	run_frame(dt, dt, [root[0], root[1]], [], [head.origin, head.basis.get_rotation_quaternion()])
+	run_frame(RESTART_S if restart and _evaluated else dt, dt, [root[0], root[1]], [], [head.origin, head.basis.get_rotation_quaternion()])
+	restart = false
 	if root_placed:
 		_skeleton.set_bone_pose(_root_joint.bone, root_pose)
 	_evaluated = true

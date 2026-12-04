@@ -1885,7 +1885,7 @@ func _view(s: Dictionary) -> void:
 	var origin: Vector3 = main.rig.head.global_position if s.get("relative", false) else Vector3.ZERO
 	_eye = pose[0] + origin
 	_at = pose[1] + (Vector3.ZERO if s.has("toward") else origin)
-	main.view(_eye, _at)
+	main.view(_eye, _at, true)
 	# A view is a cut, as a teleport is: no animal takes it for the player moving suddenly.
 	main.rig.jumped.emit()
 	await get_tree().process_frame
@@ -2805,7 +2805,7 @@ func _pet(s: Dictionary) -> void:
 	hand.held_still = true
 	_eye = sheep.position + side * 1.0 + Vector3.UP * 1.3
 	_at = watch.call()
-	main.view(_eye, _at)
+	main.view(_eye, _at, true)
 	var near_side := Vector3(1.0 if side.dot(sheep.global_basis.x) >= 0.0 else -1.0, 1, 1)
 	var on_back := func() -> Vector3: return sheep.global_transform * (sheep.BACK * near_side)
 	var beside := main.rig.head.global_transform * Vector3(0.2 if hand == main.rig.right else -0.2, -0.4, -0.25)
