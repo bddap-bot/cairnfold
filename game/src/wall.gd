@@ -167,6 +167,7 @@ func _init(seed: int, glade: Masonry, ground: Terrain) -> void:
 static func _material(shader: Shader, albedo: Variant = null) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = shader
+	m.render_priority = Stones.FIRST
 	if albedo != null:
 		var c: Color = albedo
 		m.set_shader_parameter("albedo", Vector3(c.r, c.g, c.b))

@@ -29,9 +29,14 @@ static func _made(shader: Shader) -> ShaderMaterial:
 	return _materials[shader]
 
 
+## Opaque draws ascend by render_priority: stone drawn before the grass and plants it hides spares their shading there.
+const FIRST := -1
+
+
 static func stone(shader: Shader) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = shader
+	m.render_priority = FIRST
 	m.set_shader_parameter("window_glow", Lamps.WINDOW_GLOW)
 	m.set_shader_parameter("glass_colour", Vector3(WallLayout.GLASS.r, WallLayout.GLASS.g, WallLayout.GLASS.b))
 	StoneStyles.apply(m)
