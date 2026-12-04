@@ -615,7 +615,7 @@ func reoffer() -> void:
 
 
 func _admits(key: String) -> bool:
-	return quality == null or quality.admit(key)
+	return quality == null or quality.admit(key, _scenes[key])
 
 
 func _dress(id: int, scene: PackedScene, key: String, whole: bool) -> void:

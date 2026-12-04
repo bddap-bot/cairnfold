@@ -1489,7 +1489,7 @@ func _figures(s: Dictionary) -> void:
 		var foot := main.world.terrain.ground(at[0], at[1])
 		# Read after the file is: the step may start drawing files while it reads, and figures stood then are priced once.
 		_files = main.quality.files()
-		_stood.append(_stand(i, Transform3D(Basis.looking_at(Vector3(-foot.x, 0, -foot.z)), foot), main.quality.admit(_figure_path)))
+		_stood.append(_stand(i, Transform3D(Basis.looking_at(Vector3(-foot.x, 0, -foot.z)), foot), main.quality.admit(_figure_path, scene)))
 
 
 func _refuse(key: String) -> void:
@@ -1500,7 +1500,7 @@ func _refuse(key: String) -> void:
 
 func _reoffer() -> void:
 	for i in _stood.size():
-		if _stood[i].stand_in and _stood[i].source != "" and main.quality.admit(_stood[i].source):
+		if _stood[i].stand_in and _stood[i].source != "" and main.quality.admit(_stood[i].source, _figures_read[i]):
 			_restand(i, true)
 
 
@@ -1539,7 +1539,7 @@ func _process(_delta: float) -> void:
 		_posed_frames = 0
 		for i in _stood.size():
 			var was := _stood[i]
-			_stood[i] = _stand(i, was.transform, main.quality.admit(_figure_path))
+			_stood[i] = _stand(i, was.transform, main.quality.admit(_figure_path, _figures_read[i]))
 			was.queue_free()
 	if _still:
 		return

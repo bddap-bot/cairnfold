@@ -17,6 +17,7 @@
   {"op": "label", "name": "sweep/full/close"},
   {"op": "wait", "seconds": 10},
   {"op": "label", "name": "-"},
+  {"op": "capture", "name": "full-close"},
   {"op": "view", "ground": true, "eye": [3, 1.65, 4], "at": [-2, 1.5, 4]},
   {"op": "wait", "seconds": 1},
   {"op": "label", "name": "sweep/full/away"},

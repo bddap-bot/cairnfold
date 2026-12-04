@@ -117,6 +117,10 @@ var people := People.new()
 ## The figure whose file People measures, and the step and density map it is measured under.
 var _watched: Avatar
 var _watched_under := []
+## The file People measures off the view, drawn alone in a world of its own, and the GPU time last read of it.
+var _off_scene: PackedScene
+var _off_view: SubViewport
+var _off_ms := 0.0
 var _said := ""
 ## A step held for measuring; -1 while governed. Each pin, and each release, starts the density map afresh and on, so
 ## two phases at one pinned step measure one map whatever the governed play before them did.
@@ -279,13 +283,17 @@ func _whole_in_view(a: Avatar) -> bool:
 	return true
 
 
-## Whether the file `key` is drawn whole (People.admit); unpaced, nothing is priced, and a built-in is always itself.
-func admit(key: String) -> bool:
+## Whether the file `key`, read as `scene`, is drawn whole (People.admit); unpaced, nothing is priced, and a built-in is
+## always itself.
+func admit(key: String, scene: PackedScene) -> bool:
 	if key == "":
 		return true
 	if budget_ms == 0.0 or not files():
 		return files()
+	var was := people.trial
 	var whole := people.admit(key, budget_ms * Governor.LINE)
+	if people.trial != was and people.trial != null:
+		_off_scene = scene
 	var said := "quality: a file drawn %s, %s" % ["whole" if whole else "as a built-in body", people.why]
 	if said != _said:
 		print(said)
@@ -311,14 +319,21 @@ func frame(ms: float, delta: float) -> void:
 		budget_ms = _budget()
 		if _warm > WARMUP_S and not priming() and not covered.call():
 			var measuring := people.trial
-			if measuring != null and not is_instance_valid(_watched):
+			if measuring != null and measuring.shown and not is_instance_valid(_watched):
 				people.abandon("its figure gone")
-			elif measuring != null and _watched_under != [step(), map.on]:
+			elif measuring != null and measuring.shown and _watched_under != [step(), map.on]:
 				people.abandon("the step or the density map changed under it")
 			people.measure(frame_ms, people.trial != null and is_instance_valid(_watched) and _whole_in_view(_watched) and nothing_skipped(view.get_viewport_rid()))
+			if people.trial != null and people.trial.off_view():
+				_draw_off_view(people.trial)
+			elif measuring != null and measuring.shown and people.trial == null:
+				print("quality: %s" % people.why)
 			if measuring != null and people.trial == null:
 				_watched = null
-				print("quality: %s" % people.why)
+		if _off_view != null and (people.trial == null or not people.trial.off_view()):
+			_off_view.queue_free()
+			_off_view = null
+			_off_scene = null
 		_warm += delta
 		_primed += 1
 		if _primed == _priming.size() * PRIME_FRAMES:
@@ -352,6 +367,53 @@ func frame(ms: float, delta: float) -> void:
 		_settled = Wall.approach(at, delta, _masonry) and _settled
 
 
+## Draws the file of `trial` off the view at its rung's width, framed as near as it stands whole in view, and gives
+## People the GPU time of the frame before.
+func _draw_off_view(trial: People.Trial) -> void:
+	if _off_view == null:
+		_off_view = SubViewport.new()
+		_off_view.own_world_3d = true
+		_off_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		var a := Avatar.drawn(_off_scene, Color.WHITE, trial.key, true)
+		a.remove_from_group(Contacts.BODIES)
+		a.simulate_springs = false
+		_off_view.add_child(a)
+		a.stand()
+		a.set_process(false)
+		if _look != null:
+			var sun: DirectionalLight3D = _look.sun.duplicate(0)
+			sun.shadow_enabled = false
+			_off_view.add_child(sun)
+		var camera := Camera3D.new()
+		var fov := view.get_camera_3d().fov if view.get_camera_3d() != null else camera.fov
+		if _xr != null:
+			# An XR camera's own fov is unused: the runtime's projection is the eye's.
+			var eye := _xr.get_projection_for_view(0, 1.0, 0.05, 400.0)
+			fov = Projection.get_fovy(eye.get_fov(), 1.0 / eye.get_aspect())
+		camera.fov = fov
+		var middle := a.eyes.origin - Vector3(0, a.eye_height * 0.2, 0)
+		_off_view.add_child(camera)
+		camera.look_at_from_position(middle + Vector3.FORWARD * a.eye_height * 0.3 / tan(deg_to_rad(fov) / 2.0), middle)
+		add_child(_off_view)
+		RenderingServer.viewport_set_measure_render_time(_off_view.get_viewport_rid(), true)
+		_off_ms = 0.0
+	_off_view.msaa_3d = view.msaa_3d
+	# One view drawn as wide as all the eyes together covers as many of the figure's pixels as they do.
+	var eyes := Vector2(_xr.get_render_target_size()) * sqrt(_xr.get_view_count()) if _xr != null else view.get_visible_rect().size
+	var size := Vector2i((eyes * view.scaling_3d_scale * People.RUNGS[trial.rung]).max(Vector2.ONE))
+	var rid := _off_view.get_viewport_rid()
+	var ms := RenderingServer.viewport_get_measured_render_time_gpu(rid)
+	if ms > 0.0 and ms != _off_ms and _off_view.size == size:
+		var said := people.probe(ms, nothing_skipped(rid))
+		if said != "":
+			print("quality: %s" % said)
+	elif _off_view.size != size:
+		_off_view.size = size
+		trial.settle = Map.SETTLE_FRAMES
+		trial.frames.clear()
+	_off_ms = ms
+
+
 ## Once per step, so a measurement that sets a knob itself (Driver's `antialias`) keeps it while the step holds.
 func _apply(at: Step, n: int) -> void:
 	_applied = n
@@ -372,7 +434,9 @@ func _apply(at: Step, n: int) -> void:
 ## A file is priced by its own frames: the median of its first frames with its figure whole in view, once the GPU's
 ## timer shows it, less the median before. Neither its triangles nor its primitives track that cost ("People past the
 ## headset" in docs/design.md). A file is let in only within the headroom its own step's frames leave: walking down to
-## make room ran at a third of the refresh on the Quest 2.
+## make room ran at a third of the refresh on the Quest 2. Before the view draws it, it is drawn alone off the view at
+## widths growing to the eyes', where its cost only grows with the width: past the headroom at one, it is refused before
+## a frame of the view pays for it.
 class People:
 	signal refused(key: String)
 	## The headroom is measured afresh: figures standing in for a file may be offered again.
@@ -382,9 +446,16 @@ class People:
 	const SHOWN_FRAMES := FRAMES / 2 + 1
 	## A measurement unfinished after this many frames ends unpriced, since its figure may never stand in view.
 	const PATIENCE := FRAMES * 10
+	## Shares of the eyes' width the file is drawn at off the view, in turn: each four times the pixels of the one before.
+	const RUNGS: PackedFloat32Array = [0.125, 0.25, 0.5, 1.0]
+	## Readings off the view this many times the headroom this many in a row refuse a file without the median: a file's
+	## work a vertex is paid at every width, and twelve frames of a file far over the line are seconds of dropped frames.
+	const DEAR := 3.0
+	const DEAR_FRAMES := 2
 
-	## A file let in to be measured, by Map's settle and trial: `limit` is the GPU time its frames may take, the line less
-	## what files let in still take, and `before` the median it adds to with those, both read as it is let in.
+	## A file let in to be measured, by Map's settle and trial at each rung off the view and then in it: `limit` is the
+	## GPU time its frames in view may take, the line less what files let in still take, and `before` the median it adds
+	## to with those, both read as it is let in to the view.
 	class Trial:
 		var key: String
 		var before: float
@@ -392,11 +463,23 @@ class People:
 		var settle := Map.SETTLE_FRAMES
 		var frames := PackedFloat32Array()
 		var waited := 0
+		## The headroom as it was let in to be drawn off the view.
+		var room: float
+		## Its GPU time at the eyes' width off the view, which the headroom must still hold when it is drawn in view.
+		var seen := 0.0
+		## Readings in a row off the view past DEAR times the headroom. Drawn alone, a reading there holds no spike of the
+		## garden's.
+		var dear := 0
+		## The rung of RUNGS it is drawn at off the view; past the last, it waits to be drawn in view.
+		var rung := 0
+		var shown := false
 
-		func _init(file: String, frame: float, most: float) -> void:
+		func off_view() -> bool:
+			return rung < RUNGS.size()
+
+		func _init(file: String, headroom: float) -> void:
 			key = file
-			before = frame
-			limit = most
+			room = headroom
 
 	var why := ""
 	var trial: Trial
@@ -410,6 +493,8 @@ class People:
 	var _idle := 0
 	## By key, a file left unmeasured: x the offers it sits out, y the offers its next abandon sits out.
 	var _waits := {}
+	## By key, the GPU time a file refused off the view took there, which the headroom must pass for it to be tried again.
+	var _floors := {}
 
 	func measured() -> bool:
 		return _ms.size() == FRAMES
@@ -425,8 +510,12 @@ class People:
 				reopened.emit()
 				for key: String in _waits:
 					_waits[key] -= Vector2i(1, 0)
-		if trial != null:
+		if trial != null and trial.shown:
 			_try(ms, in_view)
+		elif trial != null:
+			trial.waited += 1
+			if trial.waited > PATIENCE:
+				abandon("not drawn in %d frames" % PATIENCE)
 		_ms.append(ms)
 		if _ms.size() > FRAMES:
 			_ms.remove_at(0)
@@ -437,6 +526,18 @@ class People:
 	func admit(key: String, line_ms: float) -> bool:
 		var frame := Quality.median(_ms)
 		var room := _headroom(line_ms)
+		if trial != null and trial.key == key and not trial.off_view() and not trial.shown:
+			if trial.seen > room:
+				why = "a file past the headroom left by the time it was offered, %.2f ms off the view of %.2f ms" % [trial.seen, room]
+				_floors[key] = trial.seen
+				refused.emit(_end())
+				return false
+			why = "to be measured in view, %.2f ms of headroom" % room
+			trial.before = line_ms - room
+			trial.limit = frame + room
+			trial.shown = true
+			trial.waited = 0
+			return true
 		if trial != null or _stale > 0:
 			why = "the headroom held while a file is measured"
 			return false
@@ -444,12 +545,13 @@ class People:
 			if (_waits.get(key, Vector2i.ZERO) as Vector2i).x > 0:
 				why = "unmeasured, waiting %d offers after its last measuring was left" % _waits[key].x
 				return false
-			if room <= 0.0:
-				why = "unmeasured, no headroom, the GPU at %.2f ms of a %.2f ms line" % [frame, line_ms]
+			var floor_ms: float = _floors.get(key, 0.0)
+			if room <= floor_ms:
+				why = "unmeasured, %.2f ms of headroom, the GPU at %.2f ms of a %.2f ms line, %.2f ms off the view" % [room, frame, line_ms, floor_ms]
 				return false
-			why = "to be measured, %.2f ms of headroom" % room
-			trial = Trial.new(key, line_ms - room, frame + room)
-			return true
+			why = "to be measured off the view, %.2f ms of headroom" % room
+			trial = Trial.new(key, room)
+			return false
 		var cost: float = _costs[key]
 		why = "%.2f ms measured of %.2f ms headroom, the GPU at %.2f ms of a %.2f ms line" % [cost, room, frame, line_ms]
 		if cost > room:
@@ -464,6 +566,46 @@ class People:
 		_waits[trial.key] = Vector2i(wait.y, wait.y * 2)
 		why = "a file left unmeasured, %s" % reason
 		refused.emit(_end())
+
+	## `ms`, the GPU time of a frame off the view, which draws the file alone at RUNGS[trial.rung] of the eyes' width;
+	## `drawn`, whether that frame drew all of it. Returns what it decided, if anything. A reading the timer has not
+	## settled to is of this rung or a narrower one, so one past the headroom is never under the rung's cost.
+	func probe(ms: float, drawn: bool) -> String:
+		if not drawn:
+			trial.settle = Map.SETTLE_FRAMES
+			trial.frames.clear()
+			trial.dear = 0
+			return ""
+		var width := RUNGS[trial.rung]
+		trial.dear = trial.dear + 1 if ms > trial.room * DEAR else 0
+		if trial.dear >= DEAR_FRAMES:
+			return _past_off_view(ms, width)
+		if trial.settle > 0:
+			trial.settle -= 1
+			return ""
+		trial.frames.append(ms)
+		if trial.frames.size() < Map.TRIAL_FRAMES:
+			return ""
+		var cost := Quality.median(trial.frames)
+		trial.frames.clear()
+		trial.settle = Map.SETTLE_FRAMES
+		if cost > trial.room:
+			return _past_off_view(cost, width)
+		why = "a file within the headroom off the view, %.2f ms at %.3f of the eyes' width of %.2f ms headroom" % [cost, width, trial.room]
+		trial.rung += 1
+		if not trial.off_view():
+			trial.seen = cost
+			var said := why
+			reopened.emit()
+			return said
+		return why
+
+	func _past_off_view(cost: float, width: float) -> String:
+		why = "a file past the headroom off the view, %.2f ms at %.3f of the eyes' width of %.2f ms headroom" % [cost, width, trial.room]
+		_floors[trial.key] = cost
+		_waits.erase(trial.key)
+		refused.emit(_end())
+		return why
 
 	func _headroom(line_ms: float) -> float:
 		var room := line_ms - Quality.median(_ms)
@@ -500,6 +642,7 @@ class People:
 		why = "a file measured at %.2f ms of %.2f ms headroom, the GPU at %.2f ms with it and %.2f ms before" % [cost, trial.limit - trial.before, drawn, trial.before]
 		_costs[trial.key] = cost
 		_waits.erase(trial.key)
+		_floors.erase(trial.key)
 		var key := _end()
 		if not fits:
 			refused.emit(key)

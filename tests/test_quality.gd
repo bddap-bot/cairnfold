@@ -48,6 +48,9 @@ func _initialize() -> void:
 	_a_map_suddenly_dear_comes_off_at_once()
 	_a_pinned_step_holds_the_density_map()
 	_a_file_is_priced_by_what_its_frames_measure()
+	_a_file_past_the_headroom_off_the_view_is_never_drawn_in_it()
+	_a_file_is_drawn_off_the_view_while_its_figure_stands_in()
+	_dear_frames_refuse_a_file_without_the_median()
 	finish()
 
 
@@ -664,7 +667,7 @@ func _a_file_is_priced_by_what_its_frames_measure() -> void:
 	check(not p.measured(), "one frame short of the window nothing is priced")
 	p.measure(8.0)
 	check(p.measured(), "a full window prices files")
-	check(p.admit("dear", line) and p.trial.key == "dear", "an unmeasured file is let in to be measured: %s" % p.why)
+	check(_let_in(p, "dear", line), "an unmeasured file is let in to be measured: %s" % p.why)
 	check(not p.admit("cheap", line), "another waits while the headroom is held for it: %s" % p.why)
 	for i in Quality.People.FRAMES:
 		p.measure(6.0)
@@ -687,7 +690,7 @@ func _a_file_is_priced_by_what_its_frames_measure() -> void:
 	check(reopened[0] == offers + 1, "and then they are")
 	check(not p.admit("dear", line), "a refused file stays refused at its measured cost: %s" % p.why)
 	p.measure(60.0)
-	check(p.admit("cheap", line), "another is let in to be measured: %s" % p.why)
+	check(_let_in(p, "cheap", line), "another is let in to be measured: %s" % p.why)
 	_try(p, 10.5, Quality.Map.TRIAL_FRAMES - 1)
 	p.measure(60.0, true)
 	check(refused == ["dear"] and p.trial == null, "a file whose frames hold the line stays drawn, one stalled frame aside: %s" % p.why)
@@ -702,7 +705,7 @@ func _a_file_is_priced_by_what_its_frames_measure() -> void:
 	for i in Quality.People.SHOWN_FRAMES:
 		p.measure(8.0)
 	check(p.admit("cheap", line), "once the median holds it the room is the frames' to measure: %s" % p.why)
-	check(p.admit("next", line), "an unmeasured file is let in beside it: %s" % p.why)
+	check(_let_in(p, "next", line), "an unmeasured file is let in beside it: %s" % p.why)
 	_try(p, 11.0, Quality.Map.TRIAL_FRAMES)
 	check("0.50 ms" in p.why and refused.back() == "next", "its frames are priced over what the file let in just before takes too: %s" % p.why)
 	for i in Quality.People.FRAMES:
@@ -712,7 +715,7 @@ func _a_file_is_priced_by_what_its_frames_measure() -> void:
 	for i in Quality.People.FRAMES:
 		p.measure(8.0)
 	check(reopened[0] > was, "figures standing in are offered again as the frames are measured")
-	check(p.admit("new", line), "and it is let in to be measured: %s" % p.why)
+	check(_let_in(p, "new", line), "and it is let in to be measured: %s" % p.why)
 	for i in Quality.People.PATIENCE:
 		p.measure(8.0)
 	check(p.trial != null, "a figure out of view is waited for")
@@ -722,7 +725,7 @@ func _a_file_is_priced_by_what_its_frames_measure() -> void:
 		p.measure(8.0)
 	check(not p.admit("new", line) and "waiting" in p.why, "a file left unmeasured sits out the next offer: %s" % p.why)
 	p.measure(8.0)
-	check(p.admit("new", line), "and is measured when offered after it: %s" % p.why)
+	check(_let_in(p, "new", line), "and is measured when offered after it: %s" % p.why)
 	p.abandon("its figure gone")
 	check(p.trial == null and refused.back() == "new", "a file no figure draws any longer is left unmeasured")
 	for i in Quality.People.FRAMES + 1:
@@ -730,10 +733,136 @@ func _a_file_is_priced_by_what_its_frames_measure() -> void:
 	check(not p.admit("new", line), "left again, it sits out twice as many: %s" % p.why)
 	for i in Quality.People.FRAMES:
 		p.measure(8.0)
-	check(p.admit("new", line), "and then is measured: %s" % p.why)
+	check(_let_in(p, "new", line), "and then is measured: %s" % p.why)
 	var q := Quality.new(Callable(), null, null)
-	check(q.files() and q.admit("file"), "with nothing pacing the picture nothing is priced and every file is drawn whole")
+	check(q.files() and q.admit("file", null), "with nothing pacing the picture nothing is priced and every file is drawn whole")
 	q.free()
+
+
+func _a_file_past_the_headroom_off_the_view_is_never_drawn_in_it() -> void:
+	var line := 1000.0 / 72.0 * Quality.Governor.LINE
+	var p := Quality.People.new()
+	var refused: Array[String] = []
+	var reopened := [0]
+	p.refused.connect(func(key: String) -> void: refused.append(key))
+	p.reopened.connect(func() -> void: reopened[0] += 1)
+	for i in Quality.People.FRAMES:
+		p.measure(10.0)
+	var offers: int = reopened[0]
+	check(not p.admit("dear", line) and p.trial.key == "dear" and p.trial.off_view(), "an unmeasured file is first drawn off the view, its figure standing in: %s" % p.why)
+	check(not p.admit("dear", line) and not p.admit("other", line), "and neither it nor another is drawn in view meanwhile: %s" % p.why)
+	_off(p, 0.3, Quality.Map.TRIAL_FRAMES - 1)
+	p.probe(9.0, false)
+	_off(p, 0.3, Quality.Map.TRIAL_FRAMES - 1)
+	check(p.trial.rung == 0, "a frame off the view that skips a draw starts the rung over")
+	p.probe(0.3, true)
+	check(p.trial.rung == 1 and refused.is_empty(), "a rung within the headroom passes to the next: %s" % p.why)
+	_off(p, 1.4, Quality.Map.TRIAL_FRAMES)
+	check(p.trial == null and refused == ["dear"] and reopened[0] == offers, "past the headroom at a rung it is refused before the view draws it: %s" % p.why)
+	check("1.40 ms" in p.why and "1.11 ms headroom" in p.why, "priced at what that rung took against the headroom: %s" % p.why)
+	for i in Quality.People.FRAMES + 1:
+		p.measure(10.0)
+	check(not p.admit("dear", line) and "1.40 ms off the view" in p.why, "it is not tried again while the headroom is under what the rung took: %s" % p.why)
+	for i in Quality.People.FRAMES:
+		p.measure(9.5)
+	check(not p.admit("dear", line) and p.trial != null and p.trial.rung == 0, "it is tried again once the headroom passes it: %s" % p.why)
+	offers = reopened[0]
+	for r in Quality.People.RUNGS.size() - 1:
+		_off(p, 1.0, Quality.Map.TRIAL_FRAMES)
+	check(p.trial.off_view() and reopened[0] == offers, "it reaches the view only through every rung")
+	_off(p, 1.0, Quality.Map.TRIAL_FRAMES)
+	check(not p.trial.off_view() and reopened[0] == offers + 1, "within the headroom at the full width its figures are offered again: %s" % p.why)
+	check(not p.admit("other", line), "another stays held while it waits to be drawn in view: %s" % p.why)
+	check(p.admit("dear", line) and p.trial.shown, "and one of its figures is drawn in view to be measured: %s" % p.why)
+	check(not p.admit("dear", line), "only one: %s" % p.why)
+	_try(p, 10.4, Quality.Map.TRIAL_FRAMES)
+	check(p.trial == null and refused == ["dear"] and "0.90 ms" in p.why, "in view it is priced by its frames there: %s" % p.why)
+	for i in Quality.People.FRAMES:
+		p.measure(10.0)
+	check(not p.admit("next", line) and p.trial.off_view(), "the next file goes off the view first: %s" % p.why)
+	_off(p, 0.1, Quality.Map.TRIAL_FRAMES)
+	for i in Quality.People.PATIENCE + 1:
+		p.measure(10.0)
+	check(p.trial == null and refused.back() == "next", "a file no figure takes off the view is left unmeasured: %s" % p.why)
+
+
+func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
+	var terrain := Terrain.new()
+	var flora := Flora.new(terrain, Ground.new())
+	root.add_child(flora)
+	var q := Quality.new(func() -> float: return 72.0, null, flora)
+	root.add_child(q)
+	q.view = SubViewport.new()
+	q.view.size = Vector2i(800, 600)
+	q.pin = Quality.START
+	var now := [0]
+	q.clock = func() -> int: return now[0]
+	var run := func(frames: int) -> void:
+		for i in frames:
+			now[0] += int(1e6 / 72.0)
+			q.frame(8.0 + 0.001 * (i % 2), DT)
+	run.call(int((Quality.WARMUP_S + 1.0) * 72))
+	check(not q.admit("file", Avatar.built_in(0)) and q.people.trial != null and q.people.trial.off_view(), "an unmeasured file stands in while it is drawn off the view: %s" % q.people.why)
+	run.call(Quality.People.FRAMES)
+	check(q.people.trial != null and q.people.trial.off_view(), "with no figure of it drawn whole in view its measuring goes on: %s" % q.people.why)
+	check(q._off_view != null and q._off_view.size == Vector2i(Vector2(800, 600) * q.view.scaling_3d_scale * Quality.People.RUNGS[0]), "drawn at its first rung's share of the eye's width: %s" % [q._off_view.size if q._off_view != null else null])
+	for r in Quality.People.RUNGS.size():
+		for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
+			q.people.probe(0.1, true)
+	run.call(1)
+	check(q._off_view == null, "once it passes every rung nothing is drawn off the view")
+	q.view.free()
+	q.free()
+	flora.free()
+
+
+func _dear_frames_refuse_a_file_without_the_median() -> void:
+	var line := 1000.0 / 72.0 * Quality.Governor.LINE
+	var p := Quality.People.new()
+	var refused: Array[String] = []
+	p.refused.connect(func(key: String) -> void: refused.append(key))
+	for i in Quality.People.FRAMES:
+		p.measure(10.0)
+	p.admit("dear", line)
+	p.probe(4.0, true)
+	p.probe(3.3, true)
+	p.probe(4.0, true)
+	check(p.trial != null, "one reading past three times the headroom off the view is not enough")
+	check(p.probe(4.0, true) != "" and p.trial == null and refused == ["dear"], "two in a row refuse it before the timer settles: %s" % p.why)
+	check("4.00 ms" in p.why, "at the reading: %s" % p.why)
+	for i in Quality.People.FRAMES + 1:
+		p.measure(10.0)
+	for i in Quality.People.FRAMES:
+		p.measure(6.0)
+	check(not p.admit("dear", line) and p.trial != null, "tried again once the headroom passes it: %s" % p.why)
+	for r in Quality.People.RUNGS.size():
+		_off(p, 3.0, Quality.Map.TRIAL_FRAMES)
+	for i in Quality.People.FRAMES:
+		p.measure(9.0)
+	check(not p.admit("dear", line) and p.trial == null and refused.back() == "dear" and "3.00 ms" in p.why, "a file the headroom no longer holds when it is offered is refused then: %s" % p.why)
+	check(not p.admit("dear", line), "and waits for the headroom again: %s" % p.why)
+	for i in Quality.People.FRAMES:
+		p.measure(6.0)
+	p.admit("dear", line)
+	p.probe(16.0, true)
+	p.probe(16.0, false)
+	p.probe(16.0, true)
+	check(p.trial != null, "a frame that skipped a draw breaks the run of dear readings")
+
+
+## Lets the unmeasured file `key` in to be measured in view, its frames off the view taking `ms` at every rung.
+func _let_in(p: Quality.People, key: String, line: float, ms := 0.1) -> bool:
+	if p.admit(key, line) or p.trial == null or p.trial.key != key or not p.trial.off_view():
+		return false
+	for r in Quality.People.RUNGS.size():
+		_off(p, ms, Quality.Map.TRIAL_FRAMES)
+	return p.admit(key, line)
+
+
+## Frames of `ms` off the view, all drawn: the GPU timer's settle, then `frames` more.
+func _off(p: Quality.People, ms: float, frames: int) -> void:
+	for i in Quality.Map.SETTLE_FRAMES + frames:
+		p.probe(ms, true)
 
 
 ## Frames of `ms` with the file being measured in view: the GPU timer's settle, then `frames` more.

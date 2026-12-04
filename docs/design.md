@@ -2578,25 +2578,30 @@ Directive (verbatim): "I do want cairnfold to be performant, so do optimize it, 
 
 A player's own avatar file keeps every triangle, bone and blend shape its author made, so one can cost a headset more
 than it has. Each file is priced by what its own frames measure (`Quality.watch`, `Quality.People`). A file not yet
-priced is drawn whole while the headroom under the governor's line is held for it, one file at a time; its cost a
-figure is the median GPU time of twelve frames running with the figure in view from its eyes to its hips and nothing
-skipped for a pipeline still compiling, after four for the GPU's timer to show it, less the median of the frames before
-it was let in with what files let in just before it take. A file whose cost the headroom does
-not hold stands as a built-in avatar in that file's colour at once. Every window of frames after the headroom is
-measured afresh, each figure standing in for a file is offered again, and a priced file is let in at its cost, against
-the headroom less what files let in too lately for the frames to show take. A measuring left unfinished (the figure
-gone, not in view long enough within ten windows, or the step or density map changed under it) leaves its file unpriced, sitting out twice as many
-offers each time, so the others are measured meanwhile. Neither a file's triangles nor the primitives it draws track
-that cost on a Quest 2, where a file's GPU time a primitive differs from the garden's several times over. The price is
-the GPU's alone. Measuring takes sixteen of the file's own frames, so a file far over the line is seen at its cost that
-long. A file past its price stands as the built-in avatar (`Avatar.drawn`), as VRChat draws an avatar past a
-Quest's limits as a fallback. The
-headroom is the step's own, so a file that would fit only with the garden cut is not let in. The ladder's last rung
-(`Step.files` false) draws every other player's own file that way; built-in
-avatars and the wearer's own body are drawn as they are. The colour is the file's base colours averaged by
-primitive, each its material's factor times its base colour image's mean over the texels its alpha covers, read with the
-file (`Vrm._colour`). The stand-in drops the file's skinning, springs and expressions with its triangles, so it frees the
-CPU's share too, and its springs, not the file's, are no one's to grab.
+priced first stands as the built-in avatar while a copy of it is drawn alone off the view, in a world of its own, framed
+from its eyes to its hips as near as the eye's field holds, at an eighth, a quarter, half and all of the width that
+covers as many of its pixels as the eyes do together (`Quality._draw_off_view`, `People.probe`). Its cost only grows
+with the width, so a width past the headroom refuses it before the view draws it, and a file is tried again only once
+the headroom passes what it took. A narrow width saves only the file's work a pixel; its work a vertex is paid at every
+width, so two readings in a row past three times the headroom refuse it without waiting for the median: off the view the
+file is drawn alone, so no spike of the garden's reads as its cost. A file within the headroom at the full width, and
+still within it when its figures are offered again, is drawn whole while the headroom under the governor's line is held
+for it, one file at a time; its cost a figure is the median GPU time of twelve frames running with the figure in view
+from its eyes to its hips and nothing skipped for a pipeline still compiling, after four for the GPU's timer to show it,
+less the median of the frames before it was let in with what files let in just before it take. A file whose cost the
+headroom does not hold stands as a built-in avatar in that file's colour at once. Every window of frames after the
+headroom is measured afresh, each figure standing in for a file is offered again, and a priced file is let in at its
+cost, against the headroom less what files let in too lately for the frames to show take. A measuring left unfinished
+(the figure gone, not in view long enough within ten windows, or the step or density map changed under it) leaves its
+file unpriced, sitting out twice as many offers each time, so the others are measured meanwhile. Neither a file's
+triangles nor the primitives it draws track that cost on a Quest 2, where a file's GPU time a primitive differs from the
+garden's several times over. The price is the GPU's alone. A file past its price stands as the built-in avatar
+(`Avatar.drawn`), as VRChat draws an avatar past a Quest's limits as a fallback. The headroom is the step's own, so a
+file that would fit only with the garden cut is not let in. The ladder's last rung (`Step.files` false) draws every
+other player's own file that way; built-in avatars and the wearer's own body are drawn as they are. The colour is the
+file's base colours averaged by primitive, each its material's factor times its base colour image's mean over the texels
+its alpha covers, read with the file (`Vrm._colour`). The stand-in drops the file's skinning, springs and expressions
+with its triangles, so it frees the CPU's share too, and its springs, not the file's, are no one's to grab.
 
 The rung corrects a file let in at a price that proved low: the governor reaches it only with frames still over
 below every other cut, as with any other step. Stepping back up prices and redraws everyone at once, so it waits as a
