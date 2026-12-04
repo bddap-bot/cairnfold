@@ -1847,6 +1847,34 @@ laid 523.9 (fill 0.955 to 0.943). Every view held 72 Hz; the dearest, the houses
 the five houses at fill 0.968, `demo/fill-profile.json` reads 7.40 and 7.24
 ([record](../perf/quest-2/fill-profile/20261031T050045Z-8fc94fa.json)), where four at 0.875 read 9.2.
 
+### Masonry draw order
+
+Two stone houses 13.5 by 4.5 m with 2.4 m walls, 14 m apart on the default meadow (`demo/long-houses.json`), cost the
+Quest 2 5.4 to 6.9 ms of GPU time over the meadow at the fit step, 207.9 m² of tiled roof and 206.3 m² of stone wall,
+charged 5.71 ms: the table prices them as they draw. Hiding each part in turn (`demo/long-houses-prof.json`) put most
+of it in the far tiles (2.2 to 4.1 ms) and the stones (1.3 to 1.8); drawing the whole view unshaded saved 2.4 to 3.6
+ms.
+
+- A tile laps the two rows above it, so a roof laid from the eaves up drew each tile before the ones covering it and
+  shaded about 2.5 layers of tile per point of roof. **Decision: a roof's tiles are packed highest first** (`Wall.pack_roof`),
+  so the depth test rejects the covered ends. Hiding the tiles saved 4.08 ms before and 2.84 after in the view along the
+  houses, 4.00 and 3.31 beside them, 2.22 and 1.56 from the air.
+- Opaque draws go in ascending `render_priority`, then by shader, with no depth pass first. **Decision: masonry draws
+  at `Stones.FIRST`, before the garden at 0.** Seven runs of each of `demo/long-houses-ab.json` on one Quest 2,
+  interleaved with each other and with the variants below, GPU ms at the fit step, mean and range of 21 readings a view:
+
+  | View | Masonry at 0 | Masonry first |
+  | --- | --- | --- |
+  | Standing at the meadow's centre | 10.81 (10.34 to 11.41) | 10.22 (9.84 to 10.49) |
+  | Along the houses | 11.92 (10.94 to 12.58) | 10.46 (10.15 to 10.90) |
+  | Beside a house | 11.95 (11.49 to 12.66) | 10.28 (9.60 to 10.84) |
+  | From the air | 11.09 (10.65 to 11.33) | 11.89 (11.65 to 12.06) |
+
+  From the air it costs 0.8 ms, unexplained: trees drawn before the masonry, the walls alone first, or the roofs before
+  the walls did not take it back (the last cost 1.5 ms more from the air and 2.5 standing); grass and flowers drawn
+  after masonry left at 0 saved nothing; and the GPU's per-second counters read the same fragments shaded in both. It lowers the dearest view from 12.66 to 12.06, so it stays. The two houses still read 0.5 to 1.0 ms over the
+  governor's line from the air, so the table keeps their price.
+
 ## Automatic quality
 
 Directive (verbatim):
