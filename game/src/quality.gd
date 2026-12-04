@@ -102,6 +102,11 @@ const WARMUP_S := 5.0
 ## Frames drawn at each `primed` rung while loading, so pipelines and buffers exist before play (scripts/engine.patch):
 ## unprimed, a 3D scale or MSAA level cost the Quest 2 a 110 to 180 ms frame mid-play.
 const PRIME_FRAMES := 2
+## Frames drawn unfoveated at a swapchain size new to the session: on the Quest 2 a foveated draw into a new eye swapchain
+## wrote past the end of its image, a GPU page fault, which these frames drawn first held off. The engine keeps each
+## size's swapchain for the session (scripts/engine.patch), so a later visit foveates at once. Priming waits them out, so
+## each rung still primes foveated.
+const FRESH_SWAPCHAIN_FRAMES := 4
 
 signal rungs_primed
 
@@ -136,6 +141,9 @@ var view: Viewport
 var covered := func() -> bool: return false
 ## Eye-tracked runtimes foveate along the gaze at no visible cost, so only a fixed level is a knob.
 var _foveates := false
+var _unfoveated_frames := 0
+## The render scales whose swapchain this session has drawn its unfoveated frames into.
+var _drawn_scales := {}
 var _warm := 0.0
 ## Microseconds: the engine's delta is capped, which hides a stall.
 var clock := func() -> int: return Time.get_ticks_usec()
@@ -160,7 +168,10 @@ func _init(pace: Callable, xr: OpenXRInterface, flora: Flora, masonry: Masonry =
 		_priming = primed()
 	if xr != null:
 		# The runtime drops a foveation level set before its session begins.
-		xr.session_begun.connect(func() -> void: _applied = -1)
+		xr.session_begun.connect(func() -> void:
+			_applied = -1
+			_drawn_scales.clear()
+			_unfoveated_frames = FRESH_SWAPCHAIN_FRAMES)
 
 
 func _ready() -> void:
@@ -329,7 +340,8 @@ func frame(ms: float, delta: float) -> void:
 			_off_view = null
 			_off_scene = null
 		_warm += delta
-		_primed += 1
+		if _unfoveated_frames == 0:
+			_primed += 1
 		if _primed == _priming.size() * PRIME_FRAMES:
 			rungs_primed.emit()
 		if pin < 0 and _warm > WARMUP_S:
@@ -345,6 +357,12 @@ func frame(ms: float, delta: float) -> void:
 		if map.on != was_on:
 			print("quality: foveation map %s, the GPU at %.1f ms, %s" % ["on" if map.on else "off", frame_ms, map.why])
 			_applied = -1
+	if _unfoveated_frames > 0 and fresh:
+		_unfoveated_frames -= 1
+		if _unfoveated_frames == 0:
+			_drawn_scales[_xr.render_target_size_multiplier] = true
+			if _foveates:
+				_foveate(at)
 	if n != _applied:
 		_apply(at, n)
 	_settled = _flora.approach(at, delta)
@@ -413,11 +431,16 @@ func _apply(at: Step, n: int) -> void:
 		return
 	if not is_equal_approx(_xr.render_target_size_multiplier, at.render_scale):
 		_xr.render_target_size_multiplier = at.render_scale
+		_unfoveated_frames = 0 if _drawn_scales.has(at.render_scale) else FRESH_SWAPCHAIN_FRAMES
 		print("quality: step %d swapchain %.2f msaa %dx foveation %d" % [n, at.render_scale, 2 << (at.msaa - 1), at.foveation])
 	if _foveates:
-		# The Mobile renderer reads the runtime's foveation map only with the view's VRS mode at XR.
-		view.vrs_mode = Viewport.VRS_XR if at.foveation > 0 and map.on else Viewport.VRS_DISABLED
+		_foveate(at)
 		_xr.foveation_level = at.foveation
+
+
+## The Mobile renderer reads the runtime's foveation map only with the view's VRS mode at XR.
+func _foveate(at: Step) -> void:
+	view.vrs_mode = Viewport.VRS_XR if at.foveation > 0 and map.on and _unfoveated_frames == 0 else Viewport.VRS_DISABLED
 
 
 ## A file is priced by its own frames: the median of its first frames with its figure whole in view, once the GPU's
