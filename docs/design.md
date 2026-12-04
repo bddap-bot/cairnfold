@@ -1865,7 +1865,7 @@ ms.
 
   | View | Masonry at 0 | Masonry first |
   | --- | --- | --- |
-  | Standing at the meadow's centre | 10.81 (10.34 to 11.41) | 10.22 (9.84 to 10.49) |
+  | Inside the first house, along its ridge | 10.81 (10.34 to 11.41) | 10.22 (9.84 to 10.49) |
   | Along the houses | 11.92 (10.94 to 12.58) | 10.46 (10.15 to 10.90) |
   | Beside a house | 11.95 (11.49 to 12.66) | 10.28 (9.60 to 10.84) |
   | From the air | 11.09 (10.65 to 11.33) | 11.89 (11.65 to 12.06) |

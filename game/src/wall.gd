@@ -579,7 +579,7 @@ static func pack_roof(built: WallLayout, r: RoofLayout, ks: Array[Masonry.Kind],
 	built.fit_under(r)
 	var mortar: PackedFloat32Array = _pack_parts(r.mortar, func(_m: Dictionary) -> Array: return [Part.MORTAR], ks, colours)[Part.MORTAR]
 	var slabs: PackedFloat32Array = _pack_parts(r.slabs, func(_m: Dictionary) -> Array: return [Part.COAT], ks, colours)[Part.COAT]
-	# A tile laps the rows below it, so drawn first it hides their covered ends from the shader: early depth rejects them.
+	# Each tile runs on under the two rows above it: drawn after them, its covered end fails the depth test unshaded.
 	r.tiles.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.xform.origin.y > b.xform.origin.y)
 	var tiled := _pack_parts(r.tiles, func(t: Dictionary) -> Array: return [Part.TILE] if t.kind == "glass" else [Part.TILE, Part.TILE_SHADOW], ks, colours)
 	var tiles := tiled[Part.TILE]
