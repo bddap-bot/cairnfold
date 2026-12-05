@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/bddap-bot/avatar-workshop",
-  "commit": "40061ef895ddab61d5c8e5473236c3dd415d5591",
-  "archive_sha256": "239337cc1fcae9084cbd4f18dc087cbc611f69eb51f5ff702032902fad073d1e",
+  "commit": "45531d2260235a3f37814a485d839dc5fa44558a",
+  "archive_sha256": "804c9214924b97b52b15e4a74c2bea40ae1de4edf23335c0c7d1673470d692a5",
   "license": "MIT OR Apache-2.0",
   "files": {
     "avatar_core.gdextension": {
@@ -14,11 +14,27 @@
     },
     "avatar_scene.gd": {
       "source": "addons/avatar_workshop/avatar_scene.gd",
-      "sha256": "e6dcc214cee83d67cd00cf28c15a1545ce3b90b252b0ebfd31d2006116d51429"
+      "sha256": "9b9ca6049184daabd3f40df5a224a1cb259bc82a6e5928e2dd617ffe0eae63a1"
     },
     "avatar_scene.gd.uid": {
       "source": "addons/avatar_workshop/avatar_scene.gd.uid",
       "sha256": "0d945f7fe1b5585f3fc9de89a555825052d710ec7a94ec55010a9f2267526016"
+    },
+    "mtoon.gd": {
+      "source": "addons/avatar_workshop/mtoon.gd",
+      "sha256": "7ba345c6b805a941f2d3c225d436bf0995cc41b5e3461e3a83dbecd722b326b5"
+    },
+    "mtoon.gd.uid": {
+      "source": "addons/avatar_workshop/mtoon.gd.uid",
+      "sha256": "8748a24fd3506343b0998f09192e4bc9d90d72dd7e0edb7835e8283aa5f52a4e"
+    },
+    "mtoon.gdshaderinc": {
+      "source": "addons/avatar_workshop/mtoon.gdshaderinc",
+      "sha256": "0571553f34b79701f711a472539c98d0fb6aebae92dee720ace7a01d51742d28"
+    },
+    "mtoon.gdshaderinc.uid": {
+      "source": "addons/avatar_workshop/mtoon.gdshaderinc.uid",
+      "sha256": "8853090ae376b0b68cd3b7b3cba4b960c3fcf0258f513065ebb06f1506f96c54"
     },
     "LICENSE-MIT": {
       "source": "LICENSE-MIT",
@@ -27,6 +43,14 @@
     "LICENSE-APACHE": {
       "source": "LICENSE-APACHE",
       "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    "LICENSE-three-vrm": {
+      "source": "addons/avatar_workshop/LICENSE-three-vrm",
+      "sha256": "279ec82987aec7e72ecb9850bb704a87e352d577bc7581454c30f3551a88ea92"
+    },
+    "LICENSE-UniVRM": {
+      "source": "addons/avatar_workshop/LICENSE-UniVRM",
+      "sha256": "5cb01ebb60a7fa1885278a23e7f147f611b44686f772dd78835375365531cfb9"
     },
     "unity-synthetic.glb": {
       "source": "avatar-core/fixtures/unity-synthetic.glb",

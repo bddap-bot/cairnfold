@@ -472,7 +472,8 @@ func _a_mesh_of_more_surfaces_than_drawn_is_refused() -> void:
 			check(why == "", "a mesh of as many materials as the renderer draws is read: %s" % why)
 
 
-## Avatars draw per vertex in the garden's light; what sees through is cut out or blended without writing depth.
+## Materials MToon does not draw are lit once a vertex in the garden's light; what sees through is cut out or blended
+## without writing depth.
 func _materials_draw_plain() -> void:
 	var kinds := {BaseMaterial3D.TRANSPARENCY_DISABLED: BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.TRANSPARENCY_ALPHA: BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS: BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR: BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR, BaseMaterial3D.TRANSPARENCY_ALPHA_HASH: BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR}
 	for from: int in kinds:
@@ -500,21 +501,32 @@ func _within_limits(worn: Avatar.Worn, what: String, json: Dictionary) -> void:
 	var both_sides := {}
 	for m: Dictionary in json.get("materials", []):
 		both_sides[m.get("name", "")] = m.get("doubleSided", false)
+	var mtoon_file: bool = json.get("extensions", {}).has("VRM") or json.get("materials", []).any(func(m: Dictionary) -> bool: return m.get("extensions", {}).has("VRMC_materials_mtoon"))
+	var outlines_authored: bool = json.get("materials", []).any(func(m: Dictionary) -> bool: return m.get("extensions", {}).get("VRMC_materials_mtoon", {}).get("outlineWidthMode", "none") != "none") or json.get("extensions", {}).get("VRM", {}).get("materialProperties", []).any(func(e: Dictionary) -> bool: return e.get("floatProperties", {}).get("_OutlineWidthMode", 0) != 0)
 	var triangles := 0
 	var plain := 0
 	var materials := 0
+	var mtoon := 0
+	var outlined := 0
 	var textures := {}
 	for mi: MeshInstance3D in a.find_children("*", "MeshInstance3D", true, false):
 		for s in mi.mesh.get_surface_count():
-			var m := mi.mesh.surface_get_material(s) as BaseMaterial3D
-			if m != null and m.albedo_texture != null:
-				textures[m.albedo_texture] = true
-			if m != null:
+			var drawn := mi.get_active_material(s)
+			if drawn is ShaderMaterial and (drawn as ShaderMaterial).shader.code.contains("mtoon.gdshaderinc"):
+				mtoon += 1
+				outlined += 1 if drawn.next_pass != null else 0
+				if drawn.get_shader_parameter("base_texture") is Texture2D:
+					textures[drawn.get_shader_parameter("base_texture")] = true
+			elif drawn is BaseMaterial3D:
+				var m: BaseMaterial3D = drawn
+				if m.albedo_texture != null:
+					textures[m.albedo_texture] = true
 				plain += 1 if m.shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX and m.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC and not m.normal_enabled and not m.emission_enabled and m.cull_mode == (BaseMaterial3D.CULL_DISABLED if both_sides.get(m.resource_name, false) else BaseMaterial3D.CULL_BACK) and m.transparency in [BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR, BaseMaterial3D.TRANSPARENCY_ALPHA] else 0
 				materials += 1
 			triangles += mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX].size() / 3
 	check(triangles == authored, "%s keeps every triangle its file has (%d of %d)" % [what, triangles, authored])
-	check(plain == materials, "%s draws its colour alone, sampled anisotropically, lit once a vertex, both sides only where its file says, cut out or blended where see-through (%d of %d)" % [what, plain, materials])
+	check((mtoon > 0) == mtoon_file and (outlined > 0) == outlines_authored, "%s draws its MToon materials as MToon (%d), outlined where its file outlines them (%d)" % [what, mtoon, outlined])
+	check(plain == materials, "%s draws its other materials' colour alone, sampled anisotropically, lit once a vertex, both sides only where its file says, cut out or blended where see-through (%d of %d)" % [what, plain, materials])
 	check(not textures.is_empty(), "%s keeps its textures" % what)
 	for tex: Texture2D in textures:
 		check(tex.get_image().has_mipmaps(), "%s keeps its textures mipmapped (%dx%d)" % [what, tex.get_width(), tex.get_height()])

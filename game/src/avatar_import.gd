@@ -1,8 +1,8 @@
 class_name AvatarImport
 extends GLTFDocumentExtension
 
-## The bounds a player's file is read within, and how the game draws its glTF materials, as Godot's glTF importer
-## builds an avatar's scene (AvatarScene.pack). Files come from other players: a state carrying no `avatar_fits` is
+## The bounds a player's file is read within, and how the game draws the glTF materials MToon does not, as Godot's glTF
+## importer builds an avatar's scene (AvatarScene.pack). Files come from other players: a state carrying no `avatar_fits` is
 ## the game's own and passes untouched.
 
 const PNG := [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
@@ -136,7 +136,7 @@ static func compact(mesh: ImporterMesh, skin: Skin) -> Array:
 	return [out, kept]
 
 
-## Avatars stand in the garden's light and draw per vertex: an unlit surface would glow at night.
+## A material MToon does not draw stands in the garden's light, lit once a vertex: an unlit surface would glow at night.
 static func _plain(m: BaseMaterial3D) -> void:
 	if m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
 		m.roughness = 1.0
