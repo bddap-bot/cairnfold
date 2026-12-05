@@ -687,18 +687,18 @@ acknowledgement; on the Quest 2, all three files arrive and are worn within 25 s
 
 ### Shared avatar runtime
 
-Every avatar runs on one runtime, the evaluation core of
-[Avatar Workshop](https://github.com/bddap-bot/avatar-workshop) (MIT OR Apache-2.0), a Rust library the game links
-as a GDExtension. It reads model files and VRMs, plays the animator on the parameters the expression menu sets, runs
+Every avatar runs on one runtime, the evaluation core of [Avatar
+Workshop](https://github.com/bddap-bot/avatar-workshop) (MIT OR Apache-2.0), a Rust library the game links as a
+GDExtension. It reads model files and VRMs, plays the animator on the parameters the expression menu sets, runs
 PhysBones, constraints and contacts, and hands each frame to the scene, its MToon materials drawn by the addon's
-`mtoon.gd` as UniVRM draws them. Avatar selection, networking, tracked poses, the other materials and quality policy
-stay in the game.
+`mtoon.gd`, which follows three-vrm's MToon shader and UniVRM's screen outlines. Avatar selection, networking,
+tracked poses, the other materials and quality policy stay in the game.
 
 `game/addons/avatar_workshop/source.json` pins the upstream commit and its archive's SHA256, from which
 `scripts/avatar_core.sh` builds the extension for each target (docs/package-notices.md, "Avatar evaluation core"),
 and the SHA256 of each vendored file: the extension's descriptor, the scene builder `avatar_scene.gd`, the MToon
-materials `mtoon.gd` and `mtoon.gdshaderinc` with the three-vrm and UniVRM notices they carry, both licence texts and
-the fixture `unity-synthetic.glb`, which holds every PhysBone, constraint, contact and menu control kind.
-To update, copy only the listed files from the new commit, update the commit and hashes, then run
-`scripts/test.sh`; its pin check rejects local edits to upstream files. Make runtime changes upstream first. Both
-licence texts ship beside the runtime.
+materials `mtoon.gd` and `mtoon.gdshaderinc` with the three-vrm and UniVRM notices they carry, its MIT and
+Apache-2.0 texts and the fixture `unity-synthetic.glb`, which holds every PhysBone, constraint, contact and menu
+control kind. To update, copy only the listed files from the new commit, update the commit and hashes, then run
+`scripts/test.sh`; its pin check rejects local edits to upstream files. Make runtime changes upstream first. All
+four licence texts ship beside the runtime.

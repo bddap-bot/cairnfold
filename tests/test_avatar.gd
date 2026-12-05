@@ -489,6 +489,11 @@ func _materials_draw_plain() -> void:
 	check(unlit.shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX and unlit.roughness == 1.0 and unlit.metallic == 0.0, "an unlit material is lit, matte, so it does not glow at night")
 
 
+## Whether a VRM file's own materials hold MToon: VRM 1.0's extension, or a VRM 0.x entry on its MToon shader.
+static func path_has_mtoon(json: Dictionary) -> bool:
+	return json.get("materials", []).any(func(m: Dictionary) -> bool: return m.get("extensions", {}).has("VRMC_materials_mtoon")) or json.get("extensions", {}).get("VRM", {}).get("materialProperties", []).any(func(e: Dictionary) -> bool: return e.get("shader") == "VRM/MToon")
+
+
 func _within_limits(worn: Avatar.Worn, what: String, json: Dictionary) -> void:
 	var targets := 0
 	var authored := 0
@@ -501,8 +506,18 @@ func _within_limits(worn: Avatar.Worn, what: String, json: Dictionary) -> void:
 	var both_sides := {}
 	for m: Dictionary in json.get("materials", []):
 		both_sides[m.get("name", "")] = m.get("doubleSided", false)
-	var mtoon_file: bool = json.get("extensions", {}).has("VRM") or json.get("materials", []).any(func(m: Dictionary) -> bool: return m.get("extensions", {}).has("VRMC_materials_mtoon"))
-	var outlines_authored: bool = json.get("materials", []).any(func(m: Dictionary) -> bool: return m.get("extensions", {}).get("VRMC_materials_mtoon", {}).get("outlineWidthMode", "none") != "none") or json.get("extensions", {}).get("VRM", {}).get("materialProperties", []).any(func(e: Dictionary) -> bool: return e.get("floatProperties", {}).get("_OutlineWidthMode", 0) != 0)
+	var records: Array = worn.packed.json.get("materials", [])
+	var mtoon_slots := 0
+	var outline_slots := 0
+	for r: Dictionary in worn.packed.json.get("renderers", []):
+		for slot: Variant in r.get("materials", []):
+			var record: Dictionary = records[int(slot)]
+			if record.get("shader") != "mtoon":
+				continue
+			mtoon_slots += 1
+			var d: Dictionary = record.get("declared", {})
+			var width: float = d.get("_OutlineWidth", {}).get("float", 0.0)
+			outline_slots += 1 if d.get("_OutlineWidthMode", {}).get("float", 0.0) in [1.0, 2.0] and width > 0.0 else 0
 	var triangles := 0
 	var plain := 0
 	var materials := 0
@@ -525,7 +540,7 @@ func _within_limits(worn: Avatar.Worn, what: String, json: Dictionary) -> void:
 				materials += 1
 			triangles += mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX].size() / 3
 	check(triangles == authored, "%s keeps every triangle its file has (%d of %d)" % [what, triangles, authored])
-	check((mtoon > 0) == mtoon_file and (outlined > 0) == outlines_authored, "%s draws its MToon materials as MToon (%d), outlined where its file outlines them (%d)" % [what, mtoon, outlined])
+	check((mtoon_slots > 0) == path_has_mtoon(json) and mtoon == mtoon_slots and outlined == outline_slots, "%s draws each MToon slot as MToon (%d of %d), outlined where its file outlines it (%d of %d)" % [what, mtoon, mtoon_slots, outlined, outline_slots])
 	check(plain == materials, "%s draws its other materials' colour alone, sampled anisotropically, lit once a vertex, both sides only where its file says, cut out or blended where see-through (%d of %d)" % [what, plain, materials])
 	check(not textures.is_empty(), "%s keeps its textures" % what)
 	for tex: Texture2D in textures:
