@@ -25,7 +25,8 @@ const MEMORY_FLOOR := 1700 << 20
 const MAX_IMAGES := 256
 ## WebP's widest, within a GPU texture's 16384 px; the memory budget, not this, sets the side each is held at.
 const MAX_IMAGE_SIDE := 16383
-## The widest image the Quest 2 decoded behind MEMORY_FLOOR; a larger one is whole in memory before it shrinks.
+## The widest image the Quest 2 decoded behind MEMORY_FLOOR. A wider one is whole in memory before it shrinks, so its
+## RGBA bytes are charged to the read beside the file's (Avatar.admits; docs/multiplayer.md, "Limits").
 const UNGATED_DECODE_PIXELS := 4096 * 4096
 ## A model faces +Z.
 const FACING := Basis(Vector3.UP, PI)
@@ -224,7 +225,9 @@ static func built_in(i: int) -> Worn:
 	return _built_in[path]
 
 
-static func _too_heavy(size: int, room: int) -> String:
+static func _too_heavy(size: int, room: int, wide := 0) -> String:
+	if wide > 0:
+		return "%.1f MB decoding %.0f MB of images whole needs %.0f MB, %.0f MB is available" % [size / 1048576.0, wide / 1048576.0, memory_to_read(weight(size), wide) / 1048576.0, room / 1048576.0]
 	return "%.1f MB is past what %.0f MB of memory reads" % [size / 1048576.0, room / 1048576.0]
 
 
@@ -246,7 +249,7 @@ static func unread(f: FileAccess, length: int, available: int) -> String:
 		return "it did not open: %s" % error_string(FileAccess.get_open_error())
 	if length == 0:
 		return "it is empty"
-	if weight(length) > reads(available - _reading):
+	if not admits(weight(length), 0, available - _reading):
 		return _too_heavy(length, available - _reading)
 	return ""
 
@@ -263,12 +266,21 @@ static func max_bytes() -> int:
 	return int(reads(available_memory()) * FLOOR_BYTES)
 
 
-static func memory_to_read(weight: float) -> int:
-	return ceili(weight * READ_BYTES_PER_BYTE * FLOOR_BYTES) + READ_LOW
+static func memory_to_read(weight: float, wide := 0) -> int:
+	return ceili(weight * READ_BYTES_PER_BYTE * FLOOR_BYTES) + wide + READ_LOW
 
 
-static func decodes(size: Vector2i, budget: int) -> bool:
-	return size.x * size.y <= UNGATED_DECODE_PIXELS or size.x * size.y * 4 <= budget
+## On a Quest 2 with no check on wide images, reads decoding one 10496 px square fell from 0.84-0.91 GB available to
+## lows of 0.11-0.15 GB, and ones decoding a 12544 px square to 0-36 MB with frames of up to 1.3 s, the low-memory
+## killer taking the XR runtime in one of three runs.
+static func admits(weight: float, wide: int, room: int) -> bool:
+	return (wide == 0 and weight <= 1.0) or memory_to_read(weight, wide) <= room
+
+
+static func wide_bytes(sizes: Array[Vector2i]) -> int:
+	var wide: Array[Vector2i] = []
+	wide.assign(sizes.filter(func(size: Vector2i) -> bool: return size.x * size.y > UNGATED_DECODE_PIXELS))
+	return AvatarImport.pixels(wide) * 4
 
 
 static func texture_budget() -> int:
@@ -326,31 +338,33 @@ static func drawn(look: Worn, tint: Color, from: String, whole: bool, body := 0)
 ## Tens to hundreds of milliseconds, so a player's file is read on a worker thread: a model file, or a VRM through the
 ## core's importer.
 static func read(bytes: PackedByteArray, available := available_memory()) -> Worn:
-	if weight(bytes.size()) > reads(available - _reading):
-		print("avatar: refused: " + _too_heavy(bytes.size(), available - _reading))
-		return null
 	var heavy := weight(bytes.size())
-	var held := memory_to_read(heavy) - READ_LOW
-	_reading_lock.lock()
-	var room := available - _reading
-	var admitted := heavy <= reads(room)
-	if admitted:
-		_reading += held
-	_reading_lock.unlock()
-	if not admitted:
-		print("avatar: refused: " + _too_heavy(bytes.size(), room))
+	var held := [0]
+	# Called again once the images are measured, before any decodes: the read then holds their wide bytes too.
+	var hold := func(wide: int) -> bool:
+		_reading_lock.lock()
+		var room: int = available - _reading + held[0]
+		var admitted := admits(heavy, wide, room)
+		if admitted:
+			_reading += memory_to_read(heavy, wide) - READ_LOW - held[0]
+			held[0] = memory_to_read(heavy, wide) - READ_LOW
+		_reading_lock.unlock()
+		if not admitted:
+			print("avatar: refused: " + _too_heavy(bytes.size(), room, wide))
+		return admitted
+	if not hold.call(0):
 		return null
 	var start := Time.get_ticks_usec()
-	var look := _look_of(bytes)
+	var look := _look_of(bytes, hold)
 	_reading_lock.lock()
-	_reading -= held
+	_reading -= held[0]
 	_reading_lock.unlock()
 	if look != null:
 		print("avatar: read %.1f MB in %d ms" % [bytes.size() / 1048576.0, (Time.get_ticks_usec() - start) / 1000])
 	return look
 
 
-static func _look_of(bytes: PackedByteArray) -> Worn:
+static func _look_of(bytes: PackedByteArray, hold: Callable) -> Worn:
 	var model: Variant = AvatarModel.read(bytes)
 	if model is String:
 		print("avatar: refused: " + model)
@@ -360,13 +374,16 @@ static func _look_of(bytes: PackedByteArray) -> Worn:
 	if images.size() > MAX_IMAGES or images.any(func(size: Vector2i) -> bool: return maxi(size.x, size.y) > MAX_IMAGE_SIDE):
 		print("avatar: refused: %d images, past %d or one wider than %d" % [images.size(), MAX_IMAGES, MAX_IMAGE_SIDE])
 		return null
+	var wide := wide_bytes(images)
+	if wide > 0 and not hold.call(wide):
+		return null
 	var budget := texture_budget()
 	var shrink := shrink_for(AvatarImport.pixels(images) * 4 * 4 / 3, budget)
 	var decoded := [0]
-	# Each image decoded must be the one measured in its place, or the budget would be another file's.
+	# Each image decoded must be the one measured in its place, or the memory held would be another file's.
 	var fits := func(size: Vector2i) -> bool:
 		decoded[0] += 1
-		return decoded[0] <= images.size() and decodes(size, budget) and size == images[decoded[0] - 1]
+		return decoded[0] <= images.size() and size == images[decoded[0] - 1]
 	var state := AvatarImport.state(fits, func(img: Image) -> void: scale_down(img, shrink))
 	var packed := AvatarScene.pack(model, state)
 	var why: String = packed.get("error", AvatarImport.refused(state))

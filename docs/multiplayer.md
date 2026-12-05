@@ -262,7 +262,7 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   Players wearing the same file share one read. A file is dropped if it is over the
   size limit or does not read as an avatar with hips, a head and both hands on one skeleton.
 - **Limits.** `Avatar.read` reads every file the same way, the player's own before
-  it is sent: every device reads one within 100 MiB whose images it decodes (below), and a device with the memory reads a
+  it is sent: every device reads one within 100 MiB whose images are no wider than a 4096 px square, and a device with the memory reads a
   heavier one (below), so players whose devices read a file see the same avatar, and the rest see its player as a
   built-in. A file is refused with more than 256 images or one wider than `Avatar.MAX_IMAGE_SIDE` (16383 px, the
   widest WebP image), a mesh of more materials than Godot's renderer draws of one mesh (256), or blend shapes over
@@ -273,9 +273,14 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   among the session's seven other players (`Avatar.texture_budget`), measured from the images' headers before any
   is decoded: on a Quest 2 with about 2 GB available at launch a heavy avatar's 4096 px texture is held at 2048, on
   a desktop the same file at full size. An image past a 4096 px square's pixels is whole in memory before it shrinks,
-  so it is decoded only where its RGBA bytes fit that one avatar's share (`Avatar.decodes`): a device whose share holds
-  it reads the file, and one whose share does not (a Quest 2's, about 45 MB) refuses the file
-  and draws the player as a built-in. On a Quest 2, seven figures each reading their own copy of a heavy
+  so a file holding one is read only where the memory available, less what reads in progress reserve, covers the
+  file's read (below) plus those images' RGBA bytes with 512 MiB to spare, decided from the headers before any image
+  decodes; the read reserves that memory until it ends (`Avatar.admits`). On a Quest 2 with no such check, reads
+  decoding one 10496 px square (441 MB) fell from 0.84-0.91 GB available to lows of 0.11-0.15 GB with frames of up
+  to 112 ms, and reads decoding one 12544 px square (629 MB) to 0-36 MB with frames of up to 1.3 s, the low-memory
+  killer taking the XR runtime in one of three runs. In game a Quest 2 had 120 to 309 MB available as it read, so it
+  refuses a corpus avatar with a 6400 px texture (1005 MB needed) or a 12544 px one (2964 MB) unread, and draws its
+  player as a built-in. On a Quest 2, seven figures each reading their own copy of a heavy
   avatar with one 4096 px base colour texture in `demo/avatar-chain-cost.json` peak at 4.9 GB of the game's resident
   and swapped memory with 8.4 million base colour texels each against 3.9 GB at 1024 px, the renderer's textures
   at 1.35 GB against 0.54; at 12.6 million texels they peak at 5.23 GB, the system thrashes and its shell takes the
@@ -285,12 +290,12 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   1.66 GB available to lows of 0.72 and 0.49 GB, the low-memory killer taking background apps but never the game,
   which sets the 100 MiB floor. The pixels a read decodes cost it time: on a Quest 2, three reads of a corpus avatar
   decoding 79 Mpx took 10 s on a worker and three of one decoding 210 Mpx took 22 s, each with its widest image left
-  undecoded (`Avatar.decodes`); their lows of 0.55 to 0.73 GB available did not fall with the pixels, and their median
+  undecoded; their lows of 0.55 to 0.73 GB available did not fall with the pixels, and their median
   frame was that of frames with no read. 13 of their 19 late frames over 102 s fell in one second each of two runs, as
   the low-memory killer took cached processes. The worse run held 19.5 bytes a file byte,
   so a file past the floor, weighing as many floor reads as its bytes are multiples of it, is read where
-  the memory available above 0.5 GB, less what reads under way hold, holds that many reads at 20 bytes a file byte
-  (`Avatar.reads`, `Avatar.weight`): a desktop with 24 GB available reads a 118 MiB corpus avatar, and a
+  the memory available above 512 MiB, less what reads in progress reserve, holds that many reads at 20 bytes a file
+  byte (`Avatar.admits`, `Avatar.weight`): a desktop with 24 GB available reads a 118 MiB corpus avatar, and a
   Quest 2 with the 1.66 to 2.55 GB its runs had reads at the floor. A heavy mesh is its
   author's cost to carry; the reader edits none. The quality ladder already changes how much
   of the scene draws; avatars need no setting of their own.

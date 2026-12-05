@@ -40,6 +40,9 @@ func _parse_image_data(s: GLTFState, data: PackedByteArray, _mime: String, out: 
 	var fits: Variant = s.get_additional_data(&"avatar_fits")
 	if not (fits is Callable and fits.is_valid()):
 		return OK
+	if s.get_additional_data(&"avatar_refused") != "":
+		out.set_data(1, 1, false, Image.FORMAT_L8, PackedByteArray([0]))
+		return OK
 	var at: int = s.get_additional_data(&"avatar_image_at")
 	s.set_additional_data(&"avatar_image_at", at + 1)
 	var size := image_size(data)
@@ -52,7 +55,7 @@ func _parse_image_data(s: GLTFState, data: PackedByteArray, _mime: String, out: 
 		else:
 			out.load_webp_from_buffer(data)
 	if out.is_empty():
-		s.set_additional_data(&"avatar_refused", "image %d (%d bytes) %s" % [at, data.size(), "at %s is past the texture budget or not the size its file measured" % size if size.x > 0 and size.y > 0 and not fit else "does not decode" if fit else "has no size this reads"])
+		s.set_additional_data(&"avatar_refused", "image %d (%d bytes) %s" % [at, data.size(), "at %s is not the size its file measured" % size if size.x > 0 and size.y > 0 and not fit else "does not decode" if fit else "has no size this reads"])
 		out.set_data(1, 1, false, Image.FORMAT_L8, PackedByteArray([0]))
 		return OK
 	(s.get_additional_data(&"avatar_image") as Callable).call(out)

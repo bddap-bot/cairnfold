@@ -172,8 +172,14 @@ func _images_are_measured_before_decoding() -> void:
 	check(Avatar.read(_with_images(bytes, [png.call(side, 1), jpg.call(1, side)])) != null, "images at the side limit are read")
 	check(Avatar.read(_with_images(bytes, [png.call(side + 1, 1)])) == null, "a PNG wider than the limit is refused")
 	check(Avatar.read(_with_images(bytes, [jpg.call(1, side + 1)])) == null, "a JPEG taller than the limit is refused")
-	var square := Vector2i(4096, 4096)
-	check(Avatar.decodes(square, 0) and not Avatar.decodes(square + Vector2i(1, 0), square.x * square.y * 4) and Avatar.decodes(square + Vector2i(1, 0), (square.x + 1) * square.y * 4), "an image past a 4096 px square is decoded only where its RGBA bytes fit the texture budget")
+	check(Avatar.wide_bytes([Vector2i(4096, 4096), Vector2i(side, 1), Vector2i(4097, 4096), Vector2i(4096, 4097)]) == 2 * 4097 * 4096 * 4, "only images past a 4096 px square's pixels count, each by its RGBA bytes")
+	var wide_file := _with_images(bytes, [png.call(4097, 4096), png.call(4096, 4096)])
+	var needs := Avatar.memory_to_read(Avatar.weight(wide_file.size())) + 4097 * 4096 * 4
+	check(Avatar.read(wide_file, needs - 1) == null and Avatar._reading == 0, "a file decoding an image past a 4096 px square is refused, its hold released, where the memory available does not hold its read and that image's RGBA bytes")
+	check(Avatar.read(wide_file, needs) != null and Avatar._reading == 0, "the same file is read where the memory available holds both, and its hold is released")
+	Avatar._reading = 1
+	check(Avatar.read(wide_file, needs) == null, "memory a read under way holds is not counted available to a wide image")
+	Avatar._reading = 0
 	var cut: PackedByteArray = png.call(64, 64)
 	check(Avatar.read(_with_images(bytes, [cut.slice(0, cut.size() - 20)])) == null, "an image that does not decode is refused, not handed to other decoders")
 	check(Avatar.read(_with_images(bytes, [Image.create_empty(4, 4, false, Image.FORMAT_RGBA8).save_webp_to_buffer()])) != null, "a lossless WebP is read")
