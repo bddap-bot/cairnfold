@@ -1,7 +1,7 @@
 extends "res://../tests/support/suite.gd"
 
-## The avatar corpus never enters this repository. Its avatars.tsv lists each avatar by a key, and reference/<key>/
-## holds the avatar.glb Avatar Workshop's Unity exporter wrote of it, the file a player wears.
+## CAIRNFOLD_PRIVATE_AVATARS names a directory of model files kept out of this repository, each worn as "corpus N" in
+## file order.
 
 ## Each frame the body steps sideways this far, for STEPS frames, then stands.
 const STEP := 0.02
@@ -14,29 +14,22 @@ const ROOM := 3 << 30
 
 func _run() -> void:
 	var dir := OS.get_environment("CAIRNFOLD_PRIVATE_AVATARS")
-	if dir == "":
-		dir = OS.get_environment("HOME").path_join(".local/share/vrchat-avatars")
-	var keys := PackedStringArray()
-	for line in FileAccess.get_file_as_string(dir.path_join("avatars.tsv")).split("\n", false):
-		if not line.begins_with("#"):
-			keys.append(line.get_slice("\t", 0))
-	if keys.is_empty():
-		print("SKIPPED: no private avatar corpus at %s" % dir)
+	var files := Array(DirAccess.get_files_at(dir) if dir != "" else PackedStringArray()).filter(func(f: String) -> bool: return f.get_extension() in Avatar.FILES)
+	if files.is_empty():
+		print("SKIPPED: CAIRNFOLD_PRIVATE_AVATARS names no directory of model files")
 		finish()
 		return
+	files.sort()
 	var worn := 0
-	for n in keys.size():
-		worn += 1 if await _wears("corpus %d" % (n + 1), dir.path_join("reference").path_join(keys[n]).path_join("avatar.glb")) else 0
-	check(worn > 0, "the corpus's avatars within the limits wear: %d of %d" % [worn, keys.size()])
+	for n in files.size():
+		worn += 1 if await _wears("corpus %d" % (n + 1), dir.path_join(files[n])) else 0
+	check(worn > 0, "the corpus's avatars within the limits wear: %d of %d" % [worn, files.size()])
 	finish()
 
 
 ## Whether it wore: a model past the read limits is refused, never worn in part.
 func _wears(label: String, path: String) -> bool:
 	var started := Time.get_ticks_msec()
-	if not FileAccess.file_exists(path):
-		print("%s: no exported model yet" % label)
-		return false
 	var bytes := FileAccess.get_file_as_bytes(path)
 	var worn := Avatar.read(bytes, mini(Avatar.available_memory(), ROOM))
 	var size := bytes.size() / 1048576.0
