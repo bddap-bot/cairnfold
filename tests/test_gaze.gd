@@ -98,8 +98,8 @@ func _the_look_reaches_the_other_players() -> void:
 		check(seen.look.angle_to(want) < 0.02, "the joiner's avatar looks where the joiner's eyes do (%s vs %s)" % [seen.look, want])
 		var eye := seen.bone("leftEye")
 		var rest: Transform3D = seen._joints.leftEye.rest
-		var face: Vector3 = seen.bone("head").basis * seen._joints.head.rest.basis.inverse() * (seen._model.get_meta("forward") as Vector3)
-		var points: Vector3 = eye.basis * rest.basis.inverse() * (seen._model.get_meta("forward") as Vector3)
+		var face: Vector3 = seen.bone("head").basis * seen._joints.head.rest.basis.inverse() * (seen._facing.inverse() * Vector3.FORWARD)
+		var points: Vector3 = eye.basis * rest.basis.inverse() * (seen._facing.inverse() * Vector3.FORWARD)
 		var right := seen.eyes.basis.x
 		check(points.dot(right) > face.dot(right) + 0.1 and points.dot(Vector3.UP) > face.dot(Vector3.UP) + 0.1, "and its eyes turn right and up with it")
 	for s in sessions:
