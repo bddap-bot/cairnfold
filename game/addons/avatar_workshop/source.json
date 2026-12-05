@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/bddap-bot/avatar-workshop",
-  "commit": "45531d2260235a3f37814a485d839dc5fa44558a",
-  "archive_sha256": "804c9214924b97b52b15e4a74c2bea40ae1de4edf23335c0c7d1673470d692a5",
+  "commit": "d22f6efb63828dd7179c8cdfe80d7caaf2ca2e93",
+  "archive_sha256": "63466ecc0f5face09a975c7ee5a9f9253f8cae1b1f0c49df40e01c44eb254ce1",
   "license": "MIT OR Apache-2.0",
   "files": {
     "avatar_core.gdextension": {
@@ -22,7 +22,7 @@
     },
     "mtoon.gd": {
       "source": "addons/avatar_workshop/mtoon.gd",
-      "sha256": "7ba345c6b805a941f2d3c225d436bf0995cc41b5e3461e3a83dbecd722b326b5"
+      "sha256": "9ac349deedae9f43d04a7f87fd8d06046a61a61aa34a2c82f649829d6bae1402"
     },
     "mtoon.gd.uid": {
       "source": "addons/avatar_workshop/mtoon.gd.uid",
@@ -30,7 +30,7 @@
     },
     "mtoon.gdshaderinc": {
       "source": "addons/avatar_workshop/mtoon.gdshaderinc",
-      "sha256": "0571553f34b79701f711a472539c98d0fb6aebae92dee720ace7a01d51742d28"
+      "sha256": "9732b9b39eb9058a81950dd2c0ee226d67c4aa099435bfeb4ae0e87a3eabc878"
     },
     "mtoon.gdshaderinc.uid": {
       "source": "addons/avatar_workshop/mtoon.gdshaderinc.uid",
@@ -54,7 +54,7 @@
     },
     "unity-synthetic.glb": {
       "source": "avatar-core/fixtures/unity-synthetic.glb",
-      "sha256": "aa734970522d57b7f9a49510e50fdc1ab4815bc79ce208277ab1dcf10034d502"
+      "sha256": "0d389b254487688ecee0b8c65450e9d7e3a7b5ee7fcefa90deb9ebf21ef298c2"
     }
   }
 }

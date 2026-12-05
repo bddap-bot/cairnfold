@@ -42,6 +42,7 @@ func _run() -> void:
 	_unweighted_children_keep_humanoid_bones()
 	_a_mesh_of_more_surfaces_than_drawn_is_refused()
 	_materials_draw_plain()
+	_blended_mtoon_mixes_in_linear_light()
 	_read_skins_bind_only_weighed_bones()
 	_hidden_avatars_pause()
 	_a_folded_hand_reaches_the_skeleton()
@@ -487,6 +488,14 @@ func _materials_draw_plain() -> void:
 	unlit.metallic = 1.0
 	AvatarImport._plain(unlit)
 	check(unlit.shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX and unlit.roughness == 1.0 and unlit.metallic == 0.0, "an unlit material is lit, matte, so it does not glow at night")
+
+
+## The scene buffer holds the square root of linear light (scripts/engine.patch), so blended MToon fits UniVRM's linear mix.
+func _blended_mtoon_mixes_in_linear_light() -> void:
+	var MToon := preload("res://addons/avatar_workshop/mtoon.gd")
+	var record := {"shader": "mtoon", "version": "1.0", "declared": {"_AlphaMode": {"float": 2}}, "renderQueue": 3000, "blend": {}}
+	var drawn: ShaderMaterial = MToon.materials([record], [])[0]
+	check(drawn.shader.code.contains("#define SQUARE_ROOT_BLEND"), "a blended MToon material fits a linear mix over the square-root scene buffer")
 
 
 ## Whether a VRM file's own materials hold MToon: VRM 1.0's extension, or a VRM 0.x entry on its MToon shader.

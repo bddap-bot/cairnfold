@@ -691,7 +691,9 @@ Every avatar runs on one runtime, the evaluation core of [Avatar
 Workshop](https://github.com/bddap-bot/avatar-workshop) (MIT OR Apache-2.0), a Rust library the game links as a
 GDExtension. It reads model files and VRMs, plays the animator on the parameters the expression menu sets, runs
 PhysBones, constraints and contacts, and hands each frame to the scene, its MToon materials drawn by the addon's
-`mtoon.gd`, which follows three-vrm's MToon shader and UniVRM's screen outlines. Avatar selection, networking,
+`mtoon.gd`, which follows three-vrm's MToon shader and UniVRM's screen outlines. The scene buffer holds the square
+root of linear light (`scripts/engine.patch`), so `project.godot` sets `avatar_workshop/rendering/square_root_scene_buffer`
+and blended MToon materials fit UniVRM's linear mix instead of mixing square roots. Avatar selection, networking,
 tracked poses, the other materials and quality policy stay in the game.
 
 `game/addons/avatar_workshop/source.json` pins the upstream commit and its archive's SHA256, from which

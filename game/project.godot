@@ -9,6 +9,10 @@ boot_splash/image="res://splash.png"
 [audio]
 driver/enable_input=true
 
+[avatar_workshop]
+
+rendering/square_root_scene_buffer=true
+
 [autoload]
 AudioLifetime="*res://src/audio_lifetime.gd"
 
