@@ -23,6 +23,7 @@ func _run() -> void:
 	var worn := 0
 	for n in files.size():
 		worn += 1 if await _wears("corpus %d" % (n + 1), dir.path_join(files[n])) else 0
+	print("worn: %d of %d" % [worn, files.size()])
 	check(worn > 0, "the corpus's avatars within the limits wear: %d of %d" % [worn, files.size()])
 	finish()
 
@@ -30,6 +31,9 @@ func _run() -> void:
 ## Whether it wore: a model past the read limits is refused, never worn in part.
 func _wears(label: String, path: String) -> bool:
 	var started := Time.get_ticks_msec()
+	if not FileAccess.file_exists(path):
+		print("%s: no exported model yet" % label)
+		return false
 	var bytes := FileAccess.get_file_as_bytes(path)
 	var worn := Avatar.read(bytes, mini(Avatar.available_memory(), ROOM))
 	var size := bytes.size() / 1048576.0
