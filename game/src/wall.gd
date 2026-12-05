@@ -3,6 +3,8 @@ extends Node3D
 
 enum Part { STONE, MORTAR, STONE_SHADOW, TILE, TILE_SHADOW, COAT, IVY, TIMBER, FLOOR }
 const PAINTED: Array[Part] = [Part.STONE, Part.MORTAR, Part.TILE, Part.COAT, Part.TIMBER, Part.FLOOR]
+## Drawn whole only within the fit step's stone_near_m, and past it as a plain box (`kinds`).
+const FAR: Array[Part] = [Part.STONE, Part.MORTAR, Part.TILE, Part.TIMBER, Part.FLOOR]
 
 static var _kinds: Array[Masonry.Kind] = []
 ## Made at load: a shader made on first use stalled the Quest 2's frame 0.25 to 1.5 s at the session's first house.
@@ -95,9 +97,10 @@ var _perch_task := -1
 var _perch_out := {}
 
 
-## A plain box per stone or tile casts the shadow, at a ninth of the triangles. Far tiles are plain boxes: from the air
-## rounded ones cost the Quest 2 ten times as much. Near timber is a box, as planed wood shows no lumps; far, a shader with
-## no per-pixel work. Floors cast no shadow and shade no bounce light, which reads a room's builds from its roof down.
+## A plain box per stone or tile casts the shadow, at a ninth of the triangles. Near timber is a box, as planed wood shows
+## no lumps. Past the near distance every piece is a plain box in one shader with no per-pixel work: from the air rounded
+## tiles cost the Quest 2 ten times as much, and the stone shader 3.1 ms more over two long houses ("Far masonry"). Floors
+## cast no shadow and shade no bounce light, which reads a room's builds from its roof down.
 static func kinds() -> Array[Masonry.Kind]:
 	if _kinds.is_empty():
 		var box := BoxMesh.new()
@@ -105,28 +108,24 @@ static func kinds() -> Array[Masonry.Kind]:
 		Quality.full_detail(leaf)
 		var off := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var shadow := Masonry.Kind.new(Meshes.plain_box(), null, false, false, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+		var far := _far_material(preload("res://src/piece_far.gdshader"))
+		var far_baked := _far_material(preload("res://src/piece_far_baked.gdshader"))
 		_kinds.resize(Part.size())
 		_kinds[Part.STONE] = Masonry.Kind.new(Stones.mesh(), Stones.small_material(), true, true, off, true)
-		_kinds[Part.STONE].far = Stones.far_mesh()
-		_kinds[Part.STONE].far_baked = Stones.baked_material()
 		_kinds[Part.STONE].size = WallLayout.LONGEST
 		_kinds[Part.MORTAR] = Masonry.Kind.new(box, Stones.shared_material(), true, true, off)
 		_kinds[Part.STONE_SHADOW] = shadow
 		_kinds[Part.TILE] = Masonry.Kind.new(Meshes.rounded_box(0.22, 2, 41), Stones.small_material(), true, true, off, true)
-		_kinds[Part.TILE].far = Stones.far_mesh()
-		_kinds[Part.TILE].far_baked = Stones.baked_material()
 		var roof_shadow := _material(preload("res://src/roof_shadow.gdshader"))
 		_kinds[Part.TILE_SHADOW] = Masonry.Kind.new(Meshes.plain_box(), roof_shadow, false, false, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		_kinds[Part.COAT] = Masonry.Kind.new(Meshes.plain_box(), roof_shadow, true, true, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, true)
 		_kinds[Part.IVY] = Masonry.Kind.new(Meshes.sprig(), leaf, true, false, off)
 		_kinds[Part.TIMBER] = Masonry.Kind.new(box, Stones.shared_material(), true, true, off, true)
-		_kinds[Part.TIMBER].far = Stones.far_mesh()
-		_kinds[Part.TIMBER].far_material = _material(preload("res://src/timber_far.gdshader"))
-		_kinds[Part.TIMBER].far_baked = _material(preload("res://src/timber_far_baked.gdshader"))
 		_kinds[Part.FLOOR] = Masonry.Kind.new(box, Stones.shared_material(), true, true, off)
-		_kinds[Part.FLOOR].far = _kinds[Part.TIMBER].far
-		_kinds[Part.FLOOR].far_material = _kinds[Part.TIMBER].far_material
-		_kinds[Part.FLOOR].far_baked = _kinds[Part.TIMBER].far_baked
+		for part: Part in FAR:
+			_kinds[part].far = Stones.far_mesh()
+			_kinds[part].far_material = far
+			_kinds[part].far_baked = far_baked
 		_reach(Quality.ladder[0].stone_near_m, Quality.ladder[0].ivy_m)
 	return _kinds
 
@@ -145,10 +144,8 @@ static func approach(step: Quality.Step, delta: float, glade: Masonry) -> bool:
 
 
 static func _reach(stone_near: float, ivy: float) -> void:
-	_kinds[Part.STONE].near = stone_near
-	_kinds[Part.TIMBER].near = stone_near
-	_kinds[Part.FLOOR].near = stone_near
-	_kinds[Part.TILE].near = stone_near
+	for part: Part in FAR:
+		_kinds[part].near = stone_near
 	_kinds[Part.IVY].reach = ivy
 	_kinds[Part.IVY].material.set_shader_parameter("reach", ivy)
 
@@ -164,6 +161,12 @@ func _init(seed: int, glade: Masonry, ground: Terrain) -> void:
 
 
 ## Color uniforms convert to linear and the wall instance buffer carries raw RGB, so the albedo goes as a Vector3.
+static func _far_material(shader: Shader) -> ShaderMaterial:
+	var m := _material(shader)
+	m.set_shader_parameter("glass_colour", Vector3(WallLayout.GLASS.r, WallLayout.GLASS.g, WallLayout.GLASS.b))
+	return m
+
+
 static func _material(shader: Shader, albedo: Variant = null) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = shader

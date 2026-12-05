@@ -19,10 +19,6 @@ static func small_material() -> ShaderMaterial:
 	return _made(preload("res://src/stone_small.gdshader"))
 
 
-static func baked_material() -> ShaderMaterial:
-	return _made(preload("res://src/stone_far.gdshader"))
-
-
 static func _made(shader: Shader) -> ShaderMaterial:
 	if not _materials.has(shader):
 		_materials[shader] = stone(shader)

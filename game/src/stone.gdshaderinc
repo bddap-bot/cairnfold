@@ -81,8 +81,8 @@ void vertex() {
 		material = PIECE_CUSTOM.y;
 #endif
 		box_sun = vec3(0.0);
-#if !defined(BAKED) && !defined(ROOF_TIMBER)
-		// A far chunk's stones stand on their flat faces, a roof's ceiling is no piece, and a boulder casts its own shape.
+#ifndef ROOF_TIMBER
+		// A roof's ceiling is no piece, and a boulder casts its own shape.
 		if (stone_style < 0 && abs(material - ELEMENT_ROOF) >= 0.5) {
 			box_sun = inverse(mat3(piece)) * sun_toward;
 		}
@@ -126,10 +126,6 @@ void vertex() {
 		}
 		style = stone_style;
 		tone = 0.35 + 0.3 * fract(sin(dot(laid_point(piece[3].xyz).xz, vec2(12.9898, 78.233))) * 43758.5453);
-#ifdef BAKED
-		VERTEX = world_pos;
-		NORMAL = world_nrm;
-#endif
 	}
 }
 

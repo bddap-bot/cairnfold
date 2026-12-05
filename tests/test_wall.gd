@@ -345,8 +345,10 @@ func _settled_chunks_draw_far_stones_and_stop_ivy_at_its_reach() -> void:
 			Wall.Part.IVY:
 				check(is_equal_approx(c.instance.visibility_range_end, ks[Wall.Part.IVY].reach + ks[Wall.Part.IVY].radius()), "ivy stops at its reach")
 			Wall.Part.MORTAR:
-				check(c.far == null and c.instance.visibility_range_end == 0.0, "mortar has no far mesh and no limit")
-	check(ks[Wall.Part.STONE].cell() < ks[Wall.Part.MORTAR].cell(), "what is cut by distance stands in finer chunks than what is drawn at every distance")
+				check(c.far != null and c.far.multimesh.mesh == Stones.far_mesh() and c.far.material_override == ks[Wall.Part.STONE].far_material, "mortar past the near distance is a plain box in the stones' far shader")
+			Wall.Part.STONE_SHADOW:
+				check(c.far == null and c.instance.visibility_range_end == 0.0, "a stone's shadow box has no far mesh and no limit")
+	check(ks[Wall.Part.STONE].cell() < ks[Wall.Part.STONE_SHADOW].cell(), "what is cut by distance stands in finer chunks than what is drawn at every distance")
 	m._process(0.0)
 	for key in stones:
 		var c: Masonry.Chunk = m._chunks[key]
