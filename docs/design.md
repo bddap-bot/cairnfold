@@ -1860,6 +1860,21 @@ and for each other unit that fit over its charge: `plaster_m2_near` 4.471 (3.883
 that costs less. The two houses are charged 5.75 ms where they were 5.71: what the far shader saves from the air it
 spends standing among them, now their dearest view.
 
+### Stones whole within 2 m at the fit step
+
+The build budget is priced at the bottom of the ladder (`Budget.fit_step()`), and standing among the two houses above
+was their dearest view there: every stone and tile within 4 m drew whole, rounded and per-pixel shaded. **Decision: the two
+bottom rungs draw stones and tiles whole only within 2 m**, a rung added for it ahead of the last, which still turns
+off people's own files; the governor climbs back to 4 m and past it whenever the frame has room. Over the same two houses (`demo/long-houses-ab.json`), two interleaved
+pairs of runs on one Quest 2, GPU ms at the fit step, mean of 6 readings a view:
+
+| View | Whole within 4 m | Whole within 2 m |
+| --- | --- | --- |
+| Inside the first house, along its ridge | 10.34 | 7.58 |
+| Along the houses | 8.63 | 8.65 |
+| Beside a house | 9.07 | 6.71 |
+| From the air | 9.26 | 9.15 |
+
 ## Automatic quality
 
 Directive (verbatim):

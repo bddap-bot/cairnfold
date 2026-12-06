@@ -535,7 +535,7 @@ func _frames_the_player_does_not_see_step_nothing_down() -> void:
 
 func _a_step_up_that_shows_at_once_waits_longest_and_longer_each_time_undone() -> void:
 	var pops := Quality.popping()
-	check(pops == PackedInt32Array([Quality.START - 3, Quality.START - 2, Quality.START - 1, Quality.ladder.size() - 4, Quality.ladder.size() - 3, Quality.ladder.size() - 2]), "the steps into 2x MSAA, each smaller swapchain, shadows off, a lower 3D scale and people without their own files pop, got %s" % [pops])
+	check(pops == PackedInt32Array([Quality.START - 3, Quality.START - 2, Quality.START - 1, Quality.ladder.size() - 5, Quality.ladder.size() - 4, Quality.ladder.size() - 2]), "the steps into 2x MSAA, each smaller swapchain, shadows off, a lower 3D scale and people without their own files pop, got %s" % [pops])
 	var g := Quality.Governor.new(10, PackedInt32Array([0]))
 	_down(g)
 	check(_feed(g, BUDGET * 0.1, 72 * 30) == 1, "a step up that pops waits more than a calm spell")

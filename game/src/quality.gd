@@ -60,7 +60,8 @@ const FLORA := [
 	[24.0, 20.0, 1, 4.0, 12.0],
 	[24.0, 20.0, 1, 4.0, 12.0, false, 1.0, true],
 	[24.0, 20.0, 1, 4.0, 12.0, false, 0.78, true],
-	[24.0, 20.0, 1, 4.0, 12.0, false, 0.78, false],
+	[24.0, 20.0, 1, 2.0, 12.0, false, 0.78, true],
+	[24.0, 20.0, 1, 2.0, 12.0, false, 0.78, false],
 ]
 ## The cheapest way of drawing the view with every reach whole.
 const START := 5
