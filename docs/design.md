@@ -1474,7 +1474,7 @@ charged: both builds' costs runs fit walls 5.6 to 5.9 µs a m² (4.293 charged),
 roof 17.8 to 20.8 (9.488), thatch 6.1 to 8.6 (3.834) and near thatch 8.5 to 10.0 (7.159), the hamlet from the air
 reading 9.65 to 10.08 ms. So `Budget.COSTS` takes the larger of the after runs' fits for each unit that fit over its charge:
 `wall_m2` 5.924, `plaster_m2` 1.752, `plaster_m2_near` 3.883, `roof_m2` 18.613, `thatch_m2` 7.11, `thatch_m2_near`
-9.47; every other unit fit under its charge and keeps it. `demo/fill.json` on that table with a looser room, 5.03 ms (the same base
+9.47; every other unit fit under its charge and keeps it (masonry since refitted, "Far masonry"). `demo/fill.json` on that table with a looser room, 5.03 ms (the same base
 with the 0.39 ms of wildlife the ponds alone once added), held 72 Hz in every phase: at the fit step its dearest view was four houses at their
 full room from the air, 7.52 ms, and with the governor freed the dearest was the typical garden standing, 9.48;
 some phases there dropped late frames as the ladder moved (35 at most), none fell below the refresh rate; so the 4.27 room holds with more to spare. The stress scene's lit houses (`lights/` in `demo/stress.json`)
@@ -1828,6 +1828,37 @@ ms.
   the walls did not take it back (the last cost 1.5 ms more from the air and 2.5 standing); grass and flowers drawn
   after masonry left at 0 saved nothing; and the GPU's per-second counters read the same fragments shaded in both. It lowers the dearest view from 12.66 to 12.06, so it stays. The two houses still read 0.5 to 1.0 ms over the
   governor's line from the air, so the table keeps their price.
+
+### Far masonry
+
+Past the fit step's `stone_near_m` every stone, tile, mortar bed, beam and floor board is a plain box drawn in
+`piece_far.gdshader`, which reads its light once a vertex and no detail texture. It drew only beams until the two
+houses above read over the governor's line; far stones and tiles had drawn in the stone shader, whose detail, moss and
+lamp reads run a fragment at a time. **Decision: one far shader for every masonry piece; the look it gives up
+is the detail texture, moss, lamp light through windows and winter snow on what stands past the near distance**, where a
+stone is a few pixels wide; glass keeps its colour and its night glow. A far shader that kept the stone shader's other
+per-vertex work (its room read stepping out of a shell, lamp light through glass, winter snow) read 11.35 to 11.40 ms
+from the air over the houses below, where the beam's shader read 9.02 to 9.20 on the same build, and 9.07 to 9.18 with
+the roof's read and the glass added: every far piece pays for each value a vertex works out, so the far shader keeps no more.
+
+Over the same two houses (`demo/long-houses-ab.json`), two interleaved pairs of runs on one Quest 2, GPU ms at the fit
+step, mean of 6 readings a view:
+
+| View | Stone shader far | `piece_far` far |
+| --- | --- | --- |
+| Inside the first house, along its ridge | 10.51 | 10.24 |
+| Along the houses | 11.17 | 8.72 |
+| Beside a house | 10.84 | 9.17 |
+| From the air | 12.18 | 9.10 |
+
+Refitted from two `demo/costs.json` runs of the landed build
+([record](../perf/quest-2/costs/20261206T043457Z-b90bd17.json),
+[record](../perf/quest-2/costs/20261206T045747Z-b90bd17.json)), the larger of the two for each unit the far shader
+draws: `wall_m2` 3.858 (5.924), `wall_m2_near` 8.658 (3.761), `roof_m2` 13.837 (18.613), `roof_m2_near` 3.934 (0);
+and for each other unit that fit over its charge: `plaster_m2_near` 4.471 (3.883), `fence_m2` 2.401 (2.271),
+`thatch_m2` 7.945 (7.11). The near excess rose by what the far rate fell: a near piece costs what it did, over a far one
+that costs less. The two houses are charged 5.75 ms where they were 5.71: what the far shader saves from the air it
+spends standing among them, now their dearest view.
 
 ## Automatic quality
 
@@ -6206,7 +6237,7 @@ oak colour independently of plaster, window frames and doors.
 `demo/timber.json` captures the front, gable and lantern-lit dusk view.
 
 A timber is its own masonry part. Near, it is a plain box: the lumpy stone mesh it used to borrow cost nine
-times the triangles and read no different on a planed beam. Far, it is the coarse stone in `timber_far.gdshader`,
+times the triangles and read no different on a planed beam. Far, it is a plain box in `piece_far.gdshader`, as every far piece is ("Far masonry"),
 which reads its bounce and lantern light once a vertex and no detail texture, which a few pixels wide averages to
 the beam's own colour. It casts its shadow with the stones. A roofed wall's top rail sits 4 cm under the eaves so
 the box's square edge stays under the tiles. The captures match the earlier framing at all three views, near and
@@ -6220,7 +6251,7 @@ between the earlier path, this one and none, three times over in alternating ord
 |---|---|---|---|---|
 | lumpy stone part (before) | +4.8 | +0.9 to +1.0 | +6.1 to +6.3 | +1.1 to +1.8 |
 | box near, coarse stone far | +5.6 | +0.9 | +7.6 | 0.0 |
-| box near, `timber_far` far | +3.5 to +3.8 | +0.4 | +4.8 to +5.6 | -0.4 to +0.1 |
+| box near, the far shader far | +3.5 to +3.8 | +0.4 | +4.8 to +5.6 | -0.4 to +0.1 |
 | box near, nothing far | +0.1 | -0.3 | +0.8 | -0.7 |
 
 Shadows, draw calls and triangles cost nothing measurable; turning the beams' shadows off left the totals within
@@ -6235,7 +6266,7 @@ timber (mean of the six, its standard error):
 
 | | Alsace aerial | Fachwerk aerial |
 |---|---|---|
-| box near, `timber_far` far | +1.9 (0.6) | +2.2 (0.7) |
+| box near, the far shader far | +1.9 (0.6) | +2.2 (0.7) |
 | far frame painted into the wall | +1.5 (0.9) | +1.5 (0.5) |
 
 The no-timber baseline itself moved 3 ms between rounds. The painted frame cut the wall's plaster, mortar and the
