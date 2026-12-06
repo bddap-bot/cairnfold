@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Converts CMU recordings (LICENSE-CMU) and a MakeHuman pose (LICENSE-MakeHuman) into animations/wave.tres and
-## animations/poses.json, authoring no pose; run as godot4 --headless --path game --script ../scripts/mocap.gd
+## animations/poses.json, inventing no pose; run as godot4 --headless --path game --script ../scripts/mocap.gd
 
 const SOURCE := "res://../third_party/"
 ## [name, CMU trial or BVH file, frame number, mirrored left for right, sits on a support with the feet on lower ground,
@@ -145,12 +145,18 @@ func _poses(folder: String) -> Error:
 		var flat: Vector3 = Vector3(forward.x, 0, forward.z) if Vector2(forward.x, forward.z).length() > 0.3 else (poses.head.origin - poses.root.origin) * Vector3(1, 0, 1)
 		var hands: Array = [poses.lhand.origin, poses.rhand.origin]
 		if p[5]:
-			# The recorded head looks aside; the player propped on the elbows looks where the body faces, at its pitch.
+			# The recorded head looks aside; the player propped on the elbows looks where the body faces, at its pitch, so
+			# the neck keeps its bend but not its twist.
 			var ahead: Vector3 = ((poses.head.origin - poses.root.origin) * Vector3(1, 0, 1)).normalized()
 			var chin: Vector3 = at.affine_inverse() * poses.chin.origin
 			at = Transform3D(Basis.looking_at(ahead * Vector2(forward.x, forward.z).length() + Vector3.UP * forward.y), at.origin)
 			flat = ahead
 			hands = [at * chin, at * chin]
+			var neck: Transform3D = poses.lowerneck
+			var on := (poses.thorax as Transform3D).basis.get_rotation_quaternion()
+			var turn := on.inverse() * neck.basis.get_rotation_quaternion()
+			var twist := Quaternion(0, turn.y, 0, turn.w).normalized()
+			poses.lowerneck = Transform3D(Basis(on * turn * twist.inverse()), neck.origin)
 		var level := Basis(Vector3.UP, atan2(-flat.x, -flat.z)).inverse()
 		var place := func(v: Vector3) -> Vector3: return level * Vector3(v.x - at.origin.x, (v.y - floor_y), v.z - at.origin.z) * scale
 		var bones := {}
@@ -203,7 +209,7 @@ const MAKEHUMAN := {
 	"rclavicle": ["shoulder01.R", "upperarm01.R"], "rhumerus": ["upperarm01.R", "lowerarm01.R"], "rhand": ["wrist.R", "wrist.R"],
 	"rfemur": ["upperleg02.R", "lowerleg01.R"], "rtibia": ["lowerleg01.R", "foot.R"], "rfoot": ["foot.R", "toe3-1.R"],
 	"rtoes": ["toe3-1.R", "toe3-2.R"],
-	"chin": ["oris02", "oris02"],
+	"chin": ["special04", "special04"],
 }
 ## MakeHuman's BVH stands Z up facing -Y; `_cmu`'s recordings stand Y up facing +Z.
 const UPRIGHT := Basis(Vector3.RIGHT, -PI / 2)

@@ -2,17 +2,18 @@ MakeHuman Community pose "sohh lying"
 Asset record: node 2603 in http://www.makehumancommunity.org/sites/default/files/assets.json
 File: http://files.makehumancommunity.org/sites/default/files/poses/5500/29397480/sohh_lying.bvh
 Author: sohh (MakeHuman Community user 5500), published 2020-07-03
-License: CC0 1.0 Universal (public domain dedication),
+License: CC0 (Creative Commons public domain dedication),
 https://creativecommons.org/publicdomain/zero/1.0/
 
 CC0 asks for no attribution; this file records the source anyway. Cairnfold includes
 this human-made pose as part of the game. It is not relicensed under Cairnfold's
 MIT/Apache licenses. The original file is in third_party/makehuman/.
-scripts/mocap.gd converts its one frame, authoring no rotations, into the body pose
+scripts/mocap.gd converts its one frame, inventing no pose, into the body pose
 "front, on the elbows" in game/animations/poses.json: each bone's turn from the
 skeleton's rest, the arms' rest turned from MakeHuman's lowered arms to the T-pose's
-level ones. The head looks where the body faces at the recording's pitch, and the
-hands are read under the chin, at the recording's lower lip.
+level ones. The head looks where the body faces at the recording's pitch, the neck
+keeping its bend but not its turn aside, and the hands are read under the
+chin, at the chin joint of the recording.
 
 Original file SHA-256:
 sohh_lying.bvh: c205d872725b3827769b605f87246aa71b02d253e350080c6cb918e91151ddc1

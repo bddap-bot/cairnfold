@@ -129,10 +129,9 @@ The data is not covered by the game’s code licenses.
 `LICENSE-MakeHuman` ships the same way. It records the one MakeHuman Community
 pose used, "sohh lying" (CC0), lying on the front propped on the elbows, with its
 file's hash; the original BVH is in `third_party/makehuman/` and `scripts/mocap.gd`
-converts it too. CMU's lying and getting-up trials (all 2514 trials checked) hold no
-such pose, nor do MakeHuman's official CC0 pose packs (poses01–05), HDM05,
-100STYLE, Rokoko's free motions, Quaternius' or KayKit's animation packs. Mixamo
-has one, but its terms forbid redistributing the raw file in a public repository.
+converts it too. CMU's lying and getting-up trials (140_01–04, 140_08–09,
+77_16–18, 111_06, 114_11) hold no such pose, nor do MakeHuman's official CC0 pose
+packs (poses01–05).
 
 VRoid’s official VRMA_02 Greeting was also checked at
 https://vroid.booth.pm/items/5512385. Its commercial license requires attribution

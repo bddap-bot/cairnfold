@@ -45,6 +45,8 @@
   {"op": "capture", "name": "pose-front-on-the-elbows-a"},
   {"op": "view", "eye": [-1.7, 0.8, 0.5], "at": [0, 0.35, 0], "ground": true},
   {"op": "capture", "name": "pose-front-on-the-elbows-b"},
+  {"op": "view", "eye": [0.3, 1.5, 0.9], "at": [0, 0.3, 0], "ground": true},
+  {"op": "capture", "name": "pose-front-on-the-elbows-c"},
   {"op": "digest", "name": "host-front-on-the-elbows"},
   {"op": "until", "digests": ["guest-sitting-hands-forward"], "seconds": 60},
   {"op": "wait", "seconds": 2.5},

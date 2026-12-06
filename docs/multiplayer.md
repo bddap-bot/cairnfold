@@ -189,7 +189,8 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   a roof's edge) with the feet on lower ground. Each is one frame of a CMU
   motion-capture trial (`LICENSE-CMU`), or for the elbows a MakeHuman Community pose
   (`LICENSE-MakeHuman`), converted by
-  `scripts/mocap.gd` into each humanoid bone's turn from the recording's T-pose, so
+  `scripts/mocap.gd` into each humanoid bone's turn from the recording's T-pose
+  (MakeHuman's lowered arms turned level), so
   every avatar, built-in or a player's own, takes the same turns from its own
   T-pose. `Posture` (game/src/posture.gd) picks the pose from the head and both hands
   over what is under them: the eyes' height over the support behind them, whether the
