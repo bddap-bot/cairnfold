@@ -15,6 +15,7 @@ var texture := ImageTexture.create_from_image(image)
 var looks := PackedColorArray()
 var _dirty := {}
 var _whole := true
+var _kept: Image
 var _flushed := -FLUSH_MSEC
 
 
@@ -34,6 +35,21 @@ static func look(color: Color, custom: Color) -> Color:
 
 func touch(at: Vector3) -> void:
 	_dirty[Terrain.grid_point(at.x, at.z)] = true
+
+
+## The meadow's own clumps, all standing as kept, painted once for `restore_kept`.
+func keep(pool: Flora.Pool) -> void:
+	_whole = true
+	flush(pool)
+	_kept = image.duplicate() as Image
+
+
+## Every clump but those kept gone, each kept one standing: a wipe's cover, without repainting all 22000.
+func restore_kept() -> void:
+	image.copy_from(_kept)
+	_dirty.clear()
+	_whole = false
+	texture.update(image)
 
 
 func flush(pool: Flora.Pool) -> void:

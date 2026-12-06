@@ -93,6 +93,16 @@ func _a_wipe_empties_every_layer_and_undo_brings_it_all_back() -> void:
 	var meadow: Array = flora.groups[0]
 	check(meadow.all(func(p: Flora.Plant) -> bool: return p.shown() == (p.pool == flora.grass)), "of the meadow's own plants only its grass stands")
 	check(flora.grass.size() == flora.grass.kept and flora.flowers.size() == flora.flowers.kept and flora.trunks.size() == flora.trunks.kept, "and nothing painted or planted")
+	var terrain: Terrain = world.terrain
+	check(terrain.first() and terrain._steep == terrain._steeps(), "the ground's steepness is the first ground's")
+	check([flora.grass, flora.flowers].all(func(pool: Flora.Pool) -> bool: return range(pool.kept).all(func(i: int) -> bool: return pool.plants[i].rock == terrain.rock_at(pool.plants[i].anchor.x, pool.plants[i].anchor.z))), "each meadow plant stands on rock or off it as the ground has it")
+	var cover := flora.grass.cover
+	cover.flush(flora.grass)
+	var flushed := cover.image.get_data()
+	cover._whole = true
+	cover.flush(flora.grass)
+	check(cover.image.get_data() == flushed, "the grass's far cover is what a whole repaint draws")
+	check(flora.grass.near(Vector3.ZERO, 200.0).size() == flora.grass.kept, "only the meadow's own clumps are found near")
 	check(world.palette.season == season, "the garden keeps its season")
 	var wiped := _picture()
 	await play([{"op": "press", "button": "dpad_down"}])

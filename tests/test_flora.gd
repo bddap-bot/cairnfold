@@ -570,6 +570,7 @@ func _ground_paints_far_grass() -> void:
 	var rng := _rng(92)
 	var pool := flora.grass
 	var cover := pool.cover
+	pool.keep()
 	var at := Vector3(4.1, 0, 5.1)
 	var t := Terrain.grid_point(at.x, at.z)
 	var p := flora.add_grass(at, rng)

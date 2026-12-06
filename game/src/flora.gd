@@ -61,7 +61,9 @@ class Pool:
 	var _count := 0
 	var last := -1
 	var _next := 0
+	## A slot's plant is current while its stamp is the slot's; every stamp handed out is new.
 	var stamps := PackedInt32Array()
+	var _stamp := 0
 	var anchors := PackedVector3Array()
 	## Bumped on every change to `anchors` or a plant's transform; readers cache against it.
 	var anchored := 0
@@ -86,6 +88,9 @@ class Pool:
 	## Each kept MultiMesh's buffer with every kept plant shown as kept, then, once `bake_kept` has hidden them, hidden.
 	var _baked := {}
 	var _kept_rock := PackedByteArray()
+	## Kept slots whose plant stands on rock, or off it, unlike where it was kept.
+	var _off_kept := {}
+	var _kept_grid := {}
 	var _centres := PackedVector2Array()
 	var _cell_layers := PackedInt32Array()
 	var indexed := false
@@ -125,7 +130,7 @@ class Pool:
 			_next = (_next + 1) % capacity
 			_unpatch(i - kept)
 		last = i
-		if indexed and plants[i] != null:
+		if indexed and plants[i] != null and plants[i].current():
 			_unindex(i)
 		if cover != null and plants[i] != null:
 			cover.touch(plants[i].anchor)
@@ -144,7 +149,8 @@ class Pool:
 			far.set_instance_transform(i, _xforms[i])
 			far.set_instance_color(i, color)
 			far.set_instance_custom_data(i, custom)
-		stamps[i] += 1
+		_stamp += 1
+		stamps[i] = _stamp
 		anchors[i] = anchor
 		anchored += 1
 		plants[i] = Plant.new(self, i, xform, anchor)
@@ -309,9 +315,12 @@ class Pool:
 		_kept_rock.resize(kept)
 		for i in kept:
 			_kept_rock[i] = int(plants[i].rock)
+		_kept_grid = _grid.duplicate(true)
 		capacity -= kept
 		_count = 0
 		_patch_of.fill(null)
+		if cover != null:
+			cover.keep(self)
 
 	## As MultiMesh.buffer lays out `slots`' instances, each its transform's three basis rows, each ending in an origin
 	## component, then its colour and custom data. A slot past the plants is left zero.
@@ -364,14 +373,23 @@ class Pool:
 	func size() -> int:
 		return kept + _count
 
+	## Every painted plant goes, all at once: one at a time, 12000 painted clumps held a Steam Deck's frame. Their
+	## plants stay in `plants`, no longer current, until a slot is painted again, as freeing 12000 at once costs a frame
+	## too. Kept plants never move from their grid squares.
 	func reset() -> void:
-		for i in range(kept, size()):
+		var end := size()
+		if end > kept:
+			_stamp += 1
+			var fresh := PackedInt32Array()
+			fresh.resize(end - kept)
+			fresh.fill(_stamp)
+			stamps = stamps.slice(0, kept) + fresh + stamps.slice(end)
 			if indexed:
-				_unindex(i)
-			if cover != null:
-				cover.touch(plants[i].anchor)
-			plants[i] = null
-			stamps[i] += 1
+				_grid = _kept_grid.duplicate(true)
+		if cover != null:
+			cover.restore_kept()
+			for slot: int in _off_kept:
+				cover.touch(plants[slot].anchor)
 		for p: Patch in _patches.values():
 			p.slots.clear()
 			p.survivors = 0
@@ -406,6 +424,7 @@ class Pool:
 			p.drawn = on
 			p.rock = _kept_rock[i] == 1
 			anchors[i] = p.anchor if on else GONE
+		_off_kept.clear()
 		anchored += 1
 		draws += 1
 
@@ -450,7 +469,7 @@ class Pool:
 			cover.touch(p.anchor)
 		p.anchor += by
 		p.xform.origin += by
-		p.rock = soil and terrain.rock_at(p.anchor.x, p.anchor.z)
+		_set_rock(p, soil and terrain.rock_at(p.anchor.x, p.anchor.z))
 		if anchors[p.slot] != GONE:
 			anchors[p.slot] = p.anchor
 		anchored += 1
@@ -474,11 +493,15 @@ class Pool:
 		if p.slot < kept:
 			_cover_cell(p.slot)
 
+	## On the ground as first laid, kept plants stand as kept but for `_off_kept`: visiting all 22000 kept clumps after a
+	## wipe held a Steam Deck's frame.
 	func reground(area: Rect2) -> void:
 		if not soil:
 			return
 		var slots: Array = range(size())
-		if indexed:
+		if terrain.first():
+			slots = _off_kept.keys() + range(kept, size())
+		elif indexed:
 			slots = []
 			var lo := square(Vector3(area.position.x, 0, area.position.y))
 			var hi := square(Vector3(area.end.x, 0, area.end.y))
@@ -491,9 +514,18 @@ class Pool:
 				continue
 			var rock := terrain.rock_at(p.anchor.x, p.anchor.z)
 			if rock != p.rock:
-				p.rock = rock
+				_set_rock(p, rock)
 				if p.drawn:
 					place(slot, p.xform)
+
+	func _set_rock(p: Plant, rock: bool) -> void:
+		p.rock = rock
+		if p.slot >= kept:
+			return
+		if rock == (_kept_rock[p.slot] == 1):
+			_off_kept.erase(p.slot)
+		else:
+			_off_kept[p.slot] = true
 
 	static func _drawn_as(xform: Transform3D, rock: bool) -> Transform3D:
 		return Transform3D(Basis.from_scale(Vector3.ZERO), xform.origin) if rock else xform

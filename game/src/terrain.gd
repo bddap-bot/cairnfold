@@ -20,6 +20,10 @@ const ROOM := AABB(Vector3(-SIZE * 0.5 - BANK, -RELIEF - 30.0, -SIZE * 0.5 - BAN
 const ROCK := Vector2(0.36, 0.48)
 
 var _heights := base_heights()
+var _first_heights := _heights.duplicate()
+## The first ground's steepness, block tops and texture, once shown: laying all of it again point by point held a Steam
+## Deck's frame on a wipe.
+var _first := {}
 var _steep := _steeps()
 ## Per hand, not yet baked into the heights, so a stroke never rewrites the grid: centre x, z, radius, lift.
 var _humps: Array[Vector4] = [NO_HUMP, NO_HUMP]
@@ -389,7 +393,21 @@ func read(cells: Rect2i) -> PackedFloat32Array:
 	return out
 
 
+## Whether the ground lies as it was first laid.
+func first() -> bool:
+	return _heights == _first_heights
+
+
 func write(cells: Rect2i, values: PackedFloat32Array) -> void:
+	if cells == ALL and values == _first_heights and not _first.is_empty():
+		_heights = _first_heights.duplicate()
+		_steep = _first.steep.duplicate()
+		_tops = _first.tops.duplicate()
+		heights_revision += 1
+		_image.copy_from(_first.image)
+		_texture.update(_image)
+		_sync_water(ALL)
+		return
 	var n := 0
 	for j in range(cells.position.y, cells.end.y):
 		for i in range(cells.position.x, cells.end.x):
@@ -410,6 +428,8 @@ func install() -> void:
 	_image = Image.create_empty(VERTS, VERTS, false, Image.FORMAT_RGBAH)
 	_texture = ImageTexture.create_from_image(_image)
 	_sync(ALL)
+	if first():
+		_first = {"steep": _steep.duplicate(), "tops": _tops.duplicate(), "image": _image.duplicate()}
 	RenderingServer.global_shader_parameter_set(&"ground_height", _texture)
 	RenderingServer.global_shader_parameter_set(&"ground_grid", Vector3(-SIZE * 0.5, STEP, VERTS))
 	_share_humps()
@@ -474,6 +494,10 @@ func _sync(cells: Rect2i) -> void:
 	if not shown:
 		return
 	_texture.update(_image)
+	_sync_water(cells)
+
+
+func _sync_water(cells: Rect2i) -> void:
 	if _water_image == null:
 		return
 	var wet := false
