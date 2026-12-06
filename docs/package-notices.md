@@ -126,12 +126,13 @@ and sit in, with every original file's hash. The original ASF/AMC inputs are in
 `third_party/cmu/`; `scripts/mocap.gd` converts them without authoring motion.
 The data is not covered by the game’s code licenses.
 
-A pose lying on the front propped on the elbows was looked for and not found:
-CMU's lying and getting-up trials (140_01–04, 140_08–09, 77_16–18, 111_06,
-114_11) hold push-ups and lying back on the elbows but not that pose, and
-MakeHuman's CC0 pose packs (poses01–05) hold a yoga cobra on straight arms, a
-push-up and a prostrate kneel. A player lying so shows the front pose, with the
-head and hands where they are tracked.
+`LICENSE-MakeHuman` ships the same way. It records the one MakeHuman Community
+pose used, "sohh lying" (CC0), lying on the front propped on the elbows, with its
+file's hash; the original BVH is in `third_party/makehuman/` and `scripts/mocap.gd`
+converts it too. CMU's lying and getting-up trials (all 2514 trials checked) hold no
+such pose, nor do MakeHuman's official CC0 pose packs (poses01–05), HDM05,
+100STYLE, Rokoko's free motions, Quaternius' or KayKit's animation packs. Mixamo
+has one, but its terms forbid redistributing the raw file in a public repository.
 
 VRoid’s official VRMA_02 Greeting was also checked at
 https://vroid.booth.pm/items/5512385. Its commercial license requires attribution

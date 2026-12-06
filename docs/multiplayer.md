@@ -184,9 +184,11 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   scales either side. On a flat screen the eyes stand at the avatar's eye height.
 - **Lying and sitting.** A player lying down or sitting is shown in a recorded human
   pose: on the back, on either side (one recording and its mirror), on the front,
-  sitting on the ground with the hands forward or leaning back on them, or sitting on
-  a ledge (a stair, a floor's or a roof's edge) with the feet on lower ground. Each is
-  one frame of a CMU motion-capture trial (`LICENSE-CMU`), converted by
+  on the front propped on the elbows with the head up, sitting on the ground with the
+  hands forward or leaning back on them, or sitting on a ledge (a stair, a floor's or
+  a roof's edge) with the feet on lower ground. Each is one frame of a CMU
+  motion-capture trial (`LICENSE-CMU`), or for the elbows a MakeHuman Community pose
+  (`LICENSE-MakeHuman`), converted by
   `scripts/mocap.gd` into each humanoid bone's turn from the recording's T-pose, so
   every avatar, built-in or a player's own, takes the same turns from its own
   T-pose. `Posture` (game/src/posture.gd) picks the pose from the head and both hands
@@ -201,9 +203,9 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   recording's upper arms do. Three trackers cannot tell sitting on the ground from
   crouching or kneeling, so an upright head 1 m or more over its support stands,
   whatever the hands do, and a head lowered for a moment to work the ground keeps
-  standing; only a head held low sits. A pose lying on the front propped on the
-  elbows has no licensed human recording (docs/package-notices.md), so a player lying
-  so shows the front pose. The figures on the inventory wheel always stand. `scripts/poses.sh`
+  standing; only a head held low sits. Propped on the elbows, the head looks ahead at
+  half a metre, the hands read under the chin; face down on the front, it is low and
+  looks at the ground. The figures on the inventory wheel always stand. `scripts/poses.sh`
   captures a guest's avatar in each pose as a host sees it, the tracked head and
   hands drawn as markers.
 - **Gaze.** Every avatar, built-in or a player's own, points its eyes through one path,

@@ -7,6 +7,7 @@ func _run() -> void:
 	_each_recorded_pose_reads_as_itself()
 	_standing_takes_upright_heads()
 	_a_ledge_needs_a_drop_ahead()
+	_the_elbows_need_the_head_up_and_the_hands_under_the_chin()
 	_heading_turns_recorded_eyes_onto_tracked_ones()
 	_switches_wait_and_blend()
 	_a_still_player_is_probed_seldom()
@@ -83,6 +84,25 @@ func _a_ledge_needs_a_drop_ahead() -> void:
 	var behind := t[0].origin + Vector3(0, 0, Posture.SEAT_BACK)
 	reading = Posture.reading(t[0], t[1].origin, t[2].origin, _support(0.0, behind, Posture.poses[ledge].seat))
 	check(Posture.nearest(reading, Posture.STANDING) == ledge, "and over a ledge they do")
+
+
+func _the_elbows_need_the_head_up_and_the_hands_under_the_chin() -> void:
+	var elbows := _index("front, on the elbows")
+	var flat := _support(0.0)
+	var t := _tracked(elbows, 0.6, Vector3.ZERO)
+	var chin := t[0].origin + Vector3(0, -0.12, 0)
+	check(Posture.nearest(Posture.reading(t[0], chin, chin, flat), Posture.STANDING) == elbows, "propped on the elbows with fists under the chin reads as on the elbows")
+	var pitch := rad_to_deg(asin(-t[0].basis.z.y))
+	check(absf(pitch) < 15.0, "on the elbows the recorded head looks ahead, not down (%.1f degrees)" % pitch)
+	var sides := [t[0] * Vector3(-0.35, -0.5, 0.1), t[0] * Vector3(0.35, -0.5, 0.1)]
+	for s in 2:
+		sides[s].y = 0.05
+	var got := Posture.nearest(Posture.reading(t[0], sides[0], sides[1], flat), Posture.STANDING)
+	check(got != elbows, "the head up with the hands on the ground at the sides is not on the elbows (%s)" % Posture.poses[got].name)
+	var front := _tracked(_index("front"), 0.6, Vector3.ZERO)
+	var under := front[0].origin + Vector3(0, -0.12, 0)
+	got = Posture.nearest(Posture.reading(front[0], under, under, flat), Posture.STANDING)
+	check(got == _index("front"), "the face down on the ground, hands under the chin or not, is the front pose (%s)" % Posture.poses[got].name)
 
 
 func _heading_turns_recorded_eyes_onto_tracked_ones() -> void:

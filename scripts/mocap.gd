@@ -1,18 +1,20 @@
 extends SceneTree
 
-## Converts CMU recordings (LICENSE-CMU) into animations/wave.tres and animations/poses.json, authoring no pose; run as
-## godot4 --headless --path game --script ../scripts/mocap.gd
+## Converts CMU recordings (LICENSE-CMU) and a MakeHuman pose (LICENSE-MakeHuman) into animations/wave.tres and
+## animations/poses.json, authoring no pose; run as godot4 --headless --path game --script ../scripts/mocap.gd
 
-const SOURCE := "res://../third_party/cmu/"
-## [name, trial, AMC frame number, mirrored left for right, sits on a support with the feet on lower ground].
+const SOURCE := "res://../third_party/"
+## [name, CMU trial or BVH file, frame number, mirrored left for right, sits on a support with the feet on lower ground,
+## hands under the chin].
 const POSES := [
-	["back", "140_08", 1, false, false],
-	["side", "140_03", 1, false, false],
-	["side, mirrored", "140_03", 1, true, false],
-	["front", "140_01", 1, false, false],
-	["sitting, hands forward", "82_05", 1, false, false],
-	["sitting, leaning back", "82_05", 2197, false, false],
-	["sitting on a ledge", "14_31", 721, false, true],
+	["back", "140_08", 1, false, false, false],
+	["side", "140_03", 1, false, false, false],
+	["side, mirrored", "140_03", 1, true, false, false],
+	["front", "140_01", 1, false, false, false],
+	["sitting, hands forward", "82_05", 1, false, false, false],
+	["sitting, leaning back", "82_05", 2197, false, false, false],
+	["sitting on a ledge", "14_31", 721, false, true, false],
+	["front, on the elbows", "makehuman/sohh_lying.bvh", 1, false, false, true],
 ]
 ## The head and hands follow tracking instead; the upper arm stays to say which way the elbow points.
 const BONES := {
@@ -35,7 +37,7 @@ func skeleton(file: String) -> Dictionary:
 	var parents := {}
 	var section := ""
 	var bone := {}
-	for line in FileAccess.open(SOURCE + file, FileAccess.READ).get_as_text().split("\n"):
+	for line in FileAccess.open(SOURCE + "cmu/" + file, FileAccess.READ).get_as_text().split("\n"):
 		var words := line.strip_edges().split(" ", false)
 		if words.is_empty():
 			continue
@@ -58,7 +60,7 @@ func skeleton(file: String) -> Dictionary:
 
 func frames(file: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for line in FileAccess.open(SOURCE + file, FileAccess.READ).get_as_text().split("\n"):
+	for line in FileAccess.open(SOURCE + "cmu/" + file, FileAccess.READ).get_as_text().split("\n"):
 		var words := line.strip_edges().split(" ", false)
 		if words.is_empty() or words[0].begins_with("#") or words[0].begins_with(":"):
 			continue
@@ -131,25 +133,24 @@ func _wave(folder: String) -> Error:
 ## basis columns then origin; `hands` left and right; `seat` the hips' height on a support, else 0.
 func _poses(folder: String) -> Error:
 	var out := []
-	var skeletons := {}
-	var recordings := {}
+	var cmu := {}
 	for p: Array in POSES:
-		var subject: String = p[1].get_slice("_", 0)
-		if not skeletons.has(subject):
-			skeletons[subject] = skeleton(subject + ".asf")
-		if not recordings.has(p[1]):
-			recordings[p[1]] = frames(p[1] + ".amc")
-		var skel: Dictionary = skeletons[subject]
-		var rest := posed(skel, {})
-		var scale: float = Rig.EYE / (eyes(skel, rest).origin.y - minf(rest.ltoes.origin.y, rest.rtoes.origin.y))
-		var poses := posed(skel, recordings[p[1]][p[2] - 1])
-		if p[3]:
-			poses = _mirrored(poses)
-		var floor_y: float = poses.values().reduce(func(m: float, t: Transform3D) -> float: return minf(m, t.origin.y), INF)
-		var at := eyes(skel, poses)
+		var r: Dictionary = _bvh(p[1], p[2], p[3]) if p[1].ends_with(".bvh") else _cmu(p[1], p[2], p[3], cmu)
+		var poses: Dictionary = r.poses
+		var floor_y: float = r.floor
+		var scale: float = r.scale
+		var at: Transform3D = poses.eyes
 		var forward := at.basis * Vector3.FORWARD
 		# Looking up or down, the hips-to-head line stands in for the heading.
 		var flat: Vector3 = Vector3(forward.x, 0, forward.z) if Vector2(forward.x, forward.z).length() > 0.3 else (poses.head.origin - poses.root.origin) * Vector3(1, 0, 1)
+		var hands: Array = [poses.lhand.origin, poses.rhand.origin]
+		if p[5]:
+			# The recorded head looks aside; the player propped on the elbows looks where the body faces, at its pitch.
+			var ahead: Vector3 = ((poses.head.origin - poses.root.origin) * Vector3(1, 0, 1)).normalized()
+			var chin: Vector3 = at.affine_inverse() * poses.chin.origin
+			at = Transform3D(Basis.looking_at(ahead * Vector2(forward.x, forward.z).length() + Vector3.UP * forward.y), at.origin)
+			flat = ahead
+			hands = [at * chin, at * chin]
 		var level := Basis(Vector3.UP, atan2(-flat.x, -flat.z)).inverse()
 		var place := func(v: Vector3) -> Vector3: return level * Vector3(v.x - at.origin.x, (v.y - floor_y), v.z - at.origin.z) * scale
 		var bones := {}
@@ -157,7 +158,7 @@ func _poses(folder: String) -> Error:
 			var q := (level * (poses[BONES[b]] as Transform3D).basis * TURN).get_rotation_quaternion()
 			bones[b] = [q.x, q.y, q.z, q.w]
 		var e := Transform3D(level * at.basis, place.call(at.origin))
-		var hands := [place.call(poses.lhand.origin), place.call(poses.rhand.origin)]
+		hands = hands.map(place)
 		out.append({
 			"name": p[0], "trial": p[1], "frame": p[2], "mirrored": p[3], "bones": bones,
 			"eyes": [e.basis.x.x, e.basis.x.y, e.basis.x.z, e.basis.y.x, e.basis.y.y, e.basis.y.z, e.basis.z.x, e.basis.z.y, e.basis.z.z, e.origin.x, e.origin.y, e.origin.z],
@@ -170,6 +171,115 @@ func _poses(folder: String) -> Error:
 		return FileAccess.get_open_error()
 	f.store_string(JSON.stringify(out, "\t") + "\n")
 	return OK
+
+
+## {poses: CMU bone -> its turn from the T-pose at its far end, plus `eyes`; floor: lowest height; scale: to metres}.
+func _cmu(trial: String, frame: int, mirrored: bool, cache: Dictionary) -> Dictionary:
+	var subject := trial.get_slice("_", 0)
+	if not cache.has(subject):
+		cache[subject] = skeleton(subject + ".asf")
+	if not cache.has(trial):
+		cache[trial] = frames(trial + ".amc")
+	var skel: Dictionary = cache[subject]
+	var rest := posed(skel, {})
+	var poses := posed(skel, cache[trial][frame - 1])
+	if mirrored:
+		poses = _mirrored(poses)
+	poses.eyes = eyes(skel, poses)
+	return {
+		"poses": poses,
+		"floor": poses.values().reduce(func(m: float, t: Transform3D) -> float: return minf(m, t.origin.y), INF),
+		"scale": Rig.EYE / (eyes(skel, rest).origin.y - minf(rest.ltoes.origin.y, rest.rtoes.origin.y)),
+	}
+
+
+## MakeHuman's default skeleton, as `_cmu` names its bones: [joint whose turn it takes, the joint at its far end].
+const MAKEHUMAN := {
+	"root": ["root", "root"], "lowerback": ["spine04", "spine03"], "upperback": ["spine03", "spine02"],
+	"thorax": ["spine02", "neck01"], "lowerneck": ["neck01", "head"], "head": ["head", "head"],
+	"lclavicle": ["shoulder01.L", "upperarm01.L"], "lhumerus": ["upperarm01.L", "lowerarm01.L"], "lhand": ["wrist.L", "wrist.L"],
+	"lfemur": ["upperleg02.L", "lowerleg01.L"], "ltibia": ["lowerleg01.L", "foot.L"], "lfoot": ["foot.L", "toe3-1.L"],
+	"ltoes": ["toe3-1.L", "toe3-2.L"],
+	"rclavicle": ["shoulder01.R", "upperarm01.R"], "rhumerus": ["upperarm01.R", "lowerarm01.R"], "rhand": ["wrist.R", "wrist.R"],
+	"rfemur": ["upperleg02.R", "lowerleg01.R"], "rtibia": ["lowerleg01.R", "foot.R"], "rfoot": ["foot.R", "toe3-1.R"],
+	"rtoes": ["toe3-1.R", "toe3-2.R"],
+	"chin": ["oris02", "oris02"],
+}
+## MakeHuman's BVH stands Z up facing -Y; `_cmu`'s recordings stand Y up facing +Z.
+const UPRIGHT := Basis(Vector3.RIGHT, -PI / 2)
+
+
+## As `_cmu`, from a BVH file's frame.
+func _bvh(file: String, frame: int, mirrored: bool) -> Dictionary:
+	var text := FileAccess.open(SOURCE + file, FileAccess.READ).get_as_text().replace("\t", " ").replace("\n", " ").replace("\r", " ").split(" ", false)
+	var joints: Array[Dictionary] = []
+	var stack: Array[int] = []
+	var i := 0
+	while text[i] != "MOTION":
+		match text[i]:
+			"ROOT", "JOINT":
+				joints.append({"name": text[i + 1], "parent": -1 if stack.is_empty() else stack[-1], "offset": Vector3.ZERO, "channels": []})
+				i += 1
+			"End":
+				joints.append({"name": "", "parent": stack[-1], "offset": Vector3.ZERO, "channels": []})
+			"{":
+				stack.append(joints.size() - 1)
+			"}":
+				stack.pop_back()
+			"OFFSET":
+				joints[stack[-1]].offset = Vector3(float(text[i + 1]), float(text[i + 2]), float(text[i + 3]))
+				i += 3
+			"CHANNELS":
+				joints[stack[-1]].channels = Array(text.slice(i + 2, i + 2 + int(text[i + 1])))
+				i += 1 + int(text[i + 1])
+		i += 1
+	i += 6
+	var channels := 0
+	for j in joints:
+		channels += j.channels.size()
+	i += (frame - 1) * channels
+	var at := {}
+	var rest := {}
+	var floor_y := INF
+	var rest_floor := INF
+	for k in joints.size():
+		var j := joints[k]
+		var local := Transform3D(Basis.IDENTITY, j.offset)
+		for c: String in j.channels:
+			var v := float(text[i])
+			i += 1
+			match c:
+				"Xposition": local.origin.x = v
+				"Yposition": local.origin.y = v
+				"Zposition": local.origin.z = v
+				"Xrotation": local.basis *= Basis(Vector3.RIGHT, deg_to_rad(v))
+				"Yrotation": local.basis *= Basis(Vector3.UP, deg_to_rad(v))
+				"Zrotation": local.basis *= Basis(Vector3.BACK, deg_to_rad(v))
+		var parent: int = j.parent
+		var world: Transform3D = local if parent < 0 else at[parent] * local
+		var standing: Vector3 = j.offset if parent < 0 else rest[parent] + j.offset
+		at[k] = world
+		rest[k] = standing
+		floor_y = minf(floor_y, (UPRIGHT * world.origin).y)
+		rest_floor = minf(rest_floor, (UPRIGHT * standing).y)
+	var named := {}
+	for k in joints.size():
+		named[joints[k].name] = k
+	var poses := {}
+	for b: String in MAKEHUMAN:
+		var turn: Basis = at[named[MAKEHUMAN[b][0]]].basis
+		var basis := UPRIGHT * turn * UPRIGHT.inverse()
+		if b.ends_with("clavicle") or b.ends_with("humerus"):
+			# MakeHuman's rest hangs the arms down; the T-pose holds them level.
+			var down: Vector3 = (UPRIGHT * (rest[named[MAKEHUMAN[b][1]]] - rest[named[MAKEHUMAN[b][0]]])).normalized()
+			basis *= Basis(Quaternion(Vector3.RIGHT if b.begins_with("l") else Vector3.LEFT, down))
+		poses[b] = Transform3D(basis, UPRIGHT * at[named[MAKEHUMAN[b][1]]].origin)
+	var eye_at: Vector3 = UPRIGHT * (at[named["eye.L"]].origin + at[named["eye.R"]].origin) * 0.5
+	poses.eyes = Transform3D(poses.head.basis * TURN, eye_at)
+	if mirrored:
+		poses = _mirrored(poses)
+	var standing_eyes: float = (UPRIGHT * (rest[named["eye.L"]] + rest[named["eye.R"]]) * 0.5).y
+	return {"poses": poses, "floor": floor_y, "scale": Rig.EYE / (standing_eyes - rest_floor)}
 
 
 func _mirrored(poses: Dictionary) -> Dictionary:
