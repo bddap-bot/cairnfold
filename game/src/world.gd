@@ -1092,9 +1092,10 @@ func _apply(cmd: Dictionary) -> Dictionary:
 			var sun := time
 			var running := pace
 			var air := weather
+			var bare := _on_bare(cmd.cmds)
 			_hushed(func() -> void:
-				_clear()
-				_rebuild(cmd.cmds)
+				_clear(not bare.is_empty())
+				_rebuild(cmd.cmds if bare.is_empty() else bare)
 				_show_sky(sun)
 				pace = running
 				_show_weather(air))
@@ -1392,8 +1393,9 @@ func restore(snap: Dictionary) -> int:
 
 func _restore(snap: Dictionary) -> int:
 	var start := Time.get_ticks_usec()
+	var bare := _on_bare(snap.cmds)
 	var applied: int = _hushed(func() -> int:
-		_clear()
+		_clear(not bare.is_empty())
 		marks.clear()
 		flora.clear_ghosts()
 		stacks.clear()
@@ -1401,7 +1403,7 @@ func _restore(snap: Dictionary) -> int:
 		for t in _sent.keys():
 			_settle(t)
 		restored.emit()
-		return _rebuild(snap.cmds))
+		return _rebuild(snap.cmds if bare.is_empty() else bare))
 	seq = snap.seq
 	flora.grow_now()
 	loaded.emit()
@@ -1461,6 +1463,30 @@ func _clear(bare := false) -> void:
 	if sculpted:
 		ground_grab.restore(Terrain.ALL, Terrain.base_heights())
 		sculpted = false
+
+
+## `cmds` to rebuild from a bare meadow, if they hide all its scenery as a wiped garden's do, without hiding it again;
+## else none. Showing the scenery only for `cmds` to hide it plant by plant held a Steam Deck's frame.
+func _on_bare(cmds: Array) -> Array:
+	for k in cmds.size():
+		var c: Variant = cmds[k]
+		if not (c is Dictionary and c.get("op") == "show" and not c.get("on", true) and c.get("plants") is Dictionary and c.plants.get(0) is PackedInt32Array):
+			continue
+		var hides := {}
+		var rest := PackedInt32Array()
+		for i: int in c.plants[0]:
+			if _scenery_hidden.has(i):
+				hides[i] = true
+			else:
+				rest.append(i)
+		if hides.size() != _scenery_hidden.size():
+			return []
+		var plants: Dictionary = c.plants.duplicate()
+		plants[0] = rest
+		var out := cmds.duplicate()
+		out[k] = c.merged({"plants": plants}, true)
+		return out
+	return []
 
 
 func _rebuild(cmds: Array) -> int:

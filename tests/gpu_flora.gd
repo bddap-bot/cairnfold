@@ -5,6 +5,7 @@ extends "res://../tests/support/suite.gd"
 
 func _run() -> void:
 	_far_plants_follow_the_pool()
+	_kept_plants_bake_whole_as_plant_by_plant()
 	finish()
 
 
@@ -44,3 +45,34 @@ func _check_far_buffers(pool: Flora.Pool) -> void:
 		var source: MultiMesh = pool._cell_of[i] if i < pool.kept else pool._patch_of[i - pool.kept].mm
 		var index: int = pool._index_in_cell[i] if i < pool.kept else pool._index_in_patch[i - pool.kept]
 		check(source.buffer.slice(index * 20, (index + 1) * 20) == pool.far.buffer.slice(i * 20, (i + 1) * 20), "both representations contain identical transforms, colours and custom attributes")
+
+
+## A wipe and its undo write the meadow's kept plants whole; what they write is what drawing each plant gives.
+func _kept_plants_bake_whole_as_plant_by_plant() -> void:
+	var flora := Flora.new(Terrain.new(), Ground.new())
+	root.add_child(flora)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 17
+	var pool := flora.flowers
+	for k in 40:
+		flora.add_flower(Vector3(rng.randf_range(-30, 30), 0, rng.randf_range(-30, 30)), rng)
+	pool.keep()
+	var buffers := func() -> Array: return pool._baked.keys().map(func(m: MultiMesh) -> PackedFloat32Array: return m.buffer)
+	var shown: Array = buffers.call()
+	for i in pool.kept:
+		pool.plants[i].set_shown(false)
+	var hidden: Array = buffers.call()
+	check(hidden != shown, "hiding the kept plants one by one changes their buffers")
+	for i in pool.kept:
+		pool.plants[i].set_shown(true)
+	check(buffers.call() == shown, "and showing them again restores them")
+	pool.bake_kept(false)
+	check(buffers.call() == hidden, "hiding them whole writes what hiding each does")
+	check(range(pool.kept).all(func(i: int) -> bool: return not pool.plants[i].shown() and not pool.plants[i].drawn), "and leaves each hidden")
+	pool.bake_kept(true)
+	check(buffers.call() == shown, "showing them whole writes what showing each does")
+	check(range(pool.kept).all(func(i: int) -> bool: return pool.plants[i].shown() and pool.plants[i].drawn), "and leaves each shown")
+	pool.plants[3].set_shown(false)
+	pool.plants[3].set_shown(true)
+	check(buffers.call() == shown, "a plant hidden and shown after is drawn as it was kept")
+	flora.queue_free()

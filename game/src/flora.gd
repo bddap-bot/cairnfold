@@ -39,6 +39,8 @@ signal grown
 ## oldest once `capacity` fills. Every tree has the same number of blobs, so the trunk and foliage pools recycle in step.
 class Pool:
 	const GONE := Vector3(1e9, 0, 1e9)
+	## Floats per instance: a 3D transform, a colour and custom data (`setup`).
+	const STRIDE := 20
 	const GRID := 2.0
 	var cell: float
 	var sparse_from := INF
@@ -81,6 +83,9 @@ class Pool:
 	var _sparse_cells: Array[MultiMeshInstance3D] = []
 	var _sparse_cell_of: Array[MultiMesh] = []
 	var _index_in_sparse := PackedInt32Array()
+	## Each kept MultiMesh's buffer with every kept plant shown as kept, then, once `bake_kept` has hidden them, hidden.
+	var _baked := {}
+	var _kept_rock := PackedByteArray()
 	var _centres := PackedVector2Array()
 	var _cell_layers := PackedInt32Array()
 	var indexed := false
@@ -297,19 +302,55 @@ class Pool:
 			if p.few_mmi != null:
 				p.few_mmi.free()
 		_patches = {}
+		if far != null:
+			var shown := _buffer(range(far.instance_count))
+			far.buffer = shown
+			_baked[far] = [shown]
+		_kept_rock.resize(kept)
+		for i in kept:
+			_kept_rock[i] = int(plants[i].rock)
 		capacity -= kept
 		_count = 0
 		_patch_of.fill(null)
 
+	## As MultiMesh.buffer lays out `slots`' instances, each its transform's three basis rows, each ending in an origin
+	## component, then its colour and custom data. A slot past the plants is left zero.
+	func _buffer(slots: Array) -> PackedFloat32Array:
+		var out := PackedFloat32Array()
+		out.resize(slots.size() * STRIDE)
+		for j in slots.size():
+			var i: int = slots[j]
+			if i >= kept:
+				continue
+			var x := _xforms[i]
+			var c := _colors[i]
+			var d := _customs[i]
+			var at := j * STRIDE
+			for r in 3:
+				out[at + r * 4] = x.basis.x[r]
+				out[at + r * 4 + 1] = x.basis.y[r]
+				out[at + r * 4 + 2] = x.basis.z[r]
+				out[at + r * 4 + 3] = x.origin[r]
+			for k in 4:
+				out[at + 12 + k] = c[k]
+				out[at + 16 + k] = d[k]
+		return out
+
+	static func _hidden(shown: PackedFloat32Array) -> PackedFloat32Array:
+		var out := shown.duplicate()
+		for at in range(0, out.size(), STRIDE):
+			for k: int in [0, 1, 2, 4, 5, 6, 8, 9, 10]:
+				out[at + k] = 0.0
+		return out
+
 	func _bake(slots: Array, drawn: Mesh) -> MultiMesh:
 		var m := MultiMesh.new()
 		setup(m, drawn, slots.size())
+		var shown := _buffer(slots)
+		m.buffer = shown
+		_baked[m] = [shown]
 		var box: AABB = _box(plants[slots[0]].xform)
-		for j in slots.size():
-			var i: int = slots[j]
-			m.set_instance_transform(j, _drawn_as(plants[i].xform, plants[i].rock))
-			m.set_instance_color(j, _colors[i])
-			m.set_instance_custom_data(j, _customs[i])
+		for i: int in slots:
 			box = box.merge(_box(plants[i].xform))
 		terrain.lift(m, _over_ground(box))
 		return m
@@ -352,12 +393,21 @@ class Pool:
 			plants[at].set_shown(true)
 			at = anchors.find(GONE, at + 1)
 
-	func hide_kept() -> void:
-		if anchors.slice(0, kept).count(GONE) == kept:
-			return
+	## Every kept plant shown or hidden where it was kept, its buffers written whole: drawing them plant by plant held a
+	## Steam Deck's frame for 110 to 165 ms. The kept plants must stand as they were kept, as `Flora.reset` leaves them.
+	func bake_kept(on: bool) -> void:
+		for m: MultiMesh in _baked:
+			var baked: Array = _baked[m]
+			if not on and baked.size() == 1:
+				baked.append(_hidden(baked[0]))
+			m.buffer = baked[0 if on else 1]
 		for i in kept:
-			if anchors[i] != GONE:
-				plants[i].set_shown(false)
+			var p := plants[i]
+			p.drawn = on
+			p.rock = _kept_rock[i] == 1
+			anchors[i] = p.anchor if on else GONE
+		anchored += 1
+		draws += 1
 
 	func place(slot: int, xform: Transform3D) -> void:
 		xform = _drawn_as(xform, plants[slot].rock)
@@ -1217,10 +1267,7 @@ func reset(grass_only := false) -> void:
 		grown.emit()
 	for p: Pool in _pools():
 		p.reset()
-		if grass_only and p != grass:
-			p.hide_kept()
-		else:
-			p.show_kept()
+	grass.show_kept()
 	groups = {0: groups[0]}
 	for i in meadow_trees:
 		set_moss(groups[0][i], false)
@@ -1233,6 +1280,9 @@ func reset(grass_only := false) -> void:
 		if solid.species > FloraLayout.Species.OAK or solid.scale != 1.0:
 			set_look(solid.parts[0], FloraLayout.Species.OAK, 1.0)
 		_index(key, solid)
+	for p: Pool in _pools():
+		if p != grass:
+			p.bake_kept(not grass_only)
 
 
 ## Each part is tested within its mesh's box raised to the ground, as its shader draws it.

@@ -29,6 +29,7 @@ var _posed_usec := 0
 var _posed_frames := 0
 var _flora_units := {}
 var _stood_beasts: Array[Beast] = []
+var _gardens := {}
 ## Left to the controllers, an unworn headset's idle hands put the book and beam in view or not, ~2 ms of Quest 2 GPU.
 const HELD := [{"hand": "left", "at": [-0.06, -0.3, -0.34], "aim": [0.15, -0.55, -1.0]}, {"hand": "right", "at": [0.3, -0.55, -0.15], "aim": [0, -1, -0.3]}]
 ## As a share of a day.
@@ -2489,6 +2490,18 @@ func _gpu_ms(view: Dictionary) -> float:
 func _bare(_s: Dictionary) -> void:
 	main.world.submit({"op": "wipe"})
 	await _frames(3)
+
+
+## The garden as it stands, for `open` to open again by `name`.
+func _keep(s: Dictionary) -> void:
+	_gardens[s.name] = main.world.snapshot()
+
+
+## Opens a garden `keep` kept as a visit opens a host's.
+func _open(s: Dictionary) -> void:
+	main.world.swap(_gardens[s.name])
+	while not main.world.idle():
+		await get_tree().process_frame
 
 
 func _budget(s: Dictionary) -> void:

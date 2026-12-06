@@ -16,6 +16,7 @@ func _run() -> void:
 	_a_visitor_wipes()
 	_a_wipe_someone_built_on_stays()
 	await _a_bare_meadow_wipes_without_drawing_its_scenery()
+	_the_meadow_goes_bare_and_back_whole()
 	await _a_wipe_leaves_no_placed_thing_here_or_for_a_visitor()
 	await _settled()
 	for f in DirAccess.get_files_at(dir):
@@ -123,20 +124,62 @@ func _a_wipe_someone_built_on_stays() -> void:
 	check(world.state.walls.is_empty(), "while the visitor still takes back their own wall")
 
 
+func _scenery_draws(flora: Flora) -> int:
+	return flora.flowers.draws + flora.trunks.draws + flora.foliage.draws + flora.bushes.draws + flora.moss.draws
+
+
+## Showing or hiding the meadow's scenery plant by plant held a Steam Deck's frame for 110 to 165 ms: each of these
+## draws it whole, at most once a pool.
+func _drawn_whole(flora: Flora, change: Callable, what: String) -> void:
+	var draws := _scenery_draws(flora)
+	change.call()
+	check(_scenery_draws(flora) - draws <= 5, "%s draws the meadow's scenery whole: %d draws" % [what, _scenery_draws(flora) - draws])
+
+
+func _the_meadow_goes_bare_and_back_whole() -> void:
+	var flora: Flora = main.flora_tool.flora
+	world.restore({"seq": world.seq, "cmds": []})
+	var full := world.snapshot()
+	var full_picture := _picture()
+	var full_units := world.units.duplicate()
+	var shown := func() -> bool: return flora.groups[0].all(func(p: Flora.Plant) -> bool: return p.shown() and p.drawn)
+	var bare_now := func() -> bool: return flora.groups[0].all(func(p: Flora.Plant) -> bool: return p.shown() == (p.pool == flora.grass) and p.drawn == p.shown())
+	check(shown.call(), "the whole meadow stands")
+	_drawn_whole(flora, func() -> void: world._order({"op": "wipe"}, 1), "wiping it")
+	check(bare_now.call() and world.state.groups[0].hidden.size() == flora.meadow_scenery.size(), "a wipe leaves only its grass")
+	var bare := world.snapshot()
+	var bare_picture := _picture()
+	var bare_units := world.units.duplicate()
+	_drawn_whole(flora, func() -> void: world._order({"op": "undo"}, 1), "undoing the wipe")
+	check(shown.call() and _picture() == full_picture and world.units == full_units, "undoing it brings the whole meadow back")
+	_drawn_whole(flora, func() -> void: world.restore(bare), "opening a bare garden")
+	check(bare_now.call() and _picture() == bare_picture and world.units == bare_units, "a bare garden opens bare")
+	_drawn_whole(flora, func() -> void: world.restore(bare), "opening a bare garden again")
+	check(bare_now.call() and _picture() == bare_picture, "and opens bare again")
+	_drawn_whole(flora, func() -> void: world.restore(full), "opening a whole meadow from a bare one")
+	check(shown.call() and _picture() == full_picture and world.units == full_units, "a whole meadow opens whole")
+	var tree: int = flora.meadow_trees[0]
+	world._order({"op": "wipe"}, 1)
+	world._order({"op": "show", "plants": {0: PackedInt32Array([tree])}, "on": true}, 1)
+	var kept_tree := world.snapshot()
+	var tree_picture := _picture()
+	world.restore(full)
+	world.restore(kept_tree)
+	check(_picture() == tree_picture and flora.groups[0][tree].shown(), "a bare garden with one meadow tree shown again opens with it")
+	world.restore({"seq": world.seq, "cmds": []})
+
+
 ## Showing a bare meadow's scenery only to hide it again, and repainting all its grass, held a Steam Deck's frame.
 func _a_bare_meadow_wipes_without_drawing_its_scenery() -> void:
 	var flora: Flora = main.flora_tool.flora
 	var cover := flora.grass.cover
-	var scenery := func() -> int: return flora.flowers.draws + flora.trunks.draws + flora.foliage.draws + flora.bushes.draws + flora.moss.draws
 	world._order({"op": "wipe"}, 1)
 	var hidden: Dictionary = world.state.groups[0].hidden.duplicate()
 	check(hidden.size() == flora.meadow_scenery.size() and not world.units.has("tree") and not world.units.has("bush"), "a wipe hides all the meadow's scenery and counts none of it")
-	var draws: int = scenery.call()
 	var picture := _picture()
 	var units := world.units.duplicate()
-	world._order({"op": "wipe"}, 1)
-	check(scenery.call() == draws, "wiping a bare garden draws none of the meadow's scenery")
-	check(not cover._whole, "nor repaints all the grass's cover")
+	_drawn_whole(flora, func() -> void: world._order({"op": "wipe"}, 1), "wiping a bare garden")
+	check(not cover._whole, "and does not repaint all the grass's cover")
 	world._order({"op": "show", "plants": {0: PackedInt32Array([flora.meadow_trees[0]])}, "on": true}, 1)
 	await play([{"op": "paint", "tool": "grass", "points": [[4, -10], [8, -10]], "radius": 1.5, "seconds": 0.3}])
 	await _settled()
