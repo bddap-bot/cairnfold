@@ -492,8 +492,7 @@ pose, 85.9 µs for a built-in avatar and 70.5 µs for the crimsom sample VRM bef
 102.7 and 99.3 µs standing, and 149.3 and 140.3 µs lying and sitting in turn, a pose change every 1.2 s with its
 blend: at most 70 µs more a remote player, the classifier included. Reading what is under a player asks every
 build, so it is read again only as they move. The stress scene's `avatars/posture` phase poses eight figures lying
-and sitting in the village: 12.74 ms of GPU a frame, beside `avatars/wave`'s 14.07 and `avatars/chains`' 14.24 in
-the same run ([record](../perf/quest-2/stress/20261027T191500Z-d62d7e6.json)). Frame times with 1, 2 and 4 players in the stress scene are under
+and sitting in view beside `avatars/wave` and `avatars/chains`. Frame times with 1, 2 and 4 players in the stress scene are under
 "Measurements".
 
 ## Increments
