@@ -130,10 +130,11 @@ class Pool:
 			_next = (_next + 1) % capacity
 			_unpatch(i - kept)
 		last = i
-		if indexed and plants[i] != null and plants[i].current():
-			_unindex(i)
-		if cover != null and plants[i] != null:
-			cover.touch(plants[i].anchor)
+		if plants[i] != null and plants[i].current():
+			if indexed:
+				_unindex(i)
+			if cover != null:
+				cover.touch(plants[i].anchor)
 		var ground := terrain.height_at(anchor.x, anchor.z)
 		xform.origin.y -= ground
 		anchor.y -= ground
