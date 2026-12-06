@@ -71,7 +71,7 @@ const CAPACITY_MS := 4.27
 ## Stone ground's paired Quest 2 cost a m2, and at most what a view full of it adds (docs/design.md).
 const STONE_M2_US := 0.468
 const STONE_VIEW_US := 590.0
-const COSTS := {"grass": 0.55, "flower": 1.682, "tree": 26.628, "bush": 4.712, "wall_m2": 3.858, "plaster_m2": 1.752, "fence_m2": 2.401, "pond_m2": 15.9, "roof_m2": 13.837, "thatch_m2": 7.945, "fitting": 15.187, "easel": 890.0, "boulder": 37.518, "water": 2570.0, "stone_m2": STONE_M2_US, "stone": STONE_VIEW_US, "timber": TIMBER_US, "arch": ARCH_US, "moss": MOSS_US, "wall_m2_near": 8.658, "plaster_m2_near": 4.471, "fence_m2_near": 2.626, "roof_m2_near": 3.934, "thatch_m2_near": 9.47}
+const COSTS := {"grass": 0.55, "flower": 1.682, "tree": 26.628, "bush": 4.712, "wall_m2": 2.932, "plaster_m2": 1.752, "fence_m2": 1.105, "pond_m2": 15.9, "roof_m2": 15.25, "thatch_m2": 8.567, "fitting": 16.447, "easel": 890.0, "boulder": 37.518, "water": 2570.0, "stone_m2": STONE_M2_US, "stone": STONE_VIEW_US, "timber": TIMBER_US, "arch": ARCH_US, "moss": MOSS_US, "wall_m2_near": 4.563, "plaster_m2_near": 4.471, "fence_m2_near": 2.662, "roof_m2_near": 0.0, "thatch_m2_near": 9.47}
 
 
 static func fit_step() -> int:

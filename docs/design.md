@@ -1875,6 +1875,14 @@ pairs of runs on one Quest 2, GPU ms at the fit step, mean of 6 readings a view:
 | Beside a house | 9.07 | 6.71 |
 | From the air | 9.26 | 9.15 |
 
+Refitted from two `demo/costs.json` runs of that build
+([record](../perf/quest-2/costs/20261206T150222Z-fbd9a85.json),
+[record](../perf/quest-2/costs/20261206T152535Z-fbd9a85.json)), the larger of the two for each unit the rung draws:
+`wall_m2` 2.932 (3.858), `wall_m2_near` 4.563 (8.658), `roof_m2` 15.25 (13.837), `roof_m2_near` 0 (3.934), `fence_m2`
+1.105 (2.401), `fence_m2_near` 2.662 (2.626); and for each other unit that fit over its charge: `thatch_m2` 8.567
+(7.945), `fitting` 16.447 (15.187). The two houses are charged 4.53 ms where they were 5.75, 3.17 of it their roofs
+from the air.
+
 ## Automatic quality
 
 Directive (verbatim):
