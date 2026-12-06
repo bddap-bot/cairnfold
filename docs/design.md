@@ -2644,7 +2644,9 @@ colour and dense, touchable detail. On a mobile GPU in stereo at the headset's r
   directly, then regain it at the periphery. That map's texels are 21 cm, too coarse
   for a rock to shade itself or the ground, so the engine
   (`scripts/engine.patch`) selects cascades and fades by distance from the
-  eye instead, and there a second, sharp cascade covers the first 10 m. Turning the
+  eye instead, and there sharper cascades (`Look.SHADOW_SPLITS`) cover the nearest metres,
+  fine enough, with the engine's filtering, that a shadow across a cart's floor at arm's
+  length shows no stair steps. Turning the
   head moves nothing across a boundary; walking moves the boundary with the eye.
   An engine without that setting keeps the single map. See
   [the rendered yaw check](shadows.md).

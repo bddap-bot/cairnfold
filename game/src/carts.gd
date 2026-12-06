@@ -7,11 +7,19 @@ extends Node3D
 ## Metres: a cart's tub across, its floor over the rails, and its length.
 const TUB := Vector3(0.95, 0.32, 1.05)
 const WALLS := 0.42
+## Metres: a wall board's thickness, the floor's, and how far an end board stands inside the sides' ends, tops and feet.
+const THICK := 0.05
+const FLOOR := 0.06
+const LIP := 0.01
+## Of a board's size along each axis, how far its edges round off: a stone's rounding is too wide to close a corner.
+const ROUND := 0.03
 const GAUGE := 0.62
 ## Metres past a cart's sides a landing still stands in it.
 const BOARD := 0.1
 const PLANK := Color(0.5, 0.33, 0.17)
 const IRON := Color(0.16, 0.15, 0.14)
+
+static var _plank_mesh: ArrayMesh
 
 class Train:
 	## The stairs holding it in the garden: of those on its track holding carts, the first laid.
@@ -158,7 +166,7 @@ func _train(holder: int, n: int, wood: Color) -> Train:
 	t.holder = holder
 	t.wood = wood
 	for i in n:
-		var cart := Stones.new()
+		var cart := Stones.new(plank_mesh())
 		cart.lay(_cart(wood, holder * CartTrack.MOST + i))
 		add_child(cart)
 		t.carts.append(cart)
@@ -187,16 +195,28 @@ static func rails_of(track: CartTrack) -> Array[Dictionary]:
 	return out
 
 
-## A tub of planks on four iron wheels, its rails' line at its origin and its length along -z.
+## Flat-faced, so a board's shadows and outline stay straight.
+static func plank_mesh() -> ArrayMesh:
+	if _plank_mesh == null:
+		_plank_mesh = Meshes.rounded_box(ROUND, 3, 61, 0.0)
+	return _plank_mesh
+
+
+## A tub of planks on four iron wheels, every part laid in `plank_mesh`, its rails' line at its origin and its length
+## along -z. The sides run the tub's length; the ends stand a lip inside the sides' ends, tops and feet, reaching halfway
+## into the sides, and the floor's edges reach into the boards around it, so no seam opens at a corner and no two faces
+## lie in one plane.
 static func _cart(wood: Color, seed: int) -> Array[Dictionary]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var out: Array[Dictionary] = []
 	var tint := func() -> Color: return PLANK * wood * rng.randf_range(0.9, 1.05)
-	out.append(_box(Vector3(0, TUB.y - 0.03, 0), Basis(), Vector3(TUB.x, 0.06, TUB.z), tint.call(), "plank"))
+	out.append(_box(Vector3(0, TUB.y - FLOOR * 0.5, 0), Basis(), Vector3(TUB.x - THICK * 1.5, FLOOR, TUB.z - LIP * 2.0 - THICK), tint.call(), "plank"))
+	var foot := TUB.y - FLOOR / 3.0
+	var top := TUB.y + WALLS
 	for sign_x: float in [-1.0, 1.0]:
-		out.append(_box(Vector3(sign_x * (TUB.x - 0.05) * 0.5, TUB.y + WALLS * 0.5, 0), Basis(), Vector3(0.05, WALLS, TUB.z), tint.call(), "plank"))
-		out.append(_box(Vector3(0, TUB.y + WALLS * 0.5, sign_x * (TUB.z - 0.05) * 0.5), Basis(), Vector3(TUB.x - 0.1, WALLS, 0.05), tint.call(), "plank"))
+		out.append(_box(Vector3(sign_x * (TUB.x - THICK) * 0.5, (foot + top) * 0.5, 0), Basis(), Vector3(THICK, top - foot, TUB.z), tint.call(), "plank"))
+		out.append(_box(Vector3(0, (foot + top) * 0.5, sign_x * (TUB.z * 0.5 - LIP - THICK * 0.5)), Basis(), Vector3(TUB.x - THICK, top - foot - LIP * 2.0, THICK), tint.call(), "plank"))
 		for sign_z: float in [-1.0, 1.0]:
 			out.append(_box(Vector3(sign_x * GAUGE * 0.5, 0.16, sign_z * TUB.z * 0.3), Basis(), Vector3(0.05, 0.2, 0.2), IRON, "rail"))
 	out.append(_box(Vector3(0, TUB.y - 0.1, 0), Basis(), Vector3(GAUGE, 0.08, TUB.z * 0.8), tint.call(), "beam"))

@@ -10,9 +10,10 @@ const SUN_DISC := {"span": 6.5, "radius": 1.8}
 const MOON_DISC := {"span": 9.0, "radius": 2.5}
 
 # Splits by view depth change a fixed object's shade as the head turns, so one map covers the garden; its 21 cm texels
-# lose small casters, so an engine splitting by distance from the eye (scripts/engine.patch) adds one in SHADOW_NEAR.
+# lose small casters, so an engine splitting by distance from the eye (scripts/engine.patch) adds cascades out to each
+# of SHADOW_SPLITS, the nearest fine enough that a shadow crossing what the player stands in shows no stair steps.
 const SHADOW_REACH := 256.0
-const SHADOW_NEAR := 10.0
+const SHADOW_SPLITS: Array[float] = [4.0, 12.0, 40.0]
 const SPLIT_BY_DISTANCE := "rendering/lights_and_shadows/directional_shadow/split_by_distance"
 const STANDING := 2.0
 const FOG_BEGIN := 18.0
@@ -97,8 +98,10 @@ static func build(parent: Node, ground: Terrain) -> Look:
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	if ProjectSettings.get_setting(SPLIT_BY_DISTANCE, false):
-		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-		sun.directional_shadow_split_1 = SHADOW_NEAR / SHADOW_REACH
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		sun.directional_shadow_split_1 = SHADOW_SPLITS[0] / SHADOW_REACH
+		sun.directional_shadow_split_2 = SHADOW_SPLITS[1] / SHADOW_REACH
+		sun.directional_shadow_split_3 = SHADOW_SPLITS[2] / SHADOW_REACH
 		sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_max_distance = SHADOW_REACH
 	sun.directional_shadow_fade_start = 1.0

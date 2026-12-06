@@ -1551,3 +1551,23 @@
  	}
  
  	Iterator end() {
+--- a/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
++++ b/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
+@@ -284,9 +284,15 @@
+ 	vec2 pos = coord.xy;
+ 	float depth = coord.z;
+ 
+-	//if only one sample is taken, take it from the center
++	// Four bilinear compares half a texel apart make a 3x3 tent: a single one leaves a sawtooth along every edge, and
++	// the soft kernels jitter per pixel.
+ 	if (sc_directional_soft_shadow_samples() == 0) {
+-		return half(textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos, depth, 1.0)));
++		vec2 half_texel = shadow_pixel_size * 0.5;
++		float tent = textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(-half_texel.x, -half_texel.y), depth, 1.0));
++		tent += textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(half_texel.x, -half_texel.y), depth, 1.0));
++		tent += textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(-half_texel.x, half_texel.y), depth, 1.0));
++		tent += textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(half_texel.x, half_texel.y), depth, 1.0));
++		return half(tent * 0.25);
+ 	}
+ 
+ 	mat2 disk_rotation;

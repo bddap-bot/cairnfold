@@ -48,7 +48,12 @@ One 256 m map has no transition in the garden, but its fit sphere has a 436 m ra
 their own shade. Lower biases bring acne before the rocks return. The engine's
 `rendering/lights_and_shadows/directional_shadow/split_by_distance` selects cascades and
 fades by the distance from the eye, which turning the head does not change, so `Look`
-adds a 10 m cascade (0.8 by 1.7 cm texels); a stock engine keeps the single map.
+adds cascades out to 4, 12 and 40 m (`Look.SHADOW_SPLITS`), the nearest fine enough that a
+wall's shadow across a cart's floor at arm's length shows no stair steps; a stock engine
+keeps the single map. The engine reads each hard shadow as a 3x3 tent of four bilinear
+compares, so an edge drawn across the map's texels fades over them rather than stepping
+with them, and the stone shader lifts a point on a sunward face a few centimetres past its
+own box (`FACE_CLEAR`), whose depth the near cascades' small bias does not clear.
 
 ## Flicker in a headset
 

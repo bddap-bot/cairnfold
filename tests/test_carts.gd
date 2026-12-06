@@ -11,6 +11,7 @@ func _run() -> void:
 	_train()
 	_pace()
 	_commands()
+	_tub()
 	boot_main()
 	await process_frame
 	main.world.limit = INF
@@ -237,6 +238,48 @@ func _commands() -> void:
 	check(Commands._stairs(ladder) != null, "but stands without them")
 	var charged: float = Budget.stairs(d).wall_m2 - Budget.stairs(d.merged({"carts": 0}, true)).wall_m2
 	check(is_equal_approx(charged, 3.0 * Budget.CART_M2), "each cart is charged against the build budget")
+
+
+## The boards of a cart's tub close every corner and seam with their rounding (Carts.ROUND) taken off, the floor
+## spans the whole inside, and no two of their faces share a plane.
+func _tub() -> void:
+	var boards := Carts._cart(Color.WHITE, 1).filter(func(b: Dictionary) -> bool: return b.kind == "plank")
+	var boxes := boards.map(func(b: Dictionary) -> AABB:
+		var size: Vector3 = b.xform.basis.get_scale()
+		return AABB(b.xform.origin - size * 0.5, size))
+	var solid := func(p: Vector3) -> bool:
+		return boxes.any(func(box: AABB) -> bool: return AABB(box.position + box.size * Carts.ROUND, box.size * (1.0 - Carts.ROUND * 2.0)).has_point(p))
+	var inner := Vector2(Carts.TUB.x * 0.5 - Carts.THICK, Carts.TUB.z * 0.5 - Carts.LIP - Carts.THICK)
+	var open := []
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			for k in 21:
+				var y := lerpf(Carts.TUB.y + 0.005, Carts.TUB.y + Carts.WALLS - Carts.LIP - 0.02, k / 20.0)
+				var corner := Vector3(sx * (inner.x + 0.01), y, sz * (inner.y + 0.01))
+				var side := Vector3(sx * (inner.x + 0.01), Carts.TUB.y + 0.005, sz * (inner.y - 0.01) * k / 20.0)
+				var end := Vector3(sx * (inner.x - 0.01) * k / 20.0, Carts.TUB.y + 0.005, sz * (inner.y + 0.01))
+				for p: Vector3 in [corner, side, end]:
+					if not solid.call(p):
+						open.append(p)
+	for i in 21:
+		for j in 21:
+			var p := Vector3((inner.x - 0.015) * (i / 10.0 - 1.0), Carts.TUB.y - Carts.FLOOR * 0.5, (inner.y - 0.015) * (j / 10.0 - 1.0))
+			if not solid.call(p):
+				open.append(p)
+	check(open.is_empty(), "a cart's tub has no opening at its corners, along its floor's edges or in its floor: %s" % [open.slice(0, 4)])
+	var shared := []
+	for i in boxes.size():
+		for j in range(i + 1, boxes.size()):
+			var a: AABB = boxes[i]
+			var b: AABB = boxes[j]
+			if not a.grow(0.001).intersects(b):
+				continue
+			for axis in 3:
+				for fa: float in [a.position[axis], a.end[axis]]:
+					for fb: float in [b.position[axis], b.end[axis]]:
+						if absf(fa - fb) < 0.002:
+							shared.append([i, j, axis])
+	check(shared.is_empty(), "no two of a tub's boards share a face's plane: %s" % [shared])
 
 
 func _set_and_ride() -> void:

@@ -80,8 +80,9 @@ const LOD_SEGMENTS := 2
 
 
 ## A unit cube (-0.5..0.5); faces share border vertices since a stone's GPU cost follows its vertex count. Finer than
-## LOD_SEGMENTS, it carries that lattice as an LOD keyed by `lod_error`.
-static func rounded_box(radius: float, segments: int, seed: int) -> ArrayMesh:
+## LOD_SEGMENTS, it carries that lattice as an LOD keyed by `lod_error`. `bulge`: how far its faces bulge and dip, in
+## the cube's units, as `seed`'s noise lays it.
+static func rounded_box(radius: float, segments: int, seed: int, bulge := 0.03) -> ArrayMesh:
 	var lump := FastNoiseLite.new()
 	lump.seed = seed
 	lump.frequency = 1.6
@@ -89,11 +90,11 @@ static func rounded_box(radius: float, segments: int, seed: int) -> ArrayMesh:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array()
 	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array()
-	var full := _lattice(arrays, radius, segments, lump)
+	var full := _lattice(arrays, radius, segments, lump, bulge)
 	arrays[Mesh.ARRAY_INDEX] = full.indices
 	var lods := {}
 	if segments > LOD_SEGMENTS:
-		var coarse := _lattice(arrays, radius, LOD_SEGMENTS, lump)
+		var coarse := _lattice(arrays, radius, LOD_SEGMENTS, lump, bulge)
 		lods[lod_error(arrays[Mesh.ARRAY_VERTEX], full, coarse)] = coarse.indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
@@ -102,7 +103,7 @@ static func rounded_box(radius: float, segments: int, seed: int) -> ArrayMesh:
 
 ## Appends to `arrays` and returns {indices, grids, segments}: a face's lattice point (i, j) is its grid's
 ## j * (segments + 1) + i entry.
-static func _lattice(arrays: Array, radius: float, segments: int, lump: FastNoiseLite) -> Dictionary:
+static func _lattice(arrays: Array, radius: float, segments: int, lump: FastNoiseLite, bulge: float) -> Dictionary:
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var faces := [
@@ -129,7 +130,7 @@ static func _lattice(arrays: Array, radius: float, segments: int, lump: FastNois
 					var core := d.clamp(-Vector3.ONE * inner, Vector3.ONE * inner)
 					var off := (d - core).normalized()
 					var p := core + off * radius * 2.0
-					p += off * lump.get_noise_3dv(p * 1.3) * 0.06
+					p += off * lump.get_noise_3dv(p * 1.3) * bulge * 2.0
 					made[q] = verts.size()
 					normals.append(off)
 					verts.append(p * 0.5)

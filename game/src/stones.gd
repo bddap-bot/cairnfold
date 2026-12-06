@@ -7,7 +7,7 @@ static var _mesh: ArrayMesh
 static var _far_mesh: ArrayMesh
 static var _materials := {}
 
-var _instance := Masonry.Kind.new(mesh(), small_material(), true, true, GeometryInstance3D.SHADOW_CASTING_SETTING_ON).instance()
+var _instance: MultiMeshInstance3D
 
 
 static func shared_material() -> ShaderMaterial:
@@ -52,7 +52,8 @@ static func far_mesh() -> ArrayMesh:
 	return _far_mesh
 
 
-func _init() -> void:
+func _init(shape: Mesh = mesh()) -> void:
+	_instance = Masonry.Kind.new(shape, small_material(), true, true, GeometryInstance3D.SHADOW_CASTING_SETTING_ON).instance()
 	add_child(_instance)
 
 

@@ -39,6 +39,8 @@ varying flat float tone;
 varying flat vec3 box_sun;
 // In metres: less than a wall's thickness, so a grazing sun does not throw a point past what stands before it.
 const float FACE_REACH = 0.5;
+// Metres a lifted point stands past a sunward face's plane, clear of its own box's depth.
+const float FACE_CLEAR = 0.03;
 // Palette.code's Element values.
 const float ELEMENT_MEADOW = 0.0;
 const float ELEMENT_ROOF = 2.0;
@@ -141,7 +143,7 @@ void fragment() {
 	vec3 face = side.x >= max(side.y, side.z) ? vec3(sign(local_pos.x), 0.0, 0.0) : side.y >= side.z ? vec3(0.0, sign(local_pos.y), 0.0) : vec3(0.0, 0.0, sign(local_pos.z));
 	float toward = dot(face, box_sun);
 	if (toward > 0.0) {
-		float lift = min(max(0.5 - dot(face, local_pos), 0.0) / toward, FACE_REACH);
+		float lift = min(max(0.5 - dot(face, local_pos), 0.0) / toward + FACE_CLEAR, FACE_REACH);
 		LIGHT_VERTEX += (VIEW_MATRIX * vec4(sun_toward * lift, 0.0)).xyz;
 	}
 #ifdef GIVEN_PER_VERTEX
