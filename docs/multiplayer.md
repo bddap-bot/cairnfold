@@ -486,11 +486,13 @@ covers its controls, its hands' pose and that none of its controls sends an edit
 Each remote player costs one avatar pose a frame, as their avatar follows their latest pose
 packet, and on the host the relaying of their packets; networking otherwise adds only reading
 sockets and sending one pose packet every other frame. Each remote player adds about seven
-small draw calls and a few hundred triangles. On a Quest 2, eight figures posed every frame beside the meadow (`demo/avatar-cost.json`
-under `scripts/bench.sh OUT --android`, its figures step timing `Avatar.pose` on the main thread) cost, per avatar
-pose, 85.9 µs for a built-in avatar and 70.5 µs for the crimsom sample VRM before lying and sitting, and with them
-102.7 and 99.3 µs standing, and 149.3 and 140.3 µs lying and sitting in turn, a pose change every 1.2 s with its
-blend: at most 70 µs more a remote player, the classifier included. Reading what is under a player asks every
+small draw calls and a few hundred triangles. On a Quest 2, eight figures posed every frame in the meadow (`demo/avatar-cost.json`
+under `scripts/bench.sh OUT --android`, its figures step timing each figure's pose on the main thread) cost, per avatar
+pose, 179.3 µs for a built-in avatar standing and 174.8 µs lying and sitting in turn, a pose change every 1.2 s with
+its blend, the classifier included: lying and sitting measured no dearer. The crimsom sample VRM's eight figures
+were drawn as built-in bodies there, the GPU lacking the headroom its file needs, and cost 178.7 and 177.9 µs. Every
+phase held the 11.1 ms GPU budget, at most 9.66 ms
+([record](../perf/quest-2/avatar-cost/20261206T062250Z-8bf7dc2.json)). Reading what is under a player asks every
 build, so it is read again only as they move. The stress scene's `avatars/posture` phase poses eight figures lying
 and sitting in view beside `avatars/wave` and `avatars/chains`. Frame times with 1, 2 and 4 players in the stress scene are under
 "Measurements".
