@@ -41,6 +41,9 @@ var _twist := 0.0
 var _wheeling := false
 var _firing := false
 var _wave_time := -1.0
+## Set by --posed-hands: a script poses the hands as a tracked player's are, so they are left where it puts them but
+## for a wave.
+var script_poses_hands := false
 var stoop := 0.0
 
 
@@ -55,12 +58,21 @@ func _init(player: Rig, camera: PhotoTool) -> void:
 		h.flat_only = true
 		h.tool = Hand.Tool.NONE
 		h.held_still = true
+	Input.joy_connection_changed.connect(_pad)
+	for pad in Input.get_connected_joypads():
+		_pad(pad, true)
 	for action in Controls.FLAT:
 		var named: String = "flat_" + action
 		if not InputMap.has_action(named):
 			InputMap.add_action(named, DEADZONE)
 			for spec: Array in Controls.FLAT[action]:
 				InputMap.action_add_event(named, _event(spec))
+
+
+## Names each gamepad as it comes and goes, and whether Godot's mapping database knows its layout, so a run's log
+## shows which controls a player's game was handed.
+static func _pad(device: int, connected: bool) -> void:
+	print("flat: pad %d %s: %s %s, %s" % [device, "connected" if connected else "gone", Input.get_joy_name(device), Input.get_joy_guid(device), "mapped" if Input.is_joy_known(device) else "unmapped"])
 
 
 static func _event(spec: Array) -> InputEvent:
@@ -184,7 +196,7 @@ func _process(delta: float) -> void:
 		_wave_time += delta
 		if _wave_time > WAVE.length:
 			_wave_time = -1.0
-	for s in 2:
+	for s in (2 if not script_poses_hands or _wave_time >= 0.0 else 0):
 		var at_side := Transform3D(level, eyes.origin) * Avatar.AT_SIDES[s]
 		rig.hands[s].transform = eyes * (Transform3D(Basis(Vector3.FORWARD, deg_to_rad(_twist)), WHEEL_HELD) if wheel or rig.right.picking else held(rig.right.tool, pitch)) if raised and s == 1 else at_side
 		if _wave_time >= 0.0:

@@ -202,8 +202,8 @@ func _twist_dial(hand: Hand, to: int) -> void:
 	await _twist(hand, to - hand.dial.start, hand.dial.choices.size())
 
 
-## Turns `hand` the shorter way round a dial of `n` choices to `steps` on. Flat poses the hand every frame, so there the
-## mouse turns the twist.
+## Turns `hand` the shorter way round a dial of `n` choices to `steps` on. Flat poses its hands every frame unless the
+## script does, so there the mouse turns the twist.
 func _twist(hand: Hand, steps: int, n: int) -> void:
 	steps = posmod(steps, n)
 	if steps > n / 2:
@@ -211,7 +211,7 @@ func _twist(hand: Hand, steps: int, n: int) -> void:
 	var from := hand.global_basis
 	for f in 12:
 		var degrees := steps * Dial.step(n) * (f + 1) / 12.0
-		if main.flat != null:
+		if main.flat != null and not main.flat.script_poses_hands:
 			main.flat._twist = degrees
 		else:
 			hand.global_basis = Basis(-from.z, deg_to_rad(degrees)) * from
@@ -1554,6 +1554,7 @@ func _face(s: Dictionary) -> void:
 	await _frames(2)
 
 
+## `players` counts another player once their figure stands here, so a step after it can face them.
 ## A flock comes to a dish on its own only a minute or two after the ducks, so `fed` brings one near. Without
 ## `seconds` the wait has no limit: how long another player takes to start and catch up is the machine's load.
 func _until(s: Dictionary) -> void:
@@ -1569,7 +1570,7 @@ func _until(s: Dictionary) -> void:
 		var wearing: bool = not s.has("wearing") or (main.session.worn_key != "" and main.session.worn_key == main.session.files.get(s.wearing, {}).get("key", ""))
 		var digested_seq := _digested_seq(dir.path_join(s.seq_of + ".json")) if s.has("seq_of") else 0
 		var answered: bool = not s.get("answered", false) or w.answered()
-		if files_ready and wearing and selected and digested_seq >= 0 and w.seq >= digested_seq and answered and w.seq >= s.get("seq", 0) and main.session.players() >= s.get("players", 0) and worn >= s.get("worn", 0) and main.session.previews.values().filter(func(p: Avatar.Worn) -> bool: return p != null).size() >= s.get("previewed", 0) and main.wildlife.fish.swimming.size() >= s.get("swimming", 0) and (not s.has("fed") or main.wildlife.feeding(s.fed == "dish") > 0) and (not s.get("frenzy", false) or _frenzied()) and digested and (not s.get("heard", false) or main.session.nearby.keys().any(func(k: String) -> bool: return k.ends_with(":%d" % _host_port(s)))):
+		if files_ready and wearing and selected and digested_seq >= 0 and w.seq >= digested_seq and answered and w.seq >= s.get("seq", 0) and main.session.players() >= s.get("players", 0) and main.session.avatars.size() >= s.get("players", 1) - 1 and worn >= s.get("worn", 0) and main.session.previews.values().filter(func(p: Avatar.Worn) -> bool: return p != null).size() >= s.get("previewed", 0) and main.wildlife.fish.swimming.size() >= s.get("swimming", 0) and (not s.has("fed") or main.wildlife.feeding(s.fed == "dish") > 0) and (not s.get("frenzy", false) or _frenzied()) and digested and (not s.get("heard", false) or main.session.nearby.keys().any(func(k: String) -> bool: return k.ends_with(":%d" % _host_port(s)))):
 			_waiting = {}
 			return
 		# A flock lands anywhere along its perch, maybe out of sight of the seeds, so one already full is left to come over.

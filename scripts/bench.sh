@@ -6,6 +6,10 @@
 #     is a host command taking `--seconds N -- COMMAND` that runs it there with power.pauseCompositorOnStandby off,
 #     restored after even if its caller dies. Its GPU times leave out a worn session's eye tracking and passthrough.
 #   bench.sh OUT_DIR --android APK       the Quest adb reaches, its proximity sensor held closed
+#   bench.sh OUT_DIR --deck BUNDLE.tar.gz
+#     a Steam Deck in flat mode, a linux-x64 package launched by Steam as a player's game is (scripts/deck.sh,
+#     CAIRNFOLD_DECK), the scene posing its hands as a VR player's. After its first second, no frame of a held phase
+#     may take over 1.5 periods of Budget.FLAT_HZ.
 # Records go to perf/RIG/SCENE/, committed with the tree they measured (records.sh).
 # A phase whose head stood further than OFF_VIEW_M from where the scene's view put it fails the run, records nothing
 # under perf/, and carries its view_off_m in OUT_DIR/record.json.
@@ -238,6 +242,20 @@ if [ "${2:-}" = --android ]; then
     python3 "$here/sessions.py" "$(dirname "$replay")" --replayed "$out/metrics.json" | tee "$out/replayed.txt"
     exit
   fi
+elif [ "${2:-}" = --deck ]; then
+  device=deck
+  rig=steam-deck
+  build=$("$here/deck.sh" install "$3")
+  same "$build"
+  "$here/deck.sh" put "$out/stress.json" stress.json
+  log=$("$here/deck.sh" log)
+  trap '"$here/deck.sh" stop || true; stop' EXIT
+  "$here/deck.sh" run "$limit" --flat --posed-hands --script "$log/stress.json" --metrics "$log/metrics.json" --capture-dir "$log" \
+    --garden "$log/gardens" --seed "$seed" ${hosting:+--port "$hosting"} "${extra[@]}" &
+  remote=$!
+  [ "$players" -eq 1 ] || join "$here/deck.sh" cat godot.log -- "$("$here/deck.sh" address)"
+  wait "$remote" || game=$?
+  "$here/deck.sh" pull "$out"
 elif [ $# -ge 4 ]; then
   device=frame
   rig=frame
@@ -302,12 +320,14 @@ OFF_VIEW_M = 0.1
 off_view = {name: max(s["view_off_m"] for s in secs if "view_off_m" in s) for name, secs in phases.items() if any(s.get("view_off_m", 0) > OFF_VIEW_M for s in secs)}
 if device == "frame" and not d["info"].get("xr"):
     sys.exit("bench: the game ran without an XR session; see the game's log")
+if device == "deck" and not d["info"].get("flat"):
+    sys.exit("bench: the game did not come up in flat mode; see the game's log")
 gpu, timewarp, dropped, foreign = {}, {}, set(), {}
 # A second that skipped draws whose pipelines were compiling drew less than its scene (after a cold start meadow read
 # 3.7 to 6.1 ms against 8.3 whole); a phase with only such seconds is incomplete and gets no verdict.
 unready = {id(s) for s in d["seconds"] if s.get("skipped")}
 incomplete = set()
-if device == "frame":
+if device in ("frame", "deck"):
     for name, secs in phases.items():
         timed = [s for s in secs[1:] if "gpu_ms" in s]
         whole = [s for s in timed if id(s) not in unready]
@@ -377,12 +397,13 @@ elif device == "quest":
     unmeasured = [name for name in phases if not gpu.get(name) and not name.startswith("sweep/")]
     if unmeasured:
         sys.exit("bench: no runtime GPU time for " + ", ".join(unmeasured) + "; see logcat.txt")
-print(f"{device}: budget {budget['gpu_ms']:.2f} ms of GPU time a frame at {budget['refresh_hz']:.0f} Hz, held on a Quest")
+print(f"{device}: budget {budget['gpu_ms']:.2f} ms of GPU time a frame at {budget['refresh_hz']:.0f} Hz, held on a Quest"
+      + (f"; no frame over {1.5 * 1000.0 / budget['flat_hz']:.1f} ms, held on a Deck" if device == "deck" else ""))
 landings = {}
 for s in d["seconds"]:
     for w in s.get("landings", []):
         landings.setdefault(w["label"], []).append(w)
-print(f"{'phase':18} {'frame p50':>9} {'p99':>7} {'late':>5} {'draws':>6} {'prims':>9} {'land max':>8} {'land late':>9} {'gpu ms':>7}" + (f" {'cyc/us':>6} {'step':>4} {'others':>6}" if device == "frame" else ""))
+print(f"{'phase':18} {'frame p50':>9} {'p99':>7} {'late':>5} {'draws':>6} {'prims':>9} {'land max':>8} {'land late':>9} {'gpu ms':>7}" + (f" {'cyc/us':>6} {'step':>4} {'others':>6}" if device == "frame" else f" {'longest':>8}" if device == "deck" else ""))
 over = []
 summary = {}
 mid = lambda xs: sorted(xs)[len(xs) // 2] if xs else float("nan")
@@ -464,6 +485,23 @@ for name, secs in phases.items():
             else:
                 row += " OVER"
                 over.append(name)
+    if device == "deck":
+        # A second's frame count swings by one with where the second falls against the display's refresh, so a phase
+        # holds by its longest frame: none may miss the refresh after the one it was due for.
+        longest = max([s["p99"] for s in secs] + [st["ms"] for s in secs for st in s.get("stalls", [])])
+        summary[name]["longest_ms"] = longest
+        if not gpu.get(name):
+            row += f" {'-':>7}"
+        row += f" {longest:8.2f}"
+        if name in incomplete:
+            pass
+        elif longest <= 1.5 * 1000.0 / budget["flat_hz"]:
+            row += " holds"
+        elif past_budget(labels.get(name, {"name": name}), fill):
+            row += f" past the build budget ({fill:.2f})" if fill > 1 else " measures"
+        else:
+            row += " OVER"
+            over.append(name)
     if name in foreign:
         row += f"  pid {', '.join(sorted(foreign[name]))} rendered, {len(left_out)} s left out"
     if name in off_view:

@@ -83,7 +83,7 @@ static func line_ms() -> float:
 
 
 static func info() -> Dictionary:
-	return {"refresh_hz": REFRESH_HZ, "gpu_ms": line_ms()}
+	return {"refresh_hz": REFRESH_HZ, "gpu_ms": line_ms(), "flat_hz": FLAT_HZ}
 
 
 static func cell(p: Vector3) -> Vector2i:

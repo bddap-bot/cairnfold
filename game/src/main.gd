@@ -206,6 +206,7 @@ func _ready() -> void:
 	metrics.info.flat = Main.flat_wanted(args, metrics.info.xr, played)
 	if metrics.info.flat:
 		flat = Flat.new(rig, photo_tool)
+		flat.script_poses_hands = args.has("posed-hands")
 		add_child(flat)
 	var pace := Callable()
 	if metrics.info.xr:

@@ -1,0 +1,12 @@
+[
+  {"op": "until", "players": 2, "seconds": 240},
+  {"op": "place", "x": 0, "z": 1},
+  {"op": "face", "player": true},
+  {"op": "flat", "action": "forward", "seconds": 1},
+  {"op": "wait", "seconds": 1},
+  {"op": "capture", "name": "deck-sees-host"},
+  {"op": "digest", "name": "deck-joined"},
+  {"op": "flat", "action": "wave"},
+  {"op": "wait", "seconds": 15},
+  {"op": "quit"}
+]

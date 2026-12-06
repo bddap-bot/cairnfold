@@ -297,6 +297,35 @@ class BenchmarkRendering(unittest.TestCase):
             self.assertRegex(result.stdout, r"hold .* 10\.00 +900 +- +2\.10")
 
 
+    def test_a_deck_phase_holds_by_its_longest_frame_past_its_first_second(self):
+        def second(frames, p99, stalls=()):
+            return {"p50": 16.7, "p99": p99, "late": 0, "draws": 100, "prims": 1000, "frames": frames, "gpu_ms": 6.0 * frames,
+                    **({"stalls": [{"ms": ms, "notes": [], "compiled": [1, 1]} for ms in stalls]} if stalls else {})}
+        phases = {"counted": [second(60, 17.0), second(59, 19.4), second(61, 18.0)],
+                  "stalled": [second(60, 17.0), second(52, 17.7, [184.6]), second(60, 17.9)],
+                  "loading": [second(40, 30.0, [218.6]), second(60, 17.5), second(61, 17.8)]}
+        with tempfile.TemporaryDirectory(dir=".") as folder:
+            out = Path(folder)
+            (out / "metrics.json").write_text(json.dumps({"info": {"flat": True, "budget": {"gpu_ms": 11.1, "refresh_hz": 72, "flat_hz": 60}},
+                                                          "seconds": [{"label": k, **s} for k, v in phases.items() for s in v]}))
+            (out / "stress.json").write_text("[]")
+            result = report(out, "deck")
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertRegex(result.stdout, r"counted .* 19\.40 holds")
+            self.assertRegex(result.stdout, r"stalled .* 184\.60 OVER")
+            self.assertRegex(result.stdout, r"loading .* 17\.80 holds")
+            self.assertEqual(json.loads((out / "record.json").read_text())["phases"]["stalled"]["longest_ms"], 184.6)
+
+    def test_a_deck_game_out_of_flat_mode_measures_nothing(self):
+        with tempfile.TemporaryDirectory(dir=".") as folder:
+            out = Path(folder)
+            (out / "metrics.json").write_text(json.dumps({"info": {"budget": {"gpu_ms": 11.1, "refresh_hz": 72, "flat_hz": 60}},
+                                                          "seconds": [{"label": "hold", "p50": 16.7, "p99": 17.0, "late": 0, "draws": 1, "prims": 1, "frames": 60}]}))
+            (out / "stress.json").write_text("[]")
+            result = report(out, "deck")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("did not come up in flat mode", result.stderr)
+
 class Costs(unittest.TestCase):
     def test_each_unit_costs_what_a_bench_measured_it_to(self):
         cost = {"grass": 0.5, "flower": 0.8, "tree": 30, "bush": 10, "wall_m2": 4, "wall_m2_near": 6, "plaster_m2": 2, "plaster_m2_near": 3,

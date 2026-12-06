@@ -1,0 +1,12 @@
+[
+  {"op": "place", "x": 0, "z": 8},
+  {"op": "wall", "points": [[-4, -2], [0, -3], [4, -2]], "seconds": 1},
+  {"op": "tree", "x": 5, "z": -4},
+  {"op": "view", "eye": [0, 1.65, 8], "at": [0, 1.0, 0], "ground": true},
+  {"op": "until", "players": 2, "seconds": 240},
+  {"op": "wait", "seconds": 8},
+  {"op": "capture", "name": "host-sees-deck"},
+  {"op": "digest", "name": "host-joined"},
+  {"op": "wait", "seconds": 12},
+  {"op": "quit"}
+]
