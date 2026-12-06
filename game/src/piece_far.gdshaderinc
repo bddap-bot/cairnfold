@@ -43,6 +43,10 @@ void vertex() {
 }
 
 void fragment() {
+	// Each face shades flat: Meshes.plain_box shares its corners, whose averaged normals ran its light dark to light
+	// across each face, a stripe along a far row of tiles.
+	vec3 face = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	NORMAL = dot(face, VIEW) < 0.0 ? -face : face;
 	ALBEDO = SCULPTED ? SCULPTURE : COLOR.rgb * occlusion;
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.25;
