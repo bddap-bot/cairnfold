@@ -12,6 +12,8 @@ const ROW := 0.24
 ## TILE.z laps the two rows above, so every joint has a tile under it; the torching closes joints only from below.
 const TILE := Vector3(0.27, 0.05, 0.6)
 const NOSE := 0.18
+## Tiles a far row's box stands for (`add_strips`).
+const STRIP := 4
 const CONE_LAP := 0.25
 const FLAT_SNAP := 0.4
 const SLAB := Vector3(0.7, 0.1, 0.5)
@@ -873,6 +875,7 @@ func _lay_gable_row(row: float, stagger: float, hue: float, rng: RandomNumberGen
 		rng.state = state
 		var out: Vector3 = f.across * side
 		var basis := _slope_basis(out, bed.slope)
+		var first := tiles.size()
 		var x := -TILE.x * stagger
 		while x < length - 0.001:
 			var a := maxf(x, 0.0)
@@ -880,6 +883,35 @@ func _lay_gable_row(row: float, stagger: float, hue: float, rng: RandomNumberGen
 			var p: Vector3 = f.mid + f.along * ((a + b - length) * 0.5) + out * bed.at.x + Vector3.UP * bed.at.y + basis.y * (TILE.y * 0.5 - under)
 			_tile(p, basis, hue, rng, (b - a) / TILE.x, bed.run)
 			x += TILE.x
+		var lap := basis.rotated(basis.x, -0.05)
+		for k in range(first, tiles.size()):
+			tiles[k].near_only = true
+			tiles[k].strip = Vector2i(first, (k - first) / STRIP)
+			tiles[k].lap = lap
+			tiles[k].run = bed.run
+
+
+## Past the near distance a row draws as a box per STRIP of its tiles still standing once the walls have hidden theirs,
+## their colours averaged: each far tile was its own box, and the Quest 2 paid for every box's vertices from the air
+## ("Far masonry", docs/design.md).
+func add_strips() -> void:
+	var groups := {}
+	for t: Dictionary in tiles:
+		if t.has("strip"):
+			if not groups.has(t.strip):
+				groups[t.strip] = []
+			groups[t.strip].append(t)
+	for group: Array in groups.values():
+		var at := Vector3.ZERO
+		var color := Color(0, 0, 0, 0)
+		var width := 0.0
+		for t: Dictionary in group:
+			var w: float = t.xform.basis.x.length()
+			at += t.xform.origin * w
+			color += t.color * w
+			width += w
+		var first: Dictionary = group[0]
+		tiles.append({"xform": Transform3D(first.lap.scaled_local(Vector3(width, TILE.y, first.run)), at / width), "color": color / width, "kind": "tile", "ao": 1.0, "variant": 0, "far_only": true})
 
 
 ## Ring counts change, so joints cannot sit over the tiles below: each tile laps its neighbours by CONE_LAP instead.

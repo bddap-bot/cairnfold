@@ -127,6 +127,15 @@ class Chunk:
 	var parts := {}
 
 
+## Added to a piece's occlusion: drawn only within the near distance, or only past it (piece.gdshaderinc).
+const NEAR_ONLY := 2.0
+const FAR_ONLY := 4.0
+
+
+static func ranged_tag(part: Dictionary) -> float:
+	return NEAR_ONLY if part.has("near_only") else FAR_ONLY if part.has("far_only") else 0.0
+
+
 var kinds: Array[Kind]
 ## (chunk x, chunk z, kind) -> Chunk.
 var _chunks := {}
@@ -467,9 +476,10 @@ func _show_baked(key: Vector3i, arrays: Array) -> void:
 const BAKED_FORMAT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
 
 
-## [mesh arrays, bounds], each vertex carrying its piece's frame and custom data. Under fixed foveation each tile shades
-## every instanced vertex in view, several times the unfoveated price; baked, only what it holds ("Far masonry under the
-## foveation map", docs/design.md). Reads only its arguments, so it runs on a worker thread.
+## [mesh arrays, bounds], each vertex carrying its piece's frame and custom data; empty when it holds no piece.
+## Under fixed foveation each tile shades every instanced vertex in view, several times the unfoveated price; baked,
+## only what it holds ("Far masonry under the foveation map", docs/design.md). Reads only its arguments, so it runs on a
+## worker thread.
 static func bake(buf: PackedFloat32Array, kind: Kind) -> Array:
 	assert(kind.colors and kind.custom, "a baked piece carries its colour and custom data")
 	var surface := kind.far_surface()
@@ -477,7 +487,15 @@ static func bake(buf: PackedFloat32Array, kind: Kind) -> Array:
 	var sn: PackedVector3Array = surface[1]
 	var si: PackedInt32Array = surface[2]
 	var stride := kind.stride()
-	var n := buf.size() / stride
+	# A tile drawn only within the near distance has a far row's box standing for it here.
+	var keep := PackedInt32Array()
+	for i in buf.size() / stride:
+		var tag := buf[i * stride + 16]
+		if tag < NEAR_ONLY or tag >= FAR_ONLY:
+			keep.append(i)
+	var n := keep.size()
+	if n == 0:
+		return []
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colours := PackedColorArray()
@@ -491,7 +509,7 @@ static func bake(buf: PackedFloat32Array, kind: Kind) -> Array:
 		c.resize(verts.size() * 4)
 	var bounds := AABB()
 	for i in n:
-		var o := i * stride
+		var o := keep[i] * stride
 		var frame := Transform3D(Basis(Vector3(buf[o], buf[o + 4], buf[o + 8]), Vector3(buf[o + 1], buf[o + 5], buf[o + 9]), Vector3(buf[o + 2], buf[o + 6], buf[o + 10])), Vector3(buf[o + 3], buf[o + 7], buf[o + 11]))
 		var colour := Color(buf[o + 12], buf[o + 13], buf[o + 14], buf[o + 15])
 		var rows := [PackedFloat32Array([buf[o], buf[o + 1], buf[o + 2], buf[o + 3]]), PackedFloat32Array([buf[o + 4], buf[o + 5], buf[o + 6], buf[o + 7]]), PackedFloat32Array([buf[o + 8], buf[o + 9], buf[o + 10], buf[o + 11]]), PackedFloat32Array([buf[o + 16], buf[o + 17], buf[o + 18], buf[o + 19]])]

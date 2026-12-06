@@ -23,3 +23,16 @@ bool piece_cut(mat4 piece, vec3 eye) {
 	return d < piece_range.x || d >= piece_range.y;
 }
 #endif
+
+// Masonry.NEAR_ONLY and FAR_ONLY ride on a piece's occlusion: a far row of tiles stands in for its tiles.
+bool piece_near_only(float tag) {
+	return tag >= 2.0 && tag < 4.0;
+}
+
+bool piece_far_only(float tag) {
+	return tag >= 4.0;
+}
+
+float piece_occlusion(float tag) {
+	return tag - (tag >= 4.0 ? 4.0 : tag >= 2.0 ? 2.0 : 0.0);
+}

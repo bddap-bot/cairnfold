@@ -20,12 +20,12 @@ varying vec3 world_nrm;
 
 void vertex() {
 	mat4 piece = PIECE_MATRIX;
-	if (piece_cut(piece, CAMERA_POSITION_WORLD)) {
+	if (piece_cut(piece, CAMERA_POSITION_WORLD) || piece_near_only(PIECE_CUSTOM.x)) {
 		VERTEX = vec3(0.0);
 	} else {
 		world_pos = laid_point((piece * vec4(VERTEX, 1.0)).xyz);
 		world_nrm = laid_dir(normalize(mat3(piece) * NORMAL));
-		occlusion = PIECE_CUSTOM.x;
+		occlusion = piece_occlusion(PIECE_CUSTOM.x);
 		ROOM_HERE;
 		float ground = ground_at(world_pos.xz);
 		vec3 q = abs(PIECE_CUSTOM.y - ELEMENT_ROOF) < 0.5 ? read_over_cover(world_pos, world_nrm) : read_over(world_pos, world_nrm);

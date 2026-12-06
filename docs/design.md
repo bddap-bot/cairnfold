@@ -1860,6 +1860,22 @@ and for each other unit that fit over its charge: `plaster_m2_near` 4.471 (3.883
 that costs less. The two houses are charged 5.75 ms where they were 5.71: what the far shader saves from the air it
 spends standing among them, now their dearest view.
 
+A far tile was a box of its own, and from the air the Quest 2 paid for every box's vertices. **Decision: past the near
+distance a row of tiles draws as one box per four (`RoofLayout.STRIP`), their colours averaged; the tiles draw only
+within it**, the two told apart by a tag on the piece's occlusion (`Masonry.NEAR_ONLY`, `FAR_ONLY`). A box a metre long
+showed what a tile hid: `Meshes.plain_box` shares its corners, whose averaged normals ran its light from dark to light
+across each face, a stripe a box; every far face now shades flat. The look this gives up is each far tile's own shade:
+a far roof reads as rows; and where a box's middle and its tiles' stand either side of the near distance, a band up to
+half a box wide shows both or neither. Over the two houses (`demo/long-houses-ab.json`), two interleaved pairs of runs on one Quest
+2, GPU ms at the fit step, mean of 6 readings a view:
+
+| View | A box a tile | A box per four tiles, faces flat |
+| --- | --- | --- |
+| Inside the first house, along its ridge | 7.68 | 7.66 |
+| Along the houses | 8.77 | 7.69 |
+| Beside a house | 6.88 | 6.47 |
+| From the air | 9.67 | 8.43 |
+
 ### Stones whole within 2 m at the fit step
 
 The build budget is priced at the bottom of the ladder (`Budget.fit_step()`), and standing among the two houses above

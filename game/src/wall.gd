@@ -580,11 +580,12 @@ static func pack_roof(built: WallLayout, r: RoofLayout, ks: Array[Masonry.Kind],
 	r.build(WallLayout.PLASTER_INSET if built.plastered() and built.gable_kind() == WallLayout.GableEnd.WALL else WallLayout.THICKNESS * 0.5)
 	built.hide_roof(r)
 	built.fit_under(r)
+	r.add_strips()
 	var mortar: PackedFloat32Array = _pack_parts(r.mortar, func(_m: Dictionary) -> Array: return [Part.MORTAR], ks, colours)[Part.MORTAR]
 	var slabs: PackedFloat32Array = _pack_parts(r.slabs, func(_m: Dictionary) -> Array: return [Part.COAT], ks, colours)[Part.COAT]
 	# Each tile runs on under the two rows above it: drawn after them, its covered end fails the depth test unshaded.
 	r.tiles.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.xform.origin.y > b.xform.origin.y)
-	var tiled := _pack_parts(r.tiles, func(t: Dictionary) -> Array: return [Part.TILE] if t.kind == "glass" else [Part.TILE, Part.TILE_SHADOW], ks, colours)
+	var tiled := _pack_parts(r.tiles, func(t: Dictionary) -> Array: return [Part.TILE] if t.kind == "glass" or t.has("far_only") else [Part.TILE, Part.TILE_SHADOW], ks, colours)
 	var tiles := tiled[Part.TILE]
 	var shadows := tiled[Part.TILE_SHADOW]
 	var chunks := {Part.TILE: Masonry.split(tiles, ks[Part.TILE]), Part.TILE_SHADOW: Masonry.split(shadows, ks[Part.TILE_SHADOW]), Part.COAT: Masonry.split(slabs, ks[Part.COAT])}
@@ -715,7 +716,7 @@ static func _pack_parts(parts: Array, into: Callable, ks: Array[Masonry.Kind], c
 			ends = Stones.ends(s)
 		var colour := Stones.glazed(s, _painted_as(s, colours)) if own == Part.STONE or own == Part.TILE else _painted_as(s, colours)
 		for part: Part in routes[i]:
-			ks[part].write(bufs[part], n[part], x, colour, s.ao, Palette.code(s.kind), ends)
+			ks[part].write(bufs[part], n[part], x, colour, s.ao + Masonry.ranged_tag(s), Palette.code(s.kind), ends)
 			n[part] += 1
 	return bufs
 

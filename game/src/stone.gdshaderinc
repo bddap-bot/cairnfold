@@ -51,7 +51,7 @@ const float ELEMENT_GLOW = 7.0;
 
 void vertex() {
 	mat4 piece = PIECE_MATRIX;
-	if (piece_cut(piece, CAMERA_POSITION_WORLD)) {
+	if (piece_cut(piece, CAMERA_POSITION_WORLD) || piece_far_only(PIECE_CUSTOM.x)) {
 		VERTEX = vec3(0.0);
 	} else {
 		// So a curved run of panels or a ring of wedges closes and shades round.
@@ -79,7 +79,7 @@ void vertex() {
 		occlusion = 0.85;
 		material = ELEMENT_TIMBER;
 #else
-		occlusion = PIECE_CUSTOM.x;
+		occlusion = piece_occlusion(PIECE_CUSTOM.x);
 		material = PIECE_CUSTOM.y;
 #endif
 		box_sun = vec3(0.0);
