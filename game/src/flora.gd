@@ -327,6 +327,8 @@ class Pool:
 		for i in range(kept, size()):
 			if indexed:
 				_unindex(i)
+			if cover != null:
+				cover.touch(plants[i].anchor)
 			plants[i] = null
 			stamps[i] += 1
 		for p: Patch in _patches.values():
@@ -340,9 +342,22 @@ class Pool:
 		_count = 0
 		if far != null:
 			far.visible_instance_count = kept
-		if cover != null:
-			cover.touch_all()
 		_next = 0
+
+	## Taken plants found natively: a script visit of every meadow plant held a Quest frame for hundreds of ms. A plant
+	## a tool shows taken is the tool's to draw again once its command settles.
+	func show_kept() -> void:
+		var at := anchors.find(GONE)
+		while at >= 0 and at < kept:
+			plants[at].set_shown(true)
+			at = anchors.find(GONE, at + 1)
+
+	func hide_kept() -> void:
+		if anchors.slice(0, kept).count(GONE) == kept:
+			return
+		for i in kept:
+			if anchors[i] != GONE:
+				plants[i].set_shown(false)
 
 	func place(slot: int, xform: Transform3D) -> void:
 		xform = _drawn_as(xform, plants[slot].rock)
@@ -1194,19 +1209,18 @@ func set_shown(group: int, indices: PackedInt32Array, on: bool) -> PackedInt32Ar
 	return changed
 
 
-func reset() -> void:
+## With `grass_only`, the meadow's scenery (`meadow_scenery`) is hidden.
+func reset(grass_only := false) -> void:
 	changes += 1
 	if growing():
 		_growing.clear()
 		grown.emit()
 	for p: Pool in _pools():
 		p.reset()
-		# Only the taken, found natively: a script visit of every meadow plant held a Quest frame for hundreds of ms. A
-		# plant a tool shows taken is the tool's to draw again once its command settles.
-		var at := p.anchors.find(Pool.GONE)
-		while at >= 0 and at < p.kept:
-			p.plants[at].set_shown(true)
-			at = p.anchors.find(Pool.GONE, at + 1)
+		if grass_only and p != grass:
+			p.hide_kept()
+		else:
+			p.show_kept()
 	groups = {0: groups[0]}
 	for i in meadow_trees:
 		set_moss(groups[0][i], false)

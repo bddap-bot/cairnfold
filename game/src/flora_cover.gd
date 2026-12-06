@@ -36,10 +36,6 @@ func touch(at: Vector3) -> void:
 	_dirty[Terrain.grid_point(at.x, at.z)] = true
 
 
-func touch_all() -> void:
-	_whole = true
-
-
 func flush(pool: Flora.Pool) -> void:
 	if not _whole and _dirty.is_empty():
 		return

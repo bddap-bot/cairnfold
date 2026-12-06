@@ -15,6 +15,7 @@ func _run() -> void:
 	await _a_wipe_empties_every_layer_and_undo_brings_it_all_back()
 	_a_visitor_wipes()
 	_a_wipe_someone_built_on_stays()
+	await _a_bare_meadow_wipes_without_drawing_its_scenery()
 	await _a_wipe_leaves_no_placed_thing_here_or_for_a_visitor()
 	await _settled()
 	for f in DirAccess.get_files_at(dir):
@@ -120,6 +121,34 @@ func _a_wipe_someone_built_on_stays() -> void:
 	check(world.seq == seq and world.state.walls.keys() == [wall], "the host's undo leaves a wipe a visitor has since built on, and every step of theirs before it")
 	world._order({"op": "undo"}, 2)
 	check(world.state.walls.is_empty(), "while the visitor still takes back their own wall")
+
+
+## Showing a bare meadow's scenery only to hide it again, and repainting all its grass, held a Steam Deck's frame.
+func _a_bare_meadow_wipes_without_drawing_its_scenery() -> void:
+	var flora: Flora = main.flora_tool.flora
+	var cover := flora.grass.cover
+	var scenery := func() -> int: return flora.flowers.draws + flora.trunks.draws + flora.foliage.draws + flora.bushes.draws + flora.moss.draws
+	world._order({"op": "wipe"}, 1)
+	var hidden: Dictionary = world.state.groups[0].hidden.duplicate()
+	check(hidden.size() == flora.meadow_scenery.size() and not world.units.has("tree") and not world.units.has("bush"), "a wipe hides all the meadow's scenery and counts none of it")
+	var draws: int = scenery.call()
+	var picture := _picture()
+	var units := world.units.duplicate()
+	world._order({"op": "wipe"}, 1)
+	check(scenery.call() == draws, "wiping a bare garden draws none of the meadow's scenery")
+	check(not cover._whole, "nor repaints all the grass's cover")
+	world._order({"op": "show", "plants": {0: PackedInt32Array([flora.meadow_trees[0]])}, "on": true}, 1)
+	await play([{"op": "paint", "tool": "grass", "points": [[4, -10], [8, -10]], "radius": 1.5, "seconds": 0.3}])
+	await _settled()
+	check(flora.grass.size() > flora.grass.kept and flora.groups[0][flora.meadow_trees[0]].shown(), "grass is painted and a meadow tree shown")
+	cover.flush(flora.grass)
+	world._order({"op": "wipe"}, 1)
+	check(_picture() == picture and world.units == units and world.state.groups[0].hidden == hidden, "a wipe after a meadow tree is shown and grass painted leaves the bare meadow as it was")
+	cover.flush(flora.grass)
+	var flushed := cover.image.get_data()
+	cover._whole = true
+	cover.flush(flora.grass)
+	check(cover.image.get_data() == flushed, "and its grass's cover as a whole repaint draws it")
 
 
 func _place_everything() -> void:

@@ -91,6 +91,8 @@ var limit := 1.0
 var _fills := {}
 ## Summed once: summing on every wipe and swap held a Quest's frame for hundreds of milliseconds.
 var _meadow_units := {}
+var _scenery_units := {}
+var _scenery_hidden := {}
 var _meadow_digest := ""
 var _pending := {}
 ## {cmd, by, run}, oldest first: all wait behind one whose water is worked off-thread, keeping every machine's order.
@@ -477,14 +479,19 @@ func attach(walls: WallTool, plants: Flora, ways: Paths, ground: GroundGrab, pon
 		_grow_meadow()
 
 
-func _grow_meadow() -> void:
+func _grow_meadow(bare := false) -> void:
 	_meadow_digest = flora.meadow_digest
-	state.groups[0] = {"kind": "meadow", "size": flora.groups[0].size(), "hidden": {}, "trees": flora.meadow_trees, "bushes": flora.meadow_bushes, "species": {}, "scale": {}, "moss": {}, "places": {}, "turns": {}}
 	if _meadow_units.is_empty():
 		for p: Flora.Plant in flora.groups[0]:
 			if p != null:
 				Budget.add(_meadow_units, _unit(0, p))
+		for i in flora.meadow_scenery:
+			_scenery_hidden[i] = true
+			Budget.add(_scenery_units, _unit(0, flora.groups[0][i]))
+	state.groups[0] = {"kind": "meadow", "size": flora.groups[0].size(), "hidden": _scenery_hidden.duplicate() if bare else {}, "trees": flora.meadow_trees, "bushes": flora.meadow_bushes, "species": {}, "scale": {}, "moss": {}, "places": {}, "turns": {}}
 	Budget.add(units, _meadow_units)
+	if bare:
+		Budget.add(units, _scenery_units, -1.0)
 
 
 func me() -> int:
@@ -1065,13 +1072,12 @@ func _apply(cmd: Dictionary) -> Dictionary:
 			var running := pace
 			var air := weather
 			_hushed(func() -> void:
-				_clear()
+				_clear(true)
 				palette.season = season
 				palette.apply()
 				_show_sky(sun)
 				pace = running
-				_show_weather(air)
-				_bare_meadow())
+				_show_weather(air))
 		"batch":
 			var back := []
 			for c: Dictionary in cmd.cmds:
@@ -1426,7 +1432,8 @@ func _hushed(change: Callable) -> Variant:
 	return out
 
 
-func _clear() -> void:
+## With `bare`, the meadow is left bare: its grass alone stands.
+func _clear(bare := false) -> void:
 	for h in holders:
 		h.call(&"clear")
 	for table: String in LAID:
@@ -1444,13 +1451,13 @@ func _clear() -> void:
 	_cells_of.clear()
 	_near = Budget.Near.new()
 	_near_units = {}
-	flora.reset()
+	flora.reset(bare)
 	palette.season = Palette.SUMMER
 	palette.apply()
 	_show_sky(Daylight.DEFAULT)
 	pace = 0.0
 	_show_weather(Weather.CLEAR)
-	_grow_meadow()
+	_grow_meadow(bare)
 	if sculpted:
 		ground_grab.restore(Terrain.ALL, Terrain.base_heights())
 		sculpted = false
@@ -1467,13 +1474,6 @@ func _rebuild(cmds: Array) -> int:
 		_apply(cmd)
 		applied += 1
 	return applied
-
-
-func _bare_meadow() -> void:
-	var hidden: Dictionary = state.groups[0].hidden
-	for i in flora.set_shown(0, flora.meadow_scenery, false):
-		hidden[i] = true
-		Budget.add(units, _unit(0, flora.groups[0][i]), -1.0)
 
 
 func digest() -> Dictionary:
