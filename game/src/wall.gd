@@ -10,8 +10,8 @@ static var _kinds: Array[Masonry.Kind] = []
 ## Made at load: a shader made on first use stalled the Quest 2's frame 0.25 to 1.5 s at the session's first house.
 static var _plaster := _material(preload("res://src/plaster.gdshader"), WallLayout.PLASTER)
 static var _thatch := _material(preload("res://src/thatch.gdshader"))
-## Drawn first, the torching hides the tiles over it from indoors, the only place it is drawn; a gable's backing,
-## drawn at every distance, goes after the masonry that hides it from outside.
+## Drawn first, the torching hides the tiles over it from indoors; it is drawn only near the eye, so from the air it
+## costs nothing. A gable's backing, drawn at every distance, goes after the masonry that hides it from outside.
 static var _lime := _material(preload("res://src/torching.gdshader"), WallLayout.PLASTER)
 static var _lime_after := _material(preload("res://src/torching.gdshader"), WallLayout.PLASTER, 0)
 static var _roof_wood := Stones.stone(preload("res://src/roof_timber.gdshader"))
