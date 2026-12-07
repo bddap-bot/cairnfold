@@ -1840,6 +1840,18 @@ ms.
   | Beside a house | 6.31 | 6.13 |
   | From the air | 8.34 | 7.75 |
 
+  In the costs scene's village (`demo/costs.json`), with the torching drawn only near the eye (see "Far masonry"),
+  so never from the air, drawing it after the masonry cost the view among the houses 1 ms (the last two columns;
+  from the air they differ by noise, about 0.3 ms). **The torching went back to drawing first, and only a gable's
+  backing, drawn at every distance, draws at 0.** Two runs of each, GPU ms at the fit step:
+
+  | View | Torching first, everywhere | Torching after masonry, near only | Torching first, near only; backing after |
+  | --- | --- | --- | --- |
+  | Village, from the air | 7.46 | 6.78 | 7.05 |
+  | Village, among the houses | 8.20 | 9.29 | 8.30 |
+  | Hamlet, from the air | 7.88 | 7.37 | 7.17 |
+  | Hamlet, among the houses | 6.84 | 6.79 | 6.63 |
+
 ### Far masonry
 
 Past the fit step's `stone_near_m` every stone, tile, mortar bed, beam and floor board is a plain box drawn in

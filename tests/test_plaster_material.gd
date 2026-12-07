@@ -8,7 +8,7 @@ func _initialize() -> void:
 		var w := Wall.new(1, null, Terrain.new())
 		w.add_roof(RoofLayout.new())
 		var c := WallLayout.PLASTER
-		for part: MeshInstance3D in [w._gables, w._torching]:
+		for part: MeshInstance3D in [w._gables, w._torching, w._backing]:
 			var raw: Variant = part.material_override.get_shader_parameter("albedo")
 			check(raw is Vector3 and raw == Vector3(c.r, c.g, c.b), "%s's plaster uniform must carry raw RGB like the wall instance buffer" % part.material_override.shader.resource_path)
 		w.free()

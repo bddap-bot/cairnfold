@@ -10,8 +10,10 @@ static var _kinds: Array[Masonry.Kind] = []
 ## Made at load: a shader made on first use stalled the Quest 2's frame 0.25 to 1.5 s at the session's first house.
 static var _plaster := _material(preload("res://src/plaster.gdshader"), WallLayout.PLASTER)
 static var _thatch := _material(preload("res://src/thatch.gdshader"))
-## After the masonry: from outside the tiles hide it, and the depth test then spares its shading.
-static var _lime := _material(preload("res://src/torching.gdshader"), WallLayout.PLASTER, 0)
+## Drawn first, the torching hides the tiles over it from indoors, the only place it is drawn; a gable's backing,
+## drawn at every distance, goes after the masonry that hides it from outside.
+static var _lime := _material(preload("res://src/torching.gdshader"), WallLayout.PLASTER)
+static var _lime_after := _material(preload("res://src/torching.gdshader"), WallLayout.PLASTER, 0)
 static var _roof_wood := Stones.stone(preload("res://src/roof_timber.gdshader"))
 
 var layout := WallLayout.new()
@@ -199,8 +201,9 @@ func add_roof(r: RoofLayout) -> void:
 	_faced = []
 	_torching = MeshInstance3D.new()
 	_backing = MeshInstance3D.new()
+	_torching.material_override = _lime
+	_backing.material_override = _lime_after
 	for lime in [_torching, _backing]:
-		lime.material_override = _lime
 		# One face thick and facing down: cast from its front only, it would let the sun through the tiles' gaps.
 		lime.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 		add_child(lime)
