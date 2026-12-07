@@ -133,6 +133,8 @@ class Worn:
 	var humanoid := {}
 	## The descriptor's view position in the scene, as its glTF places the avatar; null without a descriptor.
 	var view: Variant
+	## Whether a material reads AudioLink (AvatarModel.audio_link); an avatar wearing it joins AudioLink.READERS.
+	var reads_audio_link := false
 
 ## A built-in's path, or the hash of a player's own file.
 var source := ""
@@ -404,6 +406,7 @@ static func _look_of(bytes: PackedByteArray, hold: Callable) -> Worn:
 	if not missing.is_empty():
 		print("avatar: refused: no %s bone on its skeleton" % ", ".join(missing))
 		return null
+	look.reads_audio_link = range((json.get("materials", []) as Array).size()).any(func(i: int) -> bool: return (model as AvatarModel).audio_link(i) != null)
 	var descriptor: Variant = json.get("descriptor")
 	if descriptor is Dictionary:
 		var v: Array = descriptor.viewPosition
@@ -419,6 +422,8 @@ static func open(look: Worn, tint: Color, from := "") -> Avatar:
 	var instance := AvatarScene.instance(look.packed)
 	a._model = instance.root
 	a.evaluator = instance.evaluator
+	if look.reads_audio_link:
+		a.add_to_group(AudioLink.READERS)
 	a.add_child(a._model)
 	var packed := look.packed
 	a._skeleton = a._model.get_node(packed.skeletons[look.humanoid.hips])

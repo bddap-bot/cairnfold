@@ -182,6 +182,7 @@ func _ready() -> void:
 	add_child(Warmup.new([ToolModels.prepare_styles, easels.warm, PondWater.prepare]))
 	add_child(sound)
 	add_child(Underwater.new(water, look, rig))
+	add_child(AudioLink.new())
 	rig.floor_under = func(p: Vector3) -> float: return maxf(maxf(tool.floor_under(p), world.stairs.floor_under(p)), boulders.floor_under(p))
 	rig.solid_hit = func(origin: Vector3, dir: Vector3, reach: float) -> Dictionary:
 		var hits := world.pick(origin, dir, {World.Kind.BUILDING_PAST_ARCHES: reach, World.Kind.FLOOR: reach, World.Kind.PLANT: reach, World.Kind.STAIRS: reach, World.Kind.BOULDER: reach})

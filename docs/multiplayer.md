@@ -244,7 +244,7 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   `user://expressions.json`, read and written on workers) and restored when it is worn again.
 - **From Unity.** A VRChat avatar is worn as the model file Avatar Workshop's Unity exporter writes in the avatar's
   own Unity project. Its menu, parameters, animator, PhysBones, constraints and contacts run in the core as the model
-  holds them, and its materials draw as their glTF fallbacks ("Materials"). The avatars folder reads no Godot scene,
+  holds them, and its materials draw from their records ("Materials"). The avatars folder reads no Godot scene,
   since a worn file travels to everyone met and a scene can run code.
   `tests/test_private_avatars.gd` reads and wears a private corpus of exported models that never enters this
   repository, and says it checked nothing where that corpus is absent. `scripts/avatar_run.gd` runs a model as the
@@ -316,12 +316,20 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   file's colour ("People past the headset" in design.md). Skinning reads the weights only of the blend shapes that
   move a mesh (`scripts/engine.patch`), since a face carries hundreds at rest: on a Quest 2 that took 1.15 ms off
   three figures of a 47,000-vertex avatar whose face carries 267.
-- **Materials.** An avatar draws each glTF material plainly (`AvatarImport._plain`): its base colour, texture and
-  alpha, lit once a vertex rather than once a pixel, front faces only unless its glTF `doubleSided` draws both,
-  blended without writing depth where its file blends it, and cut out where else it is see-through. Normal maps and
-  emission are dropped, and textures are sampled anisotropically. Unlit surfaces are lit like the rest of the garden,
-  so an avatar darkens at dusk instead of glowing. The model's own material records (a VRChat avatar's shaders, a
-  VRM's MToon) are not drawn.
+- **Materials.** Avatar Workshop's scene builder draws each of the model's material records (`AvatarScene.instance`):
+  MToon by `mtoon.gd`, lilToon and Poiyomi lit from their saved shading by `toon.gd`, every other shader as its glTF
+  material with the alpha mode, culling and blend order the record saved (`render_state.gd`), a material that bends a
+  plug through `sps.gd`, and each particle system as a multimesh. The glTF materials are made plain as they are read
+  (`AvatarImport._plain`): lit once a vertex rather than once a pixel, blended without writing depth where the file
+  blends them, normal maps and emission dropped and textures sampled anisotropically. Unlit surfaces are lit like the
+  rest of the garden, so an avatar darkens at dusk instead of glowing.
+- **AudioLink.** While an avatar with a material that reads AudioLink (`AvatarModel.audio_link`) is in the scene, it
+  is in the `audio_link_readers` group and `AudioLink` (`game/src/audio_link.gd`) keeps AudioLink's texture of
+  everything the game plays in the global shader uniform `audio_link`: an `AudioEffectCapture` last on the master
+  bus, after every other effect, feeds the newest samples, resampled to 48 kHz, to Avatar Workshop's
+  `AvatarAudioLink`, stepped once a frame on a worker and uploaded as a 128 × 32 `FORMAT_RF` texture in AudioLink's
+  layout. A frame whose step is still running skips it and owes its seconds to the next. With no such avatar
+  nothing is captured or stepped. No material draws its terms yet.
 
 ### PhysBones and gripping
 
