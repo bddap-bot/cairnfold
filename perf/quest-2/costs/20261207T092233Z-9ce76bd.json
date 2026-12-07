@@ -1,0 +1,2695 @@
+{
+ "budget_gpu_ms": 11.1111111111111,
+ "phases": {
+  "meadow/aerial": {
+   "p50": 13.9320001602173,
+   "p99": 15.3079996109009,
+   "late": 3,
+   "draws": 106,
+   "prims": 74098,
+   "worst": {
+    "late": 1,
+    "p50": 13.96399974823,
+    "p99": 15.1169996261597
+   },
+   "landings": [
+    {
+     "frames": 34,
+     "max": 36.2,
+     "late": 2
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 2.517,
+    "other": 0.506,
+    "physics": 0.018,
+    "scripts": 4.352,
+    "sync": 0.001,
+    "xr_wait": 6.514
+   },
+   "avatars_ms": 0.248,
+   "music_db": -23.1,
+   "mem_mb": {
+    "buffers": 47.0,
+    "textures": 723.8,
+    "video": 806.5
+   },
+   "gpu_ms": 5.7,
+   "timewarp_ms": 1.14
+  },
+  "meadow/ground": {
+   "p50": 13.9200000762939,
+   "p99": 15.5469999313354,
+   "late": 0,
+   "draws": 78,
+   "prims": 77302,
+   "worst": {
+    "late": 0,
+    "p50": 13.9630002975464,
+    "p99": 15.1540002822876
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 16.256,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 2.455,
+    "other": 0.469,
+    "physics": 0.019,
+    "scripts": 4.283,
+    "sync": 0.001,
+    "xr_wait": 6.685
+   },
+   "avatars_ms": 0.227,
+   "music_db": -22.8,
+   "mem_mb": {
+    "buffers": 47.0,
+    "textures": 775.3,
+    "video": 865.5
+   },
+   "gpu_ms": 5.11,
+   "timewarp_ms": 1.12
+  },
+  "meadow/shore": {
+   "p50": 13.9619998931885,
+   "p99": 15.2189998626709,
+   "late": 0,
+   "draws": 99,
+   "prims": 61221,
+   "worst": {
+    "late": 0,
+    "p50": 13.9829998016357,
+    "p99": 14.8579998016357
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.349,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.353,
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 2.46,
+    "other": 0.476,
+    "physics": 0.018,
+    "scripts": 4.339,
+    "sync": 0.002,
+    "xr_wait": 6.609
+   },
+   "avatars_ms": 0.229,
+   "music_db": -23.7,
+   "mem_mb": {
+    "buffers": 47.0,
+    "textures": 775.3,
+    "video": 865.5
+   },
+   "gpu_ms": 5.32,
+   "timewarp_ms": 1.11
+  },
+  "lake/put": {
+   "p50": 14.0509996414185,
+   "p99": 90.8619995117188,
+   "late": 3,
+   "draws": 117,
+   "prims": 74608,
+   "worst": {
+    "late": 3,
+    "p50": 13.9329996109009,
+    "p99": 90.8619995117188
+   },
+   "stalls": [
+    {
+     "ms": 254.9,
+     "notes": [
+      {
+       "ms": 188.0,
+       "what": "work: a worker ran over its frames"
+      },
+      {
+       "ms": 39.9,
+       "what": "world: applying ponds"
+      }
+     ],
+     "compiled": [
+      0,
+      0
+     ]
+    },
+    {
+     "ms": 90.9,
+     "notes": [],
+     "compiled": [
+      2,
+      2
+     ]
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.608,
+   "charges_ms": {
+    "pond_m2": 2.57,
+    "tree": 0.027
+   },
+   "main_ms": {
+    "draw": 2.671,
+    "other": 0.528,
+    "physics": 0.019,
+    "scripts": 4.811,
+    "sync": 0.002,
+    "xr_wait": 6.374
+   },
+   "avatars_ms": 0.256,
+   "music_db": -22.6,
+   "mem_mb": {
+    "buffers": 47.3,
+    "textures": 775.3,
+    "video": 865.9
+   },
+   "gpu_ms": 6.43,
+   "timewarp_ms": 1.07
+  },
+  "lake/aerial": {
+   "p50": 14.0,
+   "p99": 15.5550003051758,
+   "late": 0,
+   "draws": 119,
+   "prims": 76603,
+   "worst": {
+    "late": 0,
+    "p50": 13.9479999542236,
+    "p99": 15.1639995574951
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.164,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.608,
+   "charges_ms": {
+    "pond_m2": 2.57,
+    "tree": 0.027
+   },
+   "main_ms": {
+    "draw": 2.557,
+    "other": 0.533,
+    "physics": 0.018,
+    "scripts": 4.427,
+    "sync": 0.002,
+    "xr_wait": 6.443
+   },
+   "avatars_ms": 0.231,
+   "music_db": -21.6,
+   "mem_mb": {
+    "buffers": 47.3,
+    "textures": 775.3,
+    "video": 865.9
+   },
+   "gpu_ms": 7.31,
+   "timewarp_ms": 1.08
+  },
+  "lake/ground": {
+   "p50": 13.9420003890991,
+   "p99": 15.46399974823,
+   "late": 1,
+   "draws": 38,
+   "prims": 67894,
+   "worst": {
+    "late": 0,
+    "p50": 13.9540004730225,
+    "p99": 15.3290004730225
+   },
+   "landings": [
+    {
+     "frames": 35,
+     "max": 25.211,
+     "late": 1
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.608,
+   "charges_ms": {
+    "pond_m2": 2.57,
+    "tree": 0.027
+   },
+   "main_ms": {
+    "draw": 2.212,
+    "other": 0.471,
+    "physics": 0.018,
+    "scripts": 4.638,
+    "sync": 0.002,
+    "xr_wait": 6.529
+   },
+   "avatars_ms": 0.25,
+   "music_db": -21.2,
+   "mem_mb": {
+    "buffers": 47.3,
+    "textures": 775.3,
+    "video": 865.9
+   },
+   "gpu_ms": 3.68,
+   "timewarp_ms": 1.12
+  },
+  "lake/shore": {
+   "p50": 14.0670003890991,
+   "p99": 16.5739994049072,
+   "late": 0,
+   "draws": 114,
+   "prims": 61731,
+   "worst": {
+    "late": 0,
+    "p50": 13.9440002441406,
+    "p99": 15.2550001144409
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.455,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.608,
+   "charges_ms": {
+    "pond_m2": 2.57,
+    "tree": 0.027
+   },
+   "main_ms": {
+    "draw": 2.542,
+    "other": 0.502,
+    "physics": 0.018,
+    "scripts": 4.434,
+    "sync": 0.002,
+    "xr_wait": 6.474
+   },
+   "avatars_ms": 0.251,
+   "music_db": -22.3,
+   "mem_mb": {
+    "buffers": 47.3,
+    "textures": 775.3,
+    "video": 865.9
+   },
+   "gpu_ms": 7.17,
+   "timewarp_ms": 1.08
+  },
+  "lake/edit": {
+   "p50": 13.9770002365112,
+   "p99": 39.3660011291504,
+   "late": 10,
+   "draws": 124,
+   "prims": 76339,
+   "worst": {
+    "late": 3,
+    "p50": 13.9969997406006,
+    "p99": 37.4199981689453
+   },
+   "stalls": [
+    {
+     "ms": 77.2,
+     "notes": [
+      {
+       "ms": 45.9,
+       "what": "work: a worker ran over its frames"
+      },
+      {
+       "ms": 16.2,
+       "what": "world: applying heights"
+      }
+     ],
+     "compiled": [
+      0,
+      0
+     ]
+    },
+    {
+     "ms": 88.3,
+     "notes": [
+      {
+       "ms": 46.0,
+       "what": "work: a worker ran over its frames"
+      },
+      {
+       "ms": 16.6,
+       "what": "world: applying heights"
+      }
+     ],
+     "compiled": [
+      0,
+      0
+     ]
+    },
+    {
+     "ms": 86.6,
+     "notes": [
+      {
+       "ms": 44.5,
+       "what": "work: a worker ran over its frames"
+      },
+      {
+       "ms": 16.5,
+       "what": "world: applying heights"
+      }
+     ],
+     "compiled": [
+      0,
+      0
+     ]
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.608,
+   "charges_ms": {
+    "pond_m2": 2.57,
+    "tree": 0.027
+   },
+   "main_ms": {
+    "draw": 2.579,
+    "other": 0.504,
+    "physics": 0.019,
+    "scripts": 4.722,
+    "sync": 0.002,
+    "xr_wait": 6.051
+   },
+   "avatars_ms": 0.244,
+   "music_db": -24.1,
+   "mem_mb": {
+    "buffers": 47.3,
+    "textures": 775.3,
+    "video": 865.9
+   },
+   "gpu_ms": 6.97,
+   "timewarp_ms": 1.08
+  },
+  "base/aerial": {
+   "p50": 13.9320001602173,
+   "p99": 15.5950002670288,
+   "late": 0,
+   "draws": 113,
+   "prims": 77124,
+   "worst": {
+    "late": 0,
+    "p50": 13.9709997177124,
+    "p99": 14.9399995803833
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.94,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.593,
+    "other": 0.465,
+    "physics": 0.019,
+    "scripts": 4.243,
+    "sync": 0.001,
+    "xr_wait": 6.586
+   },
+   "avatars_ms": 0.228,
+   "music_db": -21.8,
+   "mem_mb": {
+    "buffers": 47.0,
+    "textures": 775.3,
+    "video": 865.5
+   },
+   "gpu_ms": 4.69,
+   "timewarp_ms": 1.12
+  },
+  "base/ground": {
+   "p50": 13.9460000991821,
+   "p99": 15.5380001068115,
+   "late": 0,
+   "draws": 78,
+   "prims": 77302,
+   "worst": {
+    "late": 0,
+    "p50": 13.9069995880127,
+    "p99": 15.1260004043579
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.126,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.509,
+    "other": 0.475,
+    "physics": 0.019,
+    "scripts": 4.323,
+    "sync": 0.002,
+    "xr_wait": 6.571
+   },
+   "avatars_ms": 0.24,
+   "music_db": -22.2,
+   "mem_mb": {
+    "buffers": 47.0,
+    "textures": 775.3,
+    "video": 865.5
+   },
+   "gpu_ms": 4.46,
+   "timewarp_ms": 1.15
+  },
+  "base/near": {
+   "p50": 13.9569997787476,
+   "p99": 15.1479997634888,
+   "late": 0,
+   "draws": 84,
+   "prims": 80667,
+   "worst": {
+    "late": 0,
+    "p50": 13.9569997787476,
+    "p99": 14.9820003509521
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.982,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.56,
+    "other": 0.468,
+    "physics": 0.019,
+    "scripts": 4.317,
+    "sync": 0.002,
+    "xr_wait": 6.588
+   },
+   "avatars_ms": 0.229,
+   "music_db": -22.3,
+   "mem_mb": {
+    "buffers": 47.0,
+    "textures": 775.3,
+    "video": 865.5
+   },
+   "gpu_ms": 4.63,
+   "timewarp_ms": 1.16
+  },
+  "grass/aerial": {
+   "p50": 13.9340000152588,
+   "p99": 16.1849994659424,
+   "late": 0,
+   "draws": 123,
+   "prims": 80283,
+   "worst": {
+    "late": 0,
+    "p50": 13.9519996643066,
+    "p99": 14.9390001296997
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.544,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.674,
+    "other": 0.469,
+    "physics": 0.019,
+    "scripts": 4.393,
+    "sync": 0.001,
+    "xr_wait": 6.364
+   },
+   "avatars_ms": 0.229,
+   "music_db": -24.0,
+   "mem_mb": {
+    "buffers": 50.1,
+    "textures": 775.3,
+    "video": 868.6
+   },
+   "gpu_ms": 4.75,
+   "timewarp_ms": 1.1
+  },
+  "grass/ground": {
+   "p50": 13.918999671936,
+   "p99": 15.5050001144409,
+   "late": 0,
+   "draws": 92,
+   "prims": 93112,
+   "worst": {
+    "late": 0,
+    "p50": 13.9320001602173,
+    "p99": 15.5050001144409
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.195,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.621,
+    "other": 0.483,
+    "physics": 0.019,
+    "scripts": 4.47,
+    "sync": 0.002,
+    "xr_wait": 6.335
+   },
+   "avatars_ms": 0.242,
+   "music_db": -23.8,
+   "mem_mb": {
+    "buffers": 50.1,
+    "textures": 775.3,
+    "video": 868.6
+   },
+   "gpu_ms": 5.31,
+   "timewarp_ms": 1.17
+  },
+  "sweep/grass-dense/near": {
+   "p50": 13.9259996414185,
+   "p99": 16.2369995117188,
+   "late": 0,
+   "draws": 86,
+   "prims": 107703,
+   "worst": {
+    "late": 0,
+    "p50": 13.9259996414185,
+    "p99": 15.4739999771118
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.935,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.549,
+    "other": 0.492,
+    "physics": 0.019,
+    "scripts": 4.522,
+    "sync": 0.002,
+    "xr_wait": 6.313
+   },
+   "avatars_ms": 0.229,
+   "music_db": -22.2,
+   "mem_mb": {
+    "buffers": 52.3,
+    "textures": 775.3,
+    "video": 870.8
+   },
+   "gpu_ms": 7.97,
+   "timewarp_ms": 1.12
+  },
+  "flowers/aerial": {
+   "p50": 13.9469995498657,
+   "p99": 15.1940002441406,
+   "late": 0,
+   "draws": 113,
+   "prims": 84219,
+   "worst": {
+    "late": 0,
+    "p50": 13.9930000305176,
+    "p99": 15.0570001602173
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.354,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.707,
+    "other": 0.47,
+    "physics": 0.019,
+    "scripts": 4.736,
+    "sync": 0.002,
+    "xr_wait": 5.99
+   },
+   "avatars_ms": 0.227,
+   "music_db": -22.0,
+   "mem_mb": {
+    "buffers": 52.7,
+    "textures": 775.3,
+    "video": 871.2
+   },
+   "gpu_ms": 5.09,
+   "timewarp_ms": 1.2
+  },
+  "flowers/ground": {
+   "p50": 13.9130001068115,
+   "p99": 15.4130001068115,
+   "late": 0,
+   "draws": 82,
+   "prims": 151174,
+   "worst": {
+    "late": 0,
+    "p50": 13.9130001068115,
+    "p99": 15.2170000076294
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.056,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.478,
+    "other": 0.476,
+    "physics": 0.019,
+    "scripts": 5.121,
+    "sync": 0.002,
+    "xr_wait": 5.822
+   },
+   "avatars_ms": 0.232,
+   "music_db": -24.0,
+   "mem_mb": {
+    "buffers": 52.7,
+    "textures": 775.3,
+    "video": 871.2
+   },
+   "gpu_ms": 7.06,
+   "timewarp_ms": 1.08
+  },
+  "sweep/flowers-dense": {
+   "p50": 15.1770000457764,
+   "p99": 24.621000289917,
+   "late": 37,
+   "draws": 79,
+   "prims": 169542,
+   "worst": {
+    "late": 10,
+    "p50": 15.1770000457764,
+    "p99": 24.0739994049072
+   },
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 4.709,
+    "other": 0.464,
+    "physics": 0.019,
+    "scripts": 4.707,
+    "sync": 0.002,
+    "xr_wait": 5.773
+   },
+   "avatars_ms": 0.236,
+   "music_db": -21.6,
+   "mem_mb": {
+    "buffers": 52.9,
+    "textures": 775.3,
+    "video": 871.5
+   },
+   "gpu_ms": 13.27,
+   "timewarp_ms": 1.07
+  },
+  "sweep/flowers-dense/near": {
+   "p50": 18.5540008544922,
+   "p99": 22.8980007171631,
+   "late": 113,
+   "draws": 85,
+   "prims": 173121,
+   "worst": {
+    "late": 21,
+    "p50": 15.3149995803833,
+    "p99": 22.8680000305176
+   },
+   "landings": [
+    {
+     "frames": 32,
+     "max": 21.32,
+     "late": 4
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 9.119,
+    "other": 0.463,
+    "physics": 0.019,
+    "scripts": 4.73,
+    "sync": 0.002,
+    "xr_wait": 0.668
+   },
+   "avatars_ms": 0.232,
+   "music_db": -21.4,
+   "mem_mb": {
+    "buffers": 52.9,
+    "textures": 775.3,
+    "video": 871.5
+   },
+   "gpu_ms": 16.81,
+   "timewarp_ms": 1.09
+  },
+  "trees/aerial": {
+   "p50": 13.9069995880127,
+   "p99": 22.7719993591309,
+   "late": 2,
+   "draws": 115,
+   "prims": 121582,
+   "worst": {
+    "late": 2,
+    "p50": 13.8819999694824,
+    "p99": 22.7719993591309
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.053,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.677,
+    "other": 0.506,
+    "physics": 0.019,
+    "scripts": 5.024,
+    "sync": 0.002,
+    "xr_wait": 5.672
+   },
+   "avatars_ms": 0.241,
+   "music_db": -23.4,
+   "mem_mb": {
+    "buffers": 53.1,
+    "textures": 775.3,
+    "video": 871.7
+   },
+   "gpu_ms": 6.19,
+   "timewarp_ms": 1.16
+  },
+  "trees/ground": {
+   "p50": 13.9090003967285,
+   "p99": 15.6560001373291,
+   "late": 0,
+   "draws": 82,
+   "prims": 125636,
+   "worst": {
+    "late": 0,
+    "p50": 13.8439998626709,
+    "p99": 15.6560001373291
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 16.165,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.656,
+    "other": 0.481,
+    "physics": 0.018,
+    "scripts": 5.33,
+    "sync": 0.002,
+    "xr_wait": 5.377
+   },
+   "avatars_ms": 0.232,
+   "music_db": -23.8,
+   "mem_mb": {
+    "buffers": 53.1,
+    "textures": 775.3,
+    "video": 871.7
+   },
+   "gpu_ms": 5.11,
+   "timewarp_ms": 1.13
+  },
+  "bushes/aerial": {
+   "p50": 13.9530000686646,
+   "p99": 15.3800001144409,
+   "late": 0,
+   "draws": 114,
+   "prims": 97920,
+   "worst": {
+    "late": 0,
+    "p50": 13.96399974823,
+    "p99": 15.0260000228882
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.071,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.69,
+    "other": 0.468,
+    "physics": 0.019,
+    "scripts": 4.864,
+    "sync": 0.002,
+    "xr_wait": 5.811
+   },
+   "avatars_ms": 0.231,
+   "music_db": -21.5,
+   "mem_mb": {
+    "buffers": 53.1,
+    "textures": 775.3,
+    "video": 871.7
+   },
+   "gpu_ms": 4.98,
+   "timewarp_ms": 1.13
+  },
+  "bushes/ground": {
+   "p50": 13.9519996643066,
+   "p99": 16.1709995269775,
+   "late": 0,
+   "draws": 81,
+   "prims": 102040,
+   "worst": {
+    "late": 0,
+    "p50": 13.9700002670288,
+    "p99": 15.4289999008179
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 16.085,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.6,
+    "other": 0.471,
+    "physics": 0.019,
+    "scripts": 4.874,
+    "sync": 0.002,
+    "xr_wait": 5.95
+   },
+   "avatars_ms": 0.23,
+   "music_db": -22.4,
+   "mem_mb": {
+    "buffers": 53.1,
+    "textures": 775.3,
+    "video": 871.7
+   },
+   "gpu_ms": 5.06,
+   "timewarp_ms": 1.14
+  },
+  "walls-r10/aerial": {
+   "p50": 13.9689998626709,
+   "p99": 15.4790000915527,
+   "late": 0,
+   "draws": 148,
+   "prims": 132898,
+   "worst": {
+    "late": 0,
+    "p50": 13.9689998626709,
+    "p99": 15.4790000915527
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.516,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.007,
+   "charges_ms": {
+    "wall_m2": 1.829,
+    "wall_m2_near": 2.47
+   },
+   "main_ms": {
+    "draw": 3.166,
+    "other": 0.502,
+    "physics": 0.019,
+    "scripts": 5.409,
+    "sync": 0.002,
+    "xr_wait": 4.72
+   },
+   "avatars_ms": 0.254,
+   "music_db": -25.0,
+   "mem_mb": {
+    "buffers": 58.7,
+    "textures": 775.3,
+    "video": 877.3
+   },
+   "gpu_ms": 6.61,
+   "timewarp_ms": 1.1
+  },
+  "walls-r10/ground": {
+   "p50": 13.9799995422363,
+   "p99": 15.5159997940063,
+   "late": 0,
+   "draws": 91,
+   "prims": 164366,
+   "worst": {
+    "late": 0,
+    "p50": 13.9949998855591,
+    "p99": 14.951000213623
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 17.239,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.007,
+   "charges_ms": {
+    "wall_m2": 1.829,
+    "wall_m2_near": 2.47
+   },
+   "main_ms": {
+    "draw": 2.992,
+    "other": 0.531,
+    "physics": 0.018,
+    "scripts": 6.33,
+    "sync": 0.002,
+    "xr_wait": 4.057
+   },
+   "avatars_ms": 0.255,
+   "music_db": -24.9,
+   "mem_mb": {
+    "buffers": 58.7,
+    "textures": 775.3,
+    "video": 877.3
+   },
+   "gpu_ms": 9.31,
+   "timewarp_ms": 1.07
+  },
+  "lanterns/aerial": {
+   "p50": 13.9650001525879,
+   "p99": 17.0849990844727,
+   "late": 0,
+   "draws": 164,
+   "prims": 137610,
+   "worst": {
+    "late": 0,
+    "p50": 13.8909997940063,
+    "p99": 17.0849990844727
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.58,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.299,
+   "charges_ms": {
+    "fitting": 1.25,
+    "wall_m2": 1.829,
+    "wall_m2_near": 2.47
+   },
+   "main_ms": {
+    "draw": 3.233,
+    "other": 0.483,
+    "physics": 0.019,
+    "scripts": 5.387,
+    "sync": 0.002,
+    "xr_wait": 4.708
+   },
+   "avatars_ms": 0.243,
+   "music_db": -27.2,
+   "mem_mb": {
+    "buffers": 59.0,
+    "textures": 775.3,
+    "video": 877.6
+   },
+   "gpu_ms": 6.73,
+   "timewarp_ms": 1.1
+  },
+  "lanterns/ground": {
+   "p50": 13.9040002822876,
+   "p99": 15.3219995498657,
+   "late": 0,
+   "draws": 107,
+   "prims": 178987,
+   "worst": {
+    "late": 0,
+    "p50": 13.9479999542236,
+    "p99": 15.0270004272461
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 17.176,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.299,
+   "charges_ms": {
+    "fitting": 1.25,
+    "wall_m2": 1.829,
+    "wall_m2_near": 2.47
+   },
+   "main_ms": {
+    "draw": 3.109,
+    "other": 0.473,
+    "physics": 0.018,
+    "scripts": 6.427,
+    "sync": 0.002,
+    "xr_wait": 3.838
+   },
+   "avatars_ms": 0.285,
+   "music_db": -24.0,
+   "mem_mb": {
+    "buffers": 59.0,
+    "textures": 775.3,
+    "video": 877.6
+   },
+   "gpu_ms": 9.91,
+   "timewarp_ms": 1.08
+  },
+  "walls-r20/aerial": {
+   "p50": 13.9799995422363,
+   "p99": 15.4230003356934,
+   "late": 0,
+   "draws": 197,
+   "prims": 233554,
+   "worst": {
+    "late": 0,
+    "p50": 13.9420003890991,
+    "p99": 15.4230003356934
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.276,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 2.307,
+   "charges_ms": {
+    "wall_m2": 5.703,
+    "wall_m2_near": 4.15
+   },
+   "main_ms": {
+    "draw": 3.249,
+    "other": 0.526,
+    "physics": 0.02,
+    "scripts": 5.64,
+    "sync": 0.002,
+    "xr_wait": 4.409
+   },
+   "avatars_ms": 0.248,
+   "music_db": -25.1,
+   "mem_mb": {
+    "buffers": 70.1,
+    "textures": 775.3,
+    "video": 888.7
+   },
+   "gpu_ms": 8.99,
+   "timewarp_ms": 1.1
+  },
+  "walls-r20/ground": {
+   "p50": 13.951000213623,
+   "p99": 15.4280004501343,
+   "late": 0,
+   "draws": 110,
+   "prims": 216766,
+   "worst": {
+    "late": 0,
+    "p50": 13.8970003128052,
+    "p99": 15.4280004501343
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 16.765,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 2.307,
+   "charges_ms": {
+    "wall_m2": 5.703,
+    "wall_m2_near": 4.15
+   },
+   "main_ms": {
+    "draw": 3.179,
+    "other": 0.522,
+    "physics": 0.019,
+    "scripts": 7.379,
+    "sync": 0.002,
+    "xr_wait": 2.797
+   },
+   "avatars_ms": 0.241,
+   "music_db": -26.7,
+   "mem_mb": {
+    "buffers": 70.1,
+    "textures": 775.3,
+    "video": 888.7
+   },
+   "gpu_ms": 8.7,
+   "timewarp_ms": 1.1
+  },
+  "plaster/aerial": {
+   "p50": 13.9359998703003,
+   "p99": 15.7370004653931,
+   "late": 0,
+   "draws": 178,
+   "prims": 124042,
+   "worst": {
+    "late": 0,
+    "p50": 13.8730001449585,
+    "p99": 15.0629997253418
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 16.475,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.873,
+   "charges_ms": {
+    "plaster_m2": 2.736,
+    "plaster_m2_near": 4.66,
+    "wall_m2": 0.286,
+    "wall_m2_near": 0.317
+   },
+   "main_ms": {
+    "draw": 3.225,
+    "other": 0.507,
+    "physics": 0.02,
+    "scripts": 5.562,
+    "sync": 0.002,
+    "xr_wait": 4.506
+   },
+   "avatars_ms": 0.254,
+   "music_db": -24.1,
+   "mem_mb": {
+    "buffers": 60.1,
+    "textures": 775.3,
+    "video": 878.6
+   },
+   "gpu_ms": 6.47,
+   "timewarp_ms": 1.11
+  },
+  "plaster/ground": {
+   "p50": 13.9270000457764,
+   "p99": 15.6599998474121,
+   "late": 0,
+   "draws": 97,
+   "prims": 198851,
+   "worst": {
+    "late": 0,
+    "p50": 13.9799995422363,
+    "p99": 14.9350004196167
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 16.704,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.873,
+   "charges_ms": {
+    "plaster_m2": 2.736,
+    "plaster_m2_near": 4.66,
+    "wall_m2": 0.286,
+    "wall_m2_near": 0.317
+   },
+   "main_ms": {
+    "draw": 3.144,
+    "other": 0.485,
+    "physics": 0.019,
+    "scripts": 6.926,
+    "sync": 0.002,
+    "xr_wait": 3.27
+   },
+   "avatars_ms": 0.241,
+   "music_db": -26.0,
+   "mem_mb": {
+    "buffers": 60.1,
+    "textures": 775.3,
+    "video": 878.6
+   },
+   "gpu_ms": 8.44,
+   "timewarp_ms": 1.09
+  },
+  "fences/aerial": {
+   "p50": 13.9530000686646,
+   "p99": 15.1660003662109,
+   "late": 0,
+   "draws": 154,
+   "prims": 89659,
+   "worst": {
+    "late": 0,
+    "p50": 13.9890003204346,
+    "p99": 14.9219999313354
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.382,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.281,
+   "charges_ms": {
+    "fence_m2": 0.46,
+    "fence_m2_near": 0.74
+   },
+   "main_ms": {
+    "draw": 3.022,
+    "other": 0.482,
+    "physics": 0.019,
+    "scripts": 5.452,
+    "sync": 0.002,
+    "xr_wait": 4.927
+   },
+   "avatars_ms": 0.234,
+   "music_db": -23.2,
+   "mem_mb": {
+    "buffers": 54.0,
+    "textures": 775.3,
+    "video": 872.5
+   },
+   "gpu_ms": 5.16,
+   "timewarp_ms": 1.15
+  },
+  "fences/ground": {
+   "p50": 13.9540004730225,
+   "p99": 15.1409997940063,
+   "late": 0,
+   "draws": 119,
+   "prims": 84848,
+   "worst": {
+    "late": 0,
+    "p50": 13.9630002975464,
+    "p99": 14.6730003356934
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.935,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.281,
+   "charges_ms": {
+    "fence_m2": 0.46,
+    "fence_m2_near": 0.74
+   },
+   "main_ms": {
+    "draw": 2.934,
+    "other": 0.482,
+    "physics": 0.019,
+    "scripts": 5.529,
+    "sync": 0.002,
+    "xr_wait": 4.984
+   },
+   "avatars_ms": 0.238,
+   "music_db": -24.6,
+   "mem_mb": {
+    "buffers": 54.0,
+    "textures": 775.3,
+    "video": 872.5
+   },
+   "gpu_ms": 5.18,
+   "timewarp_ms": 1.16
+  },
+  "village/aerial": {
+   "p50": 13.9619998931885,
+   "p99": 15.6459999084473,
+   "late": 0,
+   "draws": 190,
+   "prims": 123350,
+   "worst": {
+    "late": 0,
+    "p50": 13.9689998626709,
+    "p99": 15.4069995880127
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.407,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.953,
+   "charges_ms": {
+    "roof_m2": 2.408,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.714,
+    "wall_m2_near": 0.947
+   },
+   "main_ms": {
+    "draw": 3.328,
+    "other": 0.49,
+    "physics": 0.019,
+    "scripts": 5.432,
+    "sync": 0.002,
+    "xr_wait": 4.556
+   },
+   "avatars_ms": 0.242,
+   "music_db": -26.7,
+   "mem_mb": {
+    "buffers": 57.7,
+    "textures": 775.3,
+    "video": 876.2
+   },
+   "gpu_ms": 7.07,
+   "timewarp_ms": 1.13
+  },
+  "village/ground": {
+   "p50": 13.956000328064,
+   "p99": 15.4429998397827,
+   "late": 0,
+   "draws": 118,
+   "prims": 281182,
+   "worst": {
+    "late": 0,
+    "p50": 13.951000213623,
+    "p99": 15.0369997024536
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 16.334,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.953,
+   "charges_ms": {
+    "roof_m2": 2.408,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.714,
+    "wall_m2_near": 0.947
+   },
+   "main_ms": {
+    "draw": 3.327,
+    "other": 0.48,
+    "physics": 0.019,
+    "scripts": 5.614,
+    "sync": 0.002,
+    "xr_wait": 4.419
+   },
+   "avatars_ms": 0.242,
+   "music_db": -23.7,
+   "mem_mb": {
+    "buffers": 57.7,
+    "textures": 775.3,
+    "video": 876.2
+   },
+   "gpu_ms": 8.22,
+   "timewarp_ms": 0.99
+  },
+  "thatch/aerial": {
+   "p50": 13.9309997558594,
+   "p99": 15.1800003051758,
+   "late": 0,
+   "draws": 195,
+   "prims": 121302,
+   "worst": {
+    "late": 0,
+    "p50": 13.9119997024536,
+    "p99": 14.9589996337891
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.241,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.003,
+   "charges_ms": {
+    "thatch_m2": 1.353,
+    "thatch_m2_near": 1.27,
+    "wall_m2": 0.714,
+    "wall_m2_near": 0.947
+   },
+   "main_ms": {
+    "draw": 3.26,
+    "other": 0.485,
+    "physics": 0.019,
+    "scripts": 5.352,
+    "sync": 0.002,
+    "xr_wait": 4.813
+   },
+   "avatars_ms": 0.237,
+   "music_db": -24.9,
+   "mem_mb": {
+    "buffers": 59.7,
+    "textures": 775.3,
+    "video": 878.3
+   },
+   "gpu_ms": 7.57,
+   "timewarp_ms": 1.09
+  },
+  "thatch/ground": {
+   "p50": 13.9469995498657,
+   "p99": 15.3470001220703,
+   "late": 0,
+   "draws": 116,
+   "prims": 134990,
+   "worst": {
+    "late": 0,
+    "p50": 13.9469995498657,
+    "p99": 14.8420000076294
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 16.291,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.003,
+   "charges_ms": {
+    "thatch_m2": 1.353,
+    "thatch_m2_near": 1.27,
+    "wall_m2": 0.714,
+    "wall_m2_near": 0.947
+   },
+   "main_ms": {
+    "draw": 3.306,
+    "other": 0.473,
+    "physics": 0.018,
+    "scripts": 5.582,
+    "sync": 0.002,
+    "xr_wait": 4.553
+   },
+   "avatars_ms": 0.242,
+   "music_db": -25.9,
+   "mem_mb": {
+    "buffers": 59.7,
+    "textures": 775.3,
+    "video": 878.3
+   },
+   "gpu_ms": 7.73,
+   "timewarp_ms": 1.0
+  },
+  "hamlet/aerial": {
+   "p50": 13.9399995803833,
+   "p99": 16.886999130249,
+   "late": 0,
+   "draws": 208,
+   "prims": 147603,
+   "worst": {
+    "late": 0,
+    "p50": 13.9399995803833,
+    "p99": 15.1490001678467
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.308,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.025,
+   "charges_ms": {
+    "roof_m2": 3.047,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.856,
+    "wall_m2_near": 0.476
+   },
+   "main_ms": {
+    "draw": 3.37,
+    "other": 0.491,
+    "physics": 0.019,
+    "scripts": 5.367,
+    "sync": 0.002,
+    "xr_wait": 4.653
+   },
+   "avatars_ms": 0.237,
+   "music_db": -23.1,
+   "mem_mb": {
+    "buffers": 58.8,
+    "textures": 775.3,
+    "video": 877.3
+   },
+   "gpu_ms": 7.3,
+   "timewarp_ms": 1.1
+  },
+  "hamlet/ground": {
+   "p50": 13.9259996414185,
+   "p99": 15.4790000915527,
+   "late": 1,
+   "draws": 141,
+   "prims": 164410,
+   "worst": {
+    "late": 0,
+    "p50": 13.9580001831055,
+    "p99": 15.1569995880127
+   },
+   "landings": [
+    {
+     "frames": 35,
+     "max": 26.093,
+     "late": 1
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.025,
+   "charges_ms": {
+    "roof_m2": 3.047,
+    "roof_m2_near": 0.0,
+    "wall_m2": 0.856,
+    "wall_m2_near": 0.476
+   },
+   "main_ms": {
+    "draw": 3.146,
+    "other": 0.484,
+    "physics": 0.019,
+    "scripts": 5.211,
+    "sync": 0.002,
+    "xr_wait": 5.047
+   },
+   "avatars_ms": 0.243,
+   "music_db": -24.0,
+   "mem_mb": {
+    "buffers": 58.6,
+    "textures": 775.3,
+    "video": 877.2
+   },
+   "gpu_ms": 6.7,
+   "timewarp_ms": 1.08
+  },
+  "walls-r15/aerial": {
+   "p50": 13.923999786377,
+   "p99": 15.5459995269775,
+   "late": 0,
+   "draws": 187,
+   "prims": 174543,
+   "worst": {
+    "late": 0,
+    "p50": 13.9670000076294,
+    "p99": 15.1639995574951
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.853,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.745,
+   "charges_ms": {
+    "wall_m2": 3.657,
+    "wall_m2_near": 3.796
+   },
+   "main_ms": {
+    "draw": 3.188,
+    "other": 0.485,
+    "physics": 0.019,
+    "scripts": 4.955,
+    "sync": 0.002,
+    "xr_wait": 5.257
+   },
+   "avatars_ms": 0.234,
+   "music_db": -25.6,
+   "mem_mb": {
+    "buffers": 63.9,
+    "textures": 775.3,
+    "video": 882.5
+   },
+   "gpu_ms": 7.59,
+   "timewarp_ms": 1.1
+  },
+  "walls-r15/ground": {
+   "p50": 13.9659996032715,
+   "p99": 15.2550001144409,
+   "late": 0,
+   "draws": 118,
+   "prims": 196821,
+   "worst": {
+    "late": 0,
+    "p50": 14.0249996185303,
+    "p99": 14.6750001907349
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 16.468,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.745,
+   "charges_ms": {
+    "wall_m2": 3.657,
+    "wall_m2_near": 3.796
+   },
+   "main_ms": {
+    "draw": 3.08,
+    "other": 0.521,
+    "physics": 0.02,
+    "scripts": 6.339,
+    "sync": 0.002,
+    "xr_wait": 3.894
+   },
+   "avatars_ms": 0.248,
+   "music_db": -26.1,
+   "mem_mb": {
+    "buffers": 63.9,
+    "textures": 775.3,
+    "video": 882.5
+   },
+   "gpu_ms": 9.19,
+   "timewarp_ms": 1.1
+  },
+  "paths/aerial": {
+   "p50": 13.9409999847412,
+   "p99": 15.1099996566772,
+   "late": 0,
+   "draws": 192,
+   "prims": 86840,
+   "worst": {
+    "late": 0,
+    "p50": 13.9399995803833,
+    "p99": 14.7969999313354
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.146,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.373,
+   "charges_ms": {
+    "timber": 1.725,
+    "wall_m2": 2.818,
+    "wall_m2_near": 1.319
+   },
+   "main_ms": {
+    "draw": 2.954,
+    "other": 0.465,
+    "physics": 0.018,
+    "scripts": 4.567,
+    "sync": 0.002,
+    "xr_wait": 5.904
+   },
+   "avatars_ms": 0.236,
+   "music_db": -26.4,
+   "mem_mb": {
+    "buffers": 53.4,
+    "textures": 775.3,
+    "video": 872.0
+   },
+   "gpu_ms": 4.79,
+   "timewarp_ms": 1.12
+  },
+  "paths/ground": {
+   "p50": 13.9069995880127,
+   "p99": 15.5170001983643,
+   "late": 0,
+   "draws": 129,
+   "prims": 82890,
+   "worst": {
+    "late": 0,
+    "p50": 13.8959999084473,
+    "p99": 15.125
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.277,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 1.373,
+   "charges_ms": {
+    "timber": 1.725,
+    "wall_m2": 2.818,
+    "wall_m2_near": 1.319
+   },
+   "main_ms": {
+    "draw": 2.784,
+    "other": 0.475,
+    "physics": 0.019,
+    "scripts": 4.591,
+    "sync": 0.002,
+    "xr_wait": 6.065
+   },
+   "avatars_ms": 0.239,
+   "music_db": -26.7,
+   "mem_mb": {
+    "buffers": 53.4,
+    "textures": 775.3,
+    "video": 872.0
+   },
+   "gpu_ms": 4.37,
+   "timewarp_ms": 1.13
+  },
+  "ponds/aerial": {
+   "p50": 13.9270000457764,
+   "p99": 15.5799999237061,
+   "late": 0,
+   "draws": 185,
+   "prims": 80321,
+   "worst": {
+    "late": 0,
+    "p50": 13.9340000152588,
+    "p99": 15.1309995651245
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.043,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.264,
+   "charges_ms": {
+    "pond_m2": 1.129
+   },
+   "main_ms": {
+    "draw": 3.01,
+    "other": 0.473,
+    "physics": 0.018,
+    "scripts": 4.821,
+    "sync": 0.002,
+    "xr_wait": 5.576
+   },
+   "avatars_ms": 0.236,
+   "music_db": -24.6,
+   "mem_mb": {
+    "buffers": 53.1,
+    "textures": 775.3,
+    "video": 871.7
+   },
+   "gpu_ms": 4.73,
+   "timewarp_ms": 1.12
+  },
+  "ponds/ground": {
+   "p50": 13.9399995803833,
+   "p99": 15.3470001220703,
+   "late": 0,
+   "draws": 134,
+   "prims": 84030,
+   "worst": {
+    "late": 0,
+    "p50": 13.918999671936,
+    "p99": 15.0509996414185
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.092,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.264,
+   "charges_ms": {
+    "pond_m2": 1.129
+   },
+   "main_ms": {
+    "draw": 2.823,
+    "other": 0.486,
+    "physics": 0.018,
+    "scripts": 4.796,
+    "sync": 0.002,
+    "xr_wait": 5.786
+   },
+   "avatars_ms": 0.239,
+   "music_db": -24.6,
+   "mem_mb": {
+    "buffers": 53.1,
+    "textures": 775.3,
+    "video": 871.7
+   },
+   "gpu_ms": 4.41,
+   "timewarp_ms": 1.11
+  },
+  "hills/aerial": {
+   "p50": 13.9449996948242,
+   "p99": 16.3040008544922,
+   "late": 0,
+   "draws": 167,
+   "prims": 81749,
+   "worst": {
+    "late": 0,
+    "p50": 13.9320001602173,
+    "p99": 16.3040008544922
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 14.844,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.915,
+    "other": 0.469,
+    "physics": 0.019,
+    "scripts": 4.723,
+    "sync": 0.001,
+    "xr_wait": 5.81
+   },
+   "avatars_ms": 0.235,
+   "music_db": -24.9,
+   "mem_mb": {
+    "buffers": 53.1,
+    "textures": 775.3,
+    "video": 871.6
+   },
+   "gpu_ms": 4.41,
+   "timewarp_ms": 1.13
+  },
+  "hills/ground": {
+   "p50": 13.9289999008179,
+   "p99": 15.3579998016357,
+   "late": 0,
+   "draws": 126,
+   "prims": 83778,
+   "worst": {
+    "late": 0,
+    "p50": 13.8959999084473,
+    "p99": 15.3479995727539
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.44,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.728,
+    "other": 0.467,
+    "physics": 0.018,
+    "scripts": 4.671,
+    "sync": 0.002,
+    "xr_wait": 6.048
+   },
+   "avatars_ms": 0.234,
+   "music_db": -22.7,
+   "mem_mb": {
+    "buffers": 53.1,
+    "textures": 775.3,
+    "video": 871.6
+   },
+   "gpu_ms": 4.35,
+   "timewarp_ms": 1.11
+  },
+  "stone/aerial": {
+   "p50": 13.9280004501343,
+   "p99": 18.4950008392334,
+   "late": 0,
+   "draws": 172,
+   "prims": 81879,
+   "worst": {
+    "late": 0,
+    "p50": 13.9750003814697,
+    "p99": 14.8240003585815
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.364,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.138,
+   "charges_ms": {
+    "stone_m2": 0.59
+   },
+   "main_ms": {
+    "draw": 3.001,
+    "other": 0.469,
+    "physics": 0.019,
+    "scripts": 4.836,
+    "sync": 0.002,
+    "xr_wait": 5.63
+   },
+   "avatars_ms": 0.239,
+   "music_db": -29.2,
+   "mem_mb": {
+    "buffers": 53.1,
+    "textures": 775.3,
+    "video": 871.7
+   },
+   "gpu_ms": 4.8,
+   "timewarp_ms": 1.14
+  },
+  "stone/ground": {
+   "p50": 13.9250001907349,
+   "p99": 15.1389999389648,
+   "late": 0,
+   "draws": 125,
+   "prims": 81811,
+   "worst": {
+    "late": 0,
+    "p50": 13.9130001068115,
+    "p99": 15.0419998168945
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.123,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.138,
+   "charges_ms": {
+    "stone_m2": 0.59
+   },
+   "main_ms": {
+    "draw": 2.756,
+    "other": 0.47,
+    "physics": 0.018,
+    "scripts": 4.756,
+    "sync": 0.002,
+    "xr_wait": 5.88
+   },
+   "avatars_ms": 0.236,
+   "music_db": -26.9,
+   "mem_mb": {
+    "buffers": 53.1,
+    "textures": 775.3,
+    "video": 871.7
+   },
+   "gpu_ms": 4.53,
+   "timewarp_ms": 1.12
+  },
+  "base/dusk": {
+   "p50": 13.9340000152588,
+   "p99": 16.5750007629395,
+   "late": 0,
+   "draws": 170,
+   "prims": 83874,
+   "worst": {
+    "late": 0,
+    "p50": 13.9399995803833,
+    "p99": 14.9659996032715
+   },
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.96,
+    "other": 0.472,
+    "physics": 0.019,
+    "scripts": 4.725,
+    "sync": 0.002,
+    "xr_wait": 5.688
+   },
+   "avatars_ms": 0.232,
+   "music_db": -25.5,
+   "mem_mb": {
+    "buffers": 53.1,
+    "textures": 775.3,
+    "video": 871.6
+   },
+   "gpu_ms": 4.46,
+   "timewarp_ms": 1.12
+  },
+  "flowers-wild/aerial": {
+   "p50": 13.918999671936,
+   "p99": 15.2239999771118,
+   "late": 0,
+   "draws": 170,
+   "prims": 91203,
+   "worst": {
+    "late": 0,
+    "p50": 13.9790000915527,
+    "p99": 14.7749996185303
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.134,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 3.04,
+    "other": 0.478,
+    "physics": 0.018,
+    "scripts": 5.525,
+    "sync": 0.002,
+    "xr_wait": 4.793
+   },
+   "avatars_ms": 0.235,
+   "music_db": -26.3,
+   "mem_mb": {
+    "buffers": 53.3,
+    "textures": 775.3,
+    "video": 871.9
+   },
+   "gpu_ms": 4.94,
+   "timewarp_ms": 1.18
+  },
+  "flowers-wild/ground": {
+   "p50": 13.9209995269775,
+   "p99": 14.9399995803833,
+   "late": 0,
+   "draws": 134,
+   "prims": 164026,
+   "worst": {
+    "late": 0,
+    "p50": 13.9209995269775,
+    "p99": 14.7200002670288
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.12,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.816,
+    "other": 0.478,
+    "physics": 0.018,
+    "scripts": 5.616,
+    "sync": 0.002,
+    "xr_wait": 4.991
+   },
+   "avatars_ms": 0.24,
+   "music_db": -25.1,
+   "mem_mb": {
+    "buffers": 53.3,
+    "textures": 775.3,
+    "video": 871.9
+   },
+   "gpu_ms": 6.94,
+   "timewarp_ms": 1.09
+  },
+  "flowers-wild/dusk": {
+   "p50": 13.9420003890991,
+   "p99": 16.9950008392334,
+   "late": 0,
+   "draws": 173,
+   "prims": 97587,
+   "worst": {
+    "late": 0,
+    "p50": 13.9530000686646,
+    "p99": 15.871000289917
+   },
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 3.038,
+    "other": 0.489,
+    "physics": 0.018,
+    "scripts": 5.534,
+    "sync": 0.002,
+    "xr_wait": 4.867
+   },
+   "avatars_ms": 0.241,
+   "music_db": -24.8,
+   "mem_mb": {
+    "buffers": 53.3,
+    "textures": 775.3,
+    "video": 871.9
+   },
+   "gpu_ms": 5.08,
+   "timewarp_ms": 1.1
+  },
+  "trees-wild/aerial": {
+   "p50": 13.9549999237061,
+   "p99": 15.3199996948242,
+   "late": 0,
+   "draws": 178,
+   "prims": 141390,
+   "worst": {
+    "late": 0,
+    "p50": 13.9700002670288,
+    "p99": 15.1840000152588
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.184,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 3.081,
+    "other": 0.491,
+    "physics": 0.019,
+    "scripts": 6.232,
+    "sync": 0.002,
+    "xr_wait": 4.05
+   },
+   "avatars_ms": 0.248,
+   "music_db": -24.7,
+   "mem_mb": {
+    "buffers": 53.3,
+    "textures": 775.3,
+    "video": 871.9
+   },
+   "gpu_ms": 5.93,
+   "timewarp_ms": 1.12
+  },
+  "trees-wild/ground": {
+   "p50": 13.9270000457764,
+   "p99": 15.5179996490479,
+   "late": 0,
+   "draws": 134,
+   "prims": 140316,
+   "worst": {
+    "late": 0,
+    "p50": 13.9270000457764,
+    "p99": 15.16100025177
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.866,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.0,
+   "charges_ms": {},
+   "main_ms": {
+    "draw": 2.95,
+    "other": 0.526,
+    "physics": 0.019,
+    "scripts": 6.268,
+    "sync": 0.002,
+    "xr_wait": 4.089
+   },
+   "avatars_ms": 0.239,
+   "music_db": -25.7,
+   "mem_mb": {
+    "buffers": 53.3,
+    "textures": 775.3,
+    "video": 871.9
+   },
+   "gpu_ms": 5.19,
+   "timewarp_ms": 1.13
+  },
+  "fences-wild/aerial": {
+   "p50": 13.9160003662109,
+   "p99": 15.4809999465942,
+   "late": 0,
+   "draws": 180,
+   "prims": 101660,
+   "worst": {
+    "late": 0,
+    "p50": 13.9160003662109,
+    "p99": 14.8439998626709
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.344,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.281,
+   "charges_ms": {
+    "fence_m2": 0.46,
+    "fence_m2_near": 0.74
+   },
+   "main_ms": {
+    "draw": 3.141,
+    "other": 0.524,
+    "physics": 0.019,
+    "scripts": 6.027,
+    "sync": 0.002,
+    "xr_wait": 4.119
+   },
+   "avatars_ms": 0.235,
+   "music_db": -26.0,
+   "mem_mb": {
+    "buffers": 54.0,
+    "textures": 775.3,
+    "video": 872.6
+   },
+   "gpu_ms": 4.97,
+   "timewarp_ms": 1.16
+  },
+  "fences-wild/ground": {
+   "p50": 13.9280004501343,
+   "p99": 15.4750003814697,
+   "late": 0,
+   "draws": 131,
+   "prims": 88490,
+   "worst": {
+    "late": 0,
+    "p50": 13.9169998168945,
+    "p99": 15.1730003356934
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.117,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.281,
+   "charges_ms": {
+    "fence_m2": 0.46,
+    "fence_m2_near": 0.74
+   },
+   "main_ms": {
+    "draw": 2.934,
+    "other": 0.491,
+    "physics": 0.018,
+    "scripts": 6.029,
+    "sync": 0.002,
+    "xr_wait": 4.401
+   },
+   "avatars_ms": 0.235,
+   "music_db": -27.4,
+   "mem_mb": {
+    "buffers": 54.0,
+    "textures": 775.3,
+    "video": 872.6
+   },
+   "gpu_ms": 4.97,
+   "timewarp_ms": 1.11
+  },
+  "ponds-wild/aerial": {
+   "p50": 13.9390001296997,
+   "p99": 15.3400001525879,
+   "late": 0,
+   "draws": 200,
+   "prims": 112026,
+   "worst": {
+    "late": 0,
+    "p50": 13.8909997940063,
+    "p99": 15.08899974823
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.77,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.264,
+   "charges_ms": {
+    "pond_m2": 1.129
+   },
+   "main_ms": {
+    "draw": 3.256,
+    "other": 0.476,
+    "physics": 0.018,
+    "scripts": 6.665,
+    "sync": 0.002,
+    "xr_wait": 3.484
+   },
+   "avatars_ms": 0.239,
+   "music_db": -24.6,
+   "mem_mb": {
+    "buffers": 53.4,
+    "textures": 775.3,
+    "video": 871.9
+   },
+   "gpu_ms": 5.3,
+   "timewarp_ms": 1.13
+  },
+  "ponds-wild/ground": {
+   "p50": 13.9420003890991,
+   "p99": 15.5579996109009,
+   "late": 0,
+   "draws": 140,
+   "prims": 104660,
+   "worst": {
+    "late": 0,
+    "p50": 13.9569997787476,
+    "p99": 15.0719995498657
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 15.282,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.264,
+   "charges_ms": {
+    "pond_m2": 1.129
+   },
+   "main_ms": {
+    "draw": 3.074,
+    "other": 0.547,
+    "physics": 0.018,
+    "scripts": 6.49,
+    "sync": 0.002,
+    "xr_wait": 3.757
+   },
+   "avatars_ms": 0.236,
+   "music_db": -24.9,
+   "mem_mb": {
+    "buffers": 53.4,
+    "textures": 775.3,
+    "video": 871.9
+   },
+   "gpu_ms": 4.83,
+   "timewarp_ms": 1.14
+  },
+  "ponds-wild/dusk": {
+   "p50": 13.9289999008179,
+   "p99": 16.8910007476807,
+   "late": 0,
+   "draws": 197,
+   "prims": 106502,
+   "worst": {
+    "late": 0,
+    "p50": 13.9289999008179,
+    "p99": 15.206000328064
+   },
+   "step": 17,
+   "pinned": true,
+   "fill": 0.264,
+   "charges_ms": {
+    "pond_m2": 1.129
+   },
+   "main_ms": {
+    "draw": 3.198,
+    "other": 0.485,
+    "physics": 0.02,
+    "scripts": 6.582,
+    "sync": 0.002,
+    "xr_wait": 3.599
+   },
+   "avatars_ms": 0.242,
+   "music_db": -26.5,
+   "mem_mb": {
+    "buffers": 53.2,
+    "textures": 775.3,
+    "video": 871.8
+   },
+   "gpu_ms": 5.2,
+   "timewarp_ms": 1.12
+  },
+  "easels/aerial": {
+   "p50": 13.9309997558594,
+   "p99": 16.4990005493164,
+   "late": 3,
+   "draws": 292,
+   "prims": 104940,
+   "worst": {
+    "late": 1,
+    "p50": 14.0059995651245,
+    "p99": 15.4930000305176
+   },
+   "landings": [
+    {
+     "frames": 35,
+     "max": 35.317,
+     "late": 1
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.834,
+   "charges_ms": {
+    "easel": 3.56
+   },
+   "main_ms": {
+    "draw": 3.503,
+    "other": 0.489,
+    "physics": 0.019,
+    "scripts": 6.138,
+    "sync": 0.001,
+    "xr_wait": 3.76
+   },
+   "avatars_ms": 0.249,
+   "music_db": -24.1,
+   "mem_mb": {
+    "buffers": 59.1,
+    "textures": 1121.3,
+    "video": 1223.6
+   },
+   "gpu_ms": 5.75,
+   "timewarp_ms": 1.11
+  },
+  "easels/ground": {
+   "p50": 13.9910001754761,
+   "p99": 15.7629995346069,
+   "late": 0,
+   "draws": 247,
+   "prims": 100858,
+   "worst": {
+    "late": 0,
+    "p50": 13.9910001754761,
+    "p99": 14.96399974823
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 14.807,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.834,
+   "charges_ms": {
+    "easel": 3.56
+   },
+   "main_ms": {
+    "draw": 3.33,
+    "other": 0.538,
+    "physics": 0.019,
+    "scripts": 6.098,
+    "sync": 0.001,
+    "xr_wait": 3.898
+   },
+   "avatars_ms": 0.238,
+   "music_db": -23.2,
+   "mem_mb": {
+    "buffers": 59.1,
+    "textures": 1121.3,
+    "video": 1223.6
+   },
+   "gpu_ms": 7.85,
+   "timewarp_ms": 1.07
+  },
+  "boulders/aerial": {
+   "p50": 13.9680004119873,
+   "p99": 17.6079998016357,
+   "late": 1,
+   "draws": 197,
+   "prims": 98445,
+   "worst": {
+    "late": 1,
+    "p50": 13.9680004119873,
+    "p99": 17.6079998016357
+   },
+   "landings": [
+    {
+     "frames": 37,
+     "max": 15.605,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.685,
+   "charges_ms": {
+    "boulder": 2.926
+   },
+   "main_ms": {
+    "draw": 3.201,
+    "other": 0.49,
+    "physics": 0.019,
+    "scripts": 4.909,
+    "sync": 0.001,
+    "xr_wait": 5.301
+   },
+   "avatars_ms": 0.232,
+   "music_db": -25.6,
+   "mem_mb": {
+    "buffers": 53.8,
+    "textures": 775.3,
+    "video": 872.4
+   },
+   "gpu_ms": 7.08,
+   "timewarp_ms": 1.09
+  },
+  "boulders/ground": {
+   "p50": 13.9230003356934,
+   "p99": 15.2130002975464,
+   "late": 0,
+   "draws": 135,
+   "prims": 92118,
+   "worst": {
+    "late": 0,
+    "p50": 13.9160003662109,
+    "p99": 14.956000328064
+   },
+   "landings": [
+    {
+     "frames": 36,
+     "max": 16.062,
+     "late": 0
+    }
+   ],
+   "step": 17,
+   "pinned": true,
+   "fill": 0.685,
+   "charges_ms": {
+    "boulder": 2.926
+   },
+   "main_ms": {
+    "draw": 2.872,
+    "other": 0.486,
+    "physics": 0.018,
+    "scripts": 5.122,
+    "sync": 0.001,
+    "xr_wait": 5.403
+   },
+   "avatars_ms": 0.236,
+   "music_db": -25.8,
+   "mem_mb": {
+    "buffers": 53.8,
+    "textures": 775.3,
+    "video": 872.4
+   },
+   "gpu_ms": 5.45,
+   "timewarp_ms": 1.11
+  }
+ }
+}
