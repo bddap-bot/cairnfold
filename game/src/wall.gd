@@ -54,6 +54,7 @@ var _gables: MeshInstance3D
 var _coat: MeshInstance3D
 var _coat_far: MeshInstance3D
 var _torching: MeshInstance3D
+var _backing: MeshInstance3D
 var _ceiling: MeshInstance3D
 var _occluder: OccluderInstance3D
 var _faced := []
@@ -139,9 +140,14 @@ static func approach(step: Quality.Step, delta: float, glade: Masonry) -> bool:
 		_reach(step.stone_near_m, ivy)
 		glade.set_ranges()
 		if glade.is_inside_tree():
-			for ceiling in glade.get_tree().get_nodes_in_group(&"roof_ceilings"):
-				ceiling.visibility_range_end = step.stone_near_m + (ceiling.mesh.get_aabb().size.length() * 0.5 if ceiling.mesh != null else 0.0)
+			for near: MeshInstance3D in glade.get_tree().get_nodes_in_group(&"near_meshes"):
+				Wall.near_range(near, step.stone_near_m)
 	return ivy == step.ivy_m
+
+
+## Drawn while any of it may stand within `near` of the eye: the renderer measures from its bounds' centre.
+static func near_range(m: MeshInstance3D, near: float) -> void:
+	m.visibility_range_end = near + (m.mesh.get_aabb().size.length() * 0.5 if m.mesh != null else 0.0)
 
 
 static func _reach(stone_near: float, ivy: float) -> void:
@@ -192,15 +198,19 @@ func add_roof(r: RoofLayout) -> void:
 		add_child(coat)
 	_faced = []
 	_torching = MeshInstance3D.new()
-	_torching.material_override = _lime
-	# One face thick and facing down: cast from its front only, it would let the sun through the tiles' gaps.
-	_torching.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-	add_child(_torching)
+	_backing = MeshInstance3D.new()
+	for lime in [_torching, _backing]:
+		lime.material_override = _lime
+		# One face thick and facing down: cast from its front only, it would let the sun through the tiles' gaps.
+		lime.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		add_child(lime)
+	# Seen only from under the eaves and indoors, unlike a gable's backing, which shows from outside too.
+	_torching.add_to_group(&"near_meshes")
 	_ceiling = MeshInstance3D.new()
 	_ceiling.material_override = _roof_wood
 	_ceiling.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ceiling.visibility_range_end = kinds()[Part.TIMBER].near
 	_ceiling.add_to_group(&"roof_ceilings")
+	_ceiling.add_to_group(&"near_meshes")
 	add_child(_ceiling)
 	_tint_roof()
 
@@ -617,12 +627,14 @@ func _face_roof(r: RoofLayout, job: WallLayout) -> void:
 	_faced = faces.duplicate(true)
 	_coat.mesh = _coat_mesh(r.coat)
 	_coat_far.mesh = _coat_mesh(r.coat_far)
-	_coat.visibility_range_end = kinds()[Part.STONE].near + (_coat.mesh.get_aabb().size.length() * 0.5 if _coat.mesh != null else 0.0)
+	Wall.near_range(_coat, kinds()[Part.STONE].near)
 	_coat_far.visibility_range_begin = _coat.visibility_range_end
 	_gables.mesh = _faces_mesh(faces[1])
-	_torching.mesh = _faces_mesh(faces[2], false, faces[4])
+	_torching.mesh = _faces_mesh(faces[2])
+	_backing.mesh = _faces_mesh(faces[4], false, true)
 	_ceiling.mesh = _faces_mesh(faces[3], true)
-	_ceiling.visibility_range_end = kinds()[Part.TIMBER].near + (_ceiling.mesh.get_aabb().size.length() * 0.5 if _ceiling.mesh != null else 0.0)
+	for near: MeshInstance3D in [_torching, _ceiling]:
+		Wall.near_range(near, kinds()[Part.TIMBER].near)
 
 
 static func _coat_mesh(arrays: Array) -> ArrayMesh:
@@ -633,20 +645,17 @@ static func _coat_mesh(arrays: Array) -> ArrayMesh:
 	return mesh
 
 
-static func _faces_mesh(tris: PackedVector3Array, flat_normals := false, backing := PackedVector3Array()) -> ArrayMesh:
-	if tris.is_empty() and backing.is_empty():
+## `backing` marks a gable's backing (COLOR.r) for the torching shader.
+static func _faces_mesh(tris: PackedVector3Array, flat_normals := false, backing := false) -> ArrayMesh:
+	if tris.is_empty():
 		return null
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	if flat_normals:
-		st.set_smooth_group(-1)
-	st.set_color(Color(0, 0, 0))
-	for p in tris:
-		st.add_vertex(p)
 	# A gable's two backing faces lie on its centre line, wound apart: smoothed together, their normals would cancel.
-	st.set_smooth_group(-1)
-	st.set_color(Color(1, 0, 0))
-	for p in backing:
+	if flat_normals or backing:
+		st.set_smooth_group(-1)
+	st.set_color(Color(1, 0, 0) if backing else Color(0, 0, 0))
+	for p in tris:
 		st.add_vertex(p)
 	st.generate_normals()
 	return st.commit()
@@ -748,11 +757,12 @@ func _tint_roof() -> void:
 		elif not layout.plastered():
 			g = Palette.tint(Palette.Element.STONE, paint[Palette.Element.STONE]) * WallLayout.MORTAR * 0.8 / WallLayout.PLASTER
 		_gables.set_instance_shader_parameter(&"tint", Vector3(g.r, g.g, g.b))
-		_torching.set_instance_shader_parameter(&"backing_tint", Vector3(g.r, g.g, g.b))
+		_backing.set_instance_shader_parameter(&"backing_tint", Vector3(g.r, g.g, g.b))
 		var straw := Palette.tint(Palette.Element.THATCH, paint[Palette.Element.THATCH])
 		for coat in [_coat, _coat_far]:
 			coat.set_instance_shader_parameter(&"tint", Vector3(straw.r, straw.g, straw.b))
-		_torching.set_instance_shader_parameter(&"tint", Vector3(t.r, t.g, t.b))
+		for lime in [_torching, _backing]:
+			lime.set_instance_shader_parameter(&"tint", Vector3(t.r, t.g, t.b))
 		var wood := WallLayout.WOOD * Palette.tint(Palette.Element.TIMBER, paint[Palette.Element.TIMBER])
 		_ceiling.set_instance_shader_parameter(&"timber_color", Vector3(wood.r, wood.g, wood.b))
 
@@ -911,12 +921,12 @@ func carry(x: Transform3D, carrier: Callable) -> void:
 func _show_view(drawn: Transform3D) -> void:
 	drawn_carry = drawn
 	var view := transform.affine_inverse() * drawn
-	for n: Node3D in [_drawn, _gables, _coat, _coat_far, _torching, _ceiling, _ivy, _fittings, _smoke]:
+	for n: Node3D in [_drawn, _gables, _coat, _coat_far, _torching, _backing, _ceiling, _ivy, _fittings, _smoke]:
 		if n != null:
 			n.transform = view
 	if _drawn != null:
 		_drawn.carry = drawn
-	for g: GeometryInstance3D in [_gables, _coat, _coat_far, _torching, _ceiling]:
+	for g: GeometryInstance3D in [_gables, _coat, _coat_far, _torching, _backing, _ceiling]:
 		if g != null:
 			Masonry.show_carry(g, drawn)
 

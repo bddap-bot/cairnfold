@@ -20,7 +20,7 @@ func add_wall(w: Wall) -> void:
 		for i in faces.size():
 			faces[i] = w.transform * faces[i]
 		add_faces(faces, "%d/%s" % [w.id, Wall.Part.keys()[part]], w.id)
-	for pair in [[w._gables, "gable"], [w._coat, "thatch"], [w._torching, "torching"]]:
+	for pair in [[w._gables, "gable"], [w._coat, "thatch"], [w._torching, "torching"], [w._backing, "backing"]]:
 		var node: MeshInstance3D = pair[0]
 		if node != null and node.mesh != null:
 			var faces := node.mesh.get_faces()

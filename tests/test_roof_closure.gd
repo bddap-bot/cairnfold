@@ -60,12 +60,20 @@ func _case(finish_kind: WallLayout.Finish, pitch: float, curve: float, thatch: b
 	for part in [Wall.Part.STONE, Wall.Part.MORTAR, Wall.Part.TIMBER, Wall.Part.TILE]:
 		faces.append_array(HouseLeaks.instances(rendered._parts[part], kinds[part]))
 		instances += rendered._parts[part].size() / kinds[part].stride()
-	for node in [rendered._gables, rendered._torching, rendered._coat, rendered._ceiling]:
+	for node: MeshInstance3D in [rendered._torching, rendered._ceiling]:
+		if node.mesh != null:
+			var centre := node.mesh.get_aabb().get_center()
+			var reach := 0.0
+			for v in node.mesh.get_faces():
+				reach = maxf(reach, v.distance_to(centre))
+			check(node.visibility_range_end > 0.0 and node.visibility_range_end >= kinds[Wall.Part.TIMBER].near + reach - 0.001, "closure end=%d finish=%d: %s draws at every distance or vanishes while part of it stands within the near distance" % [end_style, finish_kind, node.name])
+	check(rendered._backing.visibility_range_end == 0.0, "closure end=%d finish=%d: a gable's backing shows from outside, so it draws at every distance" % [end_style, finish_kind])
+	for node in [rendered._gables, rendered._torching, rendered._backing, rendered._coat, rendered._ceiling]:
 		if node.mesh != null:
 			faces.append_array(node.mesh.get_faces())
 	triangles += faces.size() / 3
-	if rendered._torching.mesh != null and kind == RoofLayout.Kind.GABLE:
-		var arrays := rendered._torching.mesh.surface_get_arrays(0)
+	if rendered._backing.mesh != null and kind == RoofLayout.Kind.GABLE:
+		var arrays := rendered._backing.mesh.surface_get_arrays(0)
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 		var along: Vector3 = r.frame().along

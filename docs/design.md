@@ -1887,6 +1887,20 @@ half a box wide shows both or neither. Over the two houses (`demo/long-houses-ab
 | Beside a house | 6.88 | 6.47 |
 | From the air | 9.67 | 8.43 |
 
+The lime torching under a pitched roof's tiles is seen only from under the eaves and indoors, yet the Quest 2 still
+drew it under every roof in view. **Decision: the torching draws only while some of it may stand within the near
+distance, as the roof's ceiling already did** (`Wall.near_range`: the near distance plus half its bounds' diagonal,
+since the renderer measures from their centre). A gable's backing, which shows from outside where its courses stop
+short of the apex, is a mesh of its own and draws at every distance. Measured in the same interleaved runs as the
+torching drawn after the masonry ("Masonry draw order"), whose column the first one repeats:
+
+| View | Torching at every distance | Torching near only |
+| --- | --- | --- |
+| Inside the first house, along its ridge | 7.88 | 7.82 |
+| Along the houses | 7.33 | 7.19 |
+| Beside a house | 6.13 | 5.97 |
+| From the air | 7.75 | 7.54 |
+
 ### Stones whole within 2 m at the fit step
 
 The build budget is priced at the bottom of the ladder (`Budget.fit_step()`), and standing among the two houses above
