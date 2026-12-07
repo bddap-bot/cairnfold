@@ -10,7 +10,8 @@ static var _kinds: Array[Masonry.Kind] = []
 ## Made at load: a shader made on first use stalled the Quest 2's frame 0.25 to 1.5 s at the session's first house.
 static var _plaster := _material(preload("res://src/plaster.gdshader"), WallLayout.PLASTER)
 static var _thatch := _material(preload("res://src/thatch.gdshader"))
-static var _lime := _material(preload("res://src/torching.gdshader"), WallLayout.PLASTER)
+## After the masonry: from outside the tiles hide it, and the depth test then spares its shading.
+static var _lime := _material(preload("res://src/torching.gdshader"), WallLayout.PLASTER, 0)
 static var _roof_wood := Stones.stone(preload("res://src/roof_timber.gdshader"))
 
 var layout := WallLayout.new()
@@ -167,10 +168,10 @@ static func _far_material(shader: Shader) -> ShaderMaterial:
 	return m
 
 
-static func _material(shader: Shader, albedo: Variant = null) -> ShaderMaterial:
+static func _material(shader: Shader, albedo: Variant = null, priority := Stones.FIRST) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = shader
-	m.render_priority = Stones.FIRST
+	m.render_priority = priority
 	if albedo != null:
 		var c: Color = albedo
 		m.set_shader_parameter("albedo", Vector3(c.r, c.g, c.b))

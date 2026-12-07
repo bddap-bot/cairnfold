@@ -1828,6 +1828,17 @@ ms.
   the walls did not take it back (the last cost 1.5 ms more from the air and 2.5 standing); grass and flowers drawn
   after masonry left at 0 saved nothing; and the GPU's per-second counters read the same fragments shaded in both. It lowers the dearest view from 12.66 to 12.06, so it stays. The two houses still read 0.5 to 1.0 ms over the
   governor's line from the air, so the table keeps their price.
+- The lime torching under a roof's tiles drew at `Stones.FIRST` with the masonry, so from the air the Quest 2 shaded
+  it under every tile before the tiles hid it. **Decision: the torching draws at 0, after the masonry.** Indoors the
+  tiles above it are now shaded before it covers them. Two interleaved runs of each on the scene above, GPU ms at the
+  fit step, mean of 6 readings a view:
+
+  | View | Torching first | Torching after masonry |
+  | --- | --- | --- |
+  | Inside the first house, along its ridge | 7.66 | 7.88 |
+  | Along the houses | 7.65 | 7.33 |
+  | Beside a house | 6.31 | 6.13 |
+  | From the air | 8.34 | 7.75 |
 
 ### Far masonry
 
