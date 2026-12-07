@@ -25,14 +25,13 @@ func _fixture() -> Avatar:
 	return Avatar.open(Avatar.read(FileAccess.get_file_as_bytes(Avatar.FIXTURE)), Color.WHITE, "expression-test")
 
 
-## Whether a renderer at or under the fixture's Hat node draws.
+## Whether the fixture's Hat renderer draws.
 func _hat_shown(avatar: Avatar) -> bool:
-	var json: Dictionary = avatar.worn.packed.json
-	var nodes: Array = avatar.worn.packed.nodes
-	var hat: String = str(nodes[nodes.find_custom(func(p: NodePath) -> bool: return String(p.get_name(p.get_name_count() - 1)) == "Hat" if not p.is_empty() else false)])
+	var renderers: Array = avatar.worn.packed.renderers
 	var shown := false
-	for r in (json.renderers as Array).size():
-		if str(nodes[int(json.renderers[r].node)]).begins_with(hat):
+	for r in renderers.size():
+		var p: NodePath = renderers[r]
+		if not p.is_empty() and p.get_name(p.get_name_count() - 1) == "Hat":
 			shown = shown or avatar.evaluator.shown(r)
 	return shown
 

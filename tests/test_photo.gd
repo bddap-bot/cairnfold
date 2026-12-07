@@ -2,6 +2,8 @@ extends "res://../tests/support/suite.gd"
 
 ## The shot itself needs a renderer; demo/photo.json takes photos on the desktop.
 
+const AvatarTest = preload("res://../tests/test_avatar.gd")
+
 var terrain := Terrain.new()
 
 
@@ -10,6 +12,7 @@ func _initialize() -> void:
 	await process_frame
 	await _the_screen_shows_the_lens_while_a_hand_holds_the_camera()
 	await _the_lens_sees_the_body_and_the_wearer_sees_springs()
+	_the_eyes_see_particles_off_the_head_with_the_body()
 	_the_lens_turns_as_the_hand_turns_roll_included()
 	await _the_selfie_camera_looks_back_at_its_holder()
 	_player_data_lives_outside_the_app()
@@ -97,6 +100,31 @@ func _the_lens_sees_as_far_as_the_eye(rig: Rig, tool: PhotoTool) -> void:
 				dropped.append(d)
 		check(dropped.is_empty(), "the %s shows what the eye sees out to %d m; it drops %s m" % [lens.size, far, dropped])
 	photo.queue_free()
+
+
+func _the_eyes_see_particles_off_the_head_with_the_body() -> void:
+	var rig := Rig.new(terrain)
+	root.add_child(rig)
+	var fixture := FileAccess.get_file_as_bytes(Avatar.FIXTURE)
+	var json := AvatarTest.with_particles(fixture, ["RightHand", "Head"])
+	rig.wear(Avatar.open(Avatar.read(AvatarTest._glb(json, AvatarTest._bin(fixture))), Color.RED))
+	var emitters := rig.body.particles()
+	var off_head := emitters.filter(func(p: Array) -> bool: return not rig.body.on_head(p[1]))
+	check(emitters.size() == 2 and off_head.size() == 1, "the avatar's hand and head each emit particles: %d, %d off the head" % [emitters.size(), off_head.size()])
+	if emitters.size() != 2 or off_head.size() != 1:
+		rig.free()
+		return
+	var hand: MultiMeshInstance3D = off_head[0][0]
+	var head: MultiMeshInstance3D = (emitters[1][0] if emitters[0][0] == hand else emitters[0][0])
+	rig.left.tool = Hand.Tool.NONE
+	var layers := []
+	for tool in [Hand.Tool.NONE, Hand.Tool.WALLS, Hand.Tool.NONE]:
+		rig.right.tool = tool
+		rig.pose_body()
+		layers.append([hand.layers, head.layers])
+	var both := Quality.EYES_LAYER | Quality.SELF_LAYER
+	check(layers == [[both, Quality.SELF_LAYER], [Quality.SELF_LAYER, Quality.SELF_LAYER], [both, Quality.SELF_LAYER]], "the eyes see the hand's particles with the body, never the head's, and the lenses always see both: %s" % [layers])
+	rig.free()
 
 
 func _the_lens_sees_the_body_and_the_wearer_sees_springs() -> void:

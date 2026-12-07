@@ -651,6 +651,23 @@ func headless() -> Array[MeshInstance3D]:
 	return out
 
 
+## Each particle system's multimesh with the model node it emits from.
+func particles() -> Array:
+	var out := []
+	for i in (worn.packed.json.get("particleSystems", []) as Array).size():
+		var drawn := _model.get_node_or_null("particles %d" % i) as MultiMeshInstance3D
+		if drawn != null:
+			out.append([drawn, int(evaluator.particle_look(i).node)])
+	return out
+
+
+## Whether `node` is the head or moves with it.
+func on_head(node: int) -> bool:
+	while node >= 0 and node != _head.node:
+		node = evaluator.parent(node)
+	return node >= 0
+
+
 func swaying() -> Array[MeshInstance3D]:
 	var swings := {}
 	for p in physbone_count():
@@ -668,9 +685,10 @@ func swaying() -> Array[MeshInstance3D]:
 func _dress(n: Node, tint: Color) -> void:
 	if n is VisualInstance3D:
 		(n as VisualInstance3D).layers = Quality.PEOPLE_LAYER
+	if n is GeometryInstance3D:
+		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if n is MeshInstance3D:
 		var mi: MeshInstance3D = n
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(i)
 			if m is StandardMaterial3D and m.resource_name.begins_with("tint"):

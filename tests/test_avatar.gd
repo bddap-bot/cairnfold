@@ -35,6 +35,7 @@ func _run() -> void:
 		_arms_join_shoulders_to_hands(model, "fixture")
 		await _skin_bends_as(model, "fixture", fixture, BEND_TOLERANCE["fixture"])
 	_a_model_lacking_a_field_it_must_carry_is_refused_naming_it(fixture)
+	await _particles_draw_where_they_emit(fixture)
 	_a_colour_averages_the_triangles_base_colours()
 	_a_file_the_headset_does_not_draw_stands_in_a_built_in()
 	_a_worker_thread_reads_a_file()
@@ -315,6 +316,67 @@ func _a_model_lacking_a_field_it_must_carry_is_refused_naming_it(bytes: PackedBy
 	check(read == null and said.size() == 1 and "`pull`" in said[0], "a model whose PhysBone lacks its pull is refused, naming it: %s" % [said])
 
 
+## `bytes` with a still particle system, moving with its emitter, on each of the humanoid `bones`.
+static func with_particles(bytes: PackedByteArray, bones: Array[String]) -> Dictionary:
+	var json := _json(bytes)
+	var aw: Dictionary = json.extensions.AW_avatar
+	var constant := func(v: float) -> Dictionary: return {"struct": {"minMaxState": {"int": 0}, "scalar": {"float": v}}}
+	var system := {
+		"InitialModule": {"struct": {"enabled": {"bool": true}, "startLifetime": constant.call(1.0), "startSize": constant.call(0.05)}},
+		"EmissionModule": {"struct": {"enabled": {"bool": true}, "rateOverTime": constant.call(30.0)}},
+		"looping": {"bool": true},
+		"moveWithTransform": {"int": 0},
+	}
+	aw.particleSystems = []
+	for b in bones:
+		var node := int(aw.humanoid.bones[b].node)
+		aw.particleSystems.append({"node": node, "system": system, "renderer": {"m_RenderMode": {"int": 0}}})
+		aw.renderers.append({"node": node, "enabled": true, "materials": [0]})
+	return json
+
+
+## Particles that move with their emitter draw at it, however the body is placed and the avatar moved.
+func _particles_draw_where_they_emit(bytes: PackedByteArray) -> void:
+	var json := with_particles(bytes, ["RightHand"])
+	var hand := int(json.extensions.AW_avatar.humanoid.bones.RightHand.node)
+	# Turned and lifted, the model's top node sits away from the core's root, which holds it.
+	json.nodes[0].rotation = [0.0, 1.0, 0.0, 0.0]
+	json.nodes[0].translation = [0.3, 0.2, -0.1]
+	var worn := Avatar.read(_glb(json, _bin(bytes)))
+	check(worn != null, "a model with a particle system reads as an avatar")
+	if worn == null:
+		return
+	var a := Avatar.open(worn, Color.WHITE)
+	root.add_child(a)
+	a.global_transform = Transform3D(Basis(Vector3.UP, 1.0), Vector3(10, 0, 3))
+	var drawn: Array = a.find_children("*", "MultiMeshInstance3D", true, false)
+	check(drawn.size() == 1, "the avatar draws its one particle system as a multimesh: %d" % drawn.size())
+	if drawn.size() != 1:
+		a.free()
+		return
+	var mm: MultiMeshInstance3D = drawn[0]
+	check(mm.layers == Quality.PEOPLE_LAYER and mm.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "particles draw on the people layer, without shadows")
+	var emitters := a.particles()
+	check(emitters.size() == 1 and emitters[0][0] == mm and emitters[0][1] == hand and not a.on_head(hand) and a.on_head(a._head.node), "the avatar names its particles' hand, which is not on its head")
+	var bone := a._skeleton.find_bone(worn.packed.bones[hand])
+	var far := 0.0
+	var seen := 0
+	for f in 40:
+		var turn := Basis(Vector3.UP, 0.05 * f)
+		var eyes := Transform3D(turn, Vector3(0.02 * f, 1.5 - 0.005 * f, -0.01 * f))
+		a.pose(eyes, eyes * Transform3D(Basis.IDENTITY, Vector3(-0.3, -0.5, -0.2 - 0.005 * f)), eyes * Transform3D(Basis(Vector3.RIGHT, 0.03 * f), Vector3(0.3, -0.5 + 0.004 * f, -0.2)))
+		if f == 20:
+			a.global_transform = Transform3D(Basis(Vector3.UP, -0.7), Vector3(-4, 1, 6))
+		await process_frame
+		var at := a._skeleton.global_transform * a._skeleton.get_bone_global_pose(bone).origin
+		var buffer := RenderingServer.multimesh_get_buffer(mm.multimesh.get_rid())
+		for i in mm.multimesh.visible_instance_count:
+			far = maxf(far, (mm.global_transform * Vector3(buffer[i * 20 + 3], buffer[i * 20 + 7], buffer[i * 20 + 11])).distance_to(at))
+		seen = maxi(seen, mm.multimesh.visible_instance_count)
+	check(seen > 0 and far < 1e-3, "still particles draw at the hand that emits them, the body posed and the avatar moved: %d drawn, %.4f m off" % [seen, far])
+	a.free()
+
+
 ## `bytes` is the file `worn` was read from. Bent elbows and knees move a vertex two bones share, which a rigid part or
 ## a lost or reordered bind misplaces; the frame runs through the evaluation core, so its pose is what `apply()` wrote.
 func _skin_bends_as(worn: Avatar.Worn, what: String, bytes: PackedByteArray, tolerance: float) -> void:
@@ -493,7 +555,7 @@ func _materials_draw_plain() -> void:
 ## The scene buffer holds the square root of linear light (scripts/engine.patch), so blended MToon fits UniVRM's linear mix.
 func _blended_mtoon_mixes_in_linear_light() -> void:
 	var MToon := preload("res://addons/avatar_workshop/mtoon.gd")
-	var record := {"shader": "mtoon", "version": "1.0", "declared": {"_AlphaMode": {"float": 2}}, "renderQueue": 3000, "blend": {}}
+	var record := {"shader": "mtoon", "version": "1.0", "declared": {"_AlphaMode": {"float": 2}}, "renderQueue": 3000, "blend": {"srcColor": "srcAlpha", "dstColor": "oneMinusSrcAlpha"}}
 	var drawn: ShaderMaterial = MToon.materials([record], [])[0]
 	check(drawn.shader.code.contains("#define SQUARE_ROOT_BLEND"), "a blended MToon material fits a linear mix over the square-root scene buffer")
 

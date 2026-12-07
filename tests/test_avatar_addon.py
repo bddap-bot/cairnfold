@@ -15,7 +15,7 @@ class AvatarAddonPin(unittest.TestCase):
             with self.subTest(file=name):
                 self.assertEqual(hashlib.sha256((addon / name).read_bytes()).hexdigest(), record["sha256"])
         self.assertRegex(pin["archive_sha256"], r"^[0-9a-f]{64}$")
-        self.assertEqual(set(pin["files"]), {"avatar_core.gdextension", "avatar_core.gdextension.uid", "avatar_scene.gd", "avatar_scene.gd.uid", "mtoon.gd", "mtoon.gd.uid", "mtoon.gdshaderinc", "mtoon.gdshaderinc.uid", "LICENSE-MIT", "LICENSE-APACHE", "LICENSE-three-vrm", "LICENSE-UniVRM", "unity-synthetic.glb"})
+        self.assertEqual(set(pin["files"]), {"LICENSE-AudioLink", "LICENSE-UniVRM", "LICENSE-three-vrm", "avatar_core.gdextension", "avatar_core.gdextension.uid", "avatar_scene.gd", "avatar_scene.gd.uid", "mtoon.gd", "mtoon.gd.uid", "mtoon.gdshaderinc", "mtoon.gdshaderinc.uid", "particle_billboard.gdshaderinc", "particle_billboard.gdshaderinc.uid", "render_state.gd", "render_state.gd.uid", "sps.gd", "sps.gd.uid", "sps.gdshaderinc", "sps.gdshaderinc.uid", "sps_standard.gdshaderinc", "sps_standard.gdshaderinc.uid", "square_root_blend.gdshaderinc", "square_root_blend.gdshaderinc.uid", "toon.gd", "toon.gd.uid", "toon.gdshaderinc", "toon.gdshaderinc.uid", "LICENSE-MIT", "LICENSE-APACHE", "unity-synthetic.glb"})
         notices = (root / "LICENSE-avatar-workshop").read_text()
-        for name in ("LICENSE-MIT", "LICENSE-APACHE", "LICENSE-three-vrm", "LICENSE-UniVRM"):
+        for name in ("LICENSE-MIT", "LICENSE-APACHE", "LICENSE-three-vrm", "LICENSE-UniVRM", "LICENSE-AudioLink"):
             self.assertIn((addon / name).read_text(), notices)

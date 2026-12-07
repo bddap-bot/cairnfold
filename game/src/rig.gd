@@ -57,6 +57,8 @@ var right: Hand
 var hands: Array[Hand] = []
 var body: Avatar
 var _seen: Array[MeshInstance3D] = []
+## The worn avatar's particles off its head, which the eyes see with its body; mirrors and lenses always see them.
+var _seen_particles: Array[MultiMeshInstance3D] = []
 var _wrists_noted := [{}, {}]
 var stature := Stature.new()
 
@@ -157,6 +159,11 @@ func wear(a: Avatar) -> void:
 	_seen = a.headless()
 	for mi in _seen:
 		mi.layers = Quality.EYES_LAYER
+	_seen_particles.clear()
+	for p: Array in a.particles():
+		if not a.on_head(p[1]):
+			_seen_particles.append(p[0])
+	_eyes_see_body()
 	add_child(a)
 	_landing.wear(a)
 	if _pending == null and not _covered and absf(fit() / world_scale - 1.0) > REFIT:
@@ -173,8 +180,14 @@ func pose_body() -> void:
 	for h in hands:
 		if h.tool != Hand.Tool.NONE:
 			body.fold(hands.find(h))
+	_eyes_see_body()
+
+
+func _eyes_see_body() -> void:
 	for mi in _seen:
 		mi.visible = bare()
+	for p in _seen_particles:
+		p.layers = Quality.SELF_LAYER | (Quality.EYES_LAYER if bare() else 0)
 
 
 func _note_wrists() -> void:

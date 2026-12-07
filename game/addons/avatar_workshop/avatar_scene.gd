@@ -3,6 +3,9 @@
 
 
 const MToon = preload("res://addons/avatar_workshop/mtoon.gd")
+const Sps = preload("res://addons/avatar_workshop/sps.gd")
+const RenderState = preload("res://addons/avatar_workshop/render_state.gd")
+const Toon = preload("res://addons/avatar_workshop/toon.gd")
 
 
 ## `{scene, model, json, textures, ...binding}` safe to share between instances, or `{error}` naming why the model has
@@ -22,6 +25,7 @@ static func pack(model: AvatarModel, state := GLTFState.new()) -> Dictionary:
 	var skeletons: Array[NodePath] = []
 	var bones := PackedStringArray()
 	var nodes: Array[NodePath] = []
+	var meshes: Array[NodePath] = []
 	var gltf_skeletons := state.get_skeletons()
 	for n: GLTFNode in state.get_nodes():
 		var sk: Skeleton3D = gltf_skeletons[n.skeleton].get_godot_skeleton() if n.skeleton >= 0 else null
@@ -30,14 +34,33 @@ static func pack(model: AvatarModel, state := GLTFState.new()) -> Dictionary:
 		bones.append(n.resource_name if boned else "")
 		var at: NodePath = named.get(n.resource_name, NodePath())
 		# A joint's own mesh hangs under a BoneAttachment3D, by the joint's name.
-		nodes.append(at if not boned or not at.is_empty() and root.get_node(at) is MeshInstance3D else NodePath())
+		var own: NodePath = at if not boned or not at.is_empty() and root.get_node(at) is MeshInstance3D else NodePath()
+		meshes.append(own if not own.is_empty() and root.get_node(own) is MeshInstance3D else NodePath())
+		# glTF ignores a skinned mesh's own transform, and the importer moves the mesh under its skeleton.
+		nodes.append(NodePath() if n.skin >= 0 else own)
 	var renderers: Array[NodePath] = []
 	for r: Dictionary in json.get("renderers", []):
-		var at: NodePath = nodes[int(r["node"])]
-		renderers.append(at if not at.is_empty() and root.get_node(at) is MeshInstance3D else NodePath())
+		renderers.append(meshes[int(r["node"])])
+	# The importer drops the morph weights a node or its mesh holds, the renderer's authored blendshape weights.
+	var gltf_nodes: Array = state.json.get("nodes", [])
+	var gltf_meshes: Array = state.json.get("meshes", [])
+	for i in mini(gltf_nodes.size(), meshes.size()):
+		var node: Dictionary = gltf_nodes[i]
+		if meshes[i].is_empty() or not node.has("mesh"):
+			continue
+		var weights: Array = node.get("weights", gltf_meshes[int(node.mesh)].get("weights", []))
+		var mesh := root.get_node(meshes[i]) as MeshInstance3D
+		for k in mini(weights.size(), mesh.get_blend_shape_count()):
+			mesh.set_blend_shape_value(k, float(weights[k]))
 	for n in root.find_children("*", "", true, false):
 		n.owner = root
 	var images := state.get_images()
+	var particle_meshes := {}
+	var gltf_meshes_built := state.get_meshes()
+	for ps: Dictionary in json.get("particleSystems", []):
+		var m: Variant = (ps.get("renderer", {}) as Dictionary).get("m_Mesh", {}).get("mesh")
+		if (m is float or m is int) and int(m) >= 0 and int(m) < gltf_meshes_built.size() and not particle_meshes.has(int(m)):
+			particle_meshes[int(m)] = (gltf_meshes_built[int(m)] as GLTFMesh).mesh.get_mesh()
 	var textures: Array[Texture2D] = []
 	for t: GLTFTexture in state.get_textures():
 		textures.append(images[t.src_image] if t.src_image >= 0 and t.src_image < images.size() else null)
@@ -46,11 +69,13 @@ static func pack(model: AvatarModel, state := GLTFState.new()) -> Dictionary:
 	root.free()
 	if err != OK:
 		return {"error": "pack: %s" % error_string(err)}
-	return {"scene": scene, "model": model, "json": json, "skeletons": skeletons, "bones": bones, "nodes": nodes, "renderers": renderers, "materials": state.get_materials(), "textures": textures}
+	return {"scene": scene, "model": model, "json": json, "skeletons": skeletons, "bones": bones, "nodes": nodes, "renderers": renderers, "materials": state.get_materials(), "textures": textures, "particle_meshes": particle_meshes}
 
 
 ## A new instance of a packed scene with its own evaluator bound to it and its own materials, each MToon record's drawn
-## by `mtoon.gd`: `{root, evaluator}`, or `{error}`. Safe off the main thread; the root is outside the tree.
+## by `mtoon.gd`, each lilToon and Poiyomi record's by `toon.gd`, every other record's glTF fallback with the record's alpha mode, culling and order, and each material
+## that bends a plug by `sps.gd`: `{root, evaluator}`, or `{error}`. Safe off the main thread; the root is outside the
+## tree.
 static func instance(packed: Dictionary) -> Dictionary:
 	var evaluator: Variant = AvatarEvaluator.create(packed.model)
 	if evaluator is String:
@@ -66,11 +91,53 @@ static func instance(packed: Dictionary) -> Dictionary:
 		placed.append(root.get_node_or_null(packed.nodes[i]) if not (packed.nodes[i] as NodePath).is_empty() else null)
 	var renderers: Array = (packed.renderers as Array).map(func(p: NodePath) -> Variant: return root.get_node_or_null(p) if not p.is_empty() else null)
 	var materials: Array[Material] = []
-	var mtoon := MToon.materials(packed.json.get("materials", []), packed.textures)
+	var plugs: PackedInt32Array = evaluator.sps_materials()
+	var records: Array = packed.json.get("materials", [])
+	var mtoon := MToon.materials(records, packed.textures, plugs)
+	var priorities := RenderState.priorities(records)
 	for i in (packed.materials as Array).size():
-		materials.append(mtoon[i] if i < mtoon.size() and mtoon[i] != null else (packed.materials[i] as Material).duplicate())
+		var gltf := packed.materials[i] as Material
+		var record: Variant = records[i] if i < records.size() else null
+		var toon := Toon.material(record, packed.textures, gltf, priorities[i] if i < priorities.size() else 0, i in plugs)
+		if gltf is BaseMaterial3D and record is Dictionary:
+			gltf = RenderState.apply(record, gltf, priorities[i])
+		if i < mtoon.size() and mtoon[i] != null:
+			materials.append(mtoon[i])
+		elif toon != null:
+			materials.append(toon)
+		elif i in plugs and gltf is BaseMaterial3D:
+			materials.append(Sps.standard(gltf))
+		else:
+			materials.append(gltf.duplicate())
 	evaluator.bind(held, bones, placed, renderers, materials)
+	evaluator.bind_particles(_particles(packed, evaluator, root))
 	return {"root": root, "evaluator": evaluator}
+
+
+## A multimesh under `root` for each particle system, which `bind_particles` gives its material. Each is top level:
+## `apply` places it in global space at the root the frame was evaluated with, unscaled, the frame its particles are
+## written in.
+static func _particles(packed: Dictionary, evaluator: AvatarEvaluator, root: Node3D) -> Array:
+	var out := []
+	for i in (packed.json.get("particleSystems", []) as Array).size():
+		var look := evaluator.particle_look(i)
+		var meshed: bool = look.mode == "Mesh"
+		if look.mode == "None" or meshed and not packed.particle_meshes.has(look.mesh):
+			out.append(null)
+			continue
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.use_colors = true
+		multimesh.use_custom_data = true
+		multimesh.mesh = packed.particle_meshes.get(look.mesh) if meshed else QuadMesh.new()
+		var drawn := MultiMeshInstance3D.new()
+		drawn.name = "particles %d" % i
+		drawn.multimesh = multimesh
+		drawn.top_level = true
+		root.add_child(drawn)
+		drawn.owner = root
+		out.append(drawn)
+	return out
 
 
 static func _name_all(n: Node, root: Node, named: Dictionary) -> void:

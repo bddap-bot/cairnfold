@@ -139,8 +139,8 @@ and prohibits redistributing extractable motion or alterations, so it was not
 selected for this source repository. CMU’s terms explicitly permit inclusion in
 commercially sold products and prohibit selling the data itself.
 
-Avatar Workshop's vendored files (the evaluation core's extension descriptor, its scene builder, its MToon materials,
-its fixture and its licences) are pinned in `game/addons/avatar_workshop/source.json`, with a SHA256 for every vendored
-file. `LICENSE-avatar-workshop` carries its MIT and Apache-2.0 grants and the MIT notices of three-vrm and UniVRM, whose
-MToon shaders the MToon materials follow. The packaging scripts include this
-file with the other root license notices on every target.
+Avatar Workshop's vendored files (the evaluation core's extension descriptor, its scene builder, its materials, its
+fixture and its licences) are pinned in `game/addons/avatar_workshop/source.json`, with a SHA256 for every vendored
+file. `LICENSE-avatar-workshop` carries its MIT and Apache-2.0 grants, the MIT notices of three-vrm and UniVRM, whose
+MToon shaders the MToon materials follow, and the MIT notice of AudioLink, whose passes the evaluation core ports. The
+packaging scripts include this file with the other root license notices on every target.

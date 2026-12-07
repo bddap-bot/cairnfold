@@ -691,20 +691,25 @@ acknowledgement; on the Quest 2, all three files arrive and are worn within 25 s
 
 ### Shared avatar runtime
 
-Every avatar runs on one runtime, the evaluation core of [Avatar
-Workshop](https://github.com/bddap-bot/avatar-workshop) (MIT OR Apache-2.0), a Rust library the game links as a
-GDExtension. It reads model files and VRMs, plays the animator on the parameters the expression menu sets, runs
-PhysBones, constraints and contacts, and hands each frame to the scene, its MToon materials drawn by the addon's
-`mtoon.gd`, which follows three-vrm's MToon shader and UniVRM's screen outlines. The scene buffer holds the square
-root of linear light (`scripts/engine.patch`), so `project.godot` sets `avatar_workshop/rendering/square_root_scene_buffer`
-and blended MToon materials fit UniVRM's linear mix instead of mixing square roots. Avatar selection, networking,
-tracked poses, the other materials and quality policy stay in the game.
+Every avatar runs on one runtime, the evaluation core of [Avatar Workshop](https://github.com/bddap-bot/avatar-workshop)
+(MIT OR Apache-2.0), a Rust library the game links as a GDExtension. It reads model files and VRMs, plays the animator
+on the parameters the expression menu sets, runs PhysBones, constraints, contacts and particle systems, and hands each
+frame to the scene: its MToon materials drawn by the addon's `mtoon.gd`, which follows three-vrm's MToon shader and
+UniVRM's screen outlines, its lilToon and Poiyomi materials by `toon.gd`, a material that bends a plug by `sps.gd`,
+every other material's glTF fallback with its own alpha mode, culling and order, and each particle system as a multimesh
+its clips can show, hide and recolour. The game gives the core the avatar's root in global space each frame, where the
+addon draws the particles; the wearer's eyes see their own avatar's particles but those its head emits. The scene buffer
+holds the square root of linear light (`scripts/engine.patch`), so `project.godot` sets
+`avatar_workshop/rendering/square_root_scene_buffer` and blended materials fit UniVRM's linear mix instead of mixing
+square roots. Avatar selection, networking, tracked poses, the fallback materials' lighting and quality policy stay in
+the game.
 
 `game/addons/avatar_workshop/source.json` pins the upstream commit and its archive's SHA256, from which
 `scripts/avatar_core.sh` builds the extension for each target (docs/package-notices.md, "Avatar evaluation core"),
-and the SHA256 of each vendored file: the extension's descriptor, the scene builder `avatar_scene.gd`, the MToon
-materials `mtoon.gd` and `mtoon.gdshaderinc` with the three-vrm and UniVRM notices they carry, its MIT and
-Apache-2.0 texts and the fixture `unity-synthetic.glb`, which holds every PhysBone, constraint, contact and menu
-control kind. To update, copy only the listed files from the new commit, update the commit and hashes, then run
-`scripts/test.sh`; its pin check rejects local edits to upstream files. Make runtime changes upstream first. All
-four licence texts ship beside the runtime.
+and the SHA256 of each vendored file: the extension's descriptor, the scene builder `avatar_scene.gd`, the
+materials it draws with (`mtoon.gd`, `toon.gd`, `sps.gd`, `render_state.gd` and their shader includes) with the
+three-vrm and UniVRM notices they carry, the AudioLink notice of the core's AudioLink port, its MIT and Apache-2.0
+texts and the fixture `unity-synthetic.glb`, which holds every PhysBone, constraint, contact and menu control kind.
+To update, copy every file of the new commit's `addons/avatar_workshop` the scene builder reaches, update the commit
+and hashes, then run `scripts/test.sh`; its pin check rejects local edits to upstream files. Make runtime changes
+upstream first. All five licence texts ship beside the runtime.

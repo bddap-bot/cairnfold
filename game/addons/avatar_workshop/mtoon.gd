@@ -4,45 +4,40 @@ extends RefCounted
 ## UniVRM gives it, VRM 0.x's as the `VRM/MToon` properties it saved, which take MToon 1.0's form as three-vrm's v0
 ## compatibility plugin converts them (LICENSE-three-vrm).
 
-const INCLUDE := "res://addons/avatar_workshop/mtoon.gdshaderinc"
+const Sps := preload("res://addons/avatar_workshop/sps.gd")
+const RenderState = preload("res://addons/avatar_workshop/render_state.gd")
+const INCLUDES: Array[String] = [RenderState.SQUARE_ROOT_BLEND, Sps.INCLUDE, RenderState.PARTICLE_BILLBOARD, "res://addons/avatar_workshop/mtoon.gdshaderinc"]
 ## A project whose scene buffer stores the square root of linear light sets this, so blended materials mix as UniVRM's.
 const SQUARE_ROOT_SCENE_BUFFER := "avatar_workshop/rendering/square_root_scene_buffer"
 
-static var _shaders := {}
-static var _lock := Mutex.new()
-
-
 ## For each record, its ShaderMaterial with the outline as its next pass, or null for a record that is not MToon.
-## `textures` holds the model's textures by index. Blended materials draw in their render queues' order, each outline
-## right after its own material. Asks the renderer nothing back, so it is safe on a worker while the main thread waits.
-static func materials(records: Array, textures: Array) -> Array:
-	var queues := []
-	for r: Variant in records:
-		if _mtoon(r) and r.get("blend") is Dictionary and not queues.has(_queue(r)):
-			queues.append(_queue(r))
-	queues.sort()
-	return records.map(func(r: Variant) -> Variant: return _material_of(r, textures, maxi(2 * queues.find(_queue(r)) - 2 * queues.size(), -128)) if _mtoon(r) else null)
+## `textures` holds the model's textures by index; the records `plugs` holds the indices of bend a plug
+## (`sps.gdshaderinc`). Blended materials draw in their render queues' order, each outline right after its own
+## material. Asks the renderer nothing back, so it is safe on a worker while the main thread waits.
+static func materials(records: Array, textures: Array, plugs := PackedInt32Array()) -> Array:
+	var priorities := RenderState.priorities(records)
+	var out := []
+	for i in records.size():
+		out.append(_material_of(records[i], textures, priorities[i], i in plugs) if _mtoon(records[i]) else null)
+	return out
 
 
 static func _mtoon(r: Variant) -> bool:
 	return r is Dictionary and str(r.get("shader", "")) == "mtoon"
 
 
-static func _queue(r: Dictionary) -> int:
-	var q: Variant = r.get("renderQueue")
-	return int(q) if (q is int or q is float) and is_finite(float(q)) else 3000
-
-
-static func _material_of(record: Dictionary, textures: Array, priority: int) -> ShaderMaterial:
+static func _material_of(record: Dictionary, textures: Array, priority: int, plug: bool) -> ShaderMaterial:
 	var p: Dictionary = record.get("declared") if record.get("declared") is Dictionary else {}
 	var v0 := str(record.get("version", "")) == "0.x"
 	var u := _uniforms(p, v0)
 	var defines: Array[String] = []
+	if plug:
+		defines.append_array(Sps.defines())
 	if v0:
 		defines.append("V0")
 	var cull := str(record.get("cull", ""))
 	var modes: Array[String] = ["cull_disabled" if cull == "off" else "cull_front" if cull == "front" else "cull_back"]
-	var blended: bool = record.get("blend") is Dictionary
+	var blended := RenderState.blended(record)
 	if blended:
 		defines.append("BLEND")
 		if ProjectSettings.get_setting(SQUARE_ROOT_SCENE_BUFFER, false):
@@ -78,7 +73,7 @@ static func _material_of(record: Dictionary, textures: Array, priority: int) -> 
 		u.matcap_color = Vector3.ONE
 	if u.uv_animation_speed != Vector3.ZERO:
 		defines.append("UV_ANIMATION")
-	var out := _material(modes, defines, u)
+	var out := RenderState.shader_material(INCLUDES, modes, defines, u)
 	if blended:
 		out.render_priority = priority
 	var mode := int(_float(p, "_OutlineWidthMode", 0.0))
@@ -91,7 +86,7 @@ static func _material_of(record: Dictionary, textures: Array, priority: int) -> 
 		if tex != null:
 			u.outline_width_texture = tex
 			outline.append("OUTLINE_TEXTURE")
-		out.next_pass = _material(["cull_front"] + modes.slice(1), outline, u)
+		out.next_pass = RenderState.shader_material(INCLUDES, ["cull_front"] + modes.slice(1), outline, u)
 		out.next_pass.render_priority = out.render_priority + (1 if blended else 0)
 	return out
 
@@ -143,22 +138,6 @@ static func _uniforms(p: Dictionary, v0: bool) -> Dictionary:
 		u.outline_screen_fade = 2.0
 		u.uv_animation_speed = Vector3(_float(p, "_UvAnimScrollXSpeed", 0.0), _float(p, "_UvAnimScrollYSpeed", 0.0), _float(p, "_UvAnimRotationSpeed", 0.0))
 	return u
-
-
-static func _material(modes: Array, defines: Array, params: Dictionary) -> ShaderMaterial:
-	var code := "shader_type spatial;\nrender_mode %s;\n%s#include \"%s\"\n" % [", ".join(modes), "".join(defines.map(func(d: String) -> String: return "#define %s\n" % d)), INCLUDE]
-	_lock.lock()
-	if not _shaders.has(code):
-		var s := Shader.new()
-		s.code = code
-		_shaders[code] = s
-	var shader: Shader = _shaders[code]
-	_lock.unlock()
-	var out := ShaderMaterial.new()
-	out.shader = shader
-	for k: String in params:
-		out.set_shader_parameter(k, params[k])
-	return out
 
 
 ## A colour property, stored sRGB-encoded as Unity holds it, decoded to linear.
