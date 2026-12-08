@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""costs.py OUT_DIR, from `CAIRNFOLD_SCENE=demo/costs.json scripts/bench.sh OUT_DIR ...`: a candidate COSTS line.
+"""costs.py OUT_DIR..., from `CAIRNFOLD_SCENE=demo/costs.json scripts/bench.sh OUT_DIR ...`: a candidate COSTS line.
+
+Given several runs it prints each run's line, then each unit's median over them: one run's units swing by a third.
 
 A phase's cost is its median GPU time (VrApi's App=, at Budget.fit_step) over the bare meadow's, or ON's phase's, from
 the same view; a view below the refresh rate is left out, its GPU time not the scene's. A unit takes the most any view
@@ -15,6 +17,21 @@ import os
 import re
 import sys
 
+if len(sys.argv) > 2:
+    import statistics
+    import subprocess
+    fits = []
+    for run in sys.argv[1:]:
+        lines = subprocess.run([sys.executable, __file__, run], check=True, capture_output=True, text=True).stdout.splitlines()[:2]
+        print(f"{run}: {lines[0]}; {lines[1]}")
+        fits.append({k: v for k, v in (kv.split(": ") for kv in ", ".join(lines).split(", "))})
+    def median(k: str, first: str) -> str:
+        try:
+            return str(round(statistics.median(float(f[k]) for f in fits if k in f), 3))
+        except ValueError:
+            return first
+    print(", ".join(f"{k}: {median(k, v)}" for k, v in fits[0].items()))
+    sys.exit(0)
 out = sys.argv[1]
 # (phase, the unit it fits over what earlier rows fitted of its others, the views it fits from)
 FAR, NEAR = ("aerial",), ("ground",)
@@ -54,7 +71,7 @@ base = {v: gpu[f"base/{v}"] for v in views}
 cost = {}
 
 
-def extras(phase, unit, only=None):
+def extras(phase, unit, only=None, rates=None):
     """Yields (ms over the base or ON's phase less what is fitted of units other than `unit`, units) per view."""
     have = units[phase]
     under = ON.get(phase)
@@ -69,7 +86,7 @@ def extras(phase, unit, only=None):
                 print(f"{n}: below the refresh rate, {name} left out", file=sys.stderr)
         if name not in gpu or ref not in gpu or name in halved or ref in halved:
             continue
-        extra = gpu[name] - gpu[ref] - sum(have[k] * cost.get(k, 0.0) for k in have if k != unit) / 1000.0
+        extra = gpu[name] - gpu[ref] - sum(have[k] * (cost if rates is None else rates).get(k, 0.0) for k in have if k != unit) / 1000.0
         print(f"{name:20} {gpu[name]:6.2f} ms, {extra:+6.2f} ms over {ref} and what is fitted, units {have}", file=sys.stderr)
         yield extra, have
 
@@ -91,9 +108,40 @@ print(f"lake over the meadow: {', '.join(f'{x:+.2f}' for x in lake)} ms", file=s
 water = max(lake)
 wild = sum(max([extra for extra, _ in extras(phase, None)] + [0.0]) for phase in WILD)
 meadow = [gpu[f"meadow/{v}"] for v in views if f"meadow/{v}" in gpu and f"meadow/{v}" not in halved]
-line = {**{k: round(v, 3) for k, v in cost.items()}, "water": round(water * 1000.0, 3), "timber": "TIMBER_US", "arch": "ARCH_US", "moss": "MOSS_US"}
+# A view at eye level fills with masonry long before the masonry runs out. A kind's cap on its near excess (`<kind>_view`)
+# is the dearest eye-level view, over the bare meadow and the far rates, of a phase where it is at least a quarter of
+# what stands near.
+MASONRY = ["wall_m2", "plaster_m2", "fence_m2", "roof_m2", "thatch_m2"]
+view = {k: 0.0 for k in MASONRY}
+for phase in dict.fromkeys(p for p, _, _ in ORDER):
+    have = units.get(phase, {})
+    near = sum(have.get(k + "_near", 0.0) for k in MASONRY)
+    name = f"{phase}/ground"
+    if near <= 0.0 or name not in gpu or name in halved:
+        continue
+    over = gpu[name] - base["ground"] - sum(have[k] * cost.get(k, 0.0) for k in have if not k.endswith("_near")) / 1000.0
+    kinds = [k for k in MASONRY if have.get(k + "_near", 0.0) >= near * 0.25]
+    print(f"{name:20} {over:+6.2f} ms at eye level over the meadow and the far rates, for {kinds}", file=sys.stderr)
+    for k in kinds:
+        view[k] = max(view[k], over)
+line = {**{k: round(v, 3) for k, v in cost.items()}, **{k.removesuffix("_m2") + "_view": round(v * 1000.0, 3) for k, v in view.items()}, "water": round(water * 1000.0, 3), "timber": "TIMBER_US", "arch": "ARCH_US", "moss": "MOSS_US"}
 print(", ".join(f'"{k}": {v}' for k, v in line.items()))
 timewarp = max([record[name].get("timewarp_ms", 0.0) for name in record if name.startswith(("base/", "meadow/")) and name not in halved] + [0.0])
 base_ms = max([*base.values(), *meadow]) + wild + timewarp
+# At eye level a tree or bush costs what the standing views alone read (Budget.EYE); masonry keeps its far rate there,
+# and its near excess the caps above. Painted grass and flowers are dearest beside the eye, water was fitted at the shore,
+# and the rest keep their own benches' prices, so they keep COSTS.
+STANDING = ("tree", "bush")
+eye = {k: v for k, v in cost.items() if k.endswith("_near") or k in MASONRY}
+fitted = set()
+for phase, unit, only in ORDER:
+    if unit is None or only is not None:
+        continue
+    for extra, have in extras(phase, unit, ("ground", "near"), eye):
+        if have.get(unit, 0.0) > 0.0:
+            rate = max(extra * 1000.0 / have[unit], 0.0)
+            eye[unit] = max(eye[unit], rate) if unit in fitted else rate
+            fitted.add(unit)
+print(", ".join(f'"eye_{k}": {round(eye[k], 3)}' for k in STANDING if k in fitted))
 print(f"base {base_ms:.2f} ms, {timewarp:.2f} of it the compositor's timewarp, against the {d['info']['budget']['gpu_ms']:.2f} ms line (Budget.line_ms()); CAPACITY_MS is the line less "
       f"this base less what demo/meadow-flora.json reads the meadow's trees and bushes to cost")

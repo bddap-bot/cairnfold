@@ -17,6 +17,7 @@ func _run() -> void:
 	_water_costs_at_most_a_view_full()
 	await _the_meadow_lake_fits_an_empty_garden()
 	_masonry_near_one_eye_is_charged_once()
+	_each_view_is_priced_on_its_own()
 	_stone_ground_counts_its_square_metres()
 	_a_boulder_costs_no_more_once_it_fills_the_view()
 	await _a_garden_walls_lay_is_given_the_frames_its_size_prices()
@@ -61,6 +62,21 @@ func _masonry_near_one_eye_is_charged_once() -> void:
 		total += spread[c].wall_m2
 	check(is_equal_approx(total, Budget.wall(long).wall_m2) and spread.size() >= 15, "a long wall's face spreads along the chunks it crosses: %d" % spread.size())
 	check(_near(spread).wall_m2_near < Budget.wall(long).wall_m2 * 0.3, "and only the stretch near one eye counts near")
+
+
+
+func _each_view_is_priced_on_its_own() -> void:
+	var q: Dictionary = Budget.COSTS
+	check(is_equal_approx(Budget.cost_ms({"tree": 10.0}), 10.0 * q.tree / 1000.0), "trees cost what the air view pays for them")
+	var walls := {"wall_m2": 100.0, "wall_m2_near": 100.0}
+	var eye: float = (100.0 * q.wall_m2 + 100.0 * q.wall_m2_near) / 1000.0
+	check(is_equal_approx(Budget.cost_ms(walls), eye), "walls near the eye cost their far rate and their near excess there")
+	var packed := {"wall_m2": 100.0, "wall_m2_near": 1.0e5}
+	check(is_equal_approx(Budget.cost_ms(packed), (100.0 * q.wall_m2 + q.wall_view) / 1000.0), "a near excess stops at a view full of walls")
+	var fenced := {"fence_m2": 1.0e4, "fence_m2_near": 1.0e4, "wall_m2": 1.0}
+	check(Budget.cost_ms(fenced) >= (1.0e4 * q.fence_m2 + q.wall_m2 + q.wall_view) / 1000.0 - 1e-6, "a garden's dearest kind caps whichever window is charged")
+	var trees_and_walls := {"tree": 50.0, "wall_m2": 100.0, "wall_m2_near": 100.0}
+	check(is_equal_approx(Budget.cost_ms(trees_and_walls), maxf(50.0 * q.tree / 1000.0 + 100.0 * q.wall_m2 / 1000.0, eye + 50.0 * Budget.EYE.tree / 1000.0)), "standing, trees cost their standing rate beside the walls")
 
 
 func _water_costs_at_most_a_view_full() -> void:
@@ -359,7 +375,7 @@ func _painting_stops_at_the_budget() -> void:
 	await play([{"op": "paint", "tool": "stone", "points": [[-40, -20], [40, -20], [40, -30], [-40, -30], [-40, -40], [40, -40]], "radius": 3.0, "seconds": 8.0}])
 	await _settled()
 	check(world.units.get("stone_m2", 0.0) * Budget.COSTS.stone_m2 > Budget.COSTS.stone, "a long stroke of stone lays more than a view full")
-	check(is_equal_approx(Budget.cost_ms(world.units) - Budget.cost_ms({"wall_m2": world.units.wall_m2, "wall_m2_near": world.units.wall_m2_near}), Budget.COSTS.stone / 1000.0), "and is charged a view full of it")
+	check(is_equal_approx(Budget.charges(world.units).stone_m2, Budget.COSTS.stone / 1000.0), "and is charged a view full of it")
 	for id: int in world.state.grounds.keys():
 		world.submit({"op": "take", "of": "grounds", "ids": PackedInt32Array([id])})
 	await _settled()

@@ -1139,7 +1139,8 @@ Directive (verbatim): "I'd like it to be fixed... a fixed amount and not change 
   alike on every machine.
 - `Budget.COSTS` is one fixed table in GPU microseconds per unit, and
   `Budget.CAPACITY_MS` is one fixed 4.27 ms-equivalent capacity. Fill is
-  the cost of the garden divided by that capacity, on Frame, Quest, desktop and tests.
+  the dearer of two views' cost of the garden divided by that capacity (see "One view at a time"), on Frame, Quest,
+  desktop and tests.
   Neither the running quality step, refresh rate nor the visitors present changes it.
   The host and visitor apply the same check; removing cost still works in older gardens
   already over capacity, and undo uses the same limit.
@@ -1955,6 +1956,38 @@ two interleaved pairs of runs on one Quest 2, GPU ms at the fit step:
 | From the edge of the cluster | 6.59 | 6.42 |
 | Inside the middle house | 9.36 | 8.75 |
 | Over the roofs | 7.14 | 6.81 |
+
+### One view at a time
+
+The frame line binds what one eye sees. The budget summed every unit's dearest view into one room: a garden's trees at
+their price from the air with its masonry's near excess read standing among walls, as if one view held both, and every
+unit at one rate, fitted from whichever view cost it most. **Decision: fill is the dearer of two views over the room.
+From the air every unit costs `Budget.COSTS`. At eye level each unit costs its standing rate (`Budget.EYE`, where
+standing is cheaper), and masonry its far rate plus its near excess, the excess capped at a view full of the kinds
+near (`<kind>_view` in `Budget.COSTS`), as water and stone ground are capped.** The room is the same for both, the
+dearest view's, wildlife and timewarp reserved in each. `scripts/costs.py` fits the caps (a kind's cap is the dearest
+eye-level view, over the bare meadow and the far rates, of a phase where it is at least a quarter of what stands near)
+and the standing rates (each unit's phases read standing alone); given several runs it prints each unit's median,
+since one run's units swing by a third.
+
+Refitted from four `demo/costs.json` runs of this build, rooms unlit at the fit step, the median of each, µs a m² far
++ near and the cap in ms: stone wall 3.021 + 4.422, cap 2.53; plaster 0.734 + 2.024, cap 2.34; fence 1.609 + 2.213,
+cap 0.62; tiled roof 3.702 + 7.808, cap 1.96; thatch 12.558 + 0, cap 0, so a thatched house takes its walls' cap.
+Standing, a tree 15.235 (26.628 from the air) and a bush 1.329 (4.712); every other unit is charged its air price
+standing too, and fit under that charge, which it keeps.
+
+On that table, on the default meadow, one 12.76 by 4.5 m stone house with 2.4 m walls fills 0.62 and two 30 m apart
+0.78; two 14 m apart stand in one near window and would fill 1.07, so the second is turned down. On one Quest 2 at the
+fit step, every view under the 11.11 ms line:
+
+| Scene | Fill | Dearest view, GPU ms |
+| --- | --- | --- |
+| Two such houses 30 m apart (`demo/moderate-houses.json`) | 0.778 | 7.30, from the air |
+| Nine small houses round one eye on a bare meadow, 529 m² of masonry near it (`demo/dense-eye.json`) | 0.997 | 9.28, inside the middle house |
+| The lake, which drowns all but one of the meadow's trees, with stone ground and houses beside it (`demo/mixed-eye.json`) | 1.000 | 7.90, from the air |
+
+The costs scene's walls and plaster, with more masonry near one eye than the budget now admits (up to 1,042 m²), read
+at most 9.46 ms standing in the four runs, and 10.26 with lanterns on the walls. One view a player can take was never measured: indoors, looking out through a door.
 
 ## Automatic quality
 

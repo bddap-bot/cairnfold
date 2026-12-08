@@ -355,9 +355,14 @@ class Costs(unittest.TestCase):
                                                                 "seconds": [{"label": name, "frames": 72} for name in phases]}))
             run = subprocess.run([sys.executable, str(SCRIPTS / "costs.py"), out], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
-        printed, base = run.stdout.splitlines()
+        printed, eye, base = run.stdout.splitlines()
         fitted = {k: float(v) for k, v in re.findall(r'"(\w+)": ([\d.]+)', printed)}
-        self.assertEqual(fitted, {**{k: float(v) for k, v in cost.items()}, "water": 400.0})
+        # A view full of each kind: the dearest eye-level excess over the far rates where it is a quarter of what stands
+        # near; the thatch is under a quarter of the re-thatched village's.
+        views = {"wall_view": 1200.0, "plaster_view": 180.0, "fence_view": 100.0, "roof_view": 2720.0, "thatch_view": 0.0}
+        self.assertEqual(fitted, {**{k: float(v) for k, v in cost.items()}, **views, "water": 400.0})
+        standing = {k: float(v) for k, v in re.findall(r'"eye_(\w+)": ([\d.]+)', eye)}
+        self.assertEqual(standing, {"tree": 30.0, "bush": 10.0})
         self.assertIn('"timber": TIMBER_US', printed)
         self.assertTrue(base.startswith("base 8.60 ms, 0.50 of it the compositor's timewarp, against the 13.00 ms line"), base)
 

@@ -14,7 +14,7 @@ const PATH_TREADS_PER_ROW := 2
 ## `_m2` units are square metres: of wall face, length by height (gable ends as face, boarded ones and worn plaster's
 ## stone as wall, a planked wall's backing as plaster); of roof and thatch along the slopes; of stone ground and path,
 ## each stroke's reach, overlapping strokes counted again. The rest are counts, a boulder's a metre-wide one each.
-static var UNITS: Array = COSTS.keys().filter(func(k: String) -> bool: return not k in CAPS.values())
+static var UNITS: Array = COSTS.keys().filter(func(k: String) -> bool: return not k in CAPS.values() and not k.ends_with("_view"))
 ## Stones draw whole only within stone_near_m, so these cost a far rate plus a `<unit>_near` excess (`Near`).
 const MASONRY := ["wall_m2", "plaster_m2", "fence_m2", "roof_m2", "thatch_m2"]
 ## unit -> the COSTS entry capping its whole charge: what a view full of it adds.
@@ -71,7 +71,9 @@ const CAPACITY_MS := 4.27
 ## Stone ground's paired Quest 2 cost a m2, and at most what a view full of it adds (docs/design.md).
 const STONE_M2_US := 0.468
 const STONE_VIEW_US := 590.0
-const COSTS := {"grass": 0.55, "flower": 1.682, "tree": 26.628, "bush": 4.712, "wall_m2": 2.932, "plaster_m2": 1.752, "fence_m2": 1.105, "pond_m2": 15.9, "roof_m2": 15.25, "thatch_m2": 8.567, "fitting": 16.447, "easel": 890.0, "boulder": 37.518, "water": 2570.0, "stone_m2": STONE_M2_US, "stone": STONE_VIEW_US, "timber": TIMBER_US, "arch": ARCH_US, "moss": MOSS_US, "wall_m2_near": 4.563, "plaster_m2_near": 4.471, "fence_m2_near": 2.662, "roof_m2_near": 0.0, "thatch_m2_near": 9.47}
+## What a tree or bush costs the standing views alone, cheaper than from the air (scripts/costs.py's eye_ line).
+const EYE := {"tree": 15.235, "bush": 1.329}
+const COSTS := {"grass": 0.55, "flower": 1.682, "tree": 26.628, "bush": 4.712, "wall_m2": 3.021, "plaster_m2": 0.734, "fence_m2": 1.609, "pond_m2": 15.9, "roof_m2": 3.702, "thatch_m2": 12.558, "fitting": 16.447, "easel": 890.0, "boulder": 37.518, "water": 2570.0, "stone_m2": STONE_M2_US, "stone": STONE_VIEW_US, "timber": TIMBER_US, "arch": ARCH_US, "moss": MOSS_US, "wall_m2_near": 4.422, "plaster_m2_near": 2.024, "fence_m2_near": 2.213, "roof_m2_near": 7.808, "thatch_m2_near": 0.0, "wall_view": 2530.0, "plaster_view": 2342.077, "fence_view": 615.0, "roof_view": 1958.34, "thatch_view": 0.0}
 
 
 static func fit_step() -> int:
@@ -195,11 +197,26 @@ class Near:
 		return out
 
 
+## The frame line binds one view at a time, each against the same room. From the air a garden costs COSTS. At eye
+## level a unit EYE prices costs that rate, masonry its far rate and its near excess, which stops growing once the view
+## is full of masonry: at most the dearest `<kind>_view` of the garden's masonry, each a view full of that kind. Near
+## picks its window by the uncapped excess, so the cap is the garden's, never less than the dearest window's own.
 static func cost_ms(units: Dictionary) -> float:
-	var ms := 0.0
-	for v: float in charges(units).values():
-		ms += v
-	return ms
+	var air := 0.0
+	var eye := 0.0
+	var near := 0.0
+	var full := 0.0
+	for k: String in units:
+		var cap: float = COSTS[CAPS[k]] if k in CAPS else INF
+		var charge := minf(units[k] * COSTS[k], cap) / 1000.0
+		if k.ends_with("_near"):
+			near += charge
+		else:
+			if k in MASONRY:
+				full = maxf(full, COSTS[k.trim_suffix("_m2") + "_view"] / 1000.0)
+			air += charge
+			eye += minf(units[k] * EYE.get(k, COSTS[k]), cap) / 1000.0
+	return maxf(air, eye + minf(near, full))
 
 
 static func charges(units: Dictionary) -> Dictionary:
