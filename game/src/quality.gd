@@ -14,6 +14,7 @@ class Step:
 	var shadows: bool
 	var scale_3d: float
 	var files: bool
+	var rooms: bool
 	var render_scale: float
 	var msaa: Viewport.MSAA
 	var reflections: bool
@@ -29,6 +30,7 @@ class Step:
 		shadows = flora[5] if flora.size() > 5 else true
 		scale_3d = flora[6] if flora.size() > 6 else 1.0
 		files = flora[7] if flora.size() > 7 else true
+		rooms = flora[8] if flora.size() > 8 else true
 		render_scale = drawn.render_scale
 		msaa = drawn.msaa
 		reflections = drawn.reflections
@@ -60,8 +62,8 @@ const FLORA := [
 	[24.0, 20.0, 1, 4.0, 12.0],
 	[24.0, 20.0, 1, 4.0, 12.0, false, 1.0, true],
 	[24.0, 20.0, 1, 4.0, 12.0, false, 0.78, true],
-	[24.0, 20.0, 1, 2.0, 12.0, false, 0.78, true],
-	[24.0, 20.0, 1, 2.0, 12.0, false, 0.78, false],
+	[24.0, 20.0, 1, 2.0, 12.0, false, 0.78, true, false],
+	[24.0, 20.0, 1, 2.0, 12.0, false, 0.78, false, false],
 ]
 ## The cheapest way of drawing the view with every reach whole.
 const START := 5
@@ -112,6 +114,8 @@ const FRESH_SWAPCHAIN_FRAMES := 4
 signal rungs_primed
 
 var governor: Governor
+## What the `rooms_lit` shader global holds, one for every Quality in the process as the global is.
+static var rooms := true
 var map := Map.new()
 var people := People.new()
 ## The figure whose file People measures, and the step and density map it is measured under.
@@ -184,7 +188,7 @@ func _ready() -> void:
 ## Levels whose step up switches a knob seen at once across the view or on everyone, which must not flicker.
 static func popping() -> PackedInt32Array:
 	var out := PackedInt32Array()
-	for i in _changed(func(a: Step, b: Step) -> bool: return a.shadows != b.shadows or a.scale_3d != b.scale_3d or a.render_scale != b.render_scale or a.msaa != b.msaa or a.files != b.files):
+	for i in _changed(func(a: Step, b: Step) -> bool: return a.shadows != b.shadows or a.scale_3d != b.scale_3d or a.render_scale != b.render_scale or a.msaa != b.msaa or a.files != b.files or a.rooms != b.rooms):
 		out.append(i - 1)
 	return out
 
@@ -369,6 +373,9 @@ func frame(ms: float, delta: float) -> void:
 	_settled = _flora.approach(at, delta)
 	if _look != null and _look.sun.shadow_enabled != at.shadows:
 		_look.sun.shadow_enabled = at.shadows
+	if rooms != at.rooms:
+		rooms = at.rooms
+		RenderingServer.global_shader_parameter_set(&"rooms_lit", at.rooms)
 	var scale := at.scale_3d if _xr != null else at.scale_3d * at.render_scale
 	if not is_equal_approx(view.scaling_3d_scale, scale):
 		view.scaling_3d_scale = scale

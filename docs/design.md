@@ -1936,6 +1936,26 @@ Refitted from two `demo/costs.json` runs of that build
 (7.945), `fitting` 16.447 (15.187). The two houses are charged 4.53 ms where they were 5.75, 3.17 of it their roofs
 from the air.
 
+### Rooms unlit at the fit step
+
+Every masonry fragment asks the room field whether it stands inside a house and how much light the openings let in
+(`interior.gdshaderinc`), and at eye level among packed houses that was the dearest part of their cost the budget
+prices. **Decision: the two bottom rungs skip the rooms (`Quality.Step.rooms`, the `rooms_lit` shader global), so
+indoors is lit as outside**; the governor brings the rooms back on the rungs above whenever the frame has room. The
+look this gives up there: with no sun shadow on those rungs either, a house's inside takes the full sun through its
+walls and roof instead of darkening away from its door and windows, the underside of its roof reads black above the
+beams, and in winter no snow lies on its masonry but the roof's tiles. A photo still draws the rooms. Over eight small stone houses packed round one eye on a bare meadow, as many of the
+scene's 49 as the budget then admitted (`demo/dense-eye.json`),
+two interleaved pairs of runs on one Quest 2, GPU ms at the fit step:
+
+| View | Rooms lit | Rooms unlit |
+| --- | --- | --- |
+| From the air | 6.81 | 6.42 |
+| Down an alley between them | 6.93 | 6.39 |
+| From the edge of the cluster | 6.59 | 6.42 |
+| Inside the middle house | 9.36 | 8.75 |
+| Over the roofs | 7.14 | 6.81 |
+
 ## Automatic quality
 
 Directive (verbatim):

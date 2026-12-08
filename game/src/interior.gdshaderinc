@@ -1,8 +1,9 @@
 // Sun and moon reach a room only through its openings (Interior), so no shadow-map gap, nor a ladder step drawing no
-// sun shadow, lets light in elsewhere. Include after bounce.gdshaderinc. ROOM_HERE goes after vertex()'s last write to
+// sun shadow, lets light in elsewhere; the last rungs, which skip the rooms (`rooms_lit`), let it in everywhere. Include after bounce.gdshaderinc. ROOM_HERE goes after vertex()'s last write to
 // world_pos and world_nrm, TAKE_ROOM(sky) after fragment()'s EMISSION; each is several statements, so brace it.
 // room_field filtered: x metres inside the walls' centre line, y floor, z ceiling; room_nearest the same unfiltered,
 // alpha the room_data row, its fraction > 0 across an opening.
+global uniform bool rooms_lit;
 global uniform sampler2D room_field : filter_linear, repeat_disable;
 global uniform sampler2D room_nearest : filter_nearest, repeat_disable;
 global uniform sampler2D room_data : filter_nearest, repeat_disable;
@@ -46,6 +47,10 @@ varying float room_in;
 #define TAKE_ROOM(sky) float sun_share = interior_light(world_pos, world_nrm, room_row, room_in); vec2 room_ao = interior_ao(sun_share, sky); AO = room_ao.x; AO_LIGHT_AFFECT = room_ao.y; EMISSION += ALBEDO * interior_ambient(sun_share, sky, world_nrm)
 
 int room_row_at(vec3 p) {
+	// The ladder's last rungs skip the rooms, lighting indoors as outside: among packed houses it saved the Quest 2 0.2 to 0.6 ms a view.
+	if (!rooms_lit) {
+		return NO_ROOM;
+	}
 	ivec2 size = textureSize(room_nearest, 0);
 	// A scene with no Look installs no rooms, and an unset global reads as a 1x1 default texture.
 	if (size.x < 2) {

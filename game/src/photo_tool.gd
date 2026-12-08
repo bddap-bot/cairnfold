@@ -782,6 +782,8 @@ func draw_finest() -> Callable:
 	var blobs := flora.blob_detail if flora != null else 0
 	if flora != null:
 		flora.blob_detail = Quality.ladder[0].blob_detail
+	RenderingServer.global_shader_parameter_set(&"rooms_lit", true)
 	return func() -> void:
+		RenderingServer.global_shader_parameter_set(&"rooms_lit", Quality.rooms)
 		if flora != null:
 			flora.blob_detail = blobs

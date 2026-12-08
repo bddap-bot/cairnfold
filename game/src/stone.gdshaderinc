@@ -121,7 +121,8 @@ void vertex() {
 		// leans a normal it carries as is, so the face's own normal takes its inverse transpose. Snow fills a roof's
 		// laps, so the lip of a tile takes some too.
 		COLOR.a = 0.0;
-		if (season_winter > 0.0) {
+		// Unlit rooms leave no inside to keep the snow off but the roof's.
+		if (season_winter > 0.0 && (rooms_lit || cover)) {
 			float up = normalize(transpose(inverse(mat3(piece))) * NORMAL).y;
 			up = mix(up, up * 0.5 + 0.5, step(abs(material - ELEMENT_ROOF), 0.5));
 			COLOR.a = snow_cover(up, 1.0 - room_in, 0.5) * (1.0 - glass);
