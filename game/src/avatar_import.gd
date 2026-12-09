@@ -15,7 +15,10 @@ static var _lock := Mutex.new()
 static func state(fits: Callable, image: Callable) -> GLTFState:
 	_lock.lock()
 	if not _registered:
+		# Ahead of Godot's own: skins compact before their meshes are converted, and images are measured before any
+		# decoder of Godot's fills one.
 		GLTFDocument.register_gltf_document_extension(AvatarImport.new(), true)
+		GLTFDocument.register_gltf_document_extension(Images.new(), true)
 		_registered = true
 	_lock.unlock()
 	var s := GLTFState.new()
@@ -34,33 +37,39 @@ static func refused(s: GLTFState) -> String:
 	return s.get_additional_data(&"avatar_refused")
 
 
-## Runs ahead of Godot's decoders, so `fits` refuses an image from its header undecoded. Means are taken here: reading
-## a texture back from a worker thread waits on the main thread, forever if the game quits mid-read.
-func _parse_image_data(s: GLTFState, data: PackedByteArray, _mime: String, out: Image) -> Error:
-	var fits: Variant = s.get_additional_data(&"avatar_fits")
-	if not (fits is Callable and fits.is_valid()):
+## The images, ahead of Godot's decoders, so `fits` refuses an image from its header undecoded. Each one filled goes
+## where AvatarScene's image keeper puts the images it builds textures from, which this may run ahead of. Means are
+## taken here: reading a texture back from a worker thread waits on the main thread, forever if the game quits
+## mid-read.
+class Images extends GLTFDocumentExtension:
+	func _parse_image_data(s: GLTFState, data: PackedByteArray, _mime: String, out: Image) -> Error:
+		var fits: Variant = s.get_additional_data(&"avatar_fits")
+		if not (fits is Callable and fits.is_valid()):
+			return OK
+		var kept: Variant = s.get_meta(Avatar.AvatarScene.KEPT, null)
+		if kept is Array and not out in kept:
+			(kept as Array).append(out)
+		if s.get_additional_data(&"avatar_refused") != "":
+			out.set_data(1, 1, false, Image.FORMAT_L8, PackedByteArray([0]))
+			return OK
+		var at: int = s.get_additional_data(&"avatar_image_at")
+		s.set_additional_data(&"avatar_image_at", at + 1)
+		var size := AvatarImport.image_size(data)
+		var fit: bool = size.x > 0 and size.y > 0 and fits.call(size)
+		if fit:
+			if data[0] == AvatarImport.PNG[0]:
+				out.load_png_from_buffer(data)
+			elif data[0] == 0xFF:
+				out.load_jpg_from_buffer(data)
+			else:
+				out.load_webp_from_buffer(data)
+		if out.is_empty():
+			s.set_additional_data(&"avatar_refused", "image %d (%d bytes) %s" % [at, data.size(), "at %s is not the size its file measured" % size if size.x > 0 and size.y > 0 and not fit else "does not decode" if fit else "has no size this reads"])
+			out.set_data(1, 1, false, Image.FORMAT_L8, PackedByteArray([0]))
+			return OK
+		(s.get_additional_data(&"avatar_image") as Callable).call(out)
+		(s.get_additional_data(&"avatar_means") as Array).append(AvatarImport._mean(out))
 		return OK
-	if s.get_additional_data(&"avatar_refused") != "":
-		out.set_data(1, 1, false, Image.FORMAT_L8, PackedByteArray([0]))
-		return OK
-	var at: int = s.get_additional_data(&"avatar_image_at")
-	s.set_additional_data(&"avatar_image_at", at + 1)
-	var size := image_size(data)
-	var fit: bool = size.x > 0 and size.y > 0 and fits.call(size)
-	if fit:
-		if data[0] == PNG[0]:
-			out.load_png_from_buffer(data)
-		elif data[0] == 0xFF:
-			out.load_jpg_from_buffer(data)
-		else:
-			out.load_webp_from_buffer(data)
-	if out.is_empty():
-		s.set_additional_data(&"avatar_refused", "image %d (%d bytes) %s" % [at, data.size(), "at %s is not the size its file measured" % size if size.x > 0 and size.y > 0 and not fit else "does not decode" if fit else "has no size this reads"])
-		out.set_data(1, 1, false, Image.FORMAT_L8, PackedByteArray([0]))
-		return OK
-	(s.get_additional_data(&"avatar_image") as Callable).call(out)
-	(s.get_additional_data(&"avatar_means") as Array).append(_mean(out))
-	return OK
 
 
 func _import_post_parse(s: GLTFState) -> Error:
@@ -72,6 +81,10 @@ func _import_post_parse(s: GLTFState) -> Error:
 			blended += gm.mesh.get_blend_shape_count() * (gm.mesh.get_surface_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		if gm.mesh.get_surface_count() > RenderingServer.MAX_MESH_SURFACES:
 			s.set_additional_data(&"avatar_refused", "a mesh of %d materials, past the %d one mesh draws" % [gm.mesh.get_surface_count(), RenderingServer.MAX_MESH_SURFACES])
+	var images: Variant = s.json.get("images", [])
+	var measured: int = s.get_additional_data(&"avatar_image_at")
+	if images is Array and measured < (images as Array).size() and refused(s) == "":
+		s.set_additional_data(&"avatar_refused", "image %d decoded where it was not measured" % measured)
 	if blended > MAX_BLEND_VERTICES:
 		s.set_additional_data(&"avatar_refused", "blend shapes over %d vertices, past %d" % [blended, MAX_BLEND_VERTICES])
 	for m in s.get_materials():

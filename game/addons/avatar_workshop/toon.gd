@@ -3,15 +3,19 @@ extends RefCounted
 ## lilToon and Poiyomi materials lit from the shadow and light settings each record saved (README.md, "lilToon and
 ## Poiyomi"); emission is the glTF fallback's until the shaders' own is ported.
 
-const MToon := preload("res://addons/avatar_workshop/mtoon.gd")
 const Sps := preload("res://addons/avatar_workshop/sps.gd")
 const RenderState := preload("res://addons/avatar_workshop/render_state.gd")
-const INCLUDES: Array[String] = [RenderState.SQUARE_ROOT_BLEND, Sps.INCLUDE, RenderState.PARTICLE_BILLBOARD, "res://addons/avatar_workshop/toon.gdshaderinc"]
+const INCLUDES: Array[String] = [RenderState.SQUARE_ROOT_BLEND, Sps.INCLUDE, RenderState.PARTICLE_BILLBOARD, RenderState.UNITY_SPACE, "res://addons/avatar_workshop/toon.gdshaderinc"]
 
 const POIYOMI_FLAT := 5
 const POIYOMI_MULTILAYER := 1
 const POIYOMI_REALISTIC := 6
 const POIYOMI_SHADEMAP := 4
+## The keyword that compiles in each of Poiyomi's decal slots and its first two matcaps, and the toggle that sets it.
+const DECAL_KEYWORDS: Array[String] = ["GEOM_TYPE_BRANCH", "GEOM_TYPE_BRANCH_DETAIL", "GEOM_TYPE_FROND", "DEPTH_OF_FIELD_COC_VIEW"]
+const DECAL_TOGGLES: Array[String] = ["_DecalEnabled", "_DecalEnabled1", "_DecalEnabled2", "_DecalEnabled3"]
+const MATCAP_KEYWORDS: Array[String] = ["POI_MATCAP0", "COLOR_GRADING_HDR_3D"]
+const MATCAP_TOGGLES: Array[String] = ["_MatcapEnable", "_Matcap2Enable"]
 ## The shadow defaults each shader declares; lilToon samples its shadow colour texture at the main texture's UVs and
 ## lets it replace the base colour, Poiyomi samples it through its own tiling and offset and tints the base colour.
 const LILTOON_SHADOWS := {"color": Color(0.82, 0.76, 0.85), "second": Color(0.68, 0.66, 0.79, 1), "second_border": 0.15, "second_blur": 0.1, "edge": Color(1, 0.1, 0), "edge_range": 0.08, "own_st": false}
@@ -23,39 +27,19 @@ static func toon(record: Variant) -> bool:
 
 
 ## `record`'s material, or null for a record that is neither lilToon nor Poiyomi. `textures` holds the model's textures
-## by index, `fallback` is glTF's material for the record, `priority` its order among blended materials, and `plug`
-## whether it bends a plug (`sps.gdshaderinc`). Asks the renderer nothing back, so it is safe on a worker.
-static func material(record: Variant, textures: Array, fallback: Material, priority: int, plug: bool) -> ShaderMaterial:
+## by index and `cubemaps` its cube textures, `fallback` is glTF's material for the record, `priority` its order among
+## blended materials, and `plug` whether it bends a plug (`sps.gdshaderinc`). Asks the renderer nothing back, so it is
+## safe on a worker.
+static func material(record: Variant, textures: Array, fallback: Material, priority: int, plug: bool, cubemaps: Array = []) -> ShaderMaterial:
 	if not toon(record):
 		return null
-	var u := {}
-	var defines: Array[String] = []
+	var cut: Variant = RenderState.cutoff(record)
+	var state := RenderState.base_state(record, textures, cut if cut is float else -1.0)
+	var u: Dictionary = state.uniforms
+	var defines: Array[String] = state.defines
+	var modes: Array[String] = state.modes
 	if plug:
 		defines.append_array(Sps.defines())
-	var cull := str(record.get("cull", "back"))
-	var modes: Array[String] = ["cull_disabled" if cull == "off" else "cull_front" if cull == "front" else "cull_back"]
-	var pair := RenderState.blend(record)
-	var cut: Variant = RenderState.cutoff(record)
-	if not pair.is_empty():
-		defines.append("BLEND")
-		var mode: String = RenderState.godot_blend(pair)[1]
-		if mode == "blend_mix" and ProjectSettings.get_setting(MToon.SQUARE_ROOT_SCENE_BUFFER, false):
-			defines.append("SQUARE_ROOT_BLEND")
-			mode = "blend_premul_alpha"
-		modes.append(mode)
-		if record.get("depthWrite") == true:
-			modes.append("depth_draw_always")
-	elif cut is float and cut >= 0.0:
-		defines.append("CUTOUT")
-		u.alpha_cutoff = cut
-	var base: Color = _color(record, "_Color", Color.WHITE)
-	u.base_color = Vector4(base.r, base.g, base.b, base.a)
-	var main: Variant = RenderState.texture(record, "_MainTex")
-	if main != null:
-		u.uv_transform = main.st
-		var tex: Variant = _texture(textures, main.texture)
-		if tex != null:
-			u.base_texture = tex
 	if fallback is BaseMaterial3D and fallback.emission_enabled:
 		var e: Color = (fallback.emission as Color).srgb_to_linear() * fallback.emission_energy_multiplier
 		u.emission = Vector3(e.r, e.g, e.b)
@@ -65,11 +49,50 @@ static func material(record: Variant, textures: Array, fallback: Material, prior
 	if str(record.shader) == "liltoon":
 		_liltoon(record, textures, u, defines)
 	else:
-		_poiyomi(record, textures, u, defines)
-	var out := RenderState.shader_material(INCLUDES, modes, defines, u)
-	if not pair.is_empty():
-		out.render_priority = priority
+		_poiyomi(record, textures, cubemaps, u, defines)
+	var out := RenderState.state_material(INCLUDES, state, priority)
+	if str(record.shader) == "poiyomi":
+		out.next_pass = _outline(record, textures, u, defines, modes)
+		if out.next_pass != null:
+			out.next_pass.render_priority = out.render_priority + (1 if state.blended else 0)
 	return out
+
+
+## Poiyomi's outline pass in its basic mode, or null (README.md, "lilToon and Poiyomi").
+static func _outline(record: Dictionary, textures: Array, base: Dictionary, defines: Array[String], modes: Array[String]) -> ShaderMaterial:
+	var width := _float(record, "_LineWidth", 1.0)
+	if _float(record, "_EnableOutlines", 0.0) != 1.0 or width <= 0.0 or _float(record, "_OutlineExpansionMode", 1.0) != 1.0:
+		return null
+	var u := base.duplicate()
+	var d: Array[String] = ["OUTLINE"]
+	# Poiyomi's outline pass draws no matcap, rim light, decal or clear coat.
+	for x in defines:
+		if not (x.begins_with("MATCAP") or x.begins_with("RIM") or x.begins_with("DECAL") or x == "CLEARCOAT"):
+			d.append(x)
+	if _float(record, "_OutlineSpace", 0.0) == 1.0:
+		d.append("OUTLINE_WORLD")
+	u.outline_width = width / 100.0
+	u.emission = Vector3.ZERO
+	if _float(record, "_OutlineFixedSize", 1.0) == 1.0:
+		u.outline_fixed_share = _float(record, "_OutlineFixWidth", 0.5)
+		u.outline_max_distance = _float(record, "_OutlinesMaxDistance", 1.0)
+	if _bind(record, textures, u, "_OutlineMask", "outline_mask"):
+		u.outline_mask_channel = _channel(record, "_OutlineMaskChannel")
+	var c: Color = _color(record, "_LineColor", Color.WHITE)
+	u.outline_color = Vector3(c.r, c.g, c.b)
+	u.outline_tint_mix = _float(record, "_OutlineTintMix", 0.0)
+	u.shadow_strength = _float(record, "_ShadowStrength", 1.0) * _float(record, "_OutlineShadowStrength", 0.0)
+	var cull := int(_float(record, "_OutlineCull", 1.0))
+	var m: Array[String] = ["cull_disabled" if cull == 0 else "cull_back" if cull == 2 else "cull_front"]
+	for x in modes.slice(1):
+		if x != "depth_draw_always":
+			m.append(x)
+	# An opaque outline stays in the opaque pass, depth written whatever it records, so it draws before transparents.
+	if "BLEND" in defines and _float(record, "_OutlineZWrite", 1.0) == 1.0:
+		m.append("depth_draw_always")
+	if _float(record, "_OutlineLit", 1.0) != 1.0:
+		m.append("unshaded")
+	return RenderState.shader_material(INCLUDES, m, d, u)
 
 
 static func _liltoon(record: Dictionary, textures: Array, u: Dictionary, defines: Array[String]) -> void:
@@ -83,13 +106,29 @@ static func _liltoon(record: Dictionary, textures: Array, u: Dictionary, defines
 	_shadows(record, textures, u, defines, LILTOON_SHADOWS)
 
 
-static func _poiyomi(record: Dictionary, textures: Array, u: Dictionary, defines: Array[String]) -> void:
+static func _poiyomi(record: Dictionary, textures: Array, cubemaps: Array, u: Dictionary, defines: Array[String]) -> void:
 	u.alpha_offset = 1.0 if _float(record, "_AlphaForceOpaque", 0.0) == 1.0 else _float(record, "_AlphaMod", 0.0)
+	if _float(record, "_AlphaDithering", 0.0) == 1.0:
+		defines.append("DITHER")
+		u.dither_gradient = _float(record, "_AlphaDitherGradient", 0.1)
+		u.dither_bias = _float(record, "_AlphaDitherBias", 0.0)
 	u.light_floor = _float(record, "_LightingMinLightBrightness", 0.0)
 	u.light_cap = _float(record, "_LightingCap", 1.0) if _float(record, "_LightingCapEnabled", 1.0) == 1.0 else 1e4
 	u.monochrome = _float(record, "_LightingMonochromatic", 0.0)
 	u.monochrome_weights = Vector3(0.299, 0.587, 0.114)
-	_matcap(record, textures, u, defines)
+	_color_adjust(record, textures, u, defines)
+	if _compiled(record, "POI_GLOBALMASK_TEXTURES", "_GlobalMaskTexturesEnable"):
+		var st := PackedVector4Array([Vector4(1, 1, 0, 0), Vector4(1, 1, 0, 0), Vector4(1, 1, 0, 0), Vector4(1, 1, 0, 0)])
+		for i in 4:
+			var mask := {}
+			if _bind(record, textures, mask, "_GlobalMaskTexture%d" % i, "texture"):
+				u["global_mask%d" % i] = mask.texture
+				st[i] = mask.texture_st
+		u.global_mask_st = st
+	_decals(record, textures, u, defines)
+	_matcaps(record, textures, u, defines)
+	_rims(record, textures, u, defines)
+	_clearcoat(record, textures, cubemaps, u, defines)
 	var mode := int(_float(record, "_LightingMode", POIYOMI_FLAT))
 	match mode:
 		POIYOMI_FLAT:
@@ -109,36 +148,219 @@ static func _poiyomi(record: Dictionary, textures: Array, u: Dictionary, defines
 			u.shadow_receive = 1.0
 
 
-## Poiyomi's first matcap, mixed into the base colour before lighting: its texture, colour, intensity, border, base
-## colour share, mask and its replace, multiply, add, screen, mixed and emission shares, in its normal or top-pinch UV
-## mode (the nearest of the two for the rest).
-static func _matcap(record: Dictionary, textures: Array, u: Dictionary, defines: Array[String]) -> void:
-	if _float(record, "_MatcapEnable", 0.0) != 1.0:
+## Poiyomi's colour adjustment (README.md, "lilToon and Poiyomi").
+static func _color_adjust(record: Dictionary, textures: Array, u: Dictionary, defines: Array[String]) -> void:
+	if _float(record, "_MainColorAdjustToggle", 0.0) != 1.0:
 		return
-	defines.append("MATCAP")
-	if _float(record, "_MatcapUVMode", 1.0) == 1.0:
-		defines.append("MATCAP_TOP_PINCH")
-	var tex: Variant = RenderState.texture(record, "_Matcap")
-	if tex != null:
-		u.matcap_st = tex.st
-		if _texture(textures, tex.texture) != null:
-			u.matcap_texture = _texture(textures, tex.texture)
-	var c: Color = _color(record, "_MatcapColor", Color.WHITE)
-	var intensity := _float(record, "_MatcapIntensity", 1.0)
-	u.matcap_color = Vector4(c.r * intensity, c.g * intensity, c.b * intensity, c.a)
-	u.matcap_border = _float(record, "_MatcapBorder", 0.5)
-	u.matcap_base_mix = _float(record, "_MatcapBaseColorMix", 0.0)
-	u.matcap_blend = Vector4(_float(record, "_MatcapReplace", 1.0), _float(record, "_MatcapMultiply", 0.0), _float(record, "_MatcapAdd", 0.0), _float(record, "_MatcapMixed", 0.0))
-	u.matcap_screen = _float(record, "_MatcapScreen", 0.0)
-	u.matcap_emission = _float(record, "_MatcapEmissionStrength", 0.0)
-	var mask: Variant = RenderState.texture(record, "_MatcapMask")
-	if mask != null and _texture(textures, mask.texture) != null:
-		u.matcap_mask = _texture(textures, mask.texture)
-		u.matcap_mask_st = mask.st
-		var channel := Vector4.ZERO
-		channel[clampi(int(_float(record, "_MatcapMaskChannel", 0.0)), 0, 3)] = 1.0
-		u.matcap_mask_channel = channel
-	u.matcap_mask_invert = _float(record, "_MatcapMaskInvert", 0.0)
+	defines.append("COLOR_ADJUST")
+	if _float(record, "_MainHueShiftToggle", 0.0) == 1.0:
+		defines.append("HUE_SHIFT")
+		u.hue_shift = _float(record, "_MainHueShift", 0.0)
+		u.hue_shift_speed = _float(record, "_MainHueShiftSpeed", 0.0)
+		u.hue_space = _float(record, "_MainHueShiftColorSpace", 0.0)
+		if _float(record, "_MainHueShiftSelectOrShift", 1.0) == 0.0:
+			defines.append("HUE_SET")
+		if _float(record, "_MainHueShiftReplace", 1.0) == 0.0:
+			defines.append("HUE_OFFSET")
+	u.gamma = _float(record, "_MainGamma", 1.0)
+	u.saturation = _float(record, "_Saturation", 0.0)
+	u.brightness = _float(record, "_MainBrightness", 0.0)
+	_bind(record, textures, u, "_MainColorAdjustTexture", "adjust_mask")
+
+
+## Whether Poiyomi compiles in the feature `keyword` names, which its `toggle` sets. A locked shader defines the
+## keywords it was locked with, and Unity then drops them from the material's own list, so the toggle stands for it.
+static func _compiled(record: Dictionary, keyword: String, toggle: String) -> bool:
+	return RenderState.keyword(record, keyword) or _float(record, toggle, 0.0) == 1.0
+
+
+## Poiyomi's four decals (README.md, "lilToon and Poiyomi"), each where `_compiled` compiles it in.
+static func _decals(record: Dictionary, textures: Array, u: Dictionary, defines: Array[String]) -> void:
+	var floats := {"blend": PackedFloat32Array(), "alpha": PackedFloat32Array(), "intensity": PackedFloat32Array(), "emission": PackedFloat32Array()}
+	var ints := {"tiled": PackedInt32Array(), "faces": PackedInt32Array(), "symmetry": PackedInt32Array(), "uv": PackedInt32Array(), "override": PackedInt32Array(), "override_bounds": PackedInt32Array(), "global": PackedInt32Array(), "global_blend": PackedInt32Array()}
+	var vectors := {"color": PackedVector4Array(), "st": PackedVector4Array(), "place": PackedVector4Array(), "side": PackedVector4Array(), "mask_channel": PackedVector4Array()}
+	var spins := PackedVector2Array()
+	var any := false
+	for i in 4:
+		var n := "" if i == 0 else str(i)
+		var on := _compiled(record, DECAL_KEYWORDS[i], DECAL_TOGGLES[i])
+		any = any or on
+		if on:
+			defines.append("DECAL%d" % i)
+			var t := {}
+			if _bind(record, textures, t, "_DecalTexture" + n, "texture"):
+				u["decal%d_texture" % i] = t.texture
+		var c: Color = _color(record, "_DecalColor" + n, Color.WHITE)
+		vectors.color.append(Vector4(c.r, c.g, c.b, c.a))
+		var tex: Variant = RenderState.texture(record, "_DecalTexture" + n)
+		vectors.st.append(tex.st if tex != null else Vector4(1, 1, 0, 0))
+		var position: Vector4 = _vector(record, "_DecalPosition" + n, Vector4(0.5, 0.5, 0, 0))
+		var scale: Vector4 = _vector(record, "_DecalScale" + n, Vector4(1, 1, 1, 0))
+		vectors.place.append(Vector4(position.x, position.y, scale.x, scale.y))
+		vectors.side.append(_vector(record, "_DecalSideOffset" + n, Vector4.ZERO))
+		vectors.mask_channel.append(_channel(record, "_Decal%dMaskChannel" % i, i))
+		spins.append(Vector2(_float(record, "_DecalRotation" + n, 0.0), _float(record, "_DecalRotationSpeed" + n, 0.0)))
+		floats.blend.append(_float(record, "_DecalBlendType" + n, 0.0))
+		floats.alpha.append(_float(record, "_DecalBlendAlpha" + n, 1.0))
+		floats.intensity.append(_float(record, "_DecalAlphaIntensity" + n, 1.0))
+		floats.emission.append(_float(record, "_DecalEmissionStrength" + n, 0.0))
+		ints.tiled.append(int(_float(record, "_DecalTiled" + n, 0.0) != 0.0))
+		ints.faces.append(int(_float(record, "_Decal%dFaceMask" % i, 0.0)))
+		ints.symmetry.append(int(_float(record, "_DecalSymmetryMode" + n, 0.0)))
+		ints.uv.append(int(_float(record, "_DecalTexture%sUV" % n, 0.0)))
+		ints.override.append(int(_float(record, "_DecalOverrideAlpha" + n, 0.0)))
+		ints.override_bounds.append(int(_float(record, "_Decal%dOverrideAlphaMode" % i, 0.0)))
+		ints.global.append(int(_float(record, "_Decal%dGlobalMask" % i, 0.0)))
+		ints.global_blend.append(int(_float(record, "_Decal%dGlobalMaskBlendType" % i, 2.0)))
+	if not any:
+		return
+	_bind(record, textures, u, "_DecalMask", "decal_mask")
+	for table: Dictionary in [floats, ints, vectors]:
+		for k: String in table:
+			u["decal_" + k] = table[k]
+	u.decal_spin = spins
+
+
+## Poiyomi's first two matcaps (README.md, "lilToon and Poiyomi"), each where `_compiled` compiles it in: MATCAP0 and MATCAP1.
+static func _matcaps(record: Dictionary, textures: Array, u: Dictionary, defines: Array[String]) -> void:
+	var floats := {"border": PackedFloat32Array(), "rotation": PackedFloat32Array(), "smoothness": PackedFloat32Array(), "base_mix": PackedFloat32Array(), "screen": PackedFloat32Array(), "emission": PackedFloat32Array(), "alpha_override": PackedFloat32Array(), "normal": PackedFloat32Array()}
+	var ints := {"uv_mode": PackedInt32Array(), "mask_invert": PackedInt32Array(), "global": PackedInt32Array(), "global_blend": PackedInt32Array()}
+	var vectors := {"st": PackedVector4Array(), "color": PackedVector4Array(), "blend": PackedVector4Array(), "mask_channel": PackedVector4Array(), "mask_st": PackedVector4Array()}
+	var circles := PackedVector3Array()
+	var any := false
+	for i in 2:
+		var p := "_Matcap" if i == 0 else "_Matcap2"
+		var on := _compiled(record, MATCAP_KEYWORDS[i], MATCAP_TOGGLES[i])
+		any = any or on
+		if on:
+			defines.append("MATCAP%d" % i)
+		var m := {}
+		vectors.st.append(Vector4(1, 1, 0, 0))
+		if _bind(record, textures, m, p, "texture"):
+			u["matcap%d_texture" % i] = m.texture
+			vectors.st[i] = m.texture_st
+		vectors.mask_st.append(Vector4(1, 1, 0, 0))
+		if _bind(record, textures, m, p + "Mask", "mask"):
+			u["matcap%d_mask" % i] = m.mask
+			vectors.mask_st[i] = m.mask_st
+		var c: Color = _color(record, p + "Color", Color.WHITE)
+		var intensity := _float(record, p + "Intensity", 1.0)
+		vectors.color.append(Vector4(c.r * intensity, c.g * intensity, c.b * intensity, c.a))
+		vectors.blend.append(Vector4(_float(record, p + "Replace", 1.0 if i == 0 else 0.0), _float(record, p + "Multiply", 0.0), _float(record, p + "Add", 0.0), _float(record, p + "Mixed", 0.0)))
+		vectors.mask_channel.append(_channel(record, p + "MaskChannel"))
+		ints.uv_mode.append(int(_float(record, p + "UVMode", 1.0)))
+		ints.mask_invert.append(int(_float(record, p + "MaskInvert", 0.0) != 0.0))
+		floats.border.append(_float(record, p + "Border", 0.5))
+		floats.rotation.append(_float(record, p + "Rotation", 0.0))
+		floats.smoothness.append(_float(record, p + "Smoothness", 1.0))
+		floats.base_mix.append(_float(record, p + "BaseColorMix", 0.0))
+		floats.screen.append(_float(record, p + "Screen", 0.0))
+		floats.emission.append(_float(record, p + "EmissionStrength", 0.0))
+		floats.alpha_override.append(_float(record, p + "AlphaOverride", 0.0))
+		floats.normal.append(_float(record, p + "Normal", 1.0))
+		var circle := "_Matcap%dCircleMask" % (0 if i == 0 else 2)
+		circles.append(Vector3(_float(record, circle + "Enabled", 0.0), _float(record, circle + "Border", 0.45), _float(record, circle + "Blur", 0.1)))
+		ints.global.append(int(_float(record, p + "MaskGlobalMask", 0.0)))
+		ints.global_blend.append(int(_float(record, p + "MaskGlobalMaskBlendType", 2.0)))
+	if not any:
+		return
+	if _bind(record, textures, u, "_BumpMap", "normal_map"):
+		defines.append("NORMAL_MAPPED")
+		u.normal_scale = _float(record, "_BumpScale", 1.0)
+	for table: Dictionary in [floats, ints, vectors]:
+		for k: String in table:
+			u["matcap_" + k] = table[k]
+	u.matcap_circle = circles
+
+
+## Poiyomi's clear coat (README.md, "lilToon and Poiyomi"), reflecting its fallback cube texture.
+static func _clearcoat(record: Dictionary, textures: Array, cubemaps: Array, u: Dictionary, defines: Array[String]) -> void:
+	if not _compiled(record, "POI_CLEARCOAT", "_ClearCoatBRDF"):
+		return
+	defines.append("CLEARCOAT")
+	var cube := RenderState.cubemap(record, "_ClearCoatFallback")
+	if cube >= 0 and cube < cubemaps.size() and cubemaps[cube] is Cubemap:
+		u.clearcoat_fallback = cubemaps[cube]
+	_bind(record, textures, u, "_ClearCoatMaps", "clearcoat_maps")
+	u.clearcoat_strengths = Vector4(_float(record, "_ClearCoatStrength", 1.0), _float(record, "_ClearCoatSmoothness", 1.0), _float(record, "_ClearCoatReflectionStrength", 1.0), _float(record, "_ClearCoatSpecularStrength", 1.0))
+	var names := ["ClearCoatMask", "Roughness", "ReflectionMask", "SpecularMask"]
+	var channels := Vector4i()
+	for k in 4:
+		channels[k] = int(_float(record, "_ClearCoatMaps%sChannel" % names[k], k))
+	u.clearcoat_channels = channels
+	u.clearcoat_invert = Vector4i(int(_float(record, "_ClearCoatMaskInvert", 0.0) != 0.0), int(_float(record, "_ClearCoatSmoothnessMapInvert", 0.0) != 0.0), int(_float(record, "_ClearCoatReflectionMaskInvert", 0.0) != 0.0), int(_float(record, "_ClearCoatSpecularMaskInvert", 0.0) != 0.0))
+	var globals := ["_ClearCoatGlobalMask", "_ClearCoatSmoothnessGlobalMask", "_ClearCoatReflectionStrengthGlobalMask", "_ClearCoatSpecularStrengthGlobalMask"]
+	var masks := Vector4i()
+	var blends := Vector4i()
+	for k in 4:
+		masks[k] = int(_float(record, globals[k], 0.0))
+		blends[k] = int(_float(record, globals[k] + "BlendType", 2.0))
+	u.clearcoat_global = masks
+	u.clearcoat_global_blend = blends
+	var spec: Color = _color(record, "_ClearCoatSpecularTint", Color.WHITE)
+	var refl: Color = _color(record, "_ClearCoatReflectionTint", Color.WHITE)
+	u.clearcoat_specular_tint = Vector3(spec.r, spec.g, spec.b)
+	u.clearcoat_reflection_tint = Vector3(refl.r, refl.g, refl.b)
+	u.clearcoat_fresnel = _float(record, "_ClearcoatFresnelStrength", 0.5)
+	u.clearcoat_exposure_occlusion = _float(record, "_ClearcoatExposureOcclusion", 0.0)
+	u.clearcoat_gsaa = Vector2(_float(record, "_ClearCoatGSAAVariance", 0.15) if _float(record, "_ClearCoatGSAAEnabled", 1.0) == 1.0 else -1.0, _float(record, "_ClearCoatGSAAThreshold", 0.1))
+	u.clearcoat_lit_fallback = _float(record, "_ClearCoatLitFallback", 1.0)
+
+
+## Poiyomi's two rim lights in its own style (README.md, "lilToon and Poiyomi"), each its own define, RIM0 and RIM1.
+static func _rims(record: Dictionary, textures: Array, u: Dictionary, defines: Array[String]) -> void:
+	var floats := {"power": PackedFloat32Array([1, 1]), "width": PackedFloat32Array([0.8, 0.8]), "sharpness": PackedFloat32Array([0.25, 0.25]), "blend": PackedFloat32Array([1, 1]), "base_mix": PackedFloat32Array([0, 0]), "brightness": PackedFloat32Array([1, 1]), "emission": PackedFloat32Array([0, 0]), "bias": PackedFloat32Array([0, 0])}
+	var ints := {"invert": PackedInt32Array([0, 0]), "mode": PackedInt32Array([0, 0]), "mask_invert": PackedInt32Array([0, 0])}
+	var vectors := {"color": PackedVector4Array([Vector4.ONE, Vector4.ONE]), "texture_st": PackedVector4Array([Vector4(1, 1, 0, 0), Vector4(1, 1, 0, 0)]), "mask_st": PackedVector4Array([Vector4(1, 1, 0, 0), Vector4(1, 1, 0, 0)]), "mask_channel": PackedVector4Array([Vector4(1, 0, 0, 0), Vector4(1, 0, 0, 0)])}
+	var any := false
+	for i in 2:
+		var p := "_Rim" if i == 0 else "_Rim2"
+		if _float(record, "_EnableRimLighting" if i == 0 else "_EnableRim2Lighting", 0.0) != 1.0 or _float(record, p + "Style", 0.0) != 0.0:
+			continue
+		any = true
+		defines.append("RIM%d" % i)
+		for k in ["power", "width", "sharpness", "brightness"]:
+			floats[k][i] = _float(record, p + k.capitalize(), floats[k][i])
+		floats.blend[i] = _float(record, p + "BlendStrength", 1.0)
+		floats.base_mix[i] = _float(record, p + "BaseColorMix", 0.0)
+		floats.emission[i] = _float(record, p + "Strength", 0.0)
+		floats.bias[i] = _float(record, p + "BiasIntensity", 0.0)
+		ints.invert[i] = int(_float(record, p + "LightingInvert", 0.0) != 0.0)
+		ints.mask_invert[i] = int(_float(record, p + "MaskInvert", 0.0) != 0.0)
+		ints.mode[i] = int(_float(record, "_RimPoiBlendMode" if i == 0 else "_RimPoi2BlendMode", 0.0))
+		var c: Color = _color(record, p + "LightColor", Color.WHITE)
+		vectors.color[i] = Vector4(c.r, c.g, c.b, c.a)
+		var rim := {}
+		if _bind(record, textures, rim, p + "Tex", "texture"):
+			u["rim%d_texture" % i] = rim.texture
+			vectors.texture_st[i] = rim.texture_st
+		if _bind(record, textures, rim, p + "Mask", "mask"):
+			u["rim%d_mask" % i] = rim.mask
+			vectors.mask_st[i] = rim.mask_st
+		vectors.mask_channel[i] = _channel(record, p + "MaskChannel")
+	if not any:
+		return
+	for table: Dictionary in [floats, ints, vectors]:
+		for k: String in table:
+			u["rim_" + k] = table[k]
+
+
+## Binds `property`'s texture, if the model holds it, to `uniform`, and its tiling and offset to `st`.
+static func _bind(record: Dictionary, textures: Array, u: Dictionary, property: String, uniform: String, st := "") -> bool:
+	var tex: Variant = RenderState.texture(record, property)
+	if tex == null or _texture(textures, tex.texture) == null:
+		return false
+	u[uniform] = _texture(textures, tex.texture)
+	u[st if st != "" else uniform + "_st"] = tex.st
+	return true
+
+
+## The channel `name` picks, else `default`.
+static func _channel(record: Dictionary, name: String, default := 0) -> Vector4:
+	var i := _float(record, name, default)
+	var out := Vector4.ZERO
+	out[int(i) if i in [0.0, 1.0, 2.0, 3.0] else default] = 1.0
+	return out
 
 
 ## lilToon's shadows, which Poiyomi's Multilayer Math saves under the same names, each missing property at its own
@@ -175,6 +397,11 @@ static func _texture(textures: Array, i: int) -> Variant:
 static func _color(record: Dictionary, name: String, default: Color) -> Color:
 	var c: Variant = RenderState.color(record, name)
 	return c if c is Color else default.srgb_to_linear()
+
+
+static func _vector(record: Dictionary, name: String, default: Vector4) -> Vector4:
+	var v: Variant = RenderState.vector(record, name)
+	return v if v is Vector4 else default
 
 
 static func _float(record: Dictionary, name: String, default: float) -> float:

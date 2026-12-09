@@ -52,6 +52,8 @@ func _run() -> void:
 	_unread_files_say_why()
 	_images_are_measured_before_decoding()
 	_textures_share_the_texel_limit()
+	_textures_draw_at_their_shrink()
+	_images_godot_would_decode_are_measured()
 	_blend_shapes_are_bounded()
 	finish()
 
@@ -262,6 +264,50 @@ func _textures_share_the_texel_limit() -> void:
 	var lying := _json(three)
 	lying.images.push_front({})
 	check(Avatar.read(_glb(lying, _bin(three))) == null, "a file whose images decode out of the places they were measured in is refused")
+
+
+## A texture budget shrinks the images a read decodes, and the scene draws those, not the file's, mipmapped.
+func _textures_draw_at_their_shrink() -> void:
+	var model: AvatarModel = AvatarModel.read(FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm")))
+	var sizes := AvatarImport.images(model.glb())
+	var state := AvatarImport.state(func(_s: Vector2i) -> bool: return true, func(img: Image) -> void: Avatar.scale_down(img, 4))
+	var packed := Avatar.AvatarScene.pack(model, state)
+	var drawn: Array = (packed.textures as Array).map(func(t: Texture2D) -> Vector2i: return Vector2i(t.get_size()) if t else Vector2i.ZERO)
+	var shrunk := sizes.map(func(s: Vector2i) -> Vector2i: return Vector2i(maxi(1, s.x / 4), maxi(1, s.y / 4)))
+	check(not drawn.is_empty() and drawn.all(func(d: Vector2i) -> bool: return d in shrunk), "textures shrunk four times draw at a quarter of their file's size: %s of %s" % [drawn.slice(0, 3), sizes.slice(0, 3)])
+	check((packed.textures as Array).all(func(t: Texture2D) -> bool: return t is ImageTexture and t.get_image().has_mipmaps()), "and mipmapped from the shrunk image")
+
+
+## A KTX2 image of 4x4 texels (toktx --t2), which Godot decodes but the reader measures no size of.
+const KTX2 := "q0tUWCAyMLsNChoKKwAAAAEAAAAEAAAABAAAAAAAAAAAAAAAAQAAAAEAAAAAAAAAaAAAAFwAAADEAAAAUAAAAAAAAAAAAAAAAAAAAAAAAAAUAQAAAAAAAEAAAAAAAAAAQAAAAAAAAABcAAAAAAAAAAIAWAABAQIAAAAAAAQAAAAAAAAAAAAHAAAAAAAAAAAA/wAAAAgABwEAAAAAAAAAAP8AAAAQAAcCAAAAAAAAAAD/AAAAGAAHHwAAAAAAAAAA/wAAABIAAABLVFhvcmllbnRhdGlvbgByZAAAADMAAABLVFh3cml0ZXIAdG9rdHggR0lULU5PVEZPVU5EIC8gbGlia3R4IEdJVC1OT1RGT1VORAAAyFAo/8hQKP/IUCj/yFAo/8hQKP/IUCj/yFAo/8hQKP/IUCj/yFAo/8hQKP/IUCj/yFAo/8hQKP/IUCj/yFAo/w=="
+
+
+## Images labelled for the glTF texture extensions Godot decodes itself still pass the reader: measured, shrunk and
+## mipmapped, or refused.
+func _images_godot_would_decode_are_measured() -> void:
+	var bytes := FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm"))
+	var square := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+	square.fill(Color(0.8, 0.3, 0.2))
+	var labelled := func(image: PackedByteArray, mime: String, extension: String) -> PackedByteArray:
+		var file := _with_images(bytes, [image, image, image])
+		var json := _json(file)
+		for im: Dictionary in json.images:
+			im.mimeType = mime
+		for t: Dictionary in json.textures:
+			t.extensions = {extension: {"source": t.source}}
+		json.extensionsUsed = (json.get("extensionsUsed", []) as Array) + [extension]
+		return _glb(json, _bin(file))
+	var webp: PackedByteArray = labelled.call(square.save_webp_to_buffer(true), "image/webp", "EXT_texture_webp")
+	var measured := [0]
+	var state := AvatarImport.state(func(_s: Vector2i) -> bool: measured[0] += 1; return true, func(img: Image) -> void: Avatar.scale_down(img, 4))
+	var packed := Avatar.AvatarScene.pack(AvatarModel.read(webp), state)
+	var drawn: Array = packed.get("textures", [])
+	check(measured[0] == 3 and not drawn.is_empty() and drawn.all(func(t: Texture2D) -> bool: return t is ImageTexture and Vector2i(t.get_size()) == Vector2i(16, 16) and t.get_image().has_mipmaps()), "WebP images are measured, shrunk and mipmapped: %d measured, %s" % [measured[0], drawn.map(func(t: Texture2D) -> Vector2: return t.get_size() if t else Vector2.ZERO)])
+	var none := AvatarImport.state(func(_s: Vector2i) -> bool: return false, func(_img: Image) -> void: pass)
+	Avatar.AvatarScene.pack(AvatarModel.read(webp), none)
+	check(AvatarImport.refused(none).begins_with("image 0"), "a WebP image past what the reader admits is refused: %s" % AvatarImport.refused(none))
+	var ktx2: PackedByteArray = labelled.call(Marshalls.base64_to_raw(KTX2), "image/ktx2", "KHR_texture_basisu")
+	check(Avatar.read(ktx2) == null, "a KTX2 image, which the reader measures no size of, is refused")
 
 
 func _unweighted_children_keep_humanoid_bones() -> void:

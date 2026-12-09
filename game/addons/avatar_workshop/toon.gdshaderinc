@@ -1,10 +1,12 @@
-// Follows square_root_blend.gdshaderinc, sps.gdshaderinc and particle_billboard.gdshaderinc in each shader toon.gd makes (RenderState.shader_material).
+// Follows square_root_blend.gdshaderinc, sps.gdshaderinc, particle_billboard.gdshaderinc and unity_space.gdshaderinc in each shader toon.gd makes (RenderState.shader_material).
 uniform vec4 base_color = vec4(1.0);
 uniform sampler2D base_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 // Unity's tiling (xy) and offset (zw) of the base texture.
 uniform vec4 uv_transform = vec4(1.0, 1.0, 0.0, 0.0);
 uniform float alpha_offset = 0.0;
 uniform float alpha_cutoff = 0.5;
+uniform float dither_gradient = 0.1;
+uniform float dither_bias = 0.0;
 uniform vec3 emission = vec3(0.0);
 uniform sampler2D emission_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 // Godot's UV scale (xy) and offset (zw) of the emission texture.
@@ -32,22 +34,137 @@ uniform float shadow2_border = 0.5;
 uniform float shadow2_blur = 0.1;
 uniform vec3 shadow_edge_color = vec3(0.0);
 uniform float shadow_edge_range = 0.0;
-uniform sampler2D matcap_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
-uniform vec4 matcap_st = vec4(1.0, 1.0, 0.0, 0.0);
-uniform vec4 matcap_color = vec4(1.0);
-uniform float matcap_border = 0.43;
-uniform float matcap_base_mix = 0.0;
+uniform float hue_shift = 0.0;
+uniform float hue_shift_speed = 0.0;
+// 0: OKLab, 1: HSV, between: a mix of the two.
+uniform float hue_space = 0.0;
+uniform float gamma = 1.0;
+uniform float saturation = 0.0;
+uniform float brightness = 0.0;
+uniform sampler2D adjust_mask : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform vec4 adjust_mask_st = vec4(1.0, 1.0, 0.0, 0.0);
+uniform int rim_invert[2];
+uniform float rim_power[2];
+uniform float rim_width[2];
+uniform float rim_sharpness[2];
+// 0 add, 1 replace, 2 multiply, 3 mixed, 4 screen.
+uniform int rim_mode[2];
+uniform float rim_blend[2];
+uniform float rim_base_mix[2];
+uniform float rim_brightness[2];
+uniform float rim_emission[2];
+uniform vec4 rim_color[2];
+uniform vec4 rim_texture_st[2];
+uniform vec4 rim_mask_st[2];
+uniform vec4 rim_mask_channel[2];
+uniform int rim_mask_invert[2];
+// How far the mask's alpha scales the view term.
+uniform float rim_bias[2];
+uniform sampler2D rim0_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rim1_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rim0_mask : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rim1_mask : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D matcap0_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D matcap1_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D matcap0_mask : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D matcap1_mask : hint_default_white, filter_linear_mipmap, repeat_enable;
+// 0 normal, 1 top pinch, 2 reflection.
+uniform int matcap_uv_mode[2];
+// How far each matcap turns from the mesh's normal to the normal map's.
+uniform float matcap_normal[2];
+// Poiyomi's normal map, which only its matcaps read here.
+uniform sampler2D normal_map : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform vec4 normal_map_st = vec4(1.0, 1.0, 0.0, 0.0);
+uniform float normal_scale = 1.0;
+uniform vec4 matcap_st[2];
+uniform vec4 matcap_color[2];
+uniform float matcap_border[2];
+uniform float matcap_rotation[2];
+uniform float matcap_smoothness[2];
+uniform float matcap_base_mix[2];
 // Poiyomi's replace, multiply, add and mixed shares.
-uniform vec4 matcap_blend = vec4(0.0);
-uniform float matcap_screen = 0.0;
-uniform float matcap_emission = 0.0;
-uniform sampler2D matcap_mask : hint_default_white, filter_linear_mipmap, repeat_enable;
-uniform vec4 matcap_mask_channel = vec4(1.0, 0.0, 0.0, 0.0);
-uniform vec4 matcap_mask_st = vec4(1.0, 1.0, 0.0, 0.0);
-uniform float matcap_mask_invert = 0.0;
+uniform vec4 matcap_blend[2];
+uniform float matcap_screen[2];
+uniform float matcap_emission[2];
+uniform float matcap_alpha_override[2];
+uniform vec4 matcap_mask_channel[2];
+uniform vec4 matcap_mask_st[2];
+uniform int matcap_mask_invert[2];
+// Enabled, radius and blur of the circle mask over the matcap's UVs.
+uniform vec3 matcap_circle[2];
+// A global mask's index plus one, 0 for none, and how it blends into the mask.
+uniform int matcap_global[2];
+uniform int matcap_global_blend[2];
+// An unbound decal texture samples white, so its slot draws its colour alone.
+uniform sampler2D decal0_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D decal1_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D decal2_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D decal3_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D decal_mask : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform vec4 decal_mask_st = vec4(1.0, 1.0, 0.0, 0.0);
+uniform vec4 decal_color[4];
+uniform vec4 decal_st[4];
+// Position (xy) and scale (zw) in UV space.
+uniform vec4 decal_place[4];
+uniform vec4 decal_side[4];
+// Rotation in degrees and its speed.
+uniform vec2 decal_spin[4];
+// 0 normal, 1 darken, 2 multiply, 5 lighten, 6 screen, 7 subtract, 8 linear dodge, 9 overlay, 20 mixed.
+uniform float decal_blend[4];
+uniform float decal_alpha[4];
+uniform float decal_intensity[4];
+uniform float decal_emission[4];
+uniform vec4 decal_mask_channel[4];
+uniform int decal_tiled[4];
+// 1 front faces only, 2 back faces only.
+uniform int decal_faces[4];
+uniform int decal_symmetry[4];
+uniform int decal_uv[4];
+// Poiyomi's alpha override: its mode (1 replace, 2 multiply, 3 add, 4 subtract, 5 min, 6 max) and where it applies
+// (1 within the decal's bounds, 2 by its mask, 3 both).
+uniform int decal_override[4];
+uniform int decal_override_bounds[4];
+uniform int decal_global[4];
+uniform int decal_global_blend[4];
+uniform sampler2D global_mask0 : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D global_mask1 : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D global_mask2 : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D global_mask3 : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform vec4 global_mask_st[4];
+uniform samplerCube clearcoat_fallback : hint_default_black, filter_linear_mipmap;
+uniform sampler2D clearcoat_maps : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform vec4 clearcoat_maps_st = vec4(1.0, 1.0, 0.0, 0.0);
+// The coat's strength, smoothness, reflection and specular strengths, each scaled by its channel of the maps.
+uniform vec4 clearcoat_strengths = vec4(1.0);
+// Each strength's channel of the maps, 4 for none.
+uniform ivec4 clearcoat_channels = ivec4(0, 1, 2, 3);
+uniform ivec4 clearcoat_invert = ivec4(0);
+uniform ivec4 clearcoat_global = ivec4(0);
+uniform ivec4 clearcoat_global_blend = ivec4(2);
+uniform vec3 clearcoat_specular_tint = vec3(1.0);
+uniform vec3 clearcoat_reflection_tint = vec3(1.0);
+uniform float clearcoat_fresnel = 0.5;
+uniform float clearcoat_exposure_occlusion = 0.0;
+// GSAA's variance and threshold, variance negative when it is off.
+uniform vec2 clearcoat_gsaa = vec2(0.15, 0.1);
+// 1 where the fallback reflection is lit by the light, 0 where it shows as it is.
+uniform float clearcoat_lit_fallback = 1.0;
+uniform float outline_width = 0.0;
+uniform float outline_fixed_share = 0.0;
+uniform float outline_max_distance = 1.0;
+uniform sampler2D outline_mask : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform vec4 outline_mask_st = vec4(1.0, 1.0, 0.0, 0.0);
+uniform vec4 outline_mask_channel = vec4(1.0, 0.0, 0.0, 0.0);
+uniform vec3 outline_color = vec3(1.0);
+uniform float outline_tint_mix = 0.0;
 
 varying vec3 shade;
 varying vec3 shade2;
+#ifdef CLEARCOAT
+// The coat's mask, specular mask, BRDF roughness and how far the surface faces the view.
+varying vec4 coat;
+varying vec3 coat_reflection;
+#endif
 
 void vertex() {
 #if defined(PARTICLE_BILLBOARD) || defined(PARTICLE_BILLBOARD_Y)
@@ -56,42 +173,367 @@ void vertex() {
 #ifdef SPS
 	sps_bend(VERTEX_ID, MODEL_MATRIX, VERTEX, NORMAL, TANGENT);
 #endif
+#ifdef OUTLINE
+	float width = outline_width * dot(textureLod(outline_mask, unity_space(UV, outline_mask_st), 0.0), outline_mask_channel);
+	width *= mix(1.0, clamp(distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD), 0.0, outline_max_distance), outline_fixed_share);
+#ifdef OUTLINE_WORLD
+	VERTEX += NORMAL * width / length(mat3(MODEL_MATRIX) * NORMAL);
+#else
+	VERTEX += NORMAL * width;
+#endif
+#endif
 }
 
-vec2 unity_space(vec2 uv, vec4 st) {
-	vec2 s = vec2(uv.x, 1.0 - uv.y) * st.xy + st.zw;
-	return vec2(s.x, 1.0 - s.y);
+#ifdef DITHER
+const float BAYER[64] = float[](
+	0.015625, 0.765625, 0.203125, 0.953125, 0.0625, 0.8125, 0.25, 1.0,
+	0.515625, 0.265625, 0.703125, 0.453125, 0.5625, 0.3125, 0.75, 0.5,
+	0.140625, 0.890625, 0.078125, 0.828125, 0.1875, 0.9375, 0.125, 0.875,
+	0.640625, 0.390625, 0.578125, 0.328125, 0.6875, 0.4375, 0.625, 0.375,
+	0.046875, 0.796875, 0.234375, 0.984375, 0.03125, 0.78125, 0.21875, 0.96875,
+	0.546875, 0.296875, 0.734375, 0.484375, 0.53125, 0.28125, 0.71875, 0.46875,
+	0.171875, 0.921875, 0.109375, 0.859375, 0.15625, 0.90625, 0.09375, 0.84375,
+	0.671875, 0.421875, 0.609375, 0.359375, 0.65625, 0.40625, 0.59375, 0.34375);
+#endif
+
+#ifdef HUE_SHIFT
+// HUE_SET sets the hue to the shift instead of turning it.
+vec3 hue_shifted(vec3 c, float shift) {
+	vec3 lms = pow(max(mat3(vec3(0.4122214708, 0.2119034982, 0.0883024619), vec3(0.5363325363, 0.6806995451, 0.2817188376), vec3(0.0514459929, 0.1073969566, 0.6299787005)) * c, vec3(0.0)), vec3(1.0 / 3.0));
+	vec3 lab = mat3(vec3(0.2104542553, 1.9779984951, 0.0259040371), vec3(0.7936177850, -2.4285922050, 0.7827717662), vec3(-0.0040720468, 0.4505937099, -0.8086757660)) * lms;
+#ifdef HUE_SET
+	lab.yz = vec2(length(lab.yz), 0.0);
+	float select = 0.0;
+#else
+	float select = 1.0;
+#endif
+	float s = sin(shift * TAU);
+	float co = cos(shift * TAU);
+	lab.yz = vec2(co * lab.y - s * lab.z, s * lab.y + co * lab.z);
+	lms = mat3(vec3(1.0), vec3(0.3963377774, -0.1055613458, -0.0894841775), vec3(0.2158037573, -0.0638541728, -1.2914855480)) * lab;
+	vec3 from_oklab = mat3(vec3(4.0767416621, -1.2684380046, -0.0041960863), vec3(-3.3077115913, 2.6097574011, -0.7034186147), vec3(0.2309699292, -0.3413193965, 1.7076147010)) * (lms * lms * lms);
+	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+	vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+	vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+	float d = q.x - min(q.w, q.y);
+	vec3 hsv = vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)) * select + shift, d / (q.x + 1e-10), q.x);
+	vec3 rgb = hsv.z * mix(vec3(1.0), clamp(abs(fract(hsv.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0), hsv.y);
+	return mix(from_oklab, rgb, clamp(hue_space, 0.0, 1.0));
 }
+#endif
+
+#if defined(DECAL0) || defined(DECAL1) || defined(DECAL2) || defined(DECAL3) || defined(MATCAP0) || defined(MATCAP1) || defined(CLEARCOAT)
+// Poiyomi's global mask `index` (from 1; 0 is none) at `uv`, one channel of four textures, white where none is bound.
+float global_mask(int index, vec2 uv) {
+	int i = clamp(index - 1, 0, 15);
+	vec4 m = vec4(1.0);
+	if (i < 4) {
+		m = texture(global_mask0, unity_space(uv, global_mask_st[0]));
+	} else if (i < 8) {
+		m = texture(global_mask1, unity_space(uv, global_mask_st[1]));
+	} else if (i < 12) {
+		m = texture(global_mask2, unity_space(uv, global_mask_st[2]));
+	} else {
+		m = texture(global_mask3, unity_space(uv, global_mask_st[3]));
+	}
+	return m[i % 4];
+}
+
+// Poiyomi's maskBlend: 0 replace, 1 subtract, 2 multiply, 3 divide, 4 min, 5 max, 6 average, 7 add.
+float mask_blend(float base, float blend, int mode) {
+	float r = blend;
+	switch (mode) {
+		case 1: r = base - blend; break;
+		case 2: r = base * blend; break;
+		case 3: r = base / max(blend, 0.0001); break;
+		case 4: r = min(base, blend); break;
+		case 5: r = max(base, blend); break;
+		case 6: r = (base + blend) * 0.5; break;
+		case 7: r = base + blend; break;
+	}
+	return clamp(r, 0.0, 1.0);
+}
+
+float masked(float mask, int index, int mode, vec2 uv) {
+	return index > 0 ? mask_blend(mask, global_mask(index, uv), mode) : mask;
+}
+#endif
+
+#if defined(DECAL0) || defined(DECAL1) || defined(DECAL2) || defined(DECAL3)
+// Poiyomi's customBlend of `blend` over `base`, a fractional mode weighing its two neighbours.
+vec3 custom_blend(vec3 base, vec3 blend, float mode) {
+	vec3 overlay = mix(2.0 * base * blend, 1.0 - 2.0 * (1.0 - base) * (1.0 - blend), step(0.5, base));
+	return blend * clamp(1.0 - abs(mode), 0.0, 1.0)
+		+ min(base, blend) * clamp(1.0 - abs(mode - 1.0), 0.0, 1.0)
+		+ base * blend * clamp(1.0 - abs(mode - 2.0), 0.0, 1.0)
+		+ max(base, blend) * clamp(1.0 - abs(mode - 5.0), 0.0, 1.0)
+		+ (1.0 - (1.0 - base) * (1.0 - blend)) * clamp(1.0 - abs(mode - 6.0), 0.0, 1.0)
+		+ max(base - blend, 0.0) * clamp(1.0 - abs(mode - 7.0), 0.0, 1.0)
+		+ (base + blend) * clamp(1.0 - abs(mode - 8.0), 0.0, 1.0)
+		+ overlay * clamp(1.0 - abs(mode - 9.0), 0.0, 1.0)
+		+ (base + base * blend) * clamp(1.0 - abs(mode - 20.0), 0.0, 1.0);
+}
+
+// Decal `i`'s UVs, in Unity's texture space, from the mesh's `uv` in Unity's.
+vec2 decal_space(int i, vec2 uv, float time) {
+	vec4 side = decal_side[i] * vec4(-1.0, 1.0, -1.0, 1.0);
+	vec2 position = decal_place[i].xy;
+	vec2 scale = decal_place[i].zw;
+	if (decal_symmetry[i] == 1) {
+		uv.x = abs(uv.x - 0.5) + 0.5;
+	} else if (decal_symmetry[i] == 2 && uv.x < 0.5) {
+		uv.x += 0.5;
+	}
+	vec2 centre = position + vec2(side.x + side.y, side.z + side.w) * 0.5;
+	// Unity's _Time.z is seconds times two.
+	float theta = radians(decal_spin[i].x + time * 2.0 * decal_spin[i].y);
+	vec2 d = uv - centre;
+	uv = vec2(d.x * cos(theta) - d.y * sin(theta), d.x * sin(theta) + d.y * cos(theta)) + centre;
+	vec2 low = position - scale * 0.5 + side.xz;
+	vec2 high = position + scale * 0.5 + side.yw;
+	return (uv - low) / (high - low);
+}
+
+// Mixes decal `i`, its texture sample `colour` at `uv`, into the base colour and emission by Poiyomi's Apply.
+void decal(int i, vec4 colour, vec2 uv, vec4 masks, vec2 mesh_uv, bool front, inout vec4 base, inout vec3 glow) {
+	vec4 c = colour * decal_color[i];
+	float m = dot(masks, decal_mask_channel[i]);
+	bool outside = uv.x > 1.0 || uv.y > 1.0 || uv.x < 0.0 || uv.y < 0.0;
+	c.a *= m * (decal_tiled[i] == 0 && outside ? 0.0 : 1.0);
+	c.a = masked(c.a, decal_global[i], decal_global_blend[i], mesh_uv);
+	bool hidden = decal_faces[i] == 1 && !front || decal_faces[i] == 2 && front;
+	if (hidden) {
+		c.a = 0.0;
+	}
+	float a = c.a * clamp(decal_alpha[i], 0.0, 1.0);
+	if (decal_override[i] > 0 && !hidden) {
+		int bounds = decal_override_bounds[i];
+		float weight = bounds == 2 || bounds == 3 ? masked(m, decal_global[i], decal_global_blend[i], mesh_uv) : 1.0;
+		bool inside = !((bounds == 1 || bounds == 3) && decal_tiled[i] == 0) || uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0;
+		float over = base.a;
+		switch (decal_override[i]) {
+			case 1: over = a; break;
+			case 2: over = clamp(base.a * a, 0.0, 1.0); break;
+			case 3: over = clamp(base.a + a, 0.0, 1.0); break;
+			case 4: over = clamp(base.a - a, 0.0, 1.0); break;
+			case 5: over = min(base.a, a); break;
+			case 6: over = max(base.a, a); break;
+		}
+		base.a = inside ? mix(base.a, over, weight) : base.a;
+	}
+	a = clamp(decal_intensity[i] * a, 0.0, 1.0);
+	base.rgb = mix(base.rgb, custom_blend(base.rgb, c.rgb, decal_blend[i]), a);
+	glow += c.rgb * c.a * max(decal_emission[i], 0.0);
+}
+
+// One decal slot, its texture sampled with its UVs' gradients, a tiny one across a UV seam as Poiyomi's does.
+#define DECAL(I, TEX) { \
+	vec2 duv = decal_space(I, decal_uvs[clamp(decal_uv[I], 0, 1)], TIME); \
+	vec2 tuv = duv * decal_st[I].xy + decal_st[I].zw; \
+	tuv.y = 1.0 - tuv.y; \
+	bool seam = any(greaterThan(fwidth(duv), vec2(0.5))); \
+	decal(I, textureGrad(TEX, tuv, seam ? vec2(0.001) : dFdx(tuv), seam ? vec2(0.001) : dFdy(tuv)), duv, decal_masks, UV, FRONT_FACING, base, EMISSION); \
+}
+#endif
+
+#if defined(MATCAP0) || defined(MATCAP1)
+// Matcap `i`'s UVs in Unity's texture space, before its tiling and offset.
+vec2 matcap_uv(int i, vec3 normal, vec3 view, vec3 world_normal, vec3 world_view, mat3 to_view) {
+	vec2 st;
+	if (matcap_uv_mode[i] == 1) {
+		vec3 up = normalize(to_view * vec3(0.0, 1.0, 0.0));
+		up = normalize(up - view * dot(view, up));
+		st = vec2(dot(normalize(cross(up, view)), normal), dot(up, normal));
+	} else if (matcap_uv_mode[i] == 2) {
+		// Unity's world X is glTF's negated.
+		vec3 r = reflect(-world_view, world_normal);
+		st = vec2(-r.x, r.y);
+	} else {
+		// Poiyomi's view-space normal without the skew off-centre views give it.
+		vec3 detail = normal * vec3(-1.0, -1.0, 1.0);
+		vec3 across = view * vec3(-1.0, -1.0, 1.0) + vec3(0.0, 0.0, 1.0);
+		st = (across * dot(across, detail) / across.z - detail).xy;
+	}
+	st = st * matcap_border[i] + 0.5;
+	float turn = matcap_rotation[i] * PI;
+	st = mat2(vec2(cos(turn), -sin(turn)), vec2(sin(turn), cos(turn))) * (st - 0.5) + 0.5;
+	return st * matcap_st[i].xy + matcap_st[i].zw;
+}
+
+// Mixes matcap `i`, its texture sample `colour` at `st`, into the base colour, alpha and emission by Poiyomi's
+// blendMatcap.
+void matcap(int i, vec4 colour, vec4 masks, vec2 st, vec2 mesh_uv, inout vec4 base, inout vec3 glow) {
+	vec4 c = colour * matcap_color[i];
+	c.rgb = mix(c.rgb, c.rgb * base.rgb, matcap_base_mix[i]);
+	float m = dot(masks, matcap_mask_channel[i]);
+	m = matcap_mask_invert[i] != 0 ? 1.0 - m : m;
+	if (matcap_circle[i].x != 0.0) {
+		float d = distance(vec2(0.5), st);
+		float w = fwidth(d);
+		m *= 1.0 - clamp(smoothstep(clamp(matcap_circle[i].y - matcap_circle[i].z * 0.5, 0.0, 1.0) - w, clamp(matcap_circle[i].y + matcap_circle[i].z * 0.5, 0.0, 1.0) + w, d), 0.0, 1.0);
+	}
+	base.a *= mix(1.0, c.a, m * matcap_alpha_override[i]);
+	m = masked(m, matcap_global[i], matcap_global_blend[i], mesh_uv);
+	float share = m * c.a;
+	base.rgb = mix(base.rgb, c.rgb, matcap_blend[i].x * share * 0.999999);
+	base.rgb *= mix(vec3(1.0), c.rgb, matcap_blend[i].y * share);
+	base.rgb += c.rgb * matcap_blend[i].z * share;
+	base.rgb = mix(base.rgb, 1.0 - (1.0 - base.rgb) * (1.0 - c.rgb), matcap_screen[i] * share);
+	base.rgb = mix(base.rgb, base.rgb + base.rgb * c.rgb, matcap_blend[i].w * share);
+	glow += c.rgb * matcap_emission[i] * share;
+}
+
+// One matcap slot, its texture sampled at the mip level its smoothness picks among the texture's.
+#define MATCAP(I, TEX, MASK) { \
+	vec3 n = normalize(mix(NORMAL, mapped, matcap_normal[I])); \
+	vec2 st = matcap_uv(I, n, VIEW, normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz), world_view, mat3(VIEW_MATRIX)); \
+	ivec2 size = textureSize(TEX, 0); \
+	float lod = (1.0 - matcap_smoothness[I]) * floor(log2(float(max(size.x, size.y)))); \
+	matcap(I, textureLod(TEX, vec2(st.x, 1.0 - st.y), lod), texture(MASK, unity_space(UV, matcap_mask_st[I])), st, UV, base, EMISSION); \
+}
+#endif
+
+#ifdef CLEARCOAT
+// Unity's dielectric reflectance at normal incidence as Poiyomi's clear coat folds it.
+const float CLEARCOAT_F0 = 0.220916301;
+
+// Poiyomi's SFVisibility: how much a surface lit by `light` lets its reflection through, 1 without exposure occlusion.
+float coat_visibility(float brdf, vec3 light, float facing) {
+	if (clearcoat_exposure_occlusion <= 0.0) {
+		return 1.0;
+	}
+	float v = clamp(length(light + 1e-5) / clearcoat_exposure_occlusion, 0.0, 1.0);
+	return clamp(pow(facing + v, exp2(-16.0 * brdf - 1.0)) - 1.0 + v, 0.0, 1.0);
+}
+#endif
+
+#if defined(RIM0) || defined(RIM1)
+void rim(int i, vec4 tex, vec4 mask, float facing, inout vec3 base, inout vec3 glow) {
+	float m = dot(mask, rim_mask_channel[i]);
+	m = rim_mask_invert[i] != 0 ? 1.0 - m : m;
+	float v = pow(rim_invert[i] != 0 ? 1.0 - facing : facing, rim_power[i]) * mix(1.0, mask.a, rim_bias[i]);
+	float width = mix(-0.05, 1.0, rim_width[i]);
+	vec4 color = tex * rim_color[i];
+	// Poiyomi weighs the rim by its colour's alpha twice, once through the tinted texture.
+	float r = (1.0 - smoothstep(min(rim_sharpness[i], width), width, v)) * rim_color[i].a * color.a * m;
+	vec3 c = color.rgb * mix(vec3(1.0), base, rim_base_mix[i]) * rim_brightness[i];
+	float a = r * rim_blend[i];
+	switch (rim_mode[i]) {
+		case 0:
+			base += c * a;
+			break;
+		case 1:
+			base = mix(base, c, a);
+			break;
+		case 2:
+			base = mix(base, base * c, a);
+			break;
+		case 3:
+			base = mix(base, base + base * c, a);
+			break;
+		case 4:
+			base = mix(base, 1.0 - (1.0 - base) * (1.0 - c), a);
+			break;
+	}
+	glow += c * r * rim_emission[i];
+}
+#endif
 
 void fragment() {
 	vec4 base = base_color * texture(base_texture, unity_space(UV, uv_transform));
-	base.a = clamp(base.a + alpha_offset, 0.0, 1.0);
-	EMISSION = emission * texture(emission_texture, UV * emission_uv.xy + emission_uv.zw).rgb;
-#ifdef MATCAP
-	vec2 st;
-#ifdef MATCAP_TOP_PINCH
-	vec3 up = normalize(mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0));
-	up = normalize(up - VIEW * dot(VIEW, up));
-	st = vec2(dot(normalize(cross(up, VIEW)), NORMAL), dot(up, NORMAL));
+#ifdef COLOR_ADJUST
+	vec4 adjust = texture(adjust_mask, unity_space(UV, adjust_mask_st));
+#ifdef HUE_SHIFT
+	// Unity's _Time.x is seconds over 20.
+	float turn = hue_shift + hue_shift_speed * TIME / 20.0;
+#ifdef HUE_OFFSET
+	base.rgb = hue_shifted(base.rgb, fract(turn - (1.0 - adjust.r)));
 #else
-	// Poiyomi's view-space normal without the skew off-centre views give it.
-	vec3 detail = NORMAL * vec3(-1.0, -1.0, 1.0);
-	vec3 across = VIEW * vec3(-1.0, -1.0, 1.0) + vec3(0.0, 0.0, 1.0);
-	st = (across * dot(across, detail) / across.z - detail).xy;
+	base.rgb = mix(base.rgb, hue_shifted(base.rgb, turn), adjust.r);
 #endif
-	st = (st * matcap_border + 0.5) * matcap_st.xy + matcap_st.zw;
-	vec4 matcap = texture(matcap_texture, vec2(st.x, 1.0 - st.y)) * matcap_color;
-	matcap.rgb = mix(matcap.rgb, matcap.rgb * base.rgb, matcap_base_mix);
-	float mask = dot(texture(matcap_mask, unity_space(UV, matcap_mask_st)), matcap_mask_channel);
-	float share = mix(mask, 1.0 - mask, matcap_mask_invert) * matcap.a;
-	base.rgb = mix(base.rgb, matcap.rgb, matcap_blend.x * share);
-	base.rgb *= mix(vec3(1.0), matcap.rgb, matcap_blend.y * share);
-	base.rgb += matcap.rgb * matcap_blend.z * share;
-	base.rgb = mix(base.rgb, 1.0 - (1.0 - base.rgb) * (1.0 - matcap.rgb), matcap_screen * share);
-	base.rgb = mix(base.rgb, base.rgb + base.rgb * matcap.rgb, matcap_blend.w * share);
-	EMISSION += matcap.rgb * matcap_emission * share;
+#endif
+	base.rgb = mix(base.rgb, pow(abs(base.rgb), vec3(gamma)), adjust.a);
+	base.rgb = mix(base.rgb, vec3(dot(base.rgb, vec3(0.3, 0.59, 0.11))), -saturation * adjust.b);
+	base.rgb = clamp(mix(base.rgb, base.rgb * (brightness + 1.0), adjust.g), 0.0, 1.0);
+#endif
+	base.a = clamp(base.a + alpha_offset, 0.0, 1.0);
+#ifdef OUTLINE
+	base.rgb = mix(vec3(1.0), base.rgb, outline_tint_mix) * outline_color;
+	// Godot turns a back face's normal toward the view; Unity lights the outline's back faces by their own normals.
+	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+#endif
+#ifdef DITHER
+	// Unity counts screen pixels up from the bottom.
+	ivec2 cell = ivec2(int(FRAGCOORD.x), int(VIEWPORT_SIZE.y - FRAGCOORD.y)) % 8;
+	base.a = clamp(base.a - (BAYER[cell.y * 8 + cell.x] - dither_bias) * (1.0 - base.a) * dither_gradient, 0.0, 1.0);
+#endif
+	EMISSION = emission * texture(emission_texture, UV * emission_uv.xy + emission_uv.zw).rgb;
+#if defined(DECAL0) || defined(DECAL1) || defined(DECAL2) || defined(DECAL3)
+	vec4 decal_masks = texture(decal_mask, unity_space(UV, decal_mask_st));
+	vec2 decal_uvs[2] = vec2[](vec2(UV.x, 1.0 - UV.y), vec2(UV2.x, 1.0 - UV2.y));
+#endif
+#ifdef DECAL0
+	DECAL(0, decal0_texture)
+#endif
+#ifdef DECAL1
+	DECAL(1, decal1_texture)
+#endif
+#ifdef DECAL2
+	DECAL(2, decal2_texture)
+#endif
+#ifdef DECAL3
+	DECAL(3, decal3_texture)
+#endif
+#if defined(MATCAP0) || defined(MATCAP1)
+	vec3 world_view = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	vec3 mapped = NORMAL;
+#ifdef NORMAL_MAPPED
+	// Unity's UnpackScaleNormal: x and y scaled, z rebuilt.
+	vec2 bump = (texture(normal_map, unity_space(UV, normal_map_st)).xy * 2.0 - 1.0) * normal_scale;
+	vec3 bent = TANGENT * bump.x + BINORMAL * bump.y + NORMAL * sqrt(clamp(1.0 - dot(bump, bump), 0.0, 1.0));
+	mapped = dot(TANGENT, TANGENT) > 0.0 ? normalize(bent) : NORMAL;
+#endif
+#endif
+#ifdef MATCAP0
+	MATCAP(0, matcap0_texture, matcap0_mask)
+#endif
+#ifdef MATCAP1
+	MATCAP(1, matcap1_texture, matcap1_mask)
+#endif
+#ifdef RIM0
+	rim(0, texture(rim0_texture, unity_space(UV, rim_texture_st[0])), texture(rim0_mask, unity_space(UV, rim_mask_st[0])), abs(dot(VIEW, NORMAL)), base.rgb, EMISSION);
+#endif
+#ifdef RIM1
+	rim(1, texture(rim1_texture, unity_space(UV, rim_texture_st[1])), texture(rim1_mask, unity_space(UV, rim_mask_st[1])), abs(dot(VIEW, NORMAL)), base.rgb, EMISSION);
 #endif
 	ALBEDO = base.rgb;
+#ifdef CLEARCOAT
+	vec4 maps = texture(clearcoat_maps, unity_space(UV, clearcoat_maps_st));
+	vec4 strength = clearcoat_strengths;
+	for (int k = 0; k < 4; k++) {
+		strength[k] *= clearcoat_channels[k] < 4 ? maps[clamp(clearcoat_channels[k], 0, 3)] : 1.0;
+		strength[k] = clearcoat_global[k] > 0 ? mask_blend(strength[k], global_mask(clearcoat_global[k], UV), clearcoat_global_blend[k]) : strength[k];
+		strength[k] = clearcoat_invert[k] != 0 ? 1.0 - strength[k] : strength[k];
+	}
+	float rough = 1.0 - strength.y;
+	vec3 coat_normal = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	if (clearcoat_gsaa.x >= 0.0) {
+		vec3 du = dFdx(coat_normal);
+		vec3 dv = dFdy(coat_normal);
+		float kernel = min(2.0 * clearcoat_gsaa.x * (dot(du, du) + dot(dv, dv)), clearcoat_gsaa.y);
+		rough = sqrt(sqrt(clamp(rough * rough * rough * rough + kernel, 0.0, 1.0)));
+	}
+	float brdf = max(rough * rough, 0.002);
+	float facing = abs(dot(NORMAL, VIEW));
+	// Unity's world X is glTF's negated; Unity's lowest of seven reflection mips is the roughest.
+	vec3 mirrored = reflect(-(INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, normalize(coat_normal));
+	vec3 environment = textureLod(clearcoat_fallback, vec3(-mirrored.x, mirrored.yz), rough * 6.0).rgb;
+	float f90 = CLEARCOAT_F0 + mix(CLEARCOAT_F0, 1.0, clearcoat_fresnel) * clearcoat_fresnel;
+	float grazing = pow(1.0 - facing, 5.0);
+	coat_reflection = environment * mix(CLEARCOAT_F0, f90, grazing) / (brdf * brdf + 1.0) * clearcoat_reflection_tint * strength.z;
+	coat = vec4(strength.x, strength.w, brdf, facing);
+	EMISSION += clamp(coat_reflection * coat_visibility(brdf, vec3(1.0), facing) * strength.x, 0.0, 1.0) * (1.0 - clearcoat_lit_fallback);
+#endif
 #ifdef SHADOW
 #ifdef SHADOW_OWN_ST
 	vec4 tex = texture(shadow_texture, unity_space(UV, shadow_st));
@@ -133,6 +575,25 @@ void light() {
 	light = clamp(light, vec3(light_floor), vec3(light_cap));
 	light = mix(light, vec3(dot(light, monochrome_weights)), monochrome);
 	light = mix(light, vec3(1.0), unlit);
+#ifdef CLEARCOAT
+	{
+		vec3 half_way = normalize(LIGHT + VIEW);
+		float ndl = dot(NORMAL, LIGHT);
+		float ndh = max(0.00001, dot(NORMAL, half_way));
+		float r = coat.z;
+		float ggx = 0.0;
+		if (ndl > 0.0) {
+			float visible = 0.5 / (ndl * (coat.w * (1.0 - r) + r) + coat.w * (ndl * (1.0 - r) + r) + 1e-5);
+			float k = r / (1.0 - ndh * ndh + ndh * r * ndh * r + 1e-5);
+			ggx = visible * k * k / PI;
+		}
+		float fresnel = CLEARCOAT_F0 + (1.0 - CLEARCOAT_F0) * pow(1.0 - max(0.00001, dot(LIGHT, half_way)), 5.0);
+		float shadowed = min(clamp(ndl, 0.0, 1.0), LIGHT_IS_DIRECTIONAL ? ATTENUATION : 1.0);
+		vec3 specular = light * max(0.0, ggx * max(0.00001, ndl)) * fresnel * coat.y * clearcoat_specular_tint * shadowed;
+		vec3 reflected = coat_reflection * coat_visibility(r, light, coat.w) * light * clearcoat_lit_fallback;
+		SPECULAR_LIGHT += clamp((specular + reflected) * coat.x, 0.0, 1.0);
+	}
+#endif
 #if defined(LAMBERT)
 	DIFFUSE_LIGHT += light * max(dot(NORMAL, LIGHT), 0.0) * (LIGHT_IS_DIRECTIONAL ? ATTENUATION : 1.0);
 #elif defined(SHADOW)

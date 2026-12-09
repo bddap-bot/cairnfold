@@ -323,11 +323,10 @@ static func shrink_for(bytes: int, budget: int) -> int:
 	return shrink
 
 
-static func scale_down(img: Image, shrink: int, mipmapped := true) -> void:
+## AvatarScene.pack builds the mip levels from the image this leaves.
+static func scale_down(img: Image, shrink: int) -> void:
 	if shrink > 1:
 		img.resize(maxi(1, img.get_width() / shrink), maxi(1, img.get_height() / shrink), Image.INTERPOLATE_LANCZOS)
-	if mipmapped and not img.has_mipmaps():
-		img.generate_mipmaps()
 
 
 ## A file the headset cannot afford (Quality.admit) shows as a built-in body in its colour, as VRChat does.

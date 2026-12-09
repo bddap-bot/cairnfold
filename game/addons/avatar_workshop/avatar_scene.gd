@@ -6,14 +6,26 @@ const MToon = preload("res://addons/avatar_workshop/mtoon.gd")
 const Sps = preload("res://addons/avatar_workshop/sps.gd")
 const RenderState = preload("res://addons/avatar_workshop/render_state.gd")
 const Toon = preload("res://addons/avatar_workshop/toon.gd")
+const KEPT := &"avatar_workshop_images"
 
 
-## `{scene, model, json, textures, ...binding}` safe to share between instances, or `{error}` naming why the model has
+## Registered on load, ahead of every extension registered before it, so it sees each image before any of those fills
+## it. One registered later with `first_priority` runs ahead of it, and each image that one fills draws without
+## mipmaps; one registered later without it runs behind.
+static func _static_init() -> void:
+	GLTFDocument.register_gltf_document_extension(Keeper.new(), true)
+
+
+## `{scene, model, json, textures, cubemaps, ...binding}` safe to share between instances, or `{error}` naming why the model has
 ## no scene. `state` carries what the host's glTF document extensions read; the scene nodes it names are freed on
-## return. Safe to call off the main thread.
+## return. The textures are made from the images the import decodes, as the host's extensions leave them, for an
+## extension registered before this script loads or without `first_priority` (`_static_init`). Safe to call off the
+## main thread.
 static func pack(model: AvatarModel, state := GLTFState.new()) -> Dictionary:
+	_keep_images(state)
 	var doc := GLTFDocument.new()
 	var err := doc.append_from_buffer(model.glb(), "", state)
+	var decoded := _kept(state)
 	if err != OK:
 		return {"error": "glTF: %s" % error_string(err)}
 	var root := doc.generate_scene(state) as Node3D
@@ -54,7 +66,7 @@ static func pack(model: AvatarModel, state := GLTFState.new()) -> Dictionary:
 			mesh.set_blend_shape_value(k, float(weights[k]))
 	for n in root.find_children("*", "", true, false):
 		n.owner = root
-	var images := state.get_images()
+	var images := _unity_textures(state, json, decoded)
 	var particle_meshes := {}
 	var gltf_meshes_built := state.get_meshes()
 	for ps: Dictionary in json.get("particleSystems", []):
@@ -64,12 +76,22 @@ static func pack(model: AvatarModel, state := GLTFState.new()) -> Dictionary:
 	var textures: Array[Texture2D] = []
 	for t: GLTFTexture in state.get_textures():
 		textures.append(images[t.src_image] if t.src_image >= 0 and t.src_image < images.size() else null)
+	var cubemaps: Array[Cubemap] = []
+	for i in (json.get("cubemaps", []) as Array).size():
+		var faces := model.cubemap(i)
+		var cube: Cubemap = null
+		if faces.size() == 6:
+			cube = Cubemap.new()
+			cube.create_from_images(faces)
+		else:
+			push_warning("cubemap %d does not decode; its materials draw without it" % i)
+		cubemaps.append(cube)
 	var scene := PackedScene.new()
 	err = scene.pack(root)
 	root.free()
 	if err != OK:
 		return {"error": "pack: %s" % error_string(err)}
-	return {"scene": scene, "model": model, "json": json, "skeletons": skeletons, "bones": bones, "nodes": nodes, "renderers": renderers, "materials": state.get_materials(), "textures": textures, "particle_meshes": particle_meshes}
+	return {"scene": scene, "model": model, "json": json, "skeletons": skeletons, "bones": bones, "nodes": nodes, "renderers": renderers, "materials": state.get_materials(), "textures": textures, "cubemaps": cubemaps, "particle_meshes": particle_meshes}
 
 
 ## A new instance of a packed scene with its own evaluator bound to it and its own materials, each MToon record's drawn
@@ -98,13 +120,16 @@ static func instance(packed: Dictionary) -> Dictionary:
 	for i in (packed.materials as Array).size():
 		var gltf := packed.materials[i] as Material
 		var record: Variant = records[i] if i < records.size() else null
-		var toon := Toon.material(record, packed.textures, gltf, priorities[i] if i < priorities.size() else 0, i in plugs)
+		var toon := Toon.material(record, packed.textures, gltf, priorities[i] if i < priorities.size() else 0, i in plugs, packed.cubemaps)
+		var particles := RenderState.particles(record, packed.textures, priorities[i] if i < priorities.size() else 0)
 		if gltf is BaseMaterial3D and record is Dictionary:
 			gltf = RenderState.apply(record, gltf, priorities[i])
 		if i < mtoon.size() and mtoon[i] != null:
 			materials.append(mtoon[i])
 		elif toon != null:
 			materials.append(toon)
+		elif particles != null:
+			materials.append(particles)
 		elif i in plugs and gltf is BaseMaterial3D:
 			materials.append(Sps.standard(gltf))
 		else:
@@ -137,6 +162,69 @@ static func _particles(packed: Dictionary, evaluator: AvatarEvaluator, root: Nod
 		root.add_child(drawn)
 		drawn.owner = root
 		out.append(drawn)
+	return out
+
+
+## Has the import into `state` keep each image it decodes, whichever extension or decoder fills it.
+static func _keep_images(state: GLTFState) -> void:
+	state.set_meta(KEPT, [])
+
+
+## The images the import into `state` kept, by name; `state` stops keeping them.
+static func _kept(state: GLTFState) -> Dictionary:
+	var out := {}
+	for image: Image in state.get_meta(KEPT, []):
+		out[image.resource_name] = image
+	state.remove_meta(KEPT)
+	return out
+
+
+## Sees each image first, while it is still empty, and keeps it as the extensions and decoders after it fill it.
+class Keeper extends GLTFDocumentExtension:
+	func _parse_image_data(state: GLTFState, _data: PackedByteArray, _mime: String, image: Image) -> Error:
+		if state.has_meta(KEPT):
+			(state.get_meta(KEPT) as Array).append(image)
+		return OK
+
+
+## `state`'s images, as its import decoded them (`decoded`, from `_kept`), each copied with mipmaps, which Godot's runtime glTF import
+## leaves out, and a greyscale one widened to RGB, which Godot would sample as linear rather than sRGB. An image
+## `model` lists in `srgbImages` has its levels averaged in linear light, any other as stored, as Unity builds them.
+## The document's `BaseMaterial3D`s take the new textures and `state` drops the old. Reads no texture back from the
+## renderer, so a worker may call it while the main thread waits.
+static func _unity_textures(state: GLTFState, model: Dictionary, decoded: Dictionary) -> Array[Texture2D]:
+	var images := state.get_images()
+	var srgb := {}
+	for i: Variant in model.get("srgbImages", []):
+		srgb[int(i)] = true
+	var swapped := {}
+	var out: Array[Texture2D] = []
+	for i in images.size():
+		var image: Image = decoded.get(images[i].resource_name) if images[i] != null else null
+		if image == null or image.is_empty():
+			if images[i] != null:
+				push_error("glTF image %d was filled by an extension registered with first_priority after avatar_scene.gd loaded; it draws without mipmaps" % i)
+			out.append(images[i])
+			continue
+		image = image.duplicate()
+		if image.get_format() == Image.FORMAT_L8:
+			image.convert(Image.FORMAT_RGB8)
+		elif image.get_format() == Image.FORMAT_LA8:
+			image.convert(Image.FORMAT_RGBA8)
+		if srgb.has(i):
+			image = AvatarModel.srgb_mipmapped(image)
+		else:
+			image.generate_mipmaps()
+		var made := ImageTexture.create_from_image(image)
+		made.resource_name = images[i].resource_name
+		swapped[images[i]] = made
+		out.append(made)
+	for m in state.get_materials():
+		if m is BaseMaterial3D:
+			for p in BaseMaterial3D.TEXTURE_MAX:
+				if swapped.has(m.get_texture(p)):
+					m.set_texture(p, swapped[m.get_texture(p)])
+	state.set_images(out)
 	return out
 
 
