@@ -7,7 +7,7 @@ const SETTLED_S := 1.0
 const SETTLE_MAX_S := 5.0
 ## Flow texel-steps a frame while `painting` replays: a thousand times Budget.PAINT_STEPS, under a second on a Quest 2.
 const SETUP_STEPS := 3.0e8
-const LAYERS := ["terrain", "grass", "flowers", "trees", "mountains", "sky", "stars", "sun_disc", "sun", "shadows", "masonry", "ivy", "moss", "boulders", "camera_previews", "ambient", "fog", "post", "msaa", "water", "hands", "self", "ceilings", "underfoot", "eyes", "flames", "halos", "smoke", "wildlife", "shy", "interior"]
+const LAYERS := ["terrain", "grass", "flowers", "trees", "mountains", "sky", "stars", "sun_disc", "sun", "shadows", "masonry", "ivy", "moss", "boulders", "camera_previews", "ambient", "fog", "post", "msaa", "water", "hands", "book", "self", "ceilings", "underfoot", "eyes", "flames", "halos", "smoke", "wildlife", "shy", "interior"]
 
 var main: Main
 var steps: Array
@@ -1224,6 +1224,10 @@ func _layer_parts(name: String) -> Array[Array]:
 		"hands":
 			for h: Node3D in main.rig.hands:
 				out.append([h, "visible", false])
+		"book":
+			# It shows itself each frame it runs.
+			out.append([main.book, "process_mode", Node.PROCESS_MODE_DISABLED])
+			out.append([main.book, "visible", false])
 		"self":
 			out.append([main.rig.head, "cull_mask", main.rig.head.cull_mask & ~Quality.EYES_LAYER])
 		"underfoot":
@@ -2538,10 +2542,10 @@ func _cart(s: Dictionary) -> void:
 	print("carts: %s" % [carts.trains.values().map(func(t: Carts.Train) -> String: return "%d on a %.1f m track of %d stairs" % [t.carts.size(), t.track.length, t.track.ids.size()])])
 
 
-## Teleports into the cart nearest `at` (x, z), then rides with the right stick pushed each [push, seconds] of `pace`
+## Teleports into the cart nearest `at` (x, z) unless already aboard a train, then rides with the right stick pushed each [push, seconds] of `pace`
 ## in turn, capturing the view at a leg's end where it names a capture. The rider's eye stands its eye height over the
-## cart's floor, facing as the scene's view did: the teleport keeps the head where it stood in the play space,
-## which a scripted view or an unworn headset puts anywhere.
+## middle of the cart's floor, facing as the scene's view did: the teleport keeps the head where it stood in the play
+## space, which a scripted view or an unworn headset puts anywhere.
 func _ride(s: Dictionary) -> void:
 	var carts: Carts = main.world.stairs.carts
 	carts.lay_now()
@@ -2555,7 +2559,8 @@ func _ride(s: Dictionary) -> void:
 	if best == null:
 		_fail("no cart to ride")
 		return
-	main.rig.teleport(best.global_position, 0.0)
+	if carts.riding == null:
+		main.rig.teleport(best.global_position, 0.0)
 	var waited := 0
 	while carts.riding == null and waited < 120:
 		await get_tree().process_frame
@@ -2563,8 +2568,8 @@ func _ride(s: Dictionary) -> void:
 	if carts.riding == null:
 		_fail("the teleport into a cart at %s did not board it" % best.global_position)
 		return
-	var head := main.rig.head.global_position
-	var eye := Vector3(head.x, carts.seat_cart().global_position.y + Carts.TUB.y + _eye_height(), head.z)
+	var seat := carts.seat_cart().global_position
+	var eye := Vector3(seat.x, seat.y + Carts.TUB.y + _eye_height(), seat.z)
 	var at := eye - main.rig.head.global_basis.z
 	await _view({"eye": [eye.x, eye.y, eye.z], "at": [at.x, at.y, at.z]})
 	var from := main.rig.global_position

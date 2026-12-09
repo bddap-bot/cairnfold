@@ -50,9 +50,16 @@ their own shade. Lower biases bring acne before the rocks return. The engine's
 fades by the distance from the eye, which turning the head does not change, so `Look`
 adds cascades out to 4, 12 and 40 m (`Look.SHADOW_SPLITS`), the nearest fine enough that a
 wall's shadow across a cart's floor at arm's length shows no stair steps; a stock engine
-keeps the single map. The engine reads each hard shadow as a 3x3 tent of four bilinear
-compares, so an edge drawn across the map's texels fades over them rather than stepping
-with them, and the stone shader lifts a point on a sunward face a few centimetres past its
+keeps the single map. The engine reads each hard shadow as a box of bilinear compares a
+texel apart, the light's blur its half-width in texels: four compares at a blur of one, nine
+from one and a half, each of the nine offset in depth along the receiver's slope so a tilted face does
+not shade itself. An edge a few degrees off the map's grid steps one texel every dozen, and
+four compares leave that step as a tooth about a pixel deep on a floor at arm's length; nine
+span it. Only the ladder's top step draws the nine (`Quality.Step.soft_shadows`,
+`Look.SHADOW_BLUR_SOFT`), as a pipeline variant of its own, since a branch on the blur cost the
+four an eighth more: on a Quest 2, the ladder held at its top step, they took open meadow
+from 27.0 to 34.0 ms of GPU time a frame and the stress scene's cart village from 62.5 to 80.4.
+Where two cascades meet no slope can be read, and the four are drawn. The stone shader lifts a point on a sunward face a few centimetres past its
 own box (`FACE_CLEAR`), whose depth the near cascades' small bias does not clear.
 
 ## Flicker in a headset

@@ -2001,7 +2001,7 @@ Directive (verbatim):
 
 **Decision: the one graphics configuration is a ladder of steps, walked by the GPU time of
 every frame, the same on every headset.** `Quality` (`game/src/quality.gd`) first decides how the
-view is drawn: the sky's reflections, then fixed foveation's rim, then 4x MSAA against 2x, then the
+view is drawn: the sky's reflections and the sun's soft shadow edges (docs/shadows.md), then fixed foveation's rim, then 4x MSAA against 2x, then the
 swapchain at 0.85 and 0.7 of the runtime's size a side. Below that it first draws the meadow's sparse far grass to 60,
 48, 36 or 30 m before holding it at 24 m, then settled stones in full only to 8 m instead of 16 m
 and ivy to 25 m instead of 35 m; below those, flowers to 20 m instead of 60 m, then foliage from
@@ -2604,8 +2604,8 @@ A crown is lit and shaded as one soft mass, at no measured cost
   (fixed head, wind stilled, shadows-off control) this removed the stair-steps and about 40% of
   the shadow-made hatching on a side-lit crown. GPU time a frame: 7.69 ms both before and after
   close under a crown, 6.79 then 6.87 ms looking over the meadow.
-- The sun's shadows take one hardware-filtered sample (`soft_shadow_filter_quality` 0), as
-  Godot's Android default already gave the Quests. The soft filter rotated its samples per
+- The sun's shadows take Godot's hard filter (`soft_shadow_filter_quality` 0), which the engine
+  reads as a fixed box of compares (docs/shadows.md). The soft filter rotated its samples per
   pixel, and the crown's caster lies within the filter's reach of the crown over a wide band,
   so that band took the rotation as a fixed diagonal grain one to two pixels wide. Hiding the
   caster left the crown exactly as with shadows off; backlight off, normal bias and a deeper
@@ -2805,8 +2805,8 @@ colour and dense, touchable detail. On a mobile GPU in stereo at the headset's r
   for a rock to shade itself or the ground, so the engine
   (`scripts/engine.patch`) selects cascades and fades by distance from the
   eye instead, and there sharper cascades (`Look.SHADOW_SPLITS`) cover the nearest metres,
-  fine enough, with the engine's filtering, that a shadow across a cart's floor at arm's
-  length shows no stair steps. Turning the
+  fine enough, with the engine's filtering at the ladder's top step, that a shadow across a
+  cart's floor at arm's length shows no stair steps. Turning the
   head moves nothing across a boundary; walking moves the boundary with the eye.
   An engine without that setting keeps the single map. See
   [the rendered yaw check](shadows.md).
@@ -6316,8 +6316,9 @@ bridge to a second wall and down a flight to the meadow, couples a train of four
 cart behind the first). The stress scene's `carts/ride` phase stands on its own wipe within the build budget, as a player builds: a train of six
 set at the foot of a flight, along a street of landings and up a flight at its far end, then as many two-storey houses
 with wings as the budget leaves, grown from the street outward, so the train rides past the house beside it. The
-rider rides the last cart, its eye at its eye height over the cart's floor however the headset lies, and a second
-into the ride looks down the train and along the street to the house (`carts-ride`).
+rider rides the last cart, its eye at its eye height over the middle of the cart's floor however the headset lies. Before
+the phase a first ride, the ladder held at its top step and the hands and book hidden, looks a second in down the train
+and along the street to the house (`carts-ride`).
 `tests/test_carts.gd` plays the phase from that wipe with the bound kept.
 
 ## Standing on what you built

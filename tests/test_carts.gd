@@ -502,8 +502,9 @@ func _stress() -> void:
 	var ride := steps.find_custom(func(s: Dictionary) -> bool: return s.op == "ride", at)
 	check(ride > at, "it rides in the phase")
 	var phase := steps.slice(wipe, ride + 1).filter(func(s: Dictionary) -> bool: return s.op != "capture")
-	for leg: Array in phase[-1].pace:
-		leg.resize(2)
+	for s: Dictionary in phase:
+		for leg: Array in s.get("pace", []):
+			leg.resize(2)
 	var played := await play([steps[bound]] + phase)
 	var carts: Carts = main.world.stairs.carts
 	check(not played.failed, "the phase plays")

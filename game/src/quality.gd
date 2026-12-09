@@ -19,6 +19,7 @@ class Step:
 	var msaa: Viewport.MSAA
 	var reflections: bool
 	var foveation: int
+	var soft_shadows: bool
 	var share: float
 
 	func _init(flora: Array, drawn: Dictionary) -> void:
@@ -35,18 +36,20 @@ class Step:
 		msaa = drawn.msaa
 		reflections = drawn.reflections
 		foveation = drawn.foveation
+		soft_shadows = drawn.soft_shadows
 		share = drawn.share
 
 
 ## Least loss per saving first, measured on the Quest 2 (docs/design.md "Which knobs matter"): reflections 0.7 to
-## 1.9 ms, fixed foveation 0.7 to 1.2 ms, 4x to 2x MSAA 1.5 to 2.7 ms; the swapchain's share is its pixels'.
+## 1.9 ms, fixed foveation 0.7 to 1.2 ms, 4x to 2x MSAA 1.5 to 2.7 ms; the swapchain's share is its pixels'. The sun's
+## soft shadow edges are nine compares for four, 7.0 of 34.0 ms on open meadow (docs/shadows.md).
 const DRAWN := [
-	{"render_scale": 1.0, "msaa": Viewport.MSAA_4X, "reflections": true, "foveation": 0, "share": 0.25},
-	{"render_scale": 1.0, "msaa": Viewport.MSAA_4X, "reflections": false, "foveation": 0, "share": 0.17},
-	{"render_scale": 1.0, "msaa": Viewport.MSAA_4X, "reflections": false, "foveation": 3, "share": 0.31},
-	{"render_scale": 1.0, "msaa": Viewport.MSAA_2X, "reflections": false, "foveation": 3, "share": 0.38},
-	{"render_scale": 0.85, "msaa": Viewport.MSAA_2X, "reflections": false, "foveation": 3, "share": 0.47},
-	{"render_scale": 0.7, "msaa": Viewport.MSAA_2X, "reflections": false, "foveation": 3, "share": 0.0},
+	{"render_scale": 1.0, "msaa": Viewport.MSAA_4X, "reflections": true, "foveation": 0, "soft_shadows": true, "share": 0.37},
+	{"render_scale": 1.0, "msaa": Viewport.MSAA_4X, "reflections": false, "foveation": 0, "soft_shadows": false, "share": 0.17},
+	{"render_scale": 1.0, "msaa": Viewport.MSAA_4X, "reflections": false, "foveation": 3, "soft_shadows": false, "share": 0.31},
+	{"render_scale": 1.0, "msaa": Viewport.MSAA_2X, "reflections": false, "foveation": 3, "soft_shadows": false, "share": 0.38},
+	{"render_scale": 0.85, "msaa": Viewport.MSAA_2X, "reflections": false, "foveation": 3, "soft_shadows": false, "share": 0.47},
+	{"render_scale": 0.7, "msaa": Viewport.MSAA_2X, "reflections": false, "foveation": 3, "soft_shadows": false, "share": 0.0},
 ]
 ## Cuts below DRAWN's last rung, columns in `Step`'s field order, least loss per saving first. Flowers past 60 m are
 ## under two pixels there.
@@ -376,6 +379,8 @@ func frame(ms: float, delta: float) -> void:
 	if rooms != at.rooms:
 		rooms = at.rooms
 		RenderingServer.global_shader_parameter_set(&"rooms_lit", at.rooms)
+	if _look != null:
+		_look.sun.shadow_blur = Look.SHADOW_BLUR_SOFT if at.soft_shadows else Look.SHADOW_BLUR
 	var scale := at.scale_3d if _xr != null else at.scale_3d * at.render_scale
 	if not is_equal_approx(view.scaling_3d_scale, scale):
 		view.scaling_3d_scale = scale

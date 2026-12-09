@@ -1553,21 +1553,100 @@
  	Iterator end() {
 --- a/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
 +++ b/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
-@@ -284,9 +284,15 @@
+@@ -284,9 +284,38 @@
  	vec2 pos = coord.xy;
  	float depth = coord.z;
  
 -	//if only one sample is taken, take it from the center
-+	// Four bilinear compares half a texel apart make a 3x3 tent: a single one leaves a sawtooth along every edge, and
-+	// the soft kernels jitter per pixel.
++	// Bilinear compares tile a box: a single one leaves a sawtooth along every edge, and the soft kernels jitter per
++	// pixel. A light's blur is the box's half-width in texels: four compares, or nine where a light's blur is wide,
++	// whose further reach follows the receiver's slope so a tilted face does not shade itself.
  	if (sc_directional_soft_shadow_samples() == 0) {
 -		return half(textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos, depth, 1.0)));
-+		vec2 half_texel = shadow_pixel_size * 0.5;
-+		float tent = textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(-half_texel.x, -half_texel.y), depth, 1.0));
-+		tent += textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(half_texel.x, -half_texel.y), depth, 1.0));
-+		tent += textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(-half_texel.x, half_texel.y), depth, 1.0));
-+		tent += textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(half_texel.x, half_texel.y), depth, 1.0));
-+		return half(tent * 0.25);
++		vec2 texel = scene_data_block.data.directional_shadow_pixel_size;
++#ifdef DIRECTIONAL_SHADOW_WIDE
++		if (DIRECTIONAL_SHADOW_WIDE) {
++			vec3 dx = dFdx(coord.xyz);
++			vec3 dy = dFdy(coord.xyz);
++			float det = dx.x * dy.y - dx.y * dy.x;
++			// Where two splits meet, neighbouring pixels read different maps and their difference is no slope.
++			vec2 reach = max(abs(dx.xy), abs(dy.xy));
++			if (abs(det) > 1e-30 && max(reach.x, reach.y) < 16.0 * texel.x) {
++				vec2 slope = vec2(dx.z * dy.y - dy.z * dx.y, dy.z * dx.x - dx.z * dy.x) / det;
++				vec2 apart = max(shadow_pixel_size - texel * 0.5, texel * 0.5);
++				float box = 0.0;
++				for (int i = -1; i <= 1; i++) {
++					for (int j = -1; j <= 1; j++) {
++						vec2 offset = vec2(float(i), float(j)) * apart;
++						box += textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + offset, depth + dot(offset, slope), 1.0));
++					}
++				}
++				return half(box * (1.0 / 9.0));
++			}
++		}
++#endif
++		vec2 half_texel = min(shadow_pixel_size, texel) * 0.5;
++		float box = textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(-half_texel.x, -half_texel.y), depth, 1.0));
++		box += textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(half_texel.x, -half_texel.y), depth, 1.0));
++		box += textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(-half_texel.x, half_texel.y), depth, 1.0));
++		box += textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(half_texel.x, half_texel.y), depth, 1.0));
++		return half(box * 0.25);
  	}
  
  	mat2 disk_rotation;
+--- a/servers/rendering/renderer_rd/forward_mobile/scene_shader_forward_mobile.h
++++ b/servers/rendering/renderer_rd/forward_mobile/scene_shader_forward_mobile.h
+@@ -127,7 +127,8 @@
+ 				uint32_t directional_lights : 2;
+ 				uint32_t decals : 1;
+ 				uint32_t directional_light_blend_splits : 8;
+-				uint32_t padding_1 : 3;
++				uint32_t directional_shadow_wide : 1;
++				uint32_t padding_1 : 2;
+ 			};
+ 		};
+ 
+--- a/servers/rendering/renderer_rd/shaders/forward_mobile/scene_forward_mobile_inc.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_mobile/scene_forward_mobile_inc.glsl
+@@ -212,6 +212,12 @@
+ 	return ((sc_packed_1() >> (21 + i)) & 1U) != 0;
+ }
+ 
++bool sc_directional_shadow_wide() {
++	return ((sc_packed_1() >> 29) & 1U) != 0;
++}
++
++#define DIRECTIONAL_SHADOW_WIDE sc_directional_shadow_wide()
++
+ half sc_luminance_multiplier() {
+ 	return half(sc_packed_2());
+ }
+--- a/servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.cpp
++++ b/servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.cpp
+@@ -1140,6 +1140,7 @@
+ 		base_specialization.use_directional_soft_shadows = p_render_data->directional_light_count > 0 ? p_render_data->directional_light_soft_shadows : false;
+ 		base_specialization.directional_lights = SceneShaderForwardMobile::shader_count_for(p_render_data->directional_light_count);
+ 		base_specialization.directional_light_blend_splits = light_storage->get_directional_light_blend_splits(p_render_data->directional_light_count);
++		base_specialization.directional_shadow_wide = light_storage->has_wide_directional_shadows(p_render_data->directional_light_count);
+ 
+ 		if (!is_environment(p_render_data->environment) || !environment_get_fog_enabled(p_render_data->environment)) {
+ 			base_specialization.disable_fog = true;
+--- a/servers/rendering/renderer_rd/storage_rd/light_storage.h
++++ b/servers/rendering/renderer_rd/storage_rd/light_storage.h
+@@ -829,6 +829,16 @@
+ 
+ 		return blend_splits;
+ 	}
++	// A blur past this reads a hard shadow as nine compares for four. A pipeline variant, not a branch on the blur:
++	// the branch alone cost a Quest 2 an eighth more GPU time with the four drawn.
++	bool has_wide_directional_shadows(uint32_t p_directional_light_count) const {
++		for (uint32_t i = 0; i < p_directional_light_count; i++) {
++			if (directional_lights[i].shadow_opacity > 0.001 && directional_lights[i].soft_shadow_scale > 1.25) {
++				return true;
++			}
++		}
++		return false;
++	}
+ 	bool has_directional_shadows(const uint32_t p_directional_light_count) {
+ 		for (uint32_t i = 0; i < p_directional_light_count; i++) {
+ 			if (directional_lights[i].shadow_opacity > 0.001) {
