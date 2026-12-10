@@ -759,8 +759,9 @@ func _swims_clear(from: Vector3, to: Vector2, pond: PondWater = null) -> bool:
 	if pond != null:
 		var near: Array = _walled.get(pond, [])
 		if near.is_empty() or near[0] != walls.walls_at_rev or near[1] != pond.pond:
-			for gone in _walled.keys().filter(func(k: Object) -> bool: return not is_instance_valid(k)):
-				_walled.erase(gone)
+			for k: Variant in _walled.keys():
+				if not is_instance_valid(k):
+					_walled.erase(k)
 			near = [walls.walls_at_rev, pond.pond, _pond_area(pond.pond), false]
 			for c in PathLayout.cells_along(near[2].position - reach, near[2].end + reach):
 				if _walls_at.has(c):

@@ -442,6 +442,12 @@ func _a_pond_no_wall_reaches_asks_no_wall() -> void:
 	await process_frame
 	var walled: Vector3i = ask.call(400)
 	check(walled.y > 0 and walled.z == 0, "a wall across the pond turns steps back as before: %s (steps, blocked, differing)" % walled)
+	var gone := Node.new()
+	wildlife._walled[gone] = wildlife._walled[pond]
+	gone.free()
+	wildlife._walled[pond][0] = -1
+	wildlife._swims_clear(Vector3(mid.x, 0.0, mid.y), mid + Vector2.RIGHT, pond)
+	check(wildlife._walled.keys().all(func(k: Variant) -> bool: return is_instance_valid(k)), "a freed pond's entry goes when the walls change")
 	await g.teardown()
 
 
