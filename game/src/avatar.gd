@@ -21,6 +21,9 @@ const READ_LOW := 512 << 20
 ## What a Quest 2's game and seven heavy avatars need besides textures: it leaves each the 8.4 million texels seven ran
 ## at, not the twice that which ran out of memory (docs/multiplayer.md, "Limits").
 const MEMORY_FLOOR := 1700 << 20
+## The most a wheel figure's textures hold, mipmaps included: the dial draws it a few centimetres tall, and every file
+## in the folder holds one.
+const FIGURE_TEXTURE_BYTES := 4 << 20
 ## Measured before any decode: a beacon makes every Quest nearby read the file, and blank images decode for seconds.
 const MAX_IMAGES := 256
 ## WebP's widest, within a GPU texture's 16384 px; the memory budget, not this, sets the side each is held at.
@@ -338,7 +341,7 @@ static func drawn(look: Worn, tint: Color, from: String, whole: bool, body := 0)
 
 ## Tens to hundreds of milliseconds, so a player's file is read on a worker thread: a model file, or a VRM through the
 ## core's importer.
-static func read(bytes: PackedByteArray, available := available_memory()) -> Worn:
+static func read(bytes: PackedByteArray, available := available_memory(), budget := texture_budget()) -> Worn:
 	var heavy := weight(bytes.size())
 	var held := [0]
 	# Called again once the images are measured, before any decodes: the read then holds their wide bytes too.
@@ -356,7 +359,7 @@ static func read(bytes: PackedByteArray, available := available_memory()) -> Wor
 	if not hold.call(0):
 		return null
 	var start := Time.get_ticks_usec()
-	var look := _look_of(bytes, hold)
+	var look := _look_of(bytes, hold, budget)
 	_reading_lock.lock()
 	_reading -= held[0]
 	_reading_lock.unlock()
@@ -365,7 +368,7 @@ static func read(bytes: PackedByteArray, available := available_memory()) -> Wor
 	return look
 
 
-static func _look_of(bytes: PackedByteArray, hold: Callable) -> Worn:
+static func _look_of(bytes: PackedByteArray, hold: Callable, budget: int) -> Worn:
 	var model: Variant = AvatarModel.read(bytes)
 	if model is String:
 		print("avatar: refused: " + model)
@@ -378,7 +381,6 @@ static func _look_of(bytes: PackedByteArray, hold: Callable) -> Worn:
 	var wide := wide_bytes(images)
 	if wide > 0 and not hold.call(wide):
 		return null
-	var budget := texture_budget()
 	var shrink := shrink_for(AvatarImport.pixels(images) * 4 * 4 / 3, budget)
 	var decoded := [0]
 	# Each image decoded must be the one measured in its place, or the memory held would be another file's.

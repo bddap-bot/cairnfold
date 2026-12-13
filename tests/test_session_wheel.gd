@@ -153,11 +153,22 @@ func _every_file_in_the_folder_is_on_the_wheel(session: Session, hand: Hand) -> 
 	check(session.worn.is_empty() and session.avatar == 2, "a built-in choice replaces a worn file")
 	for f: String in keys:
 		hand.people.activate("file:" + f)
-		await process_frame
+		while session._reading != "":
+			await process_frame
 		check(session.worn_key == keys[f] and main.rig.body.source == keys[f], "choosing a file's slot wears it: " + f)
+		var figure: Avatar.Worn = session.files[f].scene
+		check(_texture_bytes(figure) <= Avatar.FIGURE_TEXTURE_BYTES and _texture_bytes(main.rig.body.worn) > _texture_bytes(figure), "the wheel holds the file's figure in %d texture bytes, and wears it whole in %d" % [_texture_bytes(figure), _texture_bytes(main.rig.body.worn)])
 	DirAccess.remove_absolute(folder.path_join("a.vrm"))
 	session._look_in_folder()
 	check(session.worn_key == "" and session.worn.is_empty(), "removing the worn file brings the built-in avatar back")
 	check(not hand.people.choices("avatars").has("file:a.vrm") and hand.people.choices("avatars").has("file:b.vrm"), "and takes its slot off the dial")
 	session.folder = ""
 	session.files.clear()
+
+
+static func _texture_bytes(scene: Avatar.Worn) -> int:
+	var seen := {}
+	for t: Texture2D in scene.packed.textures:
+		if t != null:
+			seen[t] = t.get_width() * t.get_height() * 4 * 4 / 3
+	return seen.values().reduce(func(a: int, b: int) -> int: return a + b, 0)

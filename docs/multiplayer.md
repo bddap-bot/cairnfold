@@ -226,10 +226,15 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   (`~/.local/share/godot/app_userdata/Cairnfold/avatars` on Linux and the Frame,
   `%APPDATA%\Godot\app_userdata\Cairnfold\avatars` on Windows). The game creates
   the folder and looks at it every two seconds, reading only files that are new or
-  changed, one at a time, newest first. Dropping a file in puts it on within a few
+  changed, one at a time: the newest whole, to wear, then each one's figure for the wheel, heaviest first, since a
+  read needs memory by its file's size and every figure read holds some. Dropping a file in puts it on within a few
   seconds, mid-session included; removing the one worn brings the built-in avatar back.
   The inventory wheel's avatars branch holds the built-in figures and a slot per file,
-  in file-name order. On a Quest the folder is
+  in file-name order. Each slot's figure holds its textures in at most 4 MiB, mipmaps included
+  (`Avatar.FIGURE_TEXTURE_BYTES`), and only the file worn is read whole, so a file in the folder costs
+  its figure's meshes, not its textures. A slot chosen whose file the memory then available does not read whole is worn as its
+  figure.
+  On a Quest the folder is
   `/sdcard/Android/data/io.github.bddapbot.cairnfold/files/avatars`, the one place
   there that both the game and `adb push` or a file manager reach.
 - **Expression menu.** An avatar with a menu adds two slots to the inventory wheel's people group: its menu, a
