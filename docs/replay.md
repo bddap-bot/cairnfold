@@ -63,7 +63,8 @@ in the frame it is restored and kept in, and plays as the id it joined as.
 In a headset the eyes are drawn where its own tracking puts them, so before each draw a replay shifts the play space
 under the headset's pose until the eyes see from the recorded head; the game's state never moves. A Quest's session
 therefore replays on a Quest under `scripts/bench.sh` with `CAIRNFOLD_REPLAY=CHUNK.jsonl`, proximity held and unworn,
-its rows written to the bench's `--metrics` file and its per-activity timing printed beside the recorded session's
+and a Frame's on the Frame unworn, with `CAIRNFOLD_AVATARS=DIR` where the Frame's own avatars folder lacks a file; either writes its
+rows to the bench's `--metrics` file and prints its per-activity timing beside the recorded session's
 (`scripts/sessions.py DIR --replayed METRICS.json`). `demo/played.json` is a session made only of what a player's
 controllers give, so a bench run of it leaves a record the replay plays whole; a script's other steps place the rig
 or the garden directly, which no record holds.

@@ -175,6 +175,36 @@ Of the main thread's own work (physics, scripts, sync and draw) scripts took 29%
 camera phases; the draw's CPU time, 6.8 to 8.1 ms, held the most of every phase. Unworn, the
 3 ms the runtime held the thread in `xrWaitFrame` is slack: the frame's work fit the period.
 
+What makes a frame late at 72 Hz, from a worn session replayed on the Frame unworn with the standby
+pause off (`scripts/bench.sh` with `CAIRNFOLD_REPLAY`, on the revision that recorded it, ea89905): 353 s
+of building a garden, at most 0.71 M primitives. Worn, 7 seconds ran at half rate (a frame time p50 of
+two refreshes) and 271 frames were late (over 1.5× the period). Three replays ran 5, 5 and 4 of those
+same seconds at half rate, with 262, 212 and 255 frames late; the other two held 72 Hz there, one with
+10 to 14 frames late and one with a single 120 ms frame, the first delete applying. Those seconds came
+from two moments of the session, each entering half rate for one reason:
+
+| Moment | Seconds at half rate | Main thread a frame (each phase's p95) | GPU a frame (fdinfo, the second's mean) | Reason |
+| --- | --- | --- | --- | --- |
+| A house set down, 0.43 to 0.66 M primitives | 1, after a second with 10 to 14 of 58 to 63 frames late | scripts 4 to 6 ms, draw 4 to 9 ms | 11.6 to 13.4 ms | GPU |
+| A delete applied (`applying wipe took 57 to 88 ms`) | 3 or 4, after a second with 0 or 1 late | scripts 26 to 46 ms, the worst 185 ms; draw 3 to 5 ms | 5.6 to 7.4 ms | Scripts |
+
+- **GPU.** The new house's first frames cost the GPU over the governor's line (0.80 of the period,
+  11.1 ms): its timer read 13.7 and 14.0 ms of the 13.89 ms period, and the governor stepped the
+  quality ladder down two rungs, but the runtime halved the rate in the same second, before the
+  cheaper rung drew. One frame there carried both: 22 ms of draw on the main thread and 28 ms on the
+  GPU; the frames around it fit the period on the main thread.
+- **Scripts.** For four seconds after the delete applied, the scene tree's processing (`scripts`)
+  took 11 to 49 ms of each late frame the log names, while the GPU sat near 0.6 of its line and
+  draw and physics stayed small. The per-second rows do not split scripts further.
+- **Late from the hold.** The other late frames logged in and just after those seconds read 6 to
+  8 ms of main-thread work, 5 to 9 ms of GPU and 19 to 22 ms in `xrWaitFrame`: frames the runtime
+  held to every other refresh, not their own cost.
+
+The log names the first frame of each run of late frames: 33, 31 and 37 in the three replays.
+Main-thread work over the period alone, 21, 24 and 25 (one each the replay's first frame, compiling
+pipelines); GPU over the governor's line alone, 0, 1 and 0; both, 3, 2 and 3; neither, the
+runtime's hold, 9, 4 and 9.
+
 The runtime's recommended render target is 1728×1728 per eye on a 2160×2160 panel,
 and Valve's foveation layer (`VK_LAYER_VALVE_fdm_injection`) lowers shading density
 outside the gaze in every frame. The ladder's swapchain rungs set the render target relative
