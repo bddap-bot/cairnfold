@@ -14,7 +14,7 @@
 # A phase whose head stood further than OFF_VIEW_M from where the scene's view put it fails the run, records nothing
 # under perf/, and carries its view_off_m in OUT_DIR/record.json.
 # Env: CAIRNFOLD_SCENE=SCRIPT.json; on a Quest CAIRNFOLD_ARGS (game args, one per word), CAIRNFOLD_COLD=1 (a fresh
-# install: data cleared, saves kept, every unbaked shader compiled in the run) and CAIRNFOLD_REPLAY=CHUNK.jsonl (no budget, no record); CAIRNFOLD_PLAYERS=N adds N-1 headless
+# install: data cleared, saves kept, every unbaked shader compiled in the run) and CAIRNFOLD_REPLAY=CHUNK.jsonl (no budget, no record; on a Quest or the Frame); CAIRNFOLD_PLAYERS=N adds N-1 headless
 # players in view, CAIRNFOLD_WAVE=1 makes them flat-screen wavers; CAIRNFOLD_GUEST_AVATAR=FILE.vrm
 # dresses them and, on a Quest, is pushed as bench/guest.vrm; CAIRNFOLD_CONTROL_AVATAR=FILE.vrm is pushed beside it as
 # bench/control.vrm.
@@ -32,8 +32,8 @@ players=${CAIRNFOLD_PLAYERS:-1}
 read -ra extra <<< "${CAIRNFOLD_ARGS:-}"
 replay=${CAIRNFOLD_REPLAY:+$(realpath "$CAIRNFOLD_REPLAY")}
 case $players in [1-8]) ;; *) echo "bench: CAIRNFOLD_PLAYERS is 1 to 8" >&2; exit 1 ;; esac
-[ -z "$replay" ] || { [ "${2:-}" = --android ] && [ "$players" -eq 1 ]; } ||
-  { echo "bench: CAIRNFOLD_REPLAY replays on a Quest, alone" >&2; exit 1; }
+[ -z "$replay" ] || { { [ "${2:-}" = --android ] || [ $# -ge 4 ]; } && [ "$players" -eq 1 ]; } ||
+  { echo "bench: CAIRNFOLD_REPLAY replays on a Quest or the Frame, alone" >&2; exit 1; }
 hosting=
 [ "$players" -eq 1 ] || hosting=7480
 python3 - "${CAIRNFOLD_SCENE:-$here/../demo/stress.json}" "$players" > "$out/stress.json" <<'PY'
@@ -263,11 +263,17 @@ elif [ $# -ge 4 ]; then
   build=$(ssh -n "$2" cat cairnfold-bench/cairnfold/REVISION)
   same "$build"
   scp -q "$out/stress.json" "$2:cairnfold-bench/cairnfold/log/stress.json"
+  play="--script \"\$PWD/log/stress.json\" --garden \"\$PWD/log/gardens\" --seed $seed${hosting:+ --port $hosting}"
+  if [ -n "$replay" ]; then
+    ssh -n "$2" mkdir cairnfold-bench/cairnfold/log/replay
+    scp -q "$(dirname "$replay")/$session"-*.jsonl "$2:cairnfold-bench/cairnfold/log/replay/"
+    play="--replay \"\$PWD/log/replay/$(basename "$replay")\""
+  fi
   trap 'ssh -n "$2" "[ ! -f cairnfold-bench/cairnfold/log/pid ] || kill \$(cat cairnfold-bench/cairnfold/log/pid)" || true; stop' EXIT
   # shellcheck disable=SC2016 # expanded on the headset
   "${@:4}" --seconds $((limit + 60)) -- 'cd ~/cairnfold-bench/cairnfold
     export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)} DISPLAY=${DISPLAY:-:0}
-    status=0; timeout '"$limit"' ./cairnfold -- --script "$PWD/log/stress.json" --metrics "$PWD/log/metrics.json" --capture-dir "$PWD/log" --garden "$PWD/log/gardens" --seed '"$seed${hosting:+ --port $hosting}"' > log/godot.log 2>&1 & echo $! > log/pid; wait $! || status=$?
+    status=0; timeout '"$limit"' ./cairnfold -- '"$play"' --metrics "$PWD/log/metrics.json" --capture-dir "$PWD/log" > log/godot.log 2>&1 & echo $! > log/pid; wait $! || status=$?
     rm log/pid; echo "bench: $(cat REVISION) exit $status"; exit $status' &
   remote=$!
   if [ "$players" -gt 1 ]; then
@@ -276,6 +282,10 @@ elif [ $# -ge 4 ]; then
   fi
   wait "$remote" || game=$?
   scp -rq "$2:cairnfold-bench/cairnfold/log/*" "$out/"
+  if [ -n "$replay" ]; then
+    python3 "$here/sessions.py" "$(dirname "$replay")" --replayed "$out/metrics.json" | tee "$out/replayed.txt"
+    exit "$game"
+  fi
 else
   same "$build"
   setsid env CAIRNFOLD_QUIT_AFTER="$limit" CAIRNFOLD_TIMEOUT=$((limit + 300)) "$here/render.sh" "$out/stress.json" "$out" -- --seed "$seed" ${hosting:+--port "$hosting"} > "$out/godot.log" 2>&1 &
