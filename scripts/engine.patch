@@ -1650,3 +1650,29 @@
  	bool has_directional_shadows(const uint32_t p_directional_light_count) {
  		for (uint32_t i = 0; i < p_directional_light_count; i++) {
  			if (directional_lights[i].shadow_opacity > 0.001) {
+--- a/platform/linuxbsd/godot_linuxbsd.cpp
++++ b/platform/linuxbsd/godot_linuxbsd.cpp
+@@ -38,6 +38,10 @@
+ #include <clocale>
+ #include <cstdlib>
+ 
++#if defined(__GLIBC__)
++#include <malloc.h>
++#endif
++
+ #if defined(SANITIZERS_ENABLED)
+ #include <sys/resource.h>
+ #endif
+@@ -67,6 +71,12 @@
+ #endif
+ 
+ int main(int argc, char *argv[]) {
++#if defined(__GLIBC__)
++	// glibc raises its mmap threshold as large blocks are freed, then keeps what later large blocks free in its arenas,
++	// where the game's checks of the memory available cannot see it; fixed thresholds return large blocks as they go.
++	mallopt(M_MMAP_THRESHOLD, 64 * 1024);
++	mallopt(M_TRIM_THRESHOLD, 64 * 1024);
++#endif
+ #if defined(__x86_64) || defined(__x86_64__)
+ 	int cpuinfo[4];
+ 	__cpuid(cpuinfo, 0x01);
