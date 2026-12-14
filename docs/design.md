@@ -150,8 +150,31 @@ the GPU time per frame neared the period, and the time followed the primitives d
 | 2–2.5 M (the finished garden) | 81 | 23.1 ms | 99% |
 
 Over the session 637 seconds ran at half rate and 987 at 72 Hz; the quality ladder at its
-bottom step did not bring the finished garden under the period. Holding the refresh rate
-at a finished garden's density is open work. The first of each run of late frames is logged
+bottom step did not bring the finished garden under the period.
+
+The finished garden now holds the period. `demo/full.json` fills the build budget to 0.999 (trees, a
+village, walls at radius 20, paths, a pond, flowers over the whole plot); `scripts/bench.sh` ran it on the
+Frame unworn with the standby pause off, the governor walking the ladder, each view held 10 s
+([record](../perf/frame/full/20261214T104548Z-6220281.json)). Against the 8c0a52a session's seconds at
+that density:
+
+| Garden at the build budget | Frame time p50 | Seconds at half rate | GPU per frame | Ladder step | Primitives |
+| --- | --- | --- | --- | --- | --- |
+| Before: 8c0a52a, worn, built by hand | 27.78 ms (every other refresh) | 99% of 81 | 23.1 ms (viewport timer) | bottom | 2–2.5 M |
+| After: 6220281, from the air | 13.87 ms | 0 of 10 | 8.28 ms (fdinfo) | 1 | 0.41 M |
+| After: on the ground | 13.88 ms | 0 of 10 | 9.62 ms | 0 | 0.38 M |
+| After: among the walls | 13.90 ms | 0 of 10 | 9.07 ms | 1 | 0.55 M |
+| After: among the houses | 13.88 ms | 0 of 10 | 8.63 ms | 1 | 0.52 M |
+
+No frame of the four held views was over 1.5× the period, and every view sat under the governor's 11.1 ms
+line within a step of the ladder's top; an earlier run on 0a63ce0 read the same
+([record](../perf/frame/full/20261213T210901Z-0a63ce0.json)). The whole run, 103 seconds, had a median
+frame time p50 of 13.87 ms and one second at half rate, in the scripted build: the bench sets the whole
+garden down in a handful of frames, far faster than a hand builds it, and that second compiled pipelines
+and ran 396 ms of script in one frame. The masonry LOD and per-vertex volume reads, the build budget's
+per-view pricing and the ladder's changes since 8c0a52a draw the same garden at a quarter of the primitives or less.
+Unworn, the eye tracking and passthrough cameras put no load on the SoC; on the head the governor reads the
+same GPU timer and steps down for it. The first of each run of late frames is logged
 a frame later (`metrics: late frame`), with the main-thread split of the engine frame it began in
 and of the one it ended in, where its wait for the runtime and processing fall, its time on the GPU, how long
 the main thread spent on a CPU and waiting for one across it, and how long tasks stalled on memory, so a frame it sat
