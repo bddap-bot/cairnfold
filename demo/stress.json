@@ -15,7 +15,7 @@
   {"op": "label", "name": "-"},
   {"op": "capture", "name": "meadow-ground"},
   {"op": "keep", "name": "meadow"},
-  {"op": "label", "name": "meadow/wipe"},
+  {"op": "label", "name": "wipe/meadow"},
   {"op": "wait", "seconds": 2},
   {"op": "bare"},
   {"op": "keep", "name": "bare"},
