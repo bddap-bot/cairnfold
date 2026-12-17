@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/bddap-bot/avatar-workshop",
-  "commit": "2d0c088e6e1f03540c2f0a0f956dfed791ac6aeb",
-  "archive_sha256": "17c1c9b813862df395ceeb0cc13b8fca44d6803b63e65ed1c286138ad62f5cdb",
+  "commit": "3b18eb9f3412331d7c99bef27a47d005f5104679",
+  "archive_sha256": "d1350ddc3631518e6ff9992a238e70c257ff28a2539740077882b7452de4ce5d",
   "license": "MIT OR Apache-2.0",
   "files": {
     "LICENSE-AudioLink": {
@@ -26,7 +26,7 @@
     },
     "avatar_scene.gd": {
       "source": "addons/avatar_workshop/avatar_scene.gd",
-      "sha256": "c3c6a7ff8ca504777e95ca13ef0f97db46d131c14f2b40e5edb12d0a89bb6e7c"
+      "sha256": "b0720c948b2510f8df221a0e48057b24b987d7f1963cc05ee1747cb90c0250ed"
     },
     "avatar_scene.gd.uid": {
       "source": "addons/avatar_workshop/avatar_scene.gd.uid",
@@ -58,7 +58,7 @@
     },
     "particles.gdshaderinc": {
       "source": "addons/avatar_workshop/particles.gdshaderinc",
-      "sha256": "a56bfe5dfb5ba164eef8a0a23471f766412dd95399e1e298bd705b18ab7e0cc1"
+      "sha256": "1a310d561fdcb8540e02a4c452b736e0f7ed38815fb7b56ce2b684047a0b3e99"
     },
     "particles.gdshaderinc.uid": {
       "source": "addons/avatar_workshop/particles.gdshaderinc.uid",
@@ -66,7 +66,7 @@
     },
     "render_state.gd": {
       "source": "addons/avatar_workshop/render_state.gd",
-      "sha256": "a72d7cfccb76d107aeea8cad0b32b5df58b741a78fb4fb917be0d18e799a8d3d"
+      "sha256": "3617dc686fbc8425b5bea3987dc4269c7688b49c8fbdbd60b3f24b327d7226a7"
     },
     "render_state.gd.uid": {
       "source": "addons/avatar_workshop/render_state.gd.uid",
@@ -106,7 +106,7 @@
     },
     "toon.gd": {
       "source": "addons/avatar_workshop/toon.gd",
-      "sha256": "f8ce6393f54fa2aa2133bae95b7884da6fb5be8eff79f69944cb61d4800deb03"
+      "sha256": "cbcc500416382bcdc8e911ae0e5a88bef9e2efc023f1bb908e52e448315e732f"
     },
     "toon.gd.uid": {
       "source": "addons/avatar_workshop/toon.gd.uid",
@@ -139,6 +139,22 @@
     "unity-synthetic.glb": {
       "source": "avatar-core/fixtures/unity-synthetic.glb",
       "sha256": "ff6ca1e8d65b0adb81b336efe54cd6479e2266709c61f785d7c46e652c562e08"
+    },
+    "toon_standard.gd": {
+      "source": "addons/avatar_workshop/toon_standard.gd",
+      "sha256": "c65d06931b9dbfbd5381225ff36453e6d143da7913d9e3d7fc92b1f106bae45b"
+    },
+    "toon_standard.gd.uid": {
+      "source": "addons/avatar_workshop/toon_standard.gd.uid",
+      "sha256": "ac0b7018114ca1717832ffcd1b4d35d795c4f95e69e4633289ddcb174c95a7f5"
+    },
+    "toon_standard.gdshaderinc": {
+      "source": "addons/avatar_workshop/toon_standard.gdshaderinc",
+      "sha256": "8373ba7e98f3adc1bdf3f19cd50b5b986cc7ff82df78945f4d0227cfc55a9012"
+    },
+    "toon_standard.gdshaderinc.uid": {
+      "source": "addons/avatar_workshop/toon_standard.gdshaderinc.uid",
+      "sha256": "5d6a82132782f2e127bfd903cb6d96342a2f4ae3237805675a7ebb9f5b0ab9a6"
     }
   }
 }
