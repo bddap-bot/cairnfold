@@ -10,7 +10,7 @@ const SETTLE_MAX_S := 5.0
 ## Flow texel-steps a frame while `painting` replays: a thousand times Budget.PAINT_STEPS, under a second on a Quest 2.
 const SETUP_STEPS := 3.0e8
 const COMPILED_MAX_S := 120.0
-const LAYERS := ["terrain", "grass", "flowers", "trees", "mountains", "sky", "stars", "sun_disc", "sun", "shadows", "masonry", "ivy", "moss", "boulders", "camera_previews", "ambient", "fog", "post", "msaa", "water", "hands", "book", "self", "ceilings", "underfoot", "eyes", "flames", "halos", "smoke", "wildlife", "shy", "interior"]
+const LAYERS := ["terrain", "grass", "flowers", "trees", "mountains", "sky", "stars", "sun_disc", "sun", "shadows", "masonry", "ivy", "moss", "boulders", "camera_previews", "ambient", "fog", "post", "msaa", "water", "hands", "book", "self", "ceilings", "underfoot", "eyes", "flames", "halos", "smoke", "wildlife", "shy", "interior", "hand_stop"]
 
 var main: Main
 var steps: Array
@@ -265,6 +265,17 @@ func _hands(s: Dictionary) -> void:
 		hand.global_transform = Transform3D(b * Basis(Vector3.BACK, deg_to_rad(s.get("roll", 0.0))), at)
 		hand.held_still = true
 	await get_tree().process_frame
+
+
+## Fails unless each hand's controller is between `metres`' two bounds past the hand drawn.
+func _hand_gap(s: Dictionary) -> void:
+	await _frames(2)
+	for side in ["left", "right"]:
+		var hand := _side(side)
+		var gap := hand.body.global_position.distance_to(hand.global_position)
+		print("hand gap: %s controller %.3f m past the hand drawn" % [side, gap])
+		if gap < s.metres[0] or gap > s.metres[1]:
+			_fail("hand gap: %s %.3f m outside %s" % [side, gap, s.metres])
 
 
 ## A key's `toward` replaces its `aim`: [right, up, ahead] metres from the ground under the head, so it meets
@@ -1252,6 +1263,8 @@ func _layer_parts(name: String) -> Array[Array]:
 				out.append([n, "visible", false])
 		"eyes":
 			out.append([main.hand_stop, "eyes", false])
+		"hand_stop":
+			out.append([main.hand_stop, "process_mode", Node.PROCESS_MODE_DISABLED])
 		"ceilings":
 			for n: Node3D in main.get_tree().get_nodes_in_group(&"roof_ceilings"):
 				out.append([n, "visible", false])
