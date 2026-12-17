@@ -326,7 +326,8 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   material with the alpha mode, culling and blend order the record saved (`render_state.gd`), a material that bends a
   plug through `sps.gd`, and each particle system as a multimesh. The glTF materials are made plain as they are read
   (`AvatarImport._plain`): lit once a vertex rather than once a pixel, blended without writing depth where the file
-  blends them, normal maps and emission dropped and textures sampled anisotropically. Unlit surfaces are lit like the
+  blends them, normal maps and emission dropped; each texture is sampled as its file's sampler and import ask
+  (`RenderState.texture_filter`). Unlit surfaces are lit like the
   rest of the garden, so an avatar darkens at dusk instead of glowing.
 - **AudioLink.** While an avatar with a material that reads AudioLink (`AvatarModel.audio_link`) is in the scene, it
   is in the `audio_link_readers` group and `AudioLink` (`game/src/audio_link.gd`) keeps AudioLink's texture of

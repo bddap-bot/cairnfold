@@ -621,8 +621,13 @@ func _within_limits(worn: Avatar.Worn, what: String, json: Dictionary) -> void:
 	_keeps_skins_and_shapes(worn, what, targets)
 	var a := Avatar.open(worn, Color.WHITE)
 	var both_sides := {}
+	var filters := {}
 	for m: Dictionary in json.get("materials", []):
 		both_sides[m.get("name", "")] = m.get("doubleSided", false)
+		var texture: Variant = m.get("pbrMetallicRoughness", {}).get("baseColorTexture", {}).get("index")
+		var sampler: Variant = json.textures[int(texture)].get("sampler") if texture != null else null
+		var nearest: bool = sampler != null and json.samplers[int(sampler)].get("magFilter") == 9728
+		filters[m.get("name", "")] = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS if nearest else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var records: Array = worn.packed.json.get("materials", [])
 	var mtoon_slots := 0
 	var outline_slots := 0
@@ -653,12 +658,12 @@ func _within_limits(worn: Avatar.Worn, what: String, json: Dictionary) -> void:
 				var m: BaseMaterial3D = drawn
 				if m.albedo_texture != null:
 					textures[m.albedo_texture] = true
-				plain += 1 if m.shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX and m.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC and not m.normal_enabled and not m.emission_enabled and m.cull_mode == (BaseMaterial3D.CULL_DISABLED if both_sides.get(m.resource_name, false) else BaseMaterial3D.CULL_BACK) and m.transparency in [BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR, BaseMaterial3D.TRANSPARENCY_ALPHA] else 0
+				plain += 1 if m.shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX and m.texture_filter == filters.get(m.resource_name) and not m.normal_enabled and not m.emission_enabled and m.cull_mode == (BaseMaterial3D.CULL_DISABLED if both_sides.get(m.resource_name, false) else BaseMaterial3D.CULL_BACK) and m.transparency in [BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR, BaseMaterial3D.TRANSPARENCY_ALPHA] else 0
 				materials += 1
 			triangles += mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX].size() / 3
 	check(triangles == authored, "%s keeps every triangle its file has (%d of %d)" % [what, triangles, authored])
 	check((mtoon_slots > 0) == path_has_mtoon(json) and mtoon == mtoon_slots and outlined == outline_slots, "%s draws each MToon slot as MToon (%d of %d), outlined where its file outlines it (%d of %d)" % [what, mtoon, mtoon_slots, outlined, outline_slots])
-	check(plain == materials, "%s draws its other materials' colour alone, sampled anisotropically, lit once a vertex, both sides only where its file says, cut out or blended where see-through (%d of %d)" % [what, plain, materials])
+	check(plain == materials, "%s draws its other materials' colour alone, sampled as its file's sampler says, lit once a vertex, both sides only where its file says, cut out or blended where see-through (%d of %d)" % [what, plain, materials])
 	check(not textures.is_empty(), "%s keeps its textures" % what)
 	for tex: Texture2D in textures:
 		check(tex.get_image().has_mipmaps(), "%s keeps its textures mipmapped (%dx%d)" % [what, tex.get_width(), tex.get_height()])
