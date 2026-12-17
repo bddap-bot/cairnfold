@@ -148,9 +148,8 @@ static func _binding_every_bone(skin: Skin, skeleton: Skeleton3D) -> Skin:
 ## Morph normals are rederived from positions and tangents dropped: Godot writes them as unit vectors rather than
 ## their change, so its own would turn every normal of the mesh.
 static func _positional(glb: PackedByteArray) -> PackedByteArray:
-	var json_size := glb.decode_u32(12)
-	var json: Dictionary = JSON.parse_string(glb.slice(20, 20 + json_size).get_string_from_utf8())
-	var bin := glb.slice(28 + json_size, 28 + json_size + glb.decode_u32(20 + json_size))
+	var json := Glb.json(glb)
+	var bin := Glb.bin(glb)
 	var views: Array = json.bufferViews
 	var accessors: Array = json.accessors
 	var data := views.map(func(v: Dictionary) -> PackedByteArray: return bin.slice(int(v.get("byteOffset", 0)), int(v.get("byteOffset", 0)) + int(v.byteLength)))
@@ -212,26 +211,7 @@ static func _positional(glb: PackedByteArray) -> PackedByteArray:
 			r[0][r[1]] = renumbered[int(r[0][r[1]])]
 	json.bufferViews = out_views
 	json.buffers = [{"byteLength": out_bin.size()}]
-	return _glb(_whole(json), out_bin)
-
-
-static func _glb(json: Dictionary, bin: PackedByteArray) -> PackedByteArray:
-	var text := JSON.stringify(json, "", false, true).to_utf8_buffer()
-	while text.size() % 4 != 0:
-		text.append(0x20)
-	var out := PackedByteArray()
-	out.resize(28 + text.size())
-	out.encode_u32(0, 0x46546C67)
-	out.encode_u32(4, 2)
-	out.encode_u32(12, text.size())
-	out.encode_u32(16, 0x4E4F534A)
-	for i in text.size():
-		out[20 + i] = text[i]
-	out.encode_u32(20 + text.size(), bin.size())
-	out.encode_u32(24 + text.size(), 0x004E4942)
-	out.append_array(bin)
-	out.encode_u32(8, out.size())
-	return out
+	return Glb.pack(json, out_bin)
 
 
 ## Per morph target, [the vertices whose normal it turns, ascending, each one's change], welded by position.
@@ -360,14 +340,3 @@ static func _integers(ref: Dictionary, count: int, data: Array) -> PackedInt32Ar
 	return out
 
 
-## JSON reads every number as a float; glTF writes indices and counts as integers.
-static func _whole(v: Variant) -> Variant:
-	if v is Dictionary:
-		for k: String in v:
-			v[k] = _whole(v[k])
-	elif v is Array:
-		for i in (v as Array).size():
-			v[i] = _whole(v[i])
-	elif v is float and v == floorf(v) and absf(v) < 1e15:
-		return int(v)
-	return v

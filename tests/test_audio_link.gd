@@ -113,11 +113,11 @@ func _avatars_reading_audio_link_join_its_readers() -> void:
 	var fixture := FileAccess.get_file_as_bytes(Avatar.FIXTURE)
 	var plain := Avatar.read(fixture)
 	check(plain != null and not plain.reads_audio_link, "an avatar whose materials read no AudioLink is no reader")
-	var json := AvatarTest._json(fixture)
+	var json := Glb.json(fixture)
 	var record: Dictionary = json.extensions.AW_avatar.materials[0]
 	record.shader = "poiyomi"
 	record.declared["_EnableAudioLink"] = {"float": 1.0}
-	var worn := Avatar.read(AvatarTest._glb(json, AvatarTest._bin(fixture)))
+	var worn := Avatar.read(Glb.pack(json, Glb.bin(fixture)))
 	check(worn != null and worn.reads_audio_link, "one whose material reads AudioLink does")
 	if worn != null:
 		var a := Avatar.open(worn, Color.WHITE)

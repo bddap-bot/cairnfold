@@ -19,7 +19,7 @@ func _run() -> void:
 		var worn := Avatar.read(bytes)
 		check(worn != null, "%s reads as an avatar" % path)
 		if worn != null:
-			_within_limits(worn, path, _json(bytes))
+			_within_limits(worn, path, Glb.json(bytes))
 			_pose_puts_the_eyes_on_the_head(worn, path)
 			_arms_join_shoulders_to_hands(worn, path)
 			_fingers_curl_into_the_palm(worn, path)
@@ -35,6 +35,7 @@ func _run() -> void:
 		_arms_join_shoulders_to_hands(model, "fixture")
 		await _skin_bends_as(model, "fixture", fixture, BEND_TOLERANCE["fixture"])
 	_a_model_lacking_a_field_it_must_carry_is_refused_naming_it(fixture)
+	_the_bespoke_fixture_takes_each_nearest_port()
 	await _particles_draw_where_they_emit(fixture)
 	_a_colour_averages_the_triangles_base_colours()
 	_a_file_the_headset_does_not_draw_stands_in_a_built_in()
@@ -56,50 +57,6 @@ func _run() -> void:
 	_images_godot_would_decode_are_measured()
 	_blend_shapes_are_bounded()
 	finish()
-
-
-static func _json(bytes: PackedByteArray) -> Dictionary:
-	return JSON.parse_string(bytes.slice(20, 20 + bytes.decode_u32(12)).get_string_from_utf8())
-
-
-static func _bin(bytes: PackedByteArray) -> PackedByteArray:
-	var length := bytes.decode_u32(12)
-	return bytes.slice(28 + length, 28 + length + bytes.decode_u32(20 + length))
-
-
-## The core reads a count or an index only as an integer, and Godot's JSON parses every number as a float.
-static func _integral(v: Variant) -> Variant:
-	if v is float and is_finite(v) and v == floorf(v) and absf(v) < 9007199254740992.0:
-		return int(v)
-	if v is Array:
-		return (v as Array).map(_integral)
-	if v is Dictionary:
-		var out := {}
-		for k: Variant in v:
-			out[k] = _integral(v[k])
-		return out
-	return v
-
-
-static func _glb(json: Dictionary, bin: PackedByteArray) -> PackedByteArray:
-	var text := JSON.stringify(_integral(json)).to_utf8_buffer()
-	while text.size() % 4:
-		text.append(0x20)
-	var body := bin.duplicate()
-	while body.size() % 4:
-		body.append(0)
-	var out := PackedByteArray()
-	out.resize(12)
-	out.encode_u32(0, 0x46546C67)
-	out.encode_u32(4, 2)
-	out.encode_u32(8, 28 + text.size() + body.size())
-	for chunk: Array in [[text, 0x4E4F534A], [body, 0x004E4942]]:
-		var head := PackedByteArray()
-		head.resize(8)
-		head.encode_u32(0, (chunk[0] as PackedByteArray).size())
-		head.encode_u32(4, chunk[1])
-		out.append_array(head + chunk[0])
-	return out
 
 
 func _a_colour_averages_the_triangles_base_colours() -> void:
@@ -242,13 +199,13 @@ func _unread_files_say_why() -> void:
 
 
 func _padded(bytes: PackedByteArray, size: int) -> PackedByteArray:
-	var json := _json(bytes)
-	var bin := _bin(bytes)
-	var out := _glb(json, bin)
+	var json := Glb.json(bytes)
+	var bin := Glb.bin(bytes)
+	var out := Glb.pack(json, bin)
 	while out.size() != size:
 		bin.resize(bin.size() + size - out.size())
 		json.buffers[0].byteLength = bin.size()
-		out = _glb(json, bin)
+		out = Glb.pack(json, bin)
 	return out
 
 
@@ -258,12 +215,12 @@ func _textures_share_the_texel_limit() -> void:
 	var png := func(w: int, h: int) -> PackedByteArray: return Image.create_empty(w, h, false, Image.FORMAT_RGBA8).save_png_to_buffer()
 	var three := _with_images(bytes, [png.call(64, 64), png.call(64, 64), png.call(64, 64)])
 	check(Avatar.read(three) != null, "a file whose images are all measured is read")
-	var hidden := _json(three)
+	var hidden := Glb.json(three)
 	hidden.images[2] = {"uri": "data:image/png;base64," + Marshalls.raw_to_base64(png.call(4, 4)), "mimeType": "image/png"}
-	check(Avatar.read(_glb(hidden, _bin(three))) == null, "a file holding an image its headers were not measured from is refused")
-	var lying := _json(three)
+	check(Avatar.read(Glb.pack(hidden, Glb.bin(three))) == null, "a file holding an image its headers were not measured from is refused")
+	var lying := Glb.json(three)
 	lying.images.push_front({})
-	check(Avatar.read(_glb(lying, _bin(three))) == null, "a file whose images decode out of the places they were measured in is refused")
+	check(Avatar.read(Glb.pack(lying, Glb.bin(three))) == null, "a file whose images decode out of the places they were measured in is refused")
 
 
 ## A texture budget shrinks the images a read decodes, and the scene draws those, not the file's, mipmapped.
@@ -290,13 +247,13 @@ func _images_godot_would_decode_are_measured() -> void:
 	square.fill(Color(0.8, 0.3, 0.2))
 	var labelled := func(image: PackedByteArray, mime: String, extension: String) -> PackedByteArray:
 		var file := _with_images(bytes, [image, image, image])
-		var json := _json(file)
+		var json := Glb.json(file)
 		for im: Dictionary in json.images:
 			im.mimeType = mime
 		for t: Dictionary in json.textures:
 			t.extensions = {extension: {"source": t.source}}
 		json.extensionsUsed = (json.get("extensionsUsed", []) as Array) + [extension]
-		return _glb(json, _bin(file))
+		return Glb.pack(json, Glb.bin(file))
 	var webp: PackedByteArray = labelled.call(square.save_webp_to_buffer(true), "image/webp", "EXT_texture_webp")
 	var measured := [0]
 	var state := AvatarImport.state(func(_s: Vector2i) -> bool: measured[0] += 1; return true, func(img: Image) -> void: Avatar.scale_down(img, 4))
@@ -312,17 +269,17 @@ func _images_godot_would_decode_are_measured() -> void:
 
 func _unweighted_children_keep_humanoid_bones() -> void:
 	var bytes := FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm"))
-	var json := _json(bytes)
+	var json := Glb.json(bytes)
 	for bone: String in ["hips", "head"]:
 		var node := int(json.extensions.VRMC_vrm.humanoid.humanBones[bone].node)
 		json.nodes[node].get_or_add("children", []).append(json.nodes.size())
 		json.nodes.append({"name": bone + " unweighted child", "translation": [0, 0.1, 0]})
-	check(Avatar.read(_glb(json, _bin(bytes))) != null, "unweighted children leave hips and head bound to their skeleton bones")
+	check(Avatar.read(Glb.pack(json, Glb.bin(bytes))) != null, "unweighted children leave hips and head bound to their skeleton bones")
 
 
 func _blend_shapes_are_bounded() -> void:
 	var bytes := FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm"))
-	var json := _json(bytes)
+	var json := Glb.json(bytes)
 	var prim: Dictionary = json.meshes[0].primitives[0]
 	var vertices: int = json.accessors[int(prim.attributes.POSITION)].count
 	var targets: Array = prim.targets
@@ -333,12 +290,12 @@ func _blend_shapes_are_bounded() -> void:
 	prim.targets = many
 	json.meshes[0].erase("weights")
 	json.meshes[0].get("extras", {}).erase("targetNames")
-	check(Avatar.read(_glb(json, _bin(bytes))) == null, "a file of %d blend shapes over %d vertices is refused" % [many.size(), vertices])
+	check(Avatar.read(Glb.pack(json, Glb.bin(bytes))) == null, "a file of %d blend shapes over %d vertices is refused" % [many.size(), vertices])
 
 
 func _with_images(bytes: PackedByteArray, images: Array) -> PackedByteArray:
-	var json := _json(bytes)
-	var bin := _bin(bytes)
+	var json := Glb.json(bytes)
+	var bin := Glb.bin(bytes)
 	json.images = []
 	for image: PackedByteArray in images:
 		json.images.append({"bufferView": json.bufferViews.size(), "mimeType": "image/png"})
@@ -347,24 +304,30 @@ func _with_images(bytes: PackedByteArray, images: Array) -> PackedByteArray:
 		while bin.size() % 4:
 			bin.append(0)
 	json.buffers[0].byteLength = bin.size()
-	return _glb(json, bin)
+	return Glb.pack(json, bin)
 
 
 ## A model the core refuses names the place that kept it.
 func _a_model_lacking_a_field_it_must_carry_is_refused_naming_it(bytes: PackedByteArray) -> void:
-	var json := _json(bytes)
+	var json := Glb.json(bytes)
 	json.extensions.AW_avatar.physbones[0].erase("pull")
 	var errors := Lines.new()
 	OS.add_logger(errors)
-	var read := Avatar.read(_glb(json, _bin(bytes)))
+	var read := Avatar.read(Glb.pack(json, Glb.bin(bytes)))
 	OS.remove_logger(errors)
 	var said := Array(errors.lines).filter(func(line: String) -> bool: return line.begins_with("avatar: refused:"))
 	check(read == null and said.size() == 1 and "`pull`" in said[0], "a model whose PhysBone lacks its pull is refused, naming it: %s" % [said])
 
 
+func _the_bespoke_fixture_takes_each_nearest_port() -> void:
+	var worn := Avatar.read(Avatar.bespoke())
+	var ports: Array = (worn.packed.unported as Array).map(func(r: Dictionary) -> String: return r.port) if worn != null else []
+	check(ports == ["poiyomi", "liltoon", "particles", "poiyomi", "fallback"], "the bespoke fixture draws each record by the nearest port of a rule of its own: %s" % [ports])
+
+
 ## `bytes` with a still particle system, moving with its emitter, on each of the humanoid `bones`.
 static func with_particles(bytes: PackedByteArray, bones: Array[String]) -> Dictionary:
-	var json := _json(bytes)
+	var json := Glb.json(bytes)
 	var aw: Dictionary = json.extensions.AW_avatar
 	var constant := func(v: float) -> Dictionary: return {"struct": {"minMaxState": {"int": 0}, "scalar": {"float": v}}}
 	var system := {
@@ -388,7 +351,7 @@ func _particles_draw_where_they_emit(bytes: PackedByteArray) -> void:
 	# Turned and lifted, the model's top node sits away from the core's root, which holds it.
 	json.nodes[0].rotation = [0.0, 1.0, 0.0, 0.0]
 	json.nodes[0].translation = [0.3, 0.2, -0.1]
-	var worn := Avatar.read(_glb(json, _bin(bytes)))
+	var worn := Avatar.read(Glb.pack(json, Glb.bin(bytes)))
 	check(worn != null, "a model with a particle system reads as an avatar")
 	if worn == null:
 		return
@@ -469,8 +432,8 @@ func _skin_bends_as(worn: Avatar.Worn, what: String, bytes: PackedByteArray, tol
 
 ## Each rest position to where the file's own skin puts it over `a`'s posed bones.
 func _gltf_skin(a: Avatar, bytes: PackedByteArray, what: String) -> Dictionary:
-	var json := _json(bytes)
-	var bin := _bin(bytes)
+	var json := Glb.json(bytes)
+	var bin := Glb.bin(bytes)
 	var sk := a._skeleton
 	var at := Meshes.relative(sk, a._model)
 	# Godot's glTF reader makes a bone name's forbidden characters underscores.
@@ -982,7 +945,7 @@ func _read_skins_bind_only_weighed_bones() -> void:
 					used[arrays[Mesh.ARRAY_BONES][k]] = true
 		return used.size() == skin.get_bind_count()
 	var bytes := FileAccess.get_file_as_bytes(avatar_file("godette-0.x.vrm"))
-	var joints: int = (_json(bytes).skins as Array).map(func(skin: Dictionary) -> int: return (skin.joints as Array).size()).max()
+	var joints: int = (Glb.json(bytes).skins as Array).map(func(skin: Dictionary) -> int: return (skin.joints as Array).size()).max()
 	var a := Avatar.open(Avatar.read(bytes), Color.WHITE)
 	var skinned := a.find_children("*", "MeshInstance3D", true, false).filter(func(mi: MeshInstance3D) -> bool: return mi.skin != null)
 	check(not skinned.is_empty() and skinned.all(func(mi: MeshInstance3D) -> bool: return weighed.call(mi.mesh, mi.skin)), "a read avatar's skins bind only the bones its vertices weigh")

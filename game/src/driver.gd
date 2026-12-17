@@ -1467,7 +1467,8 @@ func _figures(s: Dictionary) -> void:
 	_still = s.get("still", false)
 	_posed_usec = 0
 	_posed_frames = 0
-	var path: String = s.get("file", "")
+	var bespoke: bool = s.get("bespoke", false)
+	var path: String = Avatar.BESPOKE if bespoke else s.get("file", "")
 	var scene: Avatar.Worn = Avatar.built_in(0)
 	_figure_path = path
 	_figures_read.clear()
@@ -1475,7 +1476,8 @@ func _figures(s: Dictionary) -> void:
 		var at: Array = s.spots[i]
 		if path and (s.get("apart", false) or i == 0):
 			var result := {}
-			main.session._read(PackedByteArray(), path if path.is_absolute_path() else Main.player_path(path), func(_hash: String, _bytes: PackedByteArray, loaded: Avatar.Worn) -> void: result.scene = loaded)
+			var bytes := Avatar.bespoke() if bespoke else PackedByteArray()
+			main.session._read(bytes, "" if bespoke else (path if path.is_absolute_path() else Main.player_path(path)), func(_hash: String, _bytes: PackedByteArray, loaded: Avatar.Worn) -> void: result.scene = loaded)
 			while not result.has("scene"):
 				await get_tree().process_frame
 			scene = result.scene

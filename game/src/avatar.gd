@@ -11,6 +11,8 @@ const BUILT_IN: Array[String] = ["res://avatars/pebble.vrm", "res://avatars/acor
 const FILES: Array[String] = ["glb", "vrm"]
 ## Avatar Workshop's fixture: every PhysBone, constraint, contact and menu control kind.
 const FIXTURE := "res://addons/avatar_workshop/unity-synthetic.glb"
+## The quality key of `bespoke()`, apart from the fixture's own.
+const BESPOKE := FIXTURE + "#bespoke"
 ## A Quest 2 read held up to 19.5 bytes a file byte, the low-memory killer taking background apps but never the game.
 ## Decoded pixels cost time, not memory, so they set no floor (docs/multiplayer.md, "Limits").
 const FLOOR_BYTES := 100 << 20
@@ -1059,3 +1061,26 @@ func tip(physbone: int) -> Vector3:
 ## A model node's place after the last frame, in the world.
 func at_node(node: int) -> Vector3:
 	return global_transform * _root_frame * evaluator.space(node).origin
+
+
+## The fixture with each material record under a made-up shader no port covers, its saved properties kept so each of
+## AvatarScene.nearest_port's rules takes one.
+static func bespoke() -> PackedByteArray:
+	var bytes := FileAccess.get_file_as_bytes(FIXTURE)
+	var doc := Glb.json(bytes)
+	var marks: Array[Array] = [
+		[{"shader_master_label": {"float": 0}, "_LightingMode": {"float": 5}}, []],
+		[{"_lilToonVersion": {"float": 45}}, []],
+		[{}, ["_COLORCOLOR_ON"]],
+		[{"shader_master_label": {"float": 0}, "_LightingType": {"float": 1}}, []],
+		[{}, []],
+	]
+	var records: Array = doc.extensions.AW_avatar.materials
+	for i in records.size():
+		var record: Dictionary = records[i]
+		var mark: Array = marks[i % marks.size()]
+		record.shader = "unknown"
+		record.shaderName = "Bench/Bespoke %d" % i
+		(record.declared as Dictionary).merge(mark[0], true)
+		record.keywords = (record.get("keywords", []) as Array) + mark[1]
+	return Glb.pack(doc, Glb.bin(bytes))

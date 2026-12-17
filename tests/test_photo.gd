@@ -107,7 +107,7 @@ func _the_eyes_see_particles_off_the_head_with_the_body() -> void:
 	root.add_child(rig)
 	var fixture := FileAccess.get_file_as_bytes(Avatar.FIXTURE)
 	var json := AvatarTest.with_particles(fixture, ["RightHand", "Head"])
-	rig.wear(Avatar.open(Avatar.read(AvatarTest._glb(json, AvatarTest._bin(fixture))), Color.RED))
+	rig.wear(Avatar.open(Avatar.read(Glb.pack(json, Glb.bin(fixture))), Color.RED))
 	var emitters := rig.body.particles()
 	var off_head := emitters.filter(func(p: Array) -> bool: return not rig.body.on_head(p[1]))
 	check(emitters.size() == 2 and off_head.size() == 1, "the avatar's hand and head each emit particles: %d, %d off the head" % [emitters.size(), off_head.size()])
