@@ -9,8 +9,71 @@ const PARTICLES := "res://addons/avatar_workshop/particles.gdshaderinc"
 const UNITY_SPACE := "res://addons/avatar_workshop/unity_space.gdshaderinc"
 ## A project whose scene buffer stores the square root of linear light sets this, so blended materials mix as Unity's.
 const SQUARE_ROOT_SCENE_BUFFER := "avatar_workshop/rendering/square_root_scene_buffer"
+## The global uniform Poiyomi's flat light reads the scene's ambient light from (`set_ambient`).
+const AMBIENT_UNIFORM := &"avatar_ambient"
+## The global uniform materials built after the first `set_clock` read in place of `TIME`.
+const CLOCK_UNIFORM := &"avatar_clock"
+## The key under which `AvatarScene.pack` gives each material record the names its shader reads properties under
+## (`AvatarModel.renamed_properties`).
+const RENAMED := "renamed"
+## The meta a texture holds whether its image is sRGB-encoded colour in (`AvatarModel.image_srgb`).
+const SRGB := &"avatar_srgb"
+## The global uniform materials built after `record_terms` read: 0 draws their colour, K their Kth term
+## (README.md, "Reference harness").
+const TERM_UNIFORM := &"avatar_term"
+## The keywords under which Unity's Standard shaders read smoothness from a texture rather than `_Glossiness`.
+const SMOOTHNESS_MAPS := ["_METALLICGLOSSMAP", "_SPECGLOSSMAP", "_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A"]
+## The meta a texture holds how it samples in (`AvatarModel.texture_sampling`): `Vector3i(nearest, one_level,
+## anisotropy)`. A shader samples it so where an include declares its uniform's filter as `FILTER_<uniform>` and reads
+## it through `aw_sample(<uniform>, SAMPLING_<uniform>, uv)`, under the anisotropy the project gives its viewports
+## (`rendering/textures/default_filters/anisotropic_filtering_level`, read once), which must be at least the largest a
+## texture asks.
+const SAMPLING := &"avatar_workshop_sampling"
+## The meta a material `shader_material` built holds the names of the uniforms it set in.
+const PARAMS := &"avatar_workshop_params"
+## How a texture without the meta samples: blended, from a blend of two levels, isotropic.
+const BLENDED := Vector3i(0, 0, 1)
+## Godot's samplers blend two mip levels at the viewports' one anisotropy, so a texture that reads one level, or blends
+## at another anisotropy (`SAMPLING_<uniform>`, `vec2(one_level, anisotropy)`), is read with a level-of-detail bias that
+## lands the sampler on the level, or the blend, Unity's sampler takes. Under explicit gradients a one-level read is
+## set at its level outright and a blend is left to the sampler; no probe measures either. Both are computed as llvmpipe computes a level of detail it clamps or biases: half the piecewise linear log2
+## of the squared step, an anisotropic step the major axis over the ratio clamped to the anisotropy, an isotropic one
+## the largest gradient component; the one level is that rounded. Exact where the GPU computes as llvmpipe does.
+## Macros, since Godot takes no two samplers of different filters as one function's argument.
+const _SAMPLE_FUNCTIONS := """float aw_lod(vec2 dx, vec2 dy, float anisotropy) {
+	float x2 = dot(dx, dx);
+	float y2 = dot(dy, dy);
+	float major2 = max(max(x2, y2), 1e-12);
+	float iso = max(max(abs(dx.x), abs(dx.y)), max(abs(dy.x), abs(dy.y)));
+	float step2 = anisotropy > 1.0 ? major2 / clamp(major2 / max(min(x2, y2), 1e-12), 1.0, anisotropy * anisotropy) : max(iso * iso, 1e-12);
+	float e = floor(log2(step2));
+	return 0.5 * (e + step2 / exp2(e) - 1.0);
+}
+float aw_level(vec2 dx, vec2 dy, float anisotropy) {
+	return max(floor(aw_lod(dx, dy, anisotropy) + 0.5), 0.0);
+}
+float aw_bias(vec2 dx, vec2 dy, vec2 sampling) {
+	float lod = sampling.x > 0.0 ? aw_level(dx, dy, sampling.y) : aw_lod(dx, dy, sampling.y);
+	return lod - aw_lod(dx, dy, sampling.y > 1.0 ? AW_SAMPLER_ANISOTROPY : 1.0);
+}
+#define aw_sample(T, S, UV) ((S).x == 0.0 && ((S).y == 1.0 || (S).y == AW_SAMPLER_ANISOTROPY) ? texture(T, UV) : texture(T, UV, aw_bias(dFdx(UV) * vec2(textureSize(T, 0)), dFdy(UV) * vec2(textureSize(T, 0)), S)))
+#define aw_sample_grad(T, S, UV, DX, DY) ((S).x == 0.0 ? textureGrad(T, UV, DX, DY) : textureLod(T, UV, aw_level((DX) * vec2(textureSize(T, 0)), (DY) * vec2(textureSize(T, 0)), (S).y)))
+"""
+## The `BaseMaterial3D.TextureFilter` a texture sampling `how` (`SAMPLING`) takes where no shader biases its level.
+static func texture_filter(how: Vector3i) -> BaseMaterial3D.TextureFilter:
+	if how.x:
+		return BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC if how.z > 1 else BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	return BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC if how.z > 1 else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
 static var _shaders := {}
+static var _sampled := {}
+static var _sampled_token := RegEx.create_from_string("\\b(?:FILTER|SAMPLING)_(\\w+)")
 static var _lock := Mutex.new()
+static var _ambient_declared := false
+static var _clock_set := false
+static var _built_on_time := false
+static var _terms := false
 
 const _FACTORS := ["zero", "one", "dstColor", "srcColor", "oneMinusDstColor", "srcAlpha", "oneMinusSrcColor", "dstAlpha", "oneMinusDstAlpha", "srcAlphaSaturate", "oneMinusSrcAlpha"]
 
@@ -79,10 +142,24 @@ static func _queue(r: Dictionary) -> int:
 	return int(q) if (q is int or q is float) and is_finite(float(q)) else 3000
 
 
-## The glTF fallback `source` drawn as `record` says; an unknown shader without a blend or alpha test keeps the
-## fallback's alpha mode.
+## The glTF fallback `source` drawn as `record` says: its `_Color` as Unity's shaders take it, sRGB-encoded and
+## unclamped, where glTF holds it clamped and linear, `_MainTex`'s tiling and offset in Godot's flipped V, which
+## glTF's import leaves out, and a Standard record's `_Glossiness` as its roughness where no texture holds its
+## smoothness, since Unity's diffuse term varies with that roughness too; an unknown shader without a blend or alpha
+## test keeps the fallback's alpha mode.
 static func apply(record: Dictionary, source: BaseMaterial3D, priority: int) -> BaseMaterial3D:
 	var out := source.duplicate() as BaseMaterial3D
+	var c: Variant = saved_color(record, "_Color")
+	if c != null:
+		out.albedo_color = c
+	if texture(record, "_MainTex") != null:
+		var st := tiling(record, "_MainTex")
+		out.uv1_scale = Vector3(st.x, st.y, 1.0)
+		# The exporter writes Unity's V as 1 - V, which turns Unity's offset o into 1 - tiling - o.
+		out.uv1_offset = Vector3(st.z, 1.0 - st.y - st.w, 0.0)
+	var smoothness: Variant = number(record, "_Glossiness")
+	if record.get("shader") == "standard" and smoothness != null and not SMOOTHNESS_MAPS.any(func(k: String) -> bool: return keyword(record, k)):
+		out.roughness = 1.0 - clampf(smoothness, 0.0, 1.0)
 	out.cull_mode = _cull(record)
 	var pair := blend(record)
 	var cut: Variant = cutoff(record)
@@ -210,10 +287,24 @@ static func _factor(n: float) -> String:
 	return _FACTORS[int(n)] if n >= 0 and n < _FACTORS.size() else "one"
 
 
+## A property's saved values in the order its shader reads them (`Material::resolve`): as it declares it, else as
+## it declares the name `RENAMED` reads it under, else as the material saved it.
+static func _values(record: Dictionary, name: String) -> Array:
+	var declared: Variant = record.get("declared")
+	var saved: Variant = record.get("properties")
+	var renamed: Variant = record.get(RENAMED)
+	var out := []
+	if declared is Dictionary:
+		out.append(declared.get(name))
+		if not declared.has(name) and renamed is Dictionary:
+			out.append(declared.get(renamed.get(name, "")))
+	if saved is Dictionary:
+		out.append(saved.get(name))
+	return out
+
+
 static func number(record: Dictionary, name: String) -> Variant:
-	for section: String in ["declared", "properties"]:
-		var props: Variant = record.get(section)
-		var v: Variant = props.get(name) if props is Dictionary else null
+	for v: Variant in _values(record, name):
 		if v is Dictionary:
 			for k: String in ["float", "int"]:
 				if (v.get(k) is float or v.get(k) is int) and is_finite(float(v.get(k))):
@@ -227,9 +318,7 @@ static func keyword(record: Dictionary, name: String) -> bool:
 
 ## A vector property's four numbers, or null where the shader saved none.
 static func vector(record: Dictionary, name: String) -> Variant:
-	for section: String in ["declared", "properties"]:
-		var props: Variant = record.get(section)
-		var v: Variant = props.get(name) if props is Dictionary else null
+	for v: Variant in _values(record, name):
 		var c: Variant = v.get("vector", v.get("color")) if v is Dictionary else null
 		if _numbers(c, 4):
 			return Vector4(c[0], c[1], c[2], c[3])
@@ -238,9 +327,7 @@ static func vector(record: Dictionary, name: String) -> Variant:
 
 ## A cube texture property's index among the model's cubemaps, or -1 where it names none.
 static func cubemap(record: Dictionary, name: String) -> int:
-	for section: String in ["declared", "properties"]:
-		var props: Variant = record.get(section)
-		var v: Variant = props.get(name) if props is Dictionary else null
+	for v: Variant in _values(record, name):
 		var t: Variant = v.get("texture") if v is Dictionary else null
 		if t is Dictionary and (t.get("cubemap") is float or t.get("cubemap") is int):
 			return int(t.cubemap)
@@ -249,9 +336,7 @@ static func cubemap(record: Dictionary, name: String) -> int:
 
 ## A colour property as Unity holds it, sRGB-encoded and unclamped; null where the shader saved none.
 static func saved_color(record: Dictionary, name: String) -> Variant:
-	for section: String in ["declared", "properties"]:
-		var props: Variant = record.get(section)
-		var v: Variant = props.get(name) if props is Dictionary else null
+	for v: Variant in _values(record, name):
 		var c: Variant = v.get("color") if v is Dictionary else null
 		if _numbers(c, 4):
 			return Color(c[0], c[1], c[2], c[3])
@@ -267,9 +352,7 @@ static func color(record: Dictionary, name: String) -> Variant:
 ## A texture property's Unity tiling and offset and the model's texture index: {texture, st}, or null where it names no
 ## texture.
 static func texture(record: Dictionary, name: String) -> Variant:
-	for section: String in ["declared", "properties"]:
-		var props: Variant = record.get(section)
-		var v: Variant = props.get(name) if props is Dictionary else null
+	for v: Variant in _values(record, name):
 		var t: Variant = v.get("texture") if v is Dictionary else null
 		if not t is Dictionary or not (t.get("texture") is float or t.get("texture") is int):
 			continue
@@ -279,9 +362,7 @@ static func texture(record: Dictionary, name: String) -> Variant:
 
 ## A texture property's Unity tiling and offset, whether or not it names a texture; none where it saved none.
 static func tiling(record: Dictionary, name: String) -> Vector4:
-	for section: String in ["declared", "properties"]:
-		var props: Variant = record.get(section)
-		var v: Variant = props.get(name) if props is Dictionary else null
+	for v: Variant in _values(record, name):
 		if v is Dictionary and v.get("texture") is Dictionary:
 			return _st(v.texture)
 	return Vector4(1, 1, 0, 0)
@@ -303,13 +384,66 @@ static func _numbers(v: Variant, n: int) -> bool:
 	return v is Array and v.size() >= n and v.slice(0, n).all(func(e: Variant) -> bool: return (e is float or e is int) and is_finite(float(e)))
 
 
+## `record` with the values a clip binds on its renderer, `{property: {channel: value}}` with channel -1 for a number
+## and a `_ST` property's channels tiling then offset, written wherever it saved or declared that property, as Unity's
+## renderer hands its shader those values in place of the material's. A property read under another name (`RENAMED`)
+## keeps its value, as a locked shader's does.
+static func animated(record: Dictionary, values: Dictionary) -> Dictionary:
+	var out := record.duplicate(true)
+	for name: String in values:
+		var st := name.ends_with("_ST")
+		var key := name.trim_suffix("_ST") if st else name
+		for at: String in ["declared", "properties"]:
+			var held: Variant = out.get(at)
+			var v: Variant = held.get(key) if held is Dictionary else null
+			if v is Dictionary:
+				_write(v, values[name], st)
+	return out
+
+
+static func _write(v: Dictionary, channels: Dictionary, st: bool) -> void:
+	for c: int in channels:
+		var x := float(channels[c])
+		if st and v.get("texture") is Dictionary and c >= 0 and c < 4:
+			var pair: Variant = v.texture.get("tiling" if c < 2 else "offset")
+			if _numbers(pair, 2):
+				pair[c % 2] = x
+		elif c < 0 and (v.get("float") is float or v.get("float") is int):
+			v.float = x
+		elif c < 0 and (v.get("int") is float or v.get("int") is int):
+			v.int = x
+		elif c >= 0 and c < 4:
+			for k: String in ["color", "vector"]:
+				if _numbers(v.get(k), 4):
+					v[k][c] = x
+
+
 ## A material drawn by the spatial shader that includes each of `includes` in turn under `modes` and `defines`, its
-## uniforms set from `params`; materials with the same code share one shader. Safe on a worker while the main thread
-## waits for it: Godot 4.6 finishes an include that itself includes another only on a later main-thread frame, so no
-## include here includes another and a shader names every one it needs.
+## uniforms set from `params` and listed in its `PARAMS` meta; materials with the same code share one shader. Safe on
+## a worker while the main thread waits for it: Godot 4.6 finishes an include that itself includes another only on a
+## later main-thread frame, so no include here includes another and a shader names every one it needs.
 static func shader_material(includes: Array[String], modes: Array, defines: Array, params: Dictionary) -> ShaderMaterial:
-	var code := "shader_type spatial;\nrender_mode %s;\n%s%s" % [", ".join(modes), "".join(defines.map(func(d: String) -> String: return "#define %s\n" % d)), "".join(includes.map(func(i: String) -> String: return "#include \"%s\"\n" % i))]
 	_lock.lock()
+	var globals := "global uniform float %s;\n#define CLOCK %s\n" % [CLOCK_UNIFORM, CLOCK_UNIFORM] if _clock_set else "#define CLOCK TIME\n"
+	_built_on_time = _built_on_time or not _clock_set
+	var anisotropy := 1 << int(ProjectSettings.get_setting("rendering/textures/default_filters/anisotropic_filtering_level", 2))
+	var sampling := "#define AW_SAMPLER_ANISOTROPY %d.0\n%s" % [anisotropy, _SAMPLE_FUNCTIONS]
+	var sampled := {}
+	for i in includes:
+		if not _sampled.has(i):
+			var names := {}
+			for m in _sampled_token.search_all((load(i) as ShaderInclude).code):
+				names[m.get_string(1)] = true
+			_sampled[i] = names.keys()
+		for u: String in _sampled[i]:
+			sampled[u] = true
+	for u: String in sampled:
+		var t: Variant = params.get(u)
+		var how: Vector3i = t.get_meta(SAMPLING) if t is Texture2D and t.has_meta(SAMPLING) else BLENDED
+		sampling += "#define FILTER_%s filter_%s_mipmap%s\n#define SAMPLING_%s vec2(%.1f, %.1f)\n" % [u, "nearest" if how.x else "linear", "_anisotropic" if how.z > 1 else "", u, how.y, how.z]
+	if _terms:
+		globals += "global uniform int %s;\n#define TERM %s\n" % [TERM_UNIFORM, TERM_UNIFORM]
+	var code := "shader_type spatial;\nrender_mode %s;\n%s%s%s%s" % [", ".join(modes), globals, "".join(defines.map(func(d: String) -> String: return "#define %s\n" % d)), sampling, "".join(includes.map(func(i: String) -> String: return "#include \"%s\"\n" % i))]
 	if not _shaders.has(code):
 		var s := Shader.new()
 		s.code = code
@@ -320,4 +454,50 @@ static func shader_material(includes: Array[String], modes: Array, defines: Arra
 	out.shader = shader
 	for k: String in params:
 		out.set_shader_parameter(k, params[k])
+	out.set_meta(PARAMS, params.keys())
 	return out
+
+
+## Gives Poiyomi's flat-lit records `env`'s ambient light as it is now, which they take under their brightness cap as
+## Poiyomi does, rather than past it as Godot adds it; call it again when it changes. Only an ambient light of a colour
+## (`AMBIENT_SOURCE_COLOR`) is taken; any other source is refused and is black to them, as it is until this is called.
+static func set_ambient(env: Environment) -> void:
+	declare_ambient()
+	var c := Color.BLACK
+	if env.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR:
+		c = env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy
+	else:
+		push_error("RenderState.set_ambient: only an ambient light of a colour is taken under Poiyomi's cap")
+	RenderingServer.global_shader_parameter_set(AMBIENT_UNIFORM, Vector3(c.r, c.g, c.b))
+
+
+## Draws the materials built after the first call as at `seconds`, in place of the engine's `TIME`, until called
+## again: a host that draws a recorded frame gives it the time it was recorded at.
+static func set_clock(seconds: float) -> void:
+	_lock.lock()
+	if not _clock_set:
+		if _built_on_time:
+			push_error("RenderState.set_clock: the materials built before its first call keep the engine's TIME")
+		RenderingServer.global_shader_parameter_add(CLOCK_UNIFORM, RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+		_clock_set = true
+	_lock.unlock()
+	RenderingServer.global_shader_parameter_set(CLOCK_UNIFORM, seconds)
+
+
+## Declares `AMBIENT_UNIFORM`, which a shader reading it needs before it compiles. Godot lists global uniforms only in
+## the editor, so the project declares none of that name itself.
+static func declare_ambient() -> void:
+	_lock.lock()
+	if not _ambient_declared:
+		RenderingServer.global_shader_parameter_add(AMBIENT_UNIFORM, RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
+		_ambient_declared = true
+	_lock.unlock()
+
+
+## Has the materials built after it read `TERM_UNIFORM`, which a shader that records terms defines as `TERM`.
+static func record_terms() -> void:
+	_lock.lock()
+	if not _terms:
+		RenderingServer.global_shader_parameter_add(TERM_UNIFORM, RenderingServer.GLOBAL_VAR_TYPE_INT, 0)
+		_terms = true
+	_lock.unlock()

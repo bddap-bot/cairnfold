@@ -28,18 +28,24 @@ func _run() -> void:
 	finish()
 
 
-## Whether it wore: a model past the read limits is refused, never worn in part.
+## Whether it wore: a model past the read limits is refused, never worn in part. One the pinned Avatar Workshop cannot
+## parse fails: the pin has fallen behind the exporter the corpus came from.
 func _wears(label: String, path: String) -> bool:
 	var started := Time.get_ticks_msec()
 	if not FileAccess.file_exists(path):
 		print("%s: no exported model yet" % label)
 		return false
 	var bytes := FileAccess.get_file_as_bytes(path)
-	var worn := Avatar.read(bytes, mini(Avatar.available_memory(), ROOM))
 	var size := bytes.size() / 1048576.0
+	var model: Variant = AvatarModel.read(bytes)
+	if model is String:
+		check(false, "%s: the pinned Avatar Workshop parses its export: %s" % [label, model])
+		return false
+	model = null
+	var worn := Avatar.read(bytes, mini(Avatar.available_memory(), ROOM))
 	bytes.clear()
 	if worn == null:
-		print("%s: its %.0f MB model is refused by the read limits" % [label, size])
+		print("%s: its %.0f MB model is refused" % [label, size])
 		return false
 	var a := Avatar.open(worn, Color.WHITE, label)
 	root.add_child(a)
