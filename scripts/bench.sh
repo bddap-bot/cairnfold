@@ -132,6 +132,9 @@ if [ "${2:-}" = --android ]; then
     dump=$(adb shell dumpsys "$1")
     grep -m1 "$2" <<< "$dump" | grep -q "${3:-}"
   }
+  # A launch wedge that holds until reboot may begin before the launch that shows it; only the device's log buffers,
+  # which the setup and each try's clear below push out or erase, hold its start.
+  adb shell "logcat -b all -d -v threadtime -v epoch > $log; true" && adb pull "$log" "$out/logcat-before.txt" > /dev/null 2>&1 || true
   rig=$(adb shell getprop ro.product.model | tr -d '\r' | tr 'A-Z ' 'a-z-')
   saves=
   if [ "${CAIRNFOLD_COLD:-0}" = 1 ]; then
@@ -202,14 +205,14 @@ if [ "${2:-}" = --android ]; then
     adb push "$out/launch.args" "$files/launch.args" > /dev/null
     adb shell am start -n "$pkg/com.godot.game.GodotAppLauncher" > /dev/null
     sleep 15
-    shows "activity activities" ResumedActivity "$pkg" && break
+    shows "activity activities" ResumedActivity "$pkg" && { rm -f "$out/logcat-before.txt"; break; }
     if [ "$try" = 3 ]; then
       adb pull "$log" "$out/logcat.txt" > /dev/null
       adb shell dumpsys activity activities > "$out/activities.txt"
       if awk -v pkg="$pkg" '/Hist / { mine = index($0, " " pkg "/") > 0 } mine && /^ *app=null/ { found = 1 } END { exit !found }' "$out/activities.txt"; then
-        echo "bench: the system holds the game's activity unbound to its running process, which restarting the shell does not clear: reboot the headset and rerun; see $out/activities.txt" >&2
+        echo "bench: the system holds the game's activity unbound to its running process, which restarting the shell does not clear: reboot the headset and rerun; see $out/activities.txt and $out/logcat-before.txt" >&2
       else
-        echo "bench: the game would not start; see $out/logcat.txt" >&2
+        echo "bench: the game would not start; see $out/logcat.txt and $out/logcat-before.txt" >&2
       fi
       exit 1
     fi
