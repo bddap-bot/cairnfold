@@ -57,7 +57,7 @@ import json, sys
 s = next((s for s in json.load(sys.stdin) if s["session"] == sys.argv[1] and s["replay"]), None)
 print(300 + 2 * round(s["replay"]["seconds"])) if s else sys.exit(f"bench: {sys.argv[1]} holds no replay")' "$session")
 fi
-[ "$players" -eq 1 ] || godot4 --headless --path "$here/../game" --import > "$out/import.log" 2>&1 ||
+[ "$players" -eq 1 ] || "$here/local_game.sh" > "$out/import.log" 2>&1 ||
   { echo "bench: the other players' game did not import, see $out/import.log" >&2; exit 1; }
 guest_avatar=()
 if [ -n "${CAIRNFOLD_GUEST_AVATAR:-}" ]; then

@@ -15,6 +15,7 @@ else
 fi
 if [ -n "${CAIRNFOLD_AVATARS:-}" ]; then play+=(--avatars "$(realpath "$CAIRNFOLD_AVATARS")"); fi
 if [ -n "${CAIRNFOLD_CAMERA:-}" ]; then play+=(--camera "$(realpath "$CAIRNFOLD_CAMERA")"); fi
+"$(dirname "$0")/local_game.sh" > "$out/import.log" 2>&1 || { echo "render: the game did not import, see $out/import.log" >&2; exit 1; }
 cd "$(dirname "$0")/../game"
 # shellcheck source=scripts/xvfb.sh
 . ../scripts/xvfb.sh
