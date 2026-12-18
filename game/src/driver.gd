@@ -2865,7 +2865,6 @@ func _pet(s: Dictionary) -> void:
 	await _over({"seconds": 2.5}, 2.5, func(k: float) -> void:
 		hand.global_position = lifted.lerp(off, smoothstep(0.0, 1.0, k))
 		watch_fright.call())
-	var held := main.rig.head.global_transform.affine_inverse() * off
 	var from := sheep.position
 	var eye := _eye
 	var followed := [false]
@@ -2873,15 +2872,19 @@ func _pet(s: Dictionary) -> void:
 		_eye = eye + side * away * k
 		_at = watch.call()
 		main.view(_eye, _at)
-		hand.global_position = main.rig.head.global_transform * held
+		# Carried with the step, not the head: the view turning after the sheep would throw it, and a thrown hand scares it.
+		hand.global_position = off + (_eye - eye)
 		followed[0] = followed[0] or sheep.state == Grazers.State.FOLLOW
 		watch_fright.call())
 	var walked := Vector2(sheep.position.x - from.x, sheep.position.z - from.z).length()
 	if s.has("capture"):
 		await main.capture(s.capture + "-follow")
 	hand.held_still = false
+	if fright[0] != "":
+		_fail("pet: the sheep fled, %.1f m, from %s" % [walked, fright[0]])
+		return
 	if not followed[0] or walked < 0.5:
-		_fail("pet: the sheep did not follow, %.1f m%s" % [walked, "" if fright[0] == "" else "; it fled: " + fright[0]])
+		_fail("pet: the sheep did not follow, %.1f m" % walked)
 		return
 	print("sheep: petted for %.1f s, leant %.1f degrees, followed %.1f m, %d sheep about" % [sheep.petted, leant[0], walked, flock])
 
