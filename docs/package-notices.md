@@ -142,5 +142,6 @@ commercially sold products and prohibit selling the data itself.
 Avatar Workshop's vendored files (the evaluation core's extension descriptor, its scene builder, its materials, its
 fixture and its licences) are pinned in `game/addons/avatar_workshop/source.json`, with a SHA256 for every vendored
 file. `LICENSE-avatar-workshop` carries its MIT and Apache-2.0 grants, the MIT notices of three-vrm and UniVRM, whose
-MToon shaders the MToon materials follow, and the MIT notice of AudioLink, whose passes the evaluation core ports. The
+MToon shaders the MToon materials follow, the MIT notice of AudioLink, whose passes the evaluation core ports, and the MIT notices of Poiyomi Toon and
+lilToon, whose shaders the toon materials follow. The
 packaging scripts include this file with the other root license notices on every target.
