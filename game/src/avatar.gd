@@ -190,6 +190,8 @@ var player := 0
 var others: Array = []
 ## Per PhysBone a hand holds: [peer, side].
 var holders := {}
+## Repeat pose requests until the next grip so a dropped release packet cannot lose one.
+var pose_requests := PackedInt32Array()
 ## The PhysBones the core holds, each to the holder it was grabbed for.
 var _gripped := {}
 var _model: Node3D
@@ -1094,11 +1096,11 @@ func grabbable(physbone: int, other: bool) -> bool:
 	return bool(worn.packed.json.physbones[physbone].grabbing["allowOthers" if other else "allowSelf"])
 
 
-## Each PhysBone `at` names follows the hand holding it, at its place in the world there; one let go swings free.
+## Each PhysBone `at` names follows the hand holding it, at its place in the world there; the core filters pose requests by the releasing player.
 func grips(at: Dictionary) -> void:
 	for physbone: int in _gripped.keys():
 		if not at.has(physbone) or _gripped[physbone] != holders[physbone]:
-			evaluator.release(physbone, false, _gripped[physbone][0] != player)
+			evaluator.release(physbone, pose_requests.has(physbone), _gripped[physbone][0] != player)
 			_gripped.erase(physbone)
 	for physbone: int in at:
 		if not _gripped.has(physbone):

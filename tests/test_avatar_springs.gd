@@ -56,6 +56,27 @@ func _run() -> void:
 	check(body.holders.is_empty(), "letting go clears the hold: %s" % body.holders)
 	await frames(90)
 	check(body.tip(TAIL).distance_to(rest) < 0.01, "the tail swings back to %.3f m of its rest" % body.tip(TAIL).distance_to(rest))
+	var trigger := Controls.key("tool", "right_hand")
+	right.global_position = body.tip(TAIL)
+	Buttons.injected[key] = true
+	await frames(3)
+	right.global_position += PULL
+	await frames(40)
+	var posed := body.tip(TAIL)
+	Buttons.injected[trigger] = true
+	Buttons.injected.erase(key)
+	await frames(2)
+	Buttons.injected.erase(trigger)
+	right.global_position = away
+	await frames(90)
+	check(body.holders.is_empty() and posed.distance_to(rest) > MOVED and body.tip(TAIL).distance_to(posed) < 0.01, "releasing with the trigger holds the pose")
+	right.global_position = body.tip(TAIL)
+	Buttons.injected[key] = true
+	await frames(3)
+	Buttons.injected.erase(key)
+	right.global_position = away
+	await frames(90)
+	check(body.tip(TAIL).distance_to(rest) < 0.01, "gripping again and releasing clears the pose")
 	right.global_position = body.tip(ANTENNA) + ASIDE
 	var nearest := range(body.physbone_count()).map(func(p: int) -> float: return body.tip(p).distance_to(right.global_position))
 	check(nearest.min() == nearest[ANTENNA] and nearest[ANTENNA] < 0.12, "the hand is nearest the antenna, within reach: %s" % [nearest])
@@ -142,6 +163,15 @@ func _run() -> void:
 	session._pose(eyes, far, grasp, Vector3.FORWARD, {peer.physbone_count(): [0, 1]})
 	session._targets.erase(0)
 	check(peer.holders.get(TAIL) == [0, 1], "a pose naming a PhysBone its avatar lacks is refused whole: %s" % peer.holders)
+	posed = peer.tip(TAIL)
+	session._pose(eyes, far, grasp, Vector3.FORWARD, {}, PackedFloat32Array(), Transform3D.IDENTITY, Transform3D.IDENTITY, 3, 0, 0.0, false, false, PackedInt32Array([TAIL]))
+	session._targets.erase(0)
+	await frames(60)
+	check(peer.holders.is_empty() and peer.tip(TAIL).distance_to(posed) < 0.01, "a remote pose request holds the released tip")
+	peer.stand_in = true
+	session._pose(eyes, far, grasp, Vector3.FORWARD, {}, PackedFloat32Array(), Transform3D.IDENTITY, Transform3D.IDENTITY, 3, 0, 0.0, false, false, PackedInt32Array([peer.physbone_count()]))
+	check(session._targets.has(0) and peer.pose_requests.is_empty(), "a stand-in still follows tracking when the real avatar is posed")
+	session._targets.erase(0)
 	session.avatars.erase(0)
 	peer.queue_free()
 	await frames(2)

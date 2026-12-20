@@ -354,7 +354,12 @@ else); a stand-in body's are no one's. The request goes to the wearer, whose gam
 20 cm of the tip, to allow for pose smoothing, that the PhysBone is free and that its filter allows the hand, and then
 records the hand as its holder (`Session._hold_physbone`). Holders travel in the wearer's pose packet (`_pose`), each
 PhysBone's index to a player and a hand; every game then has each held PhysBone follow its holder's hand where that
-game draws it (`Avatar.grips`), and one let go swings free. Releasing the grip, the hand losing tracking, its player
+game draws it (`Avatar.grips`). A grip keeps its initial offset unless the chain snaps to the hand. The chain's
+grab movement controls how quickly it follows, and its stretch limit bounds how far it reaches.
+Hold the trigger while releasing the grip to request a pose. If the holder may pose that chain, the chain keeps
+that pose until a fresh hand contact or another grip. The wearer repeats the request in pose packets until the next
+grip so clients that saw the hold can pose the chain even if they miss the release packet. An ordinary release lets
+the chain swing free. Releasing the grip, the hand losing tracking, its player
 leaving or pausing and the wearer changing avatars end a hold. The hold takes the hand before building tools act. A
 packet naming a PhysBone the avatar lacks, or a malformed holder, is dropped.
 
