@@ -92,3 +92,22 @@ static func pressing(frame: Transform3D, left: bool, input: String, facing: Basi
 	var way: Vector2 = Hand.FLICKS[input]
 	var moved := (right * way.x + Vector3.UP.cross(right) * way.y) * Hand.STICK_REACH * push
 	return make(Transform3D(frame.basis, frame.origin + moved), left, "little")
+
+
+## Bits from thumb to little. A relaxed, partly curled hand releases the gesture.
+static func gesture(fingers: PackedFloat32Array, start: int) -> int:
+	var closed := 0
+	for i in 5:
+		if fingers[start + i] > 0.55:
+			closed |= 1 << i
+		elif fingers[start + i] > 0.35:
+			return 0
+	match closed:
+		31: return 1 # fist
+		0: return 2 # open
+		29: return 3 # point
+		25, 24: return 4 # victory
+		13, 12: return 5 # rock
+		28: return 6 # gun
+		30: return 7 # thumbs up
+	return 0

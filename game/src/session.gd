@@ -302,7 +302,7 @@ func _process(delta: float) -> void:
 		if _sent_held.is_empty() or range(items.size()).any(func(i: int) -> bool: return not HeldItem.same(items[i], _sent_held[i])):
 			_held.rpc(items)
 			_sent_held = items
-		_pose.rpc(rig.head.global_transform, rig.left.body.global_transform, rig.right.body.global_transform, rig.gaze.look, rig.body.holders, rig.left.curls + rig.right.curls, rig.left.palm, rig.right.palm)
+		_pose.rpc(rig.head.global_transform, rig.left.body.global_transform, rig.right.body.global_transform, rig.gaze.look, rig.body.holders, rig.left.curls + rig.right.curls, rig.left.palm, rig.right.palm, rig.tracked_hands(), rig.speech.viseme, rig.speech.voice)
 	var k := 1.0 - exp(-FOLLOW * delta)
 	for id in _targets:
 		var a: Avatar = avatars[id]
@@ -311,7 +311,7 @@ func _process(delta: float) -> void:
 		var fingers := a.curls.duplicate()
 		for f in fingers.size():
 			fingers[f] = lerpf(fingers[f], t[4][f], k)
-		a.curl(fingers)
+		a.curl(fingers, t[5])
 		for s in 2:
 			var dish: Dish = _dishes[id][s]
 			dish.transform = a.hands[s]
@@ -610,6 +610,7 @@ func _admits(key: String) -> bool:
 
 func _dress(id: int, scene: Avatar.Worn, key: String, whole: bool) -> void:
 	var a := Avatar.drawn(scene, _looks[id][1], key, whole, _looks[id][0])
+	a.evaluator.set_builtin("IsLocal", 0.0)
 	a.ground = func(p: Vector3) -> float: return rig.floor_under.call(p)
 	var old: Avatar = avatars.get(id)
 	a.visible = old != null and old.visible
@@ -796,8 +797,10 @@ func held_items() -> Array:
 
 ## `look` is in the head's frame; each palm is relative to its hand.
 @rpc("any_peer", "unreliable_ordered")
-func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vector3, holders := {}, fingers := PackedFloat32Array(), left_palm := Transform3D(), right_palm := Transform3D()) -> void:
-	world.hear("_pose", [eyes, left, right, look, holders, fingers, left_palm, right_palm])
+func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vector3, holders := {}, fingers := PackedFloat32Array(), left_palm := Transform3D(), right_palm := Transform3D(), tracked := 3, viseme := 0, voice := 0.0) -> void:
+	world.hear("_pose", [eyes, left, right, look, holders, fingers, left_palm, right_palm, tracked, viseme, voice])
+	if tracked < 0 or tracked > 3 or viseme < 0 or viseme > 14 or not (voice >= 0.0 and voice <= 1.0):
+		return
 	var id := multiplayer.get_remote_sender_id()
 	for t in [eyes, left, right]:
 		if not (t.is_finite() and absf(t.basis.determinant()) > 1e-3 and ROAM.has_point(t.origin)):
@@ -817,7 +820,9 @@ func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vecto
 	avatar.holders = holders
 	if fingers.size() != 10 or not Array(fingers).all(func(c: float) -> bool: return c >= 0.0 and c <= 1.0):
 		fingers = PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-	var target := [eyes.orthonormalized(), left.orthonormalized(), right.orthonormalized(), look.normalized(), fingers]
+		tracked = 0
+	avatar.speak(viseme, voice)
+	var target := [eyes.orthonormalized(), left.orthonormalized(), right.orthonormalized(), look.normalized(), fingers, tracked]
 	avatar.palms = [left_palm.orthonormalized(), right_palm.orthonormalized()]
 	if not avatar.visible:
 		avatar.visible = true

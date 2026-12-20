@@ -203,6 +203,9 @@ var _settled := -1
 var _unposed := 0.0
 ## Left then right, with each one's rotations looking straight, left, right, up and down.
 var _eyes: Array = []
+var _gaze := Vector2.ZERO
+var _blink_time := 0.0
+var _tracked_hands := 0
 ## Since the last `pose`: each joint it placed, true where its `at` holds the placement, false where its bone does.
 var _placed := {}
 ## The skeleton's frame in the model's, and where the core's root sits in it (AvatarEvaluator.space): the model's
@@ -567,13 +570,23 @@ func _palm(side: String) -> Vector3:
 
 
 ## 0 straight to 1 closed; the left hand's thumb to little, then the right's (`Hand.curls`).
-func curl(by: PackedFloat32Array) -> void:
-	if by == curls:
+func curl(by: PackedFloat32Array, tracked := 3) -> void:
+	if by == curls and tracked == _tracked_hands:
 		return
+	_tracked_hands = tracked
 	curls = by.duplicate()
 	for s in 2:
+		var gesture := HandShape.gesture(by, s * 5) if tracked & (1 << s) else 0
+		var key := "GestureLeft" if s == 0 else "GestureRight"
+		evaluator.set_builtin(key, gesture)
+		evaluator.set_builtin(key + "Weight", by[s * 5 + 1] if gesture == 1 else float(gesture != 0))
 		for b: Array in _fingers[s]:
 			_skeleton.set_bone_pose_rotation(b[0], (b[1] as Quaternion) * Quaternion(b[2], b[3] * by[s * 5 + b[4]]))
+
+
+func speak(viseme: int, voice: float) -> void:
+	evaluator.set_builtin("Viseme", viseme)
+	evaluator.set_builtin("Voice", voice)
 
 
 func _parent_of(b: String) -> String:
@@ -922,17 +935,22 @@ func _eye_rotations() -> Array:
 
 ## Each eye turns toward `look`, in the eyes' frame, as far as its descriptor's rotations allow.
 func _look() -> void:
-	var yaw := atan2(look.x, -look.z)
+	var yaw := atan2(look.x, -look.z) if look.x != 0.0 or look.z != 0.0 else 0.0
 	var pitch := atan2(look.y, Vector2(look.x, look.z).length())
+	# Expression gaze has no bone angles. Positive X in the descriptor is the avatar's left.
+	var limits := Vector2.ZERO
 	for e: Array in _eyes:
 		var straight: Quaternion = e[1]
 		var side: Quaternion = straight.inverse() * (e[2] if yaw < 0.0 else e[3])
 		var tilt: Quaternion = straight.inverse() * (e[4] if pitch > 0.0 else e[5])
+		limits = limits.max(Vector2(side.get_angle(), tilt.get_angle()))
 		var h := clampf(absf(yaw) / maxf(side.get_angle(), 1e-3), 0.0, 1.0)
 		var v := clampf(absf(pitch) / maxf(tilt.get_angle(), 1e-3), 0.0, 1.0)
 		var j: Joint = e[0]
 		_skeleton.set_bone_pose_rotation(j.bone, straight * Quaternion.IDENTITY.slerp(side, h) * Quaternion.IDENTITY.slerp(tilt, v))
 		_placed[j] = false
+	_gaze.x = clampf(-yaw / (limits.x if limits.x > 0.001 else Gaze.GLANCE), -1.0, 1.0)
+	_gaze.y = clampf(pitch / (limits.y if limits.y > 0.001 else Gaze.GLANCE), -1.0, 1.0)
 
 
 ## After every node that poses avatars this frame.
@@ -963,6 +981,8 @@ func catch_up() -> void:
 ## The joints the game placed since the last `pose`, from where it placed them, and the fingers, into the core's frame.
 func evaluate(delta: float) -> void:
 	var start := Time.get_ticks_usec()
+	_blink_time = fmod(_blink_time + delta, 4.0)
+	evaluator.set_eyes(maxf(0.0, 1.0 - absf(_blink_time - 3.9) / 0.1), _gaze.x, _gaze.y)
 	var root_pose := _skeleton.get_bone_pose(_root_joint.bone) if _root_joint else Transform3D()
 	var root_placed := _root_joint != null and _placed.has(_root_joint)
 	if root_placed:

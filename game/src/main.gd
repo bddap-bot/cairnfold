@@ -270,6 +270,8 @@ func _ready() -> void:
 		var into := PlayLog.open_enabled(args)
 		if into != null:
 			record(into)
+	if replayer == null and args.has("animate-speech") and (not metrics.play_log or metrics.play_log.take.is_empty()):
+		add_child(Take.new(null, rig.speech))
 	if replayer != null and get_tree().current_scene == self:
 		replayer.finished.connect(finish)
 	if args.has("camera"):

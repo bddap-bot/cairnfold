@@ -12,7 +12,7 @@ func _initialize() -> void:
 	var cmd := {"op": "plant", "kind": "tree", "seed": 1, "at": main.world.terrain.ground(2, 2), "id": 5, "seq": 1, "by": 9}
 	await frames(3)
 	var first := log._frames + log._input.size() / Replay.FRAME_BYTES
-	main.session._pose(eyes, eyes, eyes, Vector3.FORWARD, {})
+	main.session._pose(eyes, eyes, eyes, Vector3.FORWARD, {}, PackedFloat32Array(), Transform3D(), Transform3D(), 1, 12, 0.5)
 	main.world.hear("_commit", [cmd], 9)
 	await frames(2)
 	main.session._wear(avatar, 2)
@@ -43,7 +43,7 @@ func _initialize() -> void:
 	var calls := heard.map(func(m: Array) -> String: return m[3])
 	check(calls == ["_pose", "_commit", "_wear", "_wear", "_threw"], "every message is kept, in the order heard: %s" % [calls])
 	check(heard[0][0] == first and heard[1][0] == first and heard[2][0] == first + 2, "each with the frame it came in before: %s" % [heard.map(func(m): return m[0])])
-	check(heard[0][4] == [eyes, eyes, eyes, Vector3.FORWARD, {}, PackedFloat32Array(), Transform3D(), Transform3D()], "a pose as it arrived")
+	check(heard[0][4] == [eyes, eyes, eyes, Vector3.FORWARD, {}, PackedFloat32Array(), Transform3D(), Transform3D(), 1, 12, 0.5], "a pose as it arrived")
 	check(heard[1][2] == 9 and heard[1][4][0].seed == 1 and heard[1][4][0].at == cmd.at, "a build command as it arrived, about the player who made it, untouched by what came after")
 	var h := HashingContext.new()
 	h.start(HashingContext.HASH_SHA256)
@@ -69,6 +69,24 @@ func _initialize() -> void:
 				var takes := ", ".join(parameter.search_all(method.get_string(2)).map(func(found: RegExMatch) -> String: return found.get_string(1)))
 				check(lines[i + 2].strip_edges().trim_prefix("world.").begins_with("hear(\"%s\", [%s]" % [method.get_string(1), takes]),
 					"%s records first what it hears, by its own name and arguments in order: %s" % [path, lines[i + 2]])
+	var session := main.session
+	session._looks[0] = [0, Color.WHITE]
+	session._dress(0, Avatar.read(FileAccess.get_file_as_bytes(Avatar.FIXTURE)), "peer", true)
+	var peer: Avatar = session.avatars[0]
+	var curls := PackedFloat32Array()
+	curls.resize(10)
+	session._pose(eyes, eyes, eyes, Vector3.FORWARD, {}, curls, Transform3D(), Transform3D(), 1, 12, 0.5)
+	for frame in 3:
+		peer.evaluate(1.0 / 60.0)
+	check(peer.evaluator.parameters().Viseme == 12 and peer.evaluator.parameters().IsLocal == 0, "the peer receives the mouth pose")
+	check(session._targets[0][5] == 1, "only the tracked hand gestures")
+	session._pose(eyes, eyes, eyes, Vector3.FORWARD, {}, curls, Transform3D(), Transform3D(), 3, 8, NAN)
+	for frame in 3:
+		peer.evaluate(1.0 / 60.0)
+	check(peer.evaluator.parameters().Viseme == 12 and session._targets[0][5] == 1, "reject a non-finite speech level")
+	session._targets.erase(0)
+	session.avatars.erase(0)
+	peer.free()
 	main.queue_free()
 	await process_frame
 	finish()

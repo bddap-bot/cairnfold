@@ -94,15 +94,31 @@ func _import_post_parse(s: GLTFState) -> Error:
 
 
 ## An unreferenced or duplicate bind still costs a transform upload each frame.
-func _import_post(_s: GLTFState, root: Node) -> Error:
+func _import_post(s: GLTFState, root: Node) -> Error:
 	var compacted := {}
+	# Godot replaces colons when importing a morph. The evaluator binds by its glTF name.
+	var names := {}
+	var meshes: Array = s.get_meshes() if s.get_additional_data(&"avatar_fits") is Callable else []
+	for i in meshes.size():
+		var extras: Variant = s.json.meshes[i].get("extras")
+		if not extras is Dictionary:
+			continue
+		var targets: Variant = extras.get("targetNames")
+		if targets is Array and not targets.is_empty():
+			names[meshes[i].mesh] = targets
 	for mi: ImporterMeshInstance3D in root.find_children("*", "ImporterMeshInstance3D", true, false):
-		if mi.mesh != null and mi.skin != null:
+		if mi.mesh == null:
+			continue
+		var targets: Array = names.get(mi.mesh, [])
+		if mi.skin != null:
 			var key := [mi.mesh, mi.skin]
 			if not compacted.has(key):
 				compacted[key] = compact(mi.mesh, mi.skin)
 			mi.mesh = compacted[key][0]
 			mi.skin = compacted[key][1]
+		for i in mini(targets.size(), mi.mesh.get_blend_shape_count()):
+			if targets[i] is String and targets[i].contains(":"):
+				mi.mesh.get_mesh().set_blend_shape_name(i, targets[i])
 	return OK
 
 

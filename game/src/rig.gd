@@ -56,6 +56,7 @@ var left: Hand
 var right: Hand
 var hands: Array[Hand] = []
 var body: Avatar
+var speech := Speech.new()
 var _seen: Array[MeshInstance3D] = []
 ## The worn avatar's particles off its head, which the eyes see with its body; mirrors and lenses always see them.
 var _seen_particles: Array[MultiMeshInstance3D] = []
@@ -175,12 +176,20 @@ func pose_body() -> void:
 	body.torso = torso().basis.get_euler().y
 	body.palms = [left.palm, right.palm]
 	body.pose(head.global_transform, left.body.global_transform, right.body.global_transform, gaze.look)
-	body.curl(left.curls + right.curls)
+	body.curl(left.curls + right.curls, tracked_hands())
+	body.speak(speech.viseme, speech.voice)
+	body.evaluator.set_builtin("Upright", clampf(head.position.y / body.eye_height, 0.0, 1.0))
+	body.evaluator.set_builtin("Grounded", float(global_position.y <= _floor_y + 0.01))
+	body.evaluator.set_builtin("VRMode", float(get_viewport().use_xr))
 	_note_wrists()
 	for h in hands:
 		if h.tool != Hand.Tool.NONE:
 			body.fold(hands.find(h))
 	_eyes_see_body()
+
+
+func tracked_hands() -> int:
+	return int(left.tracked()) | (int(right.tracked()) << 1)
 
 
 func _eyes_see_body() -> void:
