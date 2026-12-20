@@ -63,8 +63,21 @@ func _every_wall_offers_what_it_takes() -> void:
 		{"op": "house", "at": [-6.0, 0.0], "size": [6.0, 5.0], "seconds": 0.2},
 	])
 	await laid()
-	_offers_what_it_takes(main.tool.walls[0], "an open wall")
+	var wall: Wall = main.tool.walls[0]
+	_offers_what_it_takes(wall, "an open wall")
 	_offers_what_it_takes(main.tool.walls[1], "a house")
+	var saved: Dictionary = main.world.state.walls[wall.id]
+	saved.foundation = WallLayout.Foundation.PILLARS
+	var picker: PaletteTool = main.palette_tool
+	var target := picker.style_target(PaletteTool.Restyle.FOUNDATION, wall, wall.layout.point_at(0.0))
+	check(not wall.layout.floored() and saved.foundation >= target.count, "the unfloored wall has a saved foundation beyond its choices")
+	var hand := main.rig.right
+	var previous := main.tool.foundation
+	picker.open(hand, target)
+	check(picker.wheels[hand].dial.pick == -1, "the wheel has no selection for an unavailable foundation")
+	picker.close(hand)
+	check(main.tool.foundation == previous, "closing without a selection keeps the tool foundation")
+	check(not picker.wheels.has(hand) and main.world.state.walls[wall.id].foundation == WallLayout.Foundation.PILLARS, "closing without turning leaves the saved foundation alone")
 	main.world.submit({"op": "wipe"})
 	await frames(4)
 
