@@ -92,10 +92,12 @@ var _looks := {}
 var _wearing := {}
 ## By hash, while someone here wears one.
 var _scenes := {}
-## {task, peer, done, out}; only the worker writes `out` until the task completes. `_waiting`: each player's latest.
+## {task, peer, done}. Each callback reads its worker’s result after completion. `_waiting`: each player's latest.
 var _jobs: Array[Dictionary] = []
 var _waiting := {}
 var _since_folder := INF
+var _scanning := false
+var _choice_during_scan := false
 var _home := {}
 var _key := 0
 var _clock := 0.0
@@ -641,10 +643,11 @@ static func sha256(bytes: PackedByteArray) -> String:
 
 ## Putting the newest file on closes the wheel (`Rig.wear`).
 func dressing() -> bool:
-	return _since_folder == INF or _wanted != ""
+	return _since_folder == INF or _scanning or _wanted != ""
 
 
 func choose_avatar(look: int) -> void:
+	_choice_during_scan = _scanning
 	_wanted = ""
 	avatar = posmod(look, Avatar.BUILT_IN.size())
 	_set_look("", PackedByteArray(), null)
@@ -655,17 +658,32 @@ func choose_avatar(look: int) -> void:
 func wear_file(f: String) -> void:
 	var file: Dictionary = files.get(f, {})
 	if file.get("scene") != null:
+		_choice_during_scan = _scanning
 		_wanted = f if file.key != worn_key else ""
 		_read_next()
 
 
 func _look_in_folder() -> void:
-	if folder == "":
+	if folder == "" or _scanning:
 		return
+	_scanning = true
+	_choice_during_scan = false
+	var directory := folder
 	var found := {}
-	for f in DirAccess.get_files_at(folder):
-		if f.get_extension().to_lower() in Avatar.FILES:
-			found[f] = folder.path_join(f)
+	var task := WorkerThreadPool.add_task(func() -> void:
+		Avatar.trace_import("list")
+		for f in DirAccess.get_files_at(directory):
+			if f.get_extension().to_lower() in Avatar.FILES:
+				var path := directory.path_join(f)
+				Avatar.trace_import("stat")
+				found[f] = [FileAccess.get_modified_time(path), FileAccess.get_size(path)])
+	_jobs.append({"task": task, "peer": 0, "done": _scanned.bind(directory, found)})
+
+
+func _scanned(directory: String, found: Dictionary) -> void:
+	_scanning = false
+	if directory != folder:
+		return
 	var gone := []
 	for f in files.keys():
 		if not found.has(f):
@@ -677,13 +695,13 @@ func _look_in_folder() -> void:
 		_wanted = ""
 	var newest := ""
 	for f in found:
-		var when := FileAccess.get_modified_time(found[f])
-		var seen := "%d %d" % [when, FileAccess.get_size(found[f])]
+		var when: int = found[f][0]
+		var seen := "%d %d" % found[f]
 		if files.get(f, {}).get("seen") != seen:
-			files[f] = {"seen": seen, "when": when, "size": FileAccess.get_size(found[f]), "key": "", "scene": null}
+			files[f] = {"seen": seen, "when": when, "size": found[f][1], "key": "", "scene": null}
 			if newest == "" or when > files[newest].when:
 				newest = f
-	if newest != "":
+	if newest != "" and not _choice_during_scan:
 		_wanted = newest
 	_read_next()
 
@@ -702,7 +720,9 @@ func _read_next() -> void:
 				_reading = f
 	if _reading != "":
 		var budget := Avatar.texture_budget() if whole else Avatar.FIGURE_TEXTURE_BYTES
-		_read(PackedByteArray(), folder.path_join(_reading), _have_file.bind(_reading, files[_reading].seen, whole), 0, budget)
+		var file := files[_reading] as Dictionary
+		var figure_size: int = file.size if whole and file.scene != null else 0
+		_read(PackedByteArray(), folder.path_join(_reading), _have_file.bind(_reading, file.seen, whole), 0, budget, figure_size)
 
 
 func _have_file(key: String, bytes: PackedByteArray, scene: Avatar.Worn, f: String, seen: String, whole: bool) -> void:
@@ -715,10 +735,6 @@ func _have_file(key: String, bytes: PackedByteArray, scene: Avatar.Worn, f: Stri
 		elif f == _wanted:
 			_wanted = ""
 			if scene == null and files[f].scene != null:
-				# A file past what memory reads whole comes back unread.
-				if bytes.is_empty():
-					bytes = FileAccess.get_file_as_bytes(folder.path_join(f))
-					key = sha256(bytes)
 				if key == files[f].key:
 					print("session: %s was not read whole, so its figure is worn" % folder.path_join(f))
 					scene = files[f].scene
@@ -753,12 +769,19 @@ func put_on(scene: Avatar.Worn, key: String, bytes: PackedByteArray, look: int, 
 
 ## On a worker thread; `done(hash, bytes, scene)` follows on this one, `scene` null unless it read as an avatar.
 ## `peer` is whose file it is, 0 for this player's own or a picker fetch.
-func _read(bytes: PackedByteArray, path: String, done: Callable, peer := 0, budget := Avatar.texture_budget()) -> void:
+func _read(bytes: PackedByteArray, path: String, done: Callable, peer := 0, budget := Avatar.texture_budget(), figure_size := 0) -> void:
 	var out := {}
 	var task := WorkerThreadPool.add_task(func() -> void:
 		var b := Avatar.file_bytes(path) if path != "" else bytes
-		out.merge({"key": sha256(b), "bytes": b, "scene": Avatar.read(b, Avatar.available_memory(), budget) if not b.is_empty() else null}))
-	_jobs.append({"task": task, "peer": peer, "done": done, "out": out})
+		var scene := Avatar.read(b, Avatar.available_memory(), budget) if not b.is_empty() else null
+		# A refused full read may still wear the cached figure. Verify its bytes on this worker.
+		if b.is_empty() and figure_size > 0:
+			Avatar.trace_import("read figure")
+			var file := FileAccess.open(path, FileAccess.READ)
+			if file != null and file.get_length() == figure_size:
+				b = file.get_buffer(figure_size)
+		out.merge({"key": sha256(b), "bytes": b, "scene": scene}))
+	_jobs.append({"task": task, "peer": peer, "done": func() -> void: done.call(out.key, out.bytes, out.scene)})
 
 
 func _exit_tree() -> void:
@@ -774,7 +797,7 @@ func _finish_jobs() -> void:
 		if WorkerThreadPool.is_task_completed(job.task):
 			WorkerThreadPool.wait_for_task_completion(job.task)
 			_jobs.remove_at(i)
-			job.done.call(job.out.key, job.out.bytes, job.out.scene)
+			job.done.call()
 			_read_waiting()
 
 

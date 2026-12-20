@@ -142,24 +142,28 @@ func _every_file_in_the_folder_is_on_the_wheel(session: Session, hand: Hand) -> 
 		out.store_buffer(bytes)
 		out.close()
 		session._look_in_folder()
-		while session._reading != "":
+		while session._scanning or session._reading != "":
 			await process_frame
 		check(session.worn_key == keys[f] and main.rig.body.source == keys[f], "the newest file to arrive is worn: " + f)
 	var slots := hand.people.choices("avatars").filter(func(k: String) -> bool: return k.begins_with("file:"))
 	check(slots == ["file:a.vrm", "file:b.vrm"], "two files are two slots, in name order: %s" % [slots])
 	session._look_in_folder()
+	while session._scanning:
+		await process_frame
 	check(session._reading == "" and session._jobs.is_empty(), "an unchanged file is not read again")
 	hand.people.activate("avatar:2")
 	check(session.worn.is_empty() and session.avatar == 2, "a built-in choice replaces a worn file")
 	for f: String in keys:
 		hand.people.activate("file:" + f)
-		while session._reading != "":
+		while session._scanning or session._reading != "":
 			await process_frame
 		check(session.worn_key == keys[f] and main.rig.body.source == keys[f], "choosing a file's slot wears it: " + f)
 		var figure: Avatar.Worn = session.files[f].scene
 		check(_texture_bytes(figure) <= Avatar.FIGURE_TEXTURE_BYTES and _texture_bytes(main.rig.body.worn) > _texture_bytes(figure), "the wheel holds the file's figure in %d texture bytes, and wears it whole in %d" % [_texture_bytes(figure), _texture_bytes(main.rig.body.worn)])
 	DirAccess.remove_absolute(folder.path_join("a.vrm"))
 	session._look_in_folder()
+	while session._scanning:
+		await process_frame
 	check(session.worn_key == "" and session.worn.is_empty(), "removing the worn file brings the built-in avatar back")
 	check(not hand.people.choices("avatars").has("file:a.vrm") and hand.people.choices("avatars").has("file:b.vrm"), "and takes its slot off the dial")
 	session.folder = ""

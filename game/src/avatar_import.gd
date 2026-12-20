@@ -57,6 +57,7 @@ class Images extends GLTFDocumentExtension:
 		var size := AvatarImport.image_size(data)
 		var fit: bool = size.x > 0 and size.y > 0 and fits.call(size)
 		if fit:
+			Avatar.trace_import("decode")
 			if data[0] == AvatarImport.PNG[0]:
 				out.load_png_from_buffer(data)
 			elif data[0] == 0xFF:

@@ -219,6 +219,8 @@ var _processed := -1
 var _tints: Array[Material] = []
 
 
+## Optional observer for load tests. Called on the thread doing the work.
+static var on_import: Callable
 ## Read before the garden and avatars load: later, the game's own memory counts twice against MEMORY_FLOOR.
 static var launch_memory := available_memory()
 ## Since the metrics last took them.
@@ -241,7 +243,13 @@ static func _too_heavy(size: int, room: int, wide := 0) -> String:
 	return "%.1f MB is past what %.0f MB of memory reads" % [size / 1048576.0, room / 1048576.0]
 
 
+static func trace_import(operation: String) -> void:
+	if on_import.is_valid():
+		on_import.call(operation)
+
+
 static func file_bytes(path: String, available := available_memory()) -> PackedByteArray:
+	trace_import("read")
 	var f := FileAccess.open(path, FileAccess.READ)
 	var length := f.get_length() if f != null else 0
 	var why := unread(f, length, available)
@@ -305,6 +313,7 @@ static func available_memory() -> int:
 
 ## /proc/meminfo reports no length, so only a fixed-size read gets it. Android lets no Godot file open it.
 static func meminfo_available() -> int:
+	trace_import("memory")
 	var lines := PackedStringArray()
 	var f := FileAccess.open("/proc/meminfo", FileAccess.READ)
 	if f != null:
@@ -374,6 +383,7 @@ static func read(bytes: PackedByteArray, available := available_memory(), budget
 
 
 static func _look_of(bytes: PackedByteArray, hold: Callable, budget: int) -> Worn:
+	trace_import("convert")
 	var model: Variant = AvatarModel.read(bytes)
 	if model is String:
 		print("avatar: refused: " + model)
@@ -393,6 +403,7 @@ static func _look_of(bytes: PackedByteArray, hold: Callable, budget: int) -> Wor
 		decoded[0] += 1
 		return decoded[0] <= images.size() and size == images[decoded[0] - 1]
 	var state := AvatarImport.state(fits, func(img: Image) -> void: scale_down(img, shrink))
+	trace_import("pack")
 	var packed := AvatarScene.pack(model, state)
 	var why: String = packed.get("error", AvatarImport.refused(state))
 	if why != "":
