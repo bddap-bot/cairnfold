@@ -107,7 +107,7 @@ var bare := false
 var gesture := ""
 ## Rig-space point where the bare hand's little finger pinched: the stick's centre.
 var _stick_from := Vector3.ZERO
-## Per finger, thumb to little, 0 straight to 1 closed. Shapes the avatar's fingers only; gestures read the joints.
+## Per finger, thumb to little, 0 straight to 1 closed. Drives the avatar's fingers and controller parameters.
 var curls := PackedFloat32Array([0, 0, 0, 0, 0])
 var _curled_by := ""
 var _sensed := {}

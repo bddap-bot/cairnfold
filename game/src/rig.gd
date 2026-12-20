@@ -172,15 +172,24 @@ func wear(a: Avatar) -> void:
 
 
 ## A hand holding a tool is drawn as the tool alone, so its fingers never reach in front of a camera's lens.
-func pose_body() -> void:
-	body.torso = torso().basis.get_euler().y
+func pose_body(delta := 0.0) -> void:
+	var facing := torso().basis
+	var yaw := facing.get_euler().y
+	if delta > 0.0 and is_finite(body.torso):
+		var velocity := facing.inverse() * (head.global_position - body.eyes.origin) / delta
+		body.evaluator.set_builtin("VelocityX", velocity.x)
+		body.evaluator.set_builtin("VelocityY", velocity.y)
+		body.evaluator.set_builtin("VelocityZ", -velocity.z)
+		body.evaluator.set_builtin("AngularY", -angle_difference(body.torso, yaw) / delta)
+	body.torso = yaw
 	body.palms = [left.palm, right.palm]
 	body.pose(head.global_transform, left.body.global_transform, right.body.global_transform, gaze.look)
-	body.curl(left.curls + right.curls, tracked_hands())
+	var tracked := tracked_hands()
+	body.curl(left.curls + right.curls, tracked)
 	body.speak(speech.viseme, speech.voice)
 	body.evaluator.set_builtin("Upright", clampf(head.position.y / body.eye_height, 0.0, 1.0))
 	body.evaluator.set_builtin("Grounded", float(global_position.y <= _floor_y + 0.01))
-	body.evaluator.set_builtin("VRMode", float(get_viewport().use_xr))
+	body.tracking(tracked, get_viewport().use_xr, get_tree().paused)
 	_note_wrists()
 	for h in hands:
 		if h.tool != Hand.Tool.NONE:
@@ -438,13 +447,19 @@ func place(ground: Vector3, lift_m: float) -> void:
 	var h := global_transform * head_at
 	if s != world_scale:
 		Metrics.note("view: scale %.4f -> %.4f for a wearer's eyes %.3f m up" % [world_scale, s, stature.eye(EYE)])
-		(func(by: float) -> void: head.position *= by).call_deferred(s / world_scale)
+		(func(by: float) -> void:
+			head.position *= by
+			if body:
+				body.eyes.origin = head.global_position).call_deferred(s / world_scale)
 	world_scale = s
 	head.near = NEAR * s
 	_floor_y = maxf(ground.y, terrain.shown_at(ground.x, ground.z))
 	global_position = Vector3(global_position.x + ground.x - h.x, maxf(ground.y + lift_m, _floor_y), global_position.z + ground.z - h.z)
 	if view_eye != null:
 		global_position += view_eye - global_transform * head_at
+	if body:
+		# A teleport changes the origin for the next velocity sample.
+		body.eyes.origin = head.global_position
 	placed.emit()
 
 

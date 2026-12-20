@@ -103,11 +103,11 @@ static func gesture(fingers: PackedFloat32Array, start: int) -> int:
 		elif fingers[start + i] > 0.35:
 			return 0
 	match closed:
-		31: return 1 # fist
-		0: return 2 # open
-		29: return 3 # point
-		25, 24: return 4 # victory
-		13, 12: return 5 # rock
-		28: return 6 # gun
-		30: return 7 # thumbs up
+		31: return 1
+		0: return 2
+		29: return 3
+		25, 24: return 4
+		13, 12: return 5
+		28: return 6
+		30: return 7
 	return 0

@@ -34,7 +34,7 @@ func _run() -> void:
 		elif path.ends_with("godette-0.x.vrm"):
 			_eyes(a, mesh)
 		a.free()
-	_live_inputs()
+	await _live_inputs()
 	finish()
 
 
@@ -44,8 +44,9 @@ func _live_inputs() -> void:
 	var doc := Glb.json(bytes)
 	var model: Dictionary = doc.extensions.AW_avatar
 	var controller: Dictionary = model.layers.fx.controller
-	for key in ["Voice", "GestureRightWeight"]:
+	for key in ["Voice", "GestureRightWeight", "VelocityX", "VelocityY", "VelocityMagnitude", "AngularY"]:
 		controller.parameters.append({"name": key, "default": {"float": 0}})
+	controller.parameters.append({"name": "TrackingType", "default": {"int": 0}})
 	controller.parameters.append({"name": "VRMode", "default": {"int": 0}})
 	var machine: Dictionary = controller.layers[9].content.stateMachine
 	for transition: Dictionary in machine.anyStateTransitions:
@@ -86,10 +87,39 @@ func _live_inputs() -> void:
 		for n in 10:
 			a.evaluate(DT)
 		check(mesh.get_blend_shape_value(16 + g) == 0, "relaxing restores the face after gesture %d" % g)
+	rig.left.held_still = false
+	rig.right.held_still = false
 	rig.position.y += 1.0
 	rig.pose_body()
-	a.evaluate(DT)
+	for frame in 3:
+		a.evaluate(DT)
 	check(a.evaluator.parameters().Grounded == 0, "lift")
+	check(a.evaluator.parameters().TrackingType == 3, "desktop humanoid")
+	rig.head.position.y = a.eye_height
+	rig.rotation.y = PI / 2.0
+	rig.pose_body(DT)
+	a.evaluate(DT)
+	check(is_equal_approx(a.evaluator.parameters().AngularY, -PI / 2.0 / DT), "turn rate")
+	for frame in 2:
+		rig.ride(rig.basis * Vector3(1, 2, -3) * DT, 0.0)
+		rig.pose_body(DT)
+		a.evaluate(DT)
+		var movement := a.evaluator.parameters()
+		check(Vector3(movement.VelocityX, movement.VelocityY, movement.VelocityZ).is_equal_approx(Vector3(1, 2, 3)), "body-relative speed")
+		check(is_equal_approx(movement.VelocityMagnitude, sqrt(14.0)) and is_zero_approx(movement.AngularY), "steady movement")
+	rig.place(Vector3(3, 0, 1), 0.0)
+	rig.pose_body(DT)
+	a.evaluate(DT)
+	check(is_zero_approx(a.evaluator.parameters().VelocityMagnitude), "teleport carries no velocity")
+	await process_frame
+	rig.pose_body(DT)
+	a.evaluate(DT)
+	check(is_zero_approx(a.evaluator.parameters().VelocityMagnitude), "refitting carries no velocity")
+	for pose in ["sitting, hands forward", "back", "sitting on a ledge", "standing"]:
+		a.posture.target = Posture.poses.find_custom(func(p: Dictionary) -> bool: return p.name == pose)
+		rig.pose_body(DT)
+		a.evaluate(DT)
+		check(a.evaluator.parameters().Seated == float(pose in ["sitting, hands forward", "sitting on a ledge"]), "seat from " + pose)
 	rig.free()
 
 

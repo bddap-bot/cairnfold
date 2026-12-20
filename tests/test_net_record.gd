@@ -12,7 +12,7 @@ func _initialize() -> void:
 	var cmd := {"op": "plant", "kind": "tree", "seed": 1, "at": main.world.terrain.ground(2, 2), "id": 5, "seq": 1, "by": 9}
 	await frames(3)
 	var first := log._frames + log._input.size() / Replay.FRAME_BYTES
-	main.session._pose(eyes, eyes, eyes, Vector3.FORWARD, {}, PackedFloat32Array(), Transform3D(), Transform3D(), 1, 12, 0.5)
+	main.session._pose(eyes, eyes, eyes, Vector3.FORWARD, {}, PackedFloat32Array(), Transform3D(), Transform3D(), 1, 12, 0.5, true, true)
 	main.world.hear("_commit", [cmd], 9)
 	await frames(2)
 	main.session._wear(avatar, 2)
@@ -43,7 +43,7 @@ func _initialize() -> void:
 	var calls := heard.map(func(m: Array) -> String: return m[3])
 	check(calls == ["_pose", "_commit", "_wear", "_wear", "_threw"], "every message is kept, in the order heard: %s" % [calls])
 	check(heard[0][0] == first and heard[1][0] == first and heard[2][0] == first + 2, "each with the frame it came in before: %s" % [heard.map(func(m): return m[0])])
-	check(heard[0][4] == [eyes, eyes, eyes, Vector3.FORWARD, {}, PackedFloat32Array(), Transform3D(), Transform3D(), 1, 12, 0.5], "a pose as it arrived")
+	check(heard[0][4] == [eyes, eyes, eyes, Vector3.FORWARD, {}, PackedFloat32Array(), Transform3D(), Transform3D(), 1, 12, 0.5, true, true], "a pose as it arrived")
 	check(heard[1][2] == 9 and heard[1][4][0].seed == 1 and heard[1][4][0].at == cmd.at, "a build command as it arrived, about the player who made it, untouched by what came after")
 	var h := HashingContext.new()
 	h.start(HashingContext.HASH_SHA256)
@@ -71,11 +71,17 @@ func _initialize() -> void:
 					"%s records first what it hears, by its own name and arguments in order: %s" % [path, lines[i + 2]])
 	var session := main.session
 	session._looks[0] = [0, Color.WHITE]
-	session._dress(0, Avatar.read(FileAccess.get_file_as_bytes(Avatar.FIXTURE)), "peer", true)
+	var bytes := FileAccess.get_file_as_bytes(Avatar.FIXTURE)
+	var doc := Glb.json(bytes)
+	var params: Array = doc.extensions.AW_avatar.layers.fx.controller.parameters
+	params.append({"name": "AFK", "default": {"bool": false}})
+	for key in ["VRMode", "TrackingType"]:
+		params.append({"name": key, "default": {"int": 0}})
+	session._dress(0, Avatar.read(Glb.pack(doc, Glb.bin(bytes))), "peer", true)
 	var peer: Avatar = session.avatars[0]
 	var curls := PackedFloat32Array()
 	curls.resize(10)
-	session._pose(eyes, eyes, eyes, Vector3.FORWARD, {}, curls, Transform3D(), Transform3D(), 1, 12, 0.5)
+	session._pose(eyes, eyes, eyes, Vector3.FORWARD, {}, curls, Transform3D(), Transform3D(), 1, 12, 0.5, true, true)
 	for frame in 3:
 		peer.evaluate(1.0 / 60.0)
 	check(peer.evaluator.parameters().Viseme == 12 and peer.evaluator.parameters().IsLocal == 0, "the peer receives the mouth pose")
@@ -84,6 +90,17 @@ func _initialize() -> void:
 	for frame in 3:
 		peer.evaluate(1.0 / 60.0)
 	check(peer.evaluator.parameters().Viseme == 12 and session._targets[0][5] == 1, "reject a non-finite speech level")
+	var values := peer.evaluator.parameters()
+	check(values.AFK == 1 and values.VRMode == 1 and values.TrackingType == 0, "away with incomplete tracking")
+	session._pose(eyes, eyes, eyes, Vector3.FORWARD, {}, curls, Transform3D(), Transform3D(), 1, 0, 0.0, true, false)
+	peer.evaluate(1.0 / 60.0)
+	values = peer.evaluator.parameters()
+	check(values.AFK == 0 and values.TrackingType == 0, "focus recovers before the second hand")
+	session._pose(eyes, eyes, eyes, Vector3.FORWARD, {}, curls, Transform3D(), Transform3D(), 3, 0, 0.0, true, false)
+	for frame in 3:
+		peer.evaluate(1.0 / 60.0)
+	values = peer.evaluator.parameters()
+	check(values.AFK == 0 and values.TrackingType == 3, "focus and both hands recovered")
 	session._targets.erase(0)
 	session.avatars.erase(0)
 	peer.free()

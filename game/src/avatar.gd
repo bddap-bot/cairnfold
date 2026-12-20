@@ -584,6 +584,13 @@ func curl(by: PackedFloat32Array, tracked := 3) -> void:
 			_skeleton.set_bone_pose_rotation(b[0], (b[1] as Quaternion) * Quaternion(b[2], b[3] * by[s * 5 + b[4]]))
 
 
+func tracking(hands_mask: int, vr: bool, away: bool) -> void:
+	evaluator.set_builtin("VRMode", float(vr))
+	# A desktop humanoid also uses type 3. An incomplete XR pose is still initializing.
+	evaluator.set_builtin("TrackingType", 3 if not vr or hands_mask == 3 else 0)
+	evaluator.set_builtin("AFK", float(away))
+
+
 func speak(viseme: int, voice: float) -> void:
 	evaluator.set_builtin("Viseme", viseme)
 	evaluator.set_builtin("Voice", voice)
@@ -732,6 +739,7 @@ func pose(at: Transform3D, l: Transform3D, r: Transform3D, toward := Vector3.FOR
 	torso = Torso.follow(torso, at, [(l * palms[0]).origin, (r * palms[1]).origin], eye_height / Rig.EYE)
 	if ground.is_valid():
 		posture.update(at, l.origin, r.origin, _floor, get_process_delta_time(), eye_height / Rig.EYE)
+	evaluator.set_builtin("Seated", float(Posture.poses[posture.target].name.begins_with("sitting")))
 	var turn := Basis(Vector3.UP, torso)
 	var head := at * _eye_to_head
 	var poles: Array[Vector3] = [turn * _arms[0].bend, turn * _arms[1].bend]

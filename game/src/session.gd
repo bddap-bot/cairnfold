@@ -270,7 +270,7 @@ func _forget(id: int) -> void:
 func _process(delta: float) -> void:
 	if delta > 2.0:
 		print("session: a frame took %.1f s" % delta)
-	rig.pose_body()
+	rig.pose_body(delta)
 	_grip_input()
 	_clock += delta
 	_since_beacon += delta
@@ -302,7 +302,7 @@ func _process(delta: float) -> void:
 		if _sent_held.is_empty() or range(items.size()).any(func(i: int) -> bool: return not HeldItem.same(items[i], _sent_held[i])):
 			_held.rpc(items)
 			_sent_held = items
-		_pose.rpc(rig.head.global_transform, rig.left.body.global_transform, rig.right.body.global_transform, rig.gaze.look, rig.body.holders, rig.left.curls + rig.right.curls, rig.left.palm, rig.right.palm, rig.tracked_hands(), rig.speech.viseme, rig.speech.voice)
+		_pose.rpc(rig.head.global_transform, rig.left.body.global_transform, rig.right.body.global_transform, rig.gaze.look, rig.body.holders, rig.left.curls + rig.right.curls, rig.left.palm, rig.right.palm, rig.tracked_hands(), rig.speech.viseme, rig.speech.voice, get_viewport().use_xr, get_tree().paused)
 	var k := 1.0 - exp(-FOLLOW * delta)
 	for id in _targets:
 		var a: Avatar = avatars[id]
@@ -797,8 +797,8 @@ func held_items() -> Array:
 
 ## `look` is in the head's frame; each palm is relative to its hand.
 @rpc("any_peer", "unreliable_ordered")
-func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vector3, holders := {}, fingers := PackedFloat32Array(), left_palm := Transform3D(), right_palm := Transform3D(), tracked := 3, viseme := 0, voice := 0.0) -> void:
-	world.hear("_pose", [eyes, left, right, look, holders, fingers, left_palm, right_palm, tracked, viseme, voice])
+func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vector3, holders := {}, fingers := PackedFloat32Array(), left_palm := Transform3D(), right_palm := Transform3D(), tracked := 3, viseme := 0, voice := 0.0, vr := false, away := false) -> void:
+	world.hear("_pose", [eyes, left, right, look, holders, fingers, left_palm, right_palm, tracked, viseme, voice, vr, away])
 	if tracked < 0 or tracked > 3 or viseme < 0 or viseme > 14 or not (voice >= 0.0 and voice <= 1.0):
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -822,6 +822,7 @@ func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vecto
 		fingers = PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 		tracked = 0
 	avatar.speak(viseme, voice)
+	avatar.tracking(tracked, vr, away)
 	var target := [eyes.orthonormalized(), left.orthonormalized(), right.orthonormalized(), look.normalized(), fingers, tracked]
 	avatar.palms = [left_palm.orthonormalized(), right_palm.orthonormalized()]
 	if not avatar.visible:
