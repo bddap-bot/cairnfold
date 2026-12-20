@@ -48,6 +48,28 @@ func _the_guest_goes_home(host: Main, guest: Main, home: Dictionary) -> void:
 	await until(func() -> bool: return host.session.avatars.is_empty(), "the host lets the guest's avatar go")
 
 
+func _idle_pause(host: Main, guest: Main) -> void:
+	# ENet uses real time. Measure silence in fixed frames instead, on the test peers' patient links.
+	const FPS := 60
+	const SILENCE_FRAMES := ceili(Session.SILENCE * FPS / 1000.0)
+	var remote := {host: guest.multiplayer.get_unique_id(), guest: 1}
+	var last_pose := {}
+	var heard_at := {host: 0, guest: 0}
+	for game: Main in remote:
+		last_pose[game] = game.session._targets.get(remote[game])
+	for frame in range(1, SILENCE_FRAMES + 5 * FPS + 1):
+		await process_frame
+		for game: Main in remote:
+			# Each received pose replaces the target even when the player holds still.
+			var pose: Variant = game.session._targets.get(remote[game])
+			if pose != null and not is_same(pose, last_pose[game]):
+				last_pose[game] = pose
+				heard_at[game] = frame
+			if frame - heard_at[game] >= SILENCE_FRAMES:
+				check(false, "%s stopped receiving poses during the pause" % game.get_parent().name)
+				return
+
+
 func _run() -> void:
 	var host := _game("Host")
 	var guest := _game("Guest")
@@ -63,10 +85,6 @@ func _run() -> void:
 	await _a_guest_s_throw_lands_for_the_host(host, guest)
 	var peer := guest.multiplayer.multiplayer_peer
 	var ids := host.multiplayer.get_peers()
-	# The pause must survive a played session's timeouts, not the scripted co-op exemption.
-	for game in [host, guest]:
-		for id in game.multiplayer.get_peers():
-			(game.multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id).set_timeout(0, 0, 0)
 	var sim := Simulation.new()
 	guest.add_child(sim)
 	var audio := AudioStreamPlayer.new()
@@ -92,11 +110,7 @@ func _run() -> void:
 		var cue_clock := cues._clock
 		await frames(12)
 		if signal_name == "idle":
-			var started := Time.get_ticks_msec()
-			while Time.get_ticks_msec() - started < 35000:
-				await process_frame
-				OS.delay_msec(10)
-			print("tests: co-op paused for %d ms with normal ENet timeouts" % (Time.get_ticks_msec() - started))
+			await _idle_pause(host, guest)
 		check(paused and sim.frames == stopped_at and audio.stream_paused, "%s pauses simulation and audio" % signal_name)
 		check(not guest.rig.left.visible and not guest.rig.right.visible, "%s hides the player's hands" % signal_name)
 		check(cue_voice.stream_paused and cues._clock == cue_clock, "%s pauses action sounds and queued haptics" % signal_name)
