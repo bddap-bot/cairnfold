@@ -140,6 +140,24 @@ class Worn:
 	var view: Variant
 	## Whether a material reads AudioLink (AvatarModel.audio_link); an avatar wearing it joins AudioLink.READERS.
 	var reads_audio_link := false
+	## Detached until the player and teleport preview take one each. A superseded read may use neither.
+	var prepared: Array[Dictionary] = []
+
+	func prepare_player() -> bool:
+		for i in 2:
+			Avatar.trace_import("instance")
+			var instance := AvatarScene.instance(packed)
+			if instance.has("error"):
+				print("avatar: refused: " + str(instance.error))
+				return false
+			prepared.append(instance)
+		return true
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE:
+			for instance in prepared:
+				instance.root.free()
+
 
 ## A built-in's path, or the hash of a player's own file.
 var source := ""
@@ -436,7 +454,7 @@ static func open(look: Worn, tint: Color, from := "") -> Avatar:
 	a.source = from
 	a.worn = look
 	a.tint = tint
-	var instance := AvatarScene.instance(look.packed)
+	var instance: Dictionary = look.prepared.pop_back() if not look.prepared.is_empty() else AvatarScene.instance(look.packed)
 	a._model = instance.root
 	a.evaluator = instance.evaluator
 	if look.reads_audio_link:

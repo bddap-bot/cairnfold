@@ -722,7 +722,7 @@ func _read_next() -> void:
 		var budget := Avatar.texture_budget() if whole else Avatar.FIGURE_TEXTURE_BYTES
 		var file := files[_reading] as Dictionary
 		var figure_size: int = file.size if whole and file.scene != null else 0
-		_read(PackedByteArray(), folder.path_join(_reading), _have_file.bind(_reading, file.seen, whole), 0, budget, figure_size)
+		_read(PackedByteArray(), folder.path_join(_reading), _have_file.bind(_reading, file.seen, whole), 0, budget, figure_size, whole)
 
 
 func _have_file(key: String, bytes: PackedByteArray, scene: Avatar.Worn, f: String, seen: String, whole: bool) -> void:
@@ -769,11 +769,13 @@ func put_on(scene: Avatar.Worn, key: String, bytes: PackedByteArray, look: int, 
 
 ## On a worker thread; `done(hash, bytes, scene)` follows on this one, `scene` null unless it read as an avatar.
 ## `peer` is whose file it is, 0 for this player's own or a picker fetch.
-func _read(bytes: PackedByteArray, path: String, done: Callable, peer := 0, budget := Avatar.texture_budget(), figure_size := 0) -> void:
+func _read(bytes: PackedByteArray, path: String, done: Callable, peer := 0, budget := Avatar.texture_budget(), figure_size := 0, player := false) -> void:
 	var out := {}
 	var task := WorkerThreadPool.add_task(func() -> void:
 		var b := Avatar.file_bytes(path) if path != "" else bytes
 		var scene := Avatar.read(b, Avatar.available_memory(), budget) if not b.is_empty() else null
+		if player and scene != null and not scene.prepare_player():
+			scene = null
 		# A refused full read may still wear the cached figure. Verify its bytes on this worker.
 		if b.is_empty() and figure_size > 0:
 			Avatar.trace_import("read figure")

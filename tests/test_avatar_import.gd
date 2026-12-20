@@ -12,6 +12,11 @@ func _record(operation: String) -> void:
 
 
 func _run() -> void:
+	var abandoned := Avatar.Worn.new()
+	var root := Node3D.new()
+	abandoned.prepared.append({"root": root})
+	abandoned = null
+	check(not is_instance_valid(root), "discarding a superseded read frees its unused instance")
 	boot_main()
 	await process_frame
 	await process_frame
@@ -42,6 +47,7 @@ func _run() -> void:
 		last = now
 		if main.rig.body.source == key and worn == 0:
 			worn = now - start
+			check(main.rig.body.worn.prepared.is_empty(), "player and landing used both prepared instances")
 	check(worn > 0 and session.worn_key == key, "the player wears the exported model")
 	check(frames >= 2, "scan and import complete on separate frames")
 	session.choose_avatar(original)
@@ -67,6 +73,7 @@ func _run() -> void:
 		counts[event[0]] = counts.get(event[0], 0) + 1
 	for operation in ["list", "stat", "memory", "read", "convert", "pack", "decode", "read figure"]:
 		check(counts.get(operation, 0) > 0, "observed " + operation)
+	check(counts.get("instance", 0) == 2, "prepared the player and landing on the whole read only")
 	print("import main=%d worn_us=%d longest_frame_us=%d frames=%d" % [OS.get_main_thread_id(), worn, longest, frames])
 	main.queue_free()
 	await process_frame
