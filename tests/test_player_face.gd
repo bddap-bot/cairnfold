@@ -183,6 +183,21 @@ const PHONES_NAME := ["PP", "FF", "TH", "DD", "kk", "CH", "SS", "nn", "RR", "aa"
 func _gestures(a: Avatar, mesh: MeshInstance3D) -> void:
 	var fingers := PackedFloat32Array()
 	fingers.resize(10)
+	# M2 drives these shared shapes from the menu before the gesture sweep.
+	a.menu.activate(a.menu.menu[6])
+	var blend: Dictionary = a.menu.controls()[1]
+	a.menu.activate(blend)
+	for direction in [Vector2(0, 1), Vector2.RIGHT, Vector2(0, -1), Vector2.LEFT]:
+		a.menu.puppet(blend, direction, 0.0)
+		for n in 30:
+			a.evaluate(DT)
+	a.menu.puppet(blend, Vector2.ZERO, 0.0)
+	a.menu.close()
+	for n in 45:
+		a.evaluate(DT)
+	# The first release attenuates the third shape on successive frames. M2 retains
+	# that product through the third hold and release (frames 2854 and 2899).
+	const CARRIED := (5.0 / 6) * (4.0 / 6) * (3.0 / 6) * (2.0 / 6) * (1.0 / 6)
 	var shapes := ["Fist", "Open", "Point", "Victory", "Rock", "Gun", "Thumbs"]
 	for side in 2:
 		for g in 7:
@@ -194,19 +209,19 @@ func _gestures(a: Avatar, mesh: MeshInstance3D) -> void:
 			var params := a.evaluator.parameters()
 			check(params[["GestureLeft", "GestureRight"][side]] == g + 1, "gesture " + shapes[g])
 			var shape := mesh.find_blend_shape_by_name(shapes[g])
+			var pending := g == 2 or g == 5
+			var held := CARRIED if g == 2 else float(not pending)
 			if side == 0:
-				# In the M2 recording two transitions remain pending until interrupted by release.
-				var pending := g == 2 or g == 5
 				var state: String = "Gestures.Faces." + shapes[g]
 				check(a.evaluator.states()["7:9:Gestures"] == ("Gestures.Faces.Neutral -> " if pending else "") + state, state)
-				check(is_equal_approx(mesh.get_blend_shape_value(shape), float(not pending)), "authored " + shapes[g])
+				check(is_equal_approx(mesh.get_blend_shape_value(shape), held), "authored " + shapes[g])
 			a.curl(fingers, 0)
-			for n in 30:
+			for n in 45:
 				a.evaluate(DT)
 			check(a.evaluator.states()["7:9:Gestures"] == "Gestures.Faces.Neutral", "release " + shapes[g])
 			if side == 0:
 				# Unity keeps the last sample of the six-frame fade on these shared targets.
-				var rest := 0.0 if g == 2 or g == 5 else 1.0 / 6.0
+				var rest := held if pending else 1.0 / 6.0
 				check(is_equal_approx(mesh.get_blend_shape_value(shape), rest), "reference neutral after " + shapes[g])
 
 
