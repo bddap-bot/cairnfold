@@ -40,11 +40,12 @@ func _run() -> void:
 	right.global_position = away
 	await frames(60)
 	var key := Controls.key("grab", "right_hand")
+	var chain := body.evaluator.physbone_bones(TAIL)
 	var rest := body.tip(TAIL)
 	right.global_position = rest
 	Buttons.injected[key] = true
 	await frames(3)
-	check(body.holders.get(TAIL) == [mine, 1], "the wearer's grip takes the tail: %s" % body.holders)
+	check(body.holders.get(TAIL) == [mine, 1, chain[-1]], "the wearer's grip takes the tail: %s" % body.holders)
 	check(right.taken(), "a PhysBone grip takes the hand before its tools")
 	right.global_position += PULL
 	await frames(40)
@@ -56,6 +57,22 @@ func _run() -> void:
 	check(body.holders.is_empty(), "letting go clears the hold: %s" % body.holders)
 	await frames(90)
 	check(body.tip(TAIL).distance_to(rest) < 0.01, "the tail swings back to %.3f m of its rest" % body.tip(TAIL).distance_to(rest))
+	var middle := chain[2]
+	right.global_position = body.at_node(middle)
+	check(right.global_position.distance_to(body.tip(TAIL)) > 0.2, "the middle is beyond both tip grab radii")
+	Buttons.injected[key] = true
+	await frames(3)
+	check(body.holders.get(TAIL) == [mine, 1, middle], "a grip halfway along the tail takes it")
+	right.global_position += PULL
+	await frames(4)
+	var offset := body.tip(TAIL) - body.at_node(middle)
+	check(body.at_node(middle).distance_to(right.global_position) < 0.005, "the middle bone follows the pull")
+	await frames(36)
+	check(body.at_node(middle).distance_to(right.global_position) < 0.005, "the middle bone stays in the hand")
+	check(offset.distance_to(body.tip(TAIL) - body.at_node(middle)) > MOVED, "the free end swings relative to the held bone")
+	Buttons.injected.erase(key)
+	right.global_position = away
+	await frames(90)
 	var trigger := Controls.key("tool", "right_hand")
 	right.global_position = body.tip(TAIL)
 	Buttons.injected[key] = true
@@ -96,7 +113,7 @@ func _run() -> void:
 	peer.pose(eyes, far, grasp)
 	await frames(2)
 	session._hold_physbone(PEER, 1, TAIL)
-	check(body.holders.get(TAIL) == [PEER, 1], "the owner gives the tail to another player's hand at it: %s" % body.holders)
+	check(body.holders.get(TAIL) == [PEER, 1, chain[-1]], "the owner gives the tail to another player's hand at it: %s" % body.holders)
 	await frames(2)
 	grasp.origin += PULL
 	peer.pose(eyes, far, grasp)
@@ -107,6 +124,11 @@ func _run() -> void:
 	check(body.holders.is_empty(), "another player's release clears the hold: %s" % body.holders)
 	peer.pose(eyes, far, far)
 	await frames(90)
+	grasp.origin = body.at_node(chain[1])
+	peer.pose(eyes, far, grasp)
+	session._hold_physbone(PEER, 1, TAIL)
+	check(body.holders.get(TAIL) == [PEER, 1, chain[1]], "a visitor can take the first movable bone")
+	session._hold_physbone(PEER, 1, -1)
 	grasp.origin = rest + Vector3(4, 0, 0)
 	peer.pose(eyes, far, grasp)
 	await frames(2)
@@ -151,23 +173,35 @@ func _run() -> void:
 	grasp.origin = rest
 	peer.pose(eyes, far, grasp)
 	await frames(2)
-	session._pose(eyes, far, grasp, Vector3.FORWARD, {TAIL: [0, 1]})
+	session._pose(eyes, far, grasp, Vector3.FORWARD, {TAIL: [0, 1, chain[-1]]})
 	session._targets.erase(0)
-	check(peer.holders.get(TAIL) == [0, 1], "a pose streams who holds its avatar's tail: %s" % peer.holders)
+	check(peer.holders.get(TAIL) == [0, 1, chain[-1]], "a pose streams who holds its avatar's tail: %s" % peer.holders)
 	await frames(2)
 	grasp.origin += PULL
 	peer.pose(eyes, far, grasp)
 	await frames(40)
 	pulled = peer.tip(TAIL).distance_to(rest)
 	check(pulled > MOVED * 2, "this client moves another avatar's tail with the hand its pose says holds it, %.3f m of %.3f" % [pulled, PULL.length()])
-	session._pose(eyes, far, grasp, Vector3.FORWARD, {peer.physbone_count(): [0, 1]})
+	session._pose(eyes, far, grasp, Vector3.FORWARD, {peer.physbone_count(): [0, 1, chain[-1]]})
 	session._targets.erase(0)
-	check(peer.holders.get(TAIL) == [0, 1], "a pose naming a PhysBone its avatar lacks is refused whole: %s" % peer.holders)
+	check(peer.holders.get(TAIL) == [0, 1, chain[-1]], "a pose naming a PhysBone its avatar lacks is refused whole: %s" % peer.holders)
+	for invalid in [chain[0], peer.evaluator.physbone_bones(EAR)[1]]:
+		session._pose(eyes, far, grasp, Vector3.FORWARD, {TAIL: [0, 1, invalid]})
+		check(peer.holders.get(TAIL) == [0, 1, chain[-1]], "a grip on the root or another chain is refused")
 	posed = peer.tip(TAIL)
 	session._pose(eyes, far, grasp, Vector3.FORWARD, {}, PackedFloat32Array(), Transform3D.IDENTITY, Transform3D.IDENTITY, 3, 0, 0.0, false, false, PackedInt32Array([TAIL]))
 	session._targets.erase(0)
 	await frames(60)
 	check(peer.holders.is_empty() and peer.tip(TAIL).distance_to(posed) < 0.01, "a remote pose request holds the released tip")
+	grasp.origin = peer.at_node(middle)
+	peer.pose(eyes, far, grasp)
+	session._pose(eyes, far, grasp, Vector3.FORWARD, {TAIL: [0, 1, middle]})
+	session._targets.erase(0)
+	await frames(3)
+	grasp.origin += PULL
+	peer.pose(eyes, far, grasp)
+	await frames(40)
+	check(peer.at_node(middle).distance_to(grasp.origin) < 0.005, "the peer's selected middle bone follows its hand")
 	peer.stand_in = true
 	session._pose(eyes, far, grasp, Vector3.FORWARD, {}, PackedFloat32Array(), Transform3D.IDENTITY, Transform3D.IDENTITY, 3, 0, 0.0, false, false, PackedInt32Array([peer.physbone_count()]))
 	check(session._targets.has(0) and peer.pose_requests.is_empty(), "a stand-in still follows tracking when the real avatar is posed")

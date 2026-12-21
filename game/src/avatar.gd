@@ -188,7 +188,7 @@ var menu: AvatarMenu
 var player := 0
 ## The other avatars' AvatarHands, for the next frame.
 var others: Array = []
-## Per PhysBone a hand holds: [peer, side].
+## Per PhysBone a hand holds: [peer, side, model node].
 var holders := {}
 ## Repeat pose requests until the next grip so a dropped release packet cannot lose one.
 var pose_requests := PackedInt32Array()
@@ -1096,6 +1096,19 @@ func grabbable(physbone: int, other: bool) -> bool:
 	return bool(worn.packed.json.physbones[physbone].grabbing["allowOthers" if other else "allowSelf"])
 
 
+## The root is anchored. Only the bones below it can follow a hand.
+func nearest_bone(physbone: int, hand: Vector3) -> int:
+	var bones := evaluator.physbone_bones(physbone)
+	var nearest := -1
+	var best := INF
+	for i in range(1, bones.size()):
+		var distance := at_node(bones[i]).distance_squared_to(hand)
+		if distance < best:
+			best = distance
+			nearest = bones[i]
+	return nearest
+
+
 ## Each PhysBone `at` names follows the hand holding it, at its place in the world there; the core filters pose requests by the releasing player.
 func grips(at: Dictionary) -> void:
 	for physbone: int in _gripped.keys():
@@ -1104,10 +1117,10 @@ func grips(at: Dictionary) -> void:
 			_gripped.erase(physbone)
 	for physbone: int in at:
 		if not _gripped.has(physbone):
-			var bones := evaluator.physbone_bones(physbone)
-			if bones.is_empty() or not evaluator.grab(physbone, bones[-1], at[physbone], holders[physbone][0] != player):
+			var holder: Array = holders[physbone]
+			if not evaluator.grab(physbone, holder[2], at[physbone], holder[0] != player):
 				continue
-			_gripped[physbone] = holders[physbone]
+			_gripped[physbone] = holder
 		evaluator.hold(physbone, at[physbone])
 
 

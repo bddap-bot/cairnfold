@@ -261,7 +261,7 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
 - **Seeing yourself.** The body uses the photo layer, so a camera sees the whole avatar
   while the wearer sees the meshes only its PhysBones move, such as the built-ins'
   tassels. PhysBones stay posed and simulated even without a
-  camera. Hands push chains aside and empty hands can grip a nearby tip, as each PhysBone
+  camera. Hands push chains aside and empty hands can grip a nearby bone, as each PhysBone
   allows; a held implement retains its own controls.
 - **Sending it.** The file goes once, reliably, to every player you meet, and again
   whenever it changes. It travels on its own ENet channel, so build commands never
@@ -348,13 +348,15 @@ view (`Avatar.hands_of`, `Session._grip_input`), the descriptor's hand and finge
 and the core pushes each chain whose collision filter admits their owner, as it does with the wearer's own, so a poke
 moves hair, ears or a tail.
 
-The wearer grants grabs. An empty hand gripping within 12 cm of a PhysBone's last bone takes the nearest one not
-already held whose grab filter lets that hand's player hold it (`allowSelf` for the wearer, `allowOthers` for anyone
-else); a stand-in body's are no one's. The request goes to the wearer, whose game checks that the hand is within
-20 cm of the tip, to allow for pose smoothing, that the PhysBone is free and that its filter allows the hand, and then
-records the hand as its holder (`Session._hold_physbone`). Holders travel in the wearer's pose packet (`_pose`), each
-PhysBone's index to a player and a hand; every game then has each held PhysBone follow its holder's hand where that
-game draws it (`Avatar.grips`). A grip keeps its initial offset unless the chain snaps to the hand. The chain's
+The wearer grants grabs. An empty hand takes the nearest movable bone within 12 cm on a free chain whose grab
+filter allows that player (`allowSelf` for the wearer, `allowOthers` for anyone else). The root stays anchored.
+A stand-in has no chains to grab. The request names the chain. The wearer's game checks availability and permission,
+then picks the nearest movable bone on that chain within 20 cm of the hand to allow for pose smoothing
+(`Session._hold_physbone`). The wearer's pose packet (`_pose`) maps each held PhysBone to the player, hand and
+model node. Each client moves the selected node with the hand it displays (`Avatar.grips`). The chain bends between
+the root and that node. Bones beyond it swing freely.
+
+A grip keeps its initial offset unless the chain snaps to the hand. The chain's
 grab movement controls how quickly it follows, and its stretch limit bounds how far it reaches.
 Hold the trigger while releasing the grip to request a pose. If the holder may pose that chain, the chain keeps
 that pose until a fresh hand contact or another grip. The wearer repeats the request in pose packets until the next

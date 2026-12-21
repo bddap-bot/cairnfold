@@ -3042,7 +3042,10 @@ func _spring_grab(s: Dictionary) -> void:
 	var deadline := Time.get_ticks_msec() + 5000
 	var held: Variant = null
 	while held == null and Time.get_ticks_msec() < deadline:
-		held = avatar.holders.find_key(mine)
+		for index in avatar.holders:
+			if avatar.holders[index].slice(0, 2) == mine:
+				held = index
+				break
 		await get_tree().process_frame
 	if held == null:
 		Buttons.injected.erase(key)

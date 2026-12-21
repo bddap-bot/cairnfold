@@ -844,7 +844,11 @@ func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vecto
 		return
 	for physbone in holders:
 		var holder: Variant = holders[physbone]
-		if not physbone is int or physbone < 0 or physbone >= avatar.physbone_count() or not holder is Array or holder.size() != 2 or not holder[0] is int or not holder[1] is int or holder[1] < 0 or holder[1] > 1:
+		if not physbone is int or physbone < 0 or physbone >= avatar.physbone_count() or not holder is Array or holder.size() != 3 or not holder[0] is int or not holder[1] is int or holder[1] < 0 or holder[1] > 1:
+			return
+		if not holder[2] is int or holder[2] < 0 or holder[2] >= avatar.worn.packed.bones.size():
+			return
+		if avatar.evaluator.physbone_bones(physbone).find(holder[2]) <= 0:
 			return
 	for index in pose_requests:
 		if index < 0 or index >= avatar.physbone_count() or holders.has(index):
@@ -901,7 +905,10 @@ func _grip_input() -> void:
 				for physbone in avatar.physbone_count():
 					if avatar.holders.has(physbone) or not avatar.grabbable(physbone, id != mine):
 						continue
-					var distance := avatar.tip(physbone).distance_to(hand.global_position)
+					var node := avatar.nearest_bone(physbone, hand.global_position)
+					if node < 0:
+						continue
+					var distance := avatar.at_node(node).distance_to(hand.global_position)
 					if distance < nearest:
 						nearest = distance
 						selected = [id, physbone]
@@ -955,15 +962,18 @@ func _hold_physbone(peer: int, side: int, physbone: int, pose := false) -> void:
 	if side < 0 or side > 1:
 		return
 	for held in rig.body.holders.keys():
-		if rig.body.holders[held] == [peer, side]:
+		if rig.body.holders[held].slice(0, 2) == [peer, side]:
 			rig.body.holders.erase(held)
 			if physbone == -1 and pose:
 				rig.body.pose_requests.append(held)
 	if physbone < 0 or physbone >= rig.body.physbone_count() or rig.body.holders.has(physbone) or not rig.body.grabbable(physbone, peer != multiplayer.get_unique_id()):
 		return
 	var hand: Variant = _grip_hand(peer, side)
-	if hand != null and hand.distance_to(rig.body.tip(physbone)) < 0.2:
+	if hand == null:
+		return
+	var node := rig.body.nearest_bone(physbone, hand)
+	if node >= 0 and hand.distance_to(rig.body.at_node(node)) < 0.2:
 		var request := rig.body.pose_requests.find(physbone)
 		if request >= 0:
 			rig.body.pose_requests.remove_at(request)
-		rig.body.holders[physbone] = [peer, side]
+		rig.body.holders[physbone] = [peer, side, node]
