@@ -188,7 +188,8 @@ var menu: AvatarMenu
 var player := 0
 ## The other avatars' AvatarHands, for the next frame.
 var others: Array = []
-## Per PhysBone a hand holds: [peer, side, model node].
+var capsules: Array[PackedVector4Array] = [PackedVector4Array(), PackedVector4Array()]
+## Per held PhysBone, [peer, side, model node] and for tracked hands the capsule start index and fraction along it.
 var holders := {}
 ## Repeat pose requests until the next grip so a dropped release packet cannot lose one.
 var pose_requests := PackedInt32Array()
@@ -1096,17 +1097,31 @@ func grabbable(physbone: int, other: bool) -> bool:
 	return bool(worn.packed.json.physbones[physbone].grabbing["allowOthers" if other else "allowSelf"])
 
 
-## The root is anchored. Only the bones below it can follow a hand.
-func nearest_bone(physbone: int, hand: Vector3) -> int:
+func track_hand(side: int, shape: PackedVector4Array) -> void:
+	if capsules[side].is_empty() and shape.is_empty():
+		return
+	capsules[side] = shape
+	evaluator.track_hand(side == 1, shape)
+
+
+## The root is anchored. Return the distance and movable node, plus the point of contact for a tracked grip.
+func nearest_bone(physbone: int, shape: PackedVector4Array, reach: float) -> Array:
 	var bones := evaluator.physbone_bones(physbone)
-	var nearest := -1
-	var best := INF
-	for i in range(1, bones.size()):
-		var distance := at_node(bones[i]).distance_squared_to(hand)
-		if distance < best:
-			best = distance
-			nearest = bones[i]
-	return nearest
+	var tracked := shape.size() > 2
+	# Grip selection uses the component's base radius as clearance, bounded by the grip reach.
+	var best := minf(reach, worn.packed.json.physbones[physbone].radius.value) if tracked else reach
+	var hit := []
+	for k in range(0, shape.size(), 2):
+		var a := HandShape.point(shape, k)
+		var axis := HandShape.point(shape, k + 1) - a
+		for i in range(1, bones.size()):
+			var offset := at_node(bones[i]) - a
+			var t := clampf(offset.dot(axis) / axis.length_squared(), 0.0, 1.0) if axis.length_squared() > 0.0 else 0.0
+			var distance := offset.distance_to(axis * t) - shape[k].w
+			if distance < best:
+				best = distance
+				hit = [best, bones[i], k, t] if tracked else [best, bones[i]]
+	return hit
 
 
 ## Each PhysBone `at` names follows the hand holding it, at its place in the world there; the core filters pose requests by the releasing player.

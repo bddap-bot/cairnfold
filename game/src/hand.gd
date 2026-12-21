@@ -103,6 +103,7 @@ var held_still := false:
 		_follow()
 ## Driven by its joints, not a controller (docs: "Tracked hands"): pose is the palm, inputs come from `gesture`.
 var bare := false
+var capsules := PackedVector4Array()
 ## `HandShape.read`; presses the input `Controls.HAND` gives it.
 var gesture := ""
 ## Rig-space point where the bare hand's little finger pinched: the stick's centre.
@@ -542,6 +543,7 @@ func _read_hand(delta: float) -> void:
 		joints = _runtime_joints(t)
 		own = not joints.is_empty() and _own(t)
 	shaped = [] if own else joints
+	capsules = HandShape.capsules(joints if own else [])
 	_curl(joints, delta)
 	var was := bare
 	bare = own

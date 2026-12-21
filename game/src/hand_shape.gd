@@ -20,6 +20,59 @@ const CHAINS := [[2, 3, 4, 5], [6, 7, 8, 9, 10], [11, 12, 13, 14, 15], [16, 17, 
 const CLOSED := [PI * 0.5, PI * 1.3, PI * 1.3, PI * 1.3, PI * 1.3]
 
 
+## World-space axis endpoints with radius in w. Empty leaves that side's descriptor colliders in place.
+## The automatic palm spans the knuckles. Each finger starts at the intermediate joint and runs to the
+## measured tip, with the automatic radius from the intermediate-to-distal length (Avatar Workshop, model.md).
+static func capsules(joints: Array) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	if joints.is_empty():
+		return out
+	var wrist: Vector3 = joints[WRIST].origin
+	var mid := Vector3.ZERO
+	for tip: int in TIPS.values():
+		mid += joints[tip - 3].origin
+	mid /= TIPS.size()
+	var centre := wrist.lerp(mid, 0.85)
+	var radius := wrist.distance_to(mid) * 0.25
+	var across: Vector3 = (joints[TIPS.little - 3].origin - joints[TIPS.index - 3].origin).normalized() * radius
+	_append(out, centre - across, centre + across, radius)
+	for tip: int in TIPS.values():
+		var start: Vector3 = joints[tip - 2].origin
+		_append(out, start, joints[tip].origin, start.distance_to(joints[tip - 1].origin) * 0.4)
+	return out
+
+
+## For grip queries a controller reaches from a single point. Its pushes use the descriptor in the core.
+static func grip_shape(controller: Vector3, tracked: PackedVector4Array) -> PackedVector4Array:
+	if not tracked.is_empty():
+		return tracked
+	var out := PackedVector4Array()
+	_append(out, controller, controller, 0.0)
+	return out
+
+
+static func _append(out: PackedVector4Array, a: Vector3, b: Vector3, radius: float) -> void:
+	out.append(Vector4(a.x, a.y, a.z, radius))
+	out.append(Vector4(b.x, b.y, b.z, radius))
+
+
+static func point(shape: PackedVector4Array, index: int) -> Vector3:
+	var v := shape[index]
+	return Vector3(v.x, v.y, v.z)
+
+
+static func valid_capsules(shape: PackedVector4Array, palm: Vector3) -> bool:
+	if shape.is_empty():
+		return true
+	if shape.size() != 2 * (1 + TIPS.size()):
+		return false
+	for i in shape.size():
+		var v := shape[i]
+		if not v.is_finite() or v.w < 0.0 or v.w > 0.05 * Rig.FITS.y or v.w != shape[i & ~1].w or point(shape, i).distance_to(palm) > Rig.FITS.y * 0.3:
+			return false
+	return true
+
+
 static func curls(joints: Array) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	for f in 5:

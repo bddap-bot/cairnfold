@@ -305,7 +305,7 @@ func _process(delta: float) -> void:
 		if _sent_held.is_empty() or range(items.size()).any(func(i: int) -> bool: return not HeldItem.same(items[i], _sent_held[i])):
 			_held.rpc(items)
 			_sent_held = items
-		_pose.rpc(rig.head.global_transform, rig.left.body.global_transform, rig.right.body.global_transform, rig.gaze.look, rig.body.holders, rig.left.curls + rig.right.curls, rig.left.palm, rig.right.palm, rig.tracked_hands(), rig.speech.viseme, rig.speech.voice, get_viewport().use_xr, get_tree().paused, rig.body.pose_requests)
+		_pose.rpc(rig.head.global_transform, rig.left.body.global_transform, rig.right.body.global_transform, rig.gaze.look, rig.body.holders, rig.left.curls + rig.right.curls, rig.left.palm, rig.right.palm, rig.tracked_hands(), rig.speech.viseme, rig.speech.voice, get_viewport().use_xr, get_tree().paused, rig.body.pose_requests, rig.left.capsules, rig.right.capsules)
 	var k := 1.0 - exp(-FOLLOW * delta)
 	for id in _targets:
 		var a: Avatar = avatars[id]
@@ -620,6 +620,8 @@ func _dress(id: int, scene: Avatar.Worn, key: String, whole: bool) -> void:
 	if old != null:
 		a.posture.take(old.posture)
 		a.palms = old.palms
+		for side in 2:
+			a.track_hand(side, old.capsules[side])
 		a.pose(old.eyes, old.hands[0], old.hands[1], old.look)
 		old.queue_free()
 	add_child(a)
@@ -823,8 +825,8 @@ func held_items() -> Array:
 
 ## `look` is in the head's frame; each palm is relative to its hand.
 @rpc("any_peer", "unreliable_ordered")
-func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vector3, holders := {}, fingers := PackedFloat32Array(), left_palm := Transform3D(), right_palm := Transform3D(), tracked := 3, viseme := 0, voice := 0.0, vr := false, away := false, pose_requests := PackedInt32Array()) -> void:
-	world.hear("_pose", [eyes, left, right, look, holders, fingers, left_palm, right_palm, tracked, viseme, voice, vr, away, pose_requests])
+func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vector3, holders := {}, fingers := PackedFloat32Array(), left_palm := Transform3D(), right_palm := Transform3D(), tracked := 3, viseme := 0, voice := 0.0, vr := false, away := false, pose_requests := PackedInt32Array(), left_shape := PackedVector4Array(), right_shape := PackedVector4Array()) -> void:
+	world.hear("_pose", [eyes, left, right, look, holders, fingers, left_palm, right_palm, tracked, viseme, voice, vr, away, pose_requests, left_shape, right_shape])
 	if tracked < 0 or tracked > 3 or viseme < 0 or viseme > 14 or not (voice >= 0.0 and voice <= 1.0):
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -834,6 +836,8 @@ func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vecto
 	for t in [left_palm, right_palm]:
 		if not (t.is_finite() and absf(t.basis.determinant()) > 1e-3 and t.origin.length() < PALM_REACH):
 			return
+	if not HandShape.valid_capsules(left_shape, left.origin) or not HandShape.valid_capsules(right_shape, right.origin):
+		return
 	if not (avatars.has(id) and look.is_finite() and look.length() > 0.1):
 		return
 	var avatar: Avatar = avatars[id]
@@ -844,7 +848,11 @@ func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vecto
 		return
 	for physbone in holders:
 		var holder: Variant = holders[physbone]
-		if not physbone is int or physbone < 0 or physbone >= avatar.physbone_count() or not holder is Array or holder.size() != 3 or not holder[0] is int or not holder[1] is int or holder[1] < 0 or holder[1] > 1:
+		if not physbone is int or not (0 <= physbone and physbone < avatar.physbone_count()):
+			return
+		if not holder is Array or holder.size() not in [3, 5] or not holder[0] is int or not holder[1] is int or holder[1] < 0 or holder[1] > 1:
+			return
+		if holder.size() == 5 and (not holder[3] is int or holder[3] < 0 or holder[3] > 2 * HandShape.TIPS.size() or holder[3] % 2 != 0 or not holder[4] is float or not (holder[4] >= 0.0 and holder[4] <= 1.0)):
 			return
 		if not holder[2] is int or holder[2] < 0 or holder[2] >= avatar.worn.packed.bones.size():
 			return
@@ -853,6 +861,8 @@ func _pose(eyes: Transform3D, left: Transform3D, right: Transform3D, look: Vecto
 	for index in pose_requests:
 		if index < 0 or index >= avatar.physbone_count() or holders.has(index):
 			return
+	avatar.track_hand(0, left_shape)
+	avatar.track_hand(1, right_shape)
 	avatar.pose_requests = pose_requests
 	avatar.holders = holders
 	if fingers.size() != 10 or not Array(fingers).all(func(c: float) -> bool: return c >= 0.0 and c <= 1.0):
@@ -890,6 +900,7 @@ func _grip_input() -> void:
 	choices[mine] = rig.body
 	for side in rig.hands.size():
 		var hand := rig.hands[side]
+		rig.body.track_hand(side, hand.capsules)
 		var buttons := hand.buttons
 		var selected: Array = _grip_hands[side]
 		if not selected.is_empty() and (not active or not buttons.held("grab") or not hand.tracked() or hand.picking or hand.tool != Hand.Tool.NONE):
@@ -897,7 +908,8 @@ func _grip_input() -> void:
 			_grip_hands[side] = []
 			selected = []
 		if active and selected.is_empty() and buttons.pressed("grab") and hand.tracked() and not hand.picking and hand.tool == Hand.Tool.NONE and not hand.taken():
-			var nearest := 0.12
+			var shape := HandShape.grip_shape(hand.global_position, hand.capsules)
+			var nearest := INF
 			for id: int in choices:
 				var avatar: Avatar = choices[id]
 				if avatar.stand_in or not avatar.is_visible_in_tree():
@@ -905,12 +917,9 @@ func _grip_input() -> void:
 				for physbone in avatar.physbone_count():
 					if avatar.holders.has(physbone) or not avatar.grabbable(physbone, id != mine):
 						continue
-					var node := avatar.nearest_bone(physbone, hand.global_position)
-					if node < 0:
-						continue
-					var distance := avatar.at_node(node).distance_to(hand.global_position)
-					if distance < nearest:
-						nearest = distance
+					var hit := avatar.nearest_bone(physbone, shape, 0.12)
+					if not hit.is_empty() and hit[0] < nearest:
+						nearest = hit[0]
 						selected = [id, physbone]
 			if not selected.is_empty():
 				_grip_hands[side] = selected
@@ -919,7 +928,7 @@ func _grip_input() -> void:
 			hand.hold()
 	for physbone: int in rig.body.holders.keys():
 		var holder: Array = rig.body.holders[physbone]
-		if _grip_hand(holder[0], holder[1]) == null:
+		if _grip_hand(holder[0], holder[1], holder) == null:
 			rig.body.holders.erase(physbone)
 	var hands := {}
 	for id: int in choices:
@@ -933,29 +942,44 @@ func _grip_input() -> void:
 		var at := {}
 		for physbone: int in a.holders:
 			var holder: Array = a.holders[physbone]
-			var hand: Variant = _grip_hand(holder[0], holder[1])
+			var hand: Variant = _grip_hand(holder[0], holder[1], holder)
 			if hand != null:
 				at[physbone] = hand
 		a.grips(at)
 
 
-func _grip_hand(peer: int, side: int) -> Variant:
+func _grip_hand(peer: int, side: int, holder := []) -> Variant:
+	var avatar: Avatar = rig.body if peer == multiplayer.get_unique_id() else avatars.get(peer)
+	if avatar == null or (peer == multiplayer.get_unique_id() and not rig.hands[side].tracked()):
+		return null
+	var shape := avatar.capsules[side]
+	if holder.size() == 5:
+		if shape.is_empty():
+			return null
+		return HandShape.point(shape, holder[3]).lerp(HandShape.point(shape, holder[3] + 1), holder[4])
 	if peer == multiplayer.get_unique_id():
-		return rig.hands[side].global_position if rig.hands[side].tracked() else null
-	return (avatars[peer] as Avatar).hands[side].origin if avatars.has(peer) else null
+		return rig.hands[side].global_position
+	return avatar.hands[side].origin
 
 
 func _grip_request(owner: int, side: int, physbone: int, pose := false) -> void:
 	if owner == multiplayer.get_unique_id():
 		_hold_physbone(owner, side, physbone, pose)
 	elif owner in multiplayer.get_peers():
-		_grab_physbone.rpc_id(owner, side, physbone, pose)
+		# The reliable press can precede the pose that first puts a finger in contact.
+		var hand := rig.hands[side]
+		_grab_physbone.rpc_id(owner, side, physbone, pose, hand.global_position, hand.capsules)
 
 
 @rpc("any_peer", "reliable")
-func _grab_physbone(side: int, physbone: int, pose := false) -> void:
-	world.hear("_grab_physbone", [side, physbone, pose])
-	_hold_physbone(multiplayer.get_remote_sender_id(), side, physbone, pose)
+func _grab_physbone(side: int, physbone: int, pose: bool, palm: Vector3, shape: PackedVector4Array) -> void:
+	world.hear("_grab_physbone", [side, physbone, pose, palm, shape])
+	var peer := multiplayer.get_remote_sender_id()
+	if physbone >= 0:
+		if not avatars.has(peer) or side < 0 or side > 1 or not ROAM.has_point(palm) or not palm.is_finite() or not HandShape.valid_capsules(shape, palm):
+			return
+		(avatars[peer] as Avatar).track_hand(side, shape)
+	_hold_physbone(peer, side, physbone, pose)
 
 
 func _hold_physbone(peer: int, side: int, physbone: int, pose := false) -> void:
@@ -971,9 +995,10 @@ func _hold_physbone(peer: int, side: int, physbone: int, pose := false) -> void:
 	var hand: Variant = _grip_hand(peer, side)
 	if hand == null:
 		return
-	var node := rig.body.nearest_bone(physbone, hand)
-	if node >= 0 and hand.distance_to(rig.body.at_node(node)) < 0.2:
+	var avatar: Avatar = rig.body if peer == multiplayer.get_unique_id() else avatars[peer]
+	var hit := rig.body.nearest_bone(physbone, HandShape.grip_shape(hand, avatar.capsules[side]), 0.2)
+	if not hit.is_empty():
 		var request := rig.body.pose_requests.find(physbone)
 		if request >= 0:
 			rig.body.pose_requests.remove_at(request)
-		rig.body.holders[physbone] = [peer, side, node]
+		rig.body.holders[physbone] = [peer, side] + hit.slice(1)
