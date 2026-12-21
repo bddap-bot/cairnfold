@@ -118,6 +118,8 @@ same() {
 if [ "${2:-}" = --android ]; then
   device=quest
   apk=$3
+  build=$("$here/quest-install.sh" --version "$apk")
+  same "$build" --short HEAD
   pkg=$("$here/quest-install.sh" --package "$apk")
   # The game makes its own output dir: on a Quest 3 it cannot write into one the shell made.
   files=/sdcard/Android/data/$pkg/files
@@ -136,22 +138,12 @@ if [ "${2:-}" = --android ]; then
   # which the setup and each try's clear below push out or erase, hold its start.
   adb shell "logcat -b all -d -v threadtime -v epoch > $log; true" && adb pull "$log" "$out/logcat-before.txt" > /dev/null 2>&1 || true
   rig=$(adb shell getprop ro.product.model | tr -d '\r' | tr 'A-Z ' 'a-z-')
+  "$here/quest-install.sh" "$apk"
   saves=
   if [ "${CAIRNFOLD_COLD:-0}" = 1 ]; then
     saves=$out/saves
     "$here/quest-install.sh" --backup "$saves" "$apk"
-    adb shell pm clear "$pkg" > /dev/null
   fi
-  "$here/quest-install.sh" "$apk"
-  build=$(adb shell dumpsys package "$pkg" | sed -n 's/.*versionName=//p' | head -1 | tr -d '\r')
-  same "$build" --short HEAD
-  adb shell "rm -rf $dir $files/replay"
-  adb push "$out/stress.json" "$files/bench.json" > /dev/null
-  if [ -n "$replay" ]; then
-    for chunk in "$(dirname "$replay")/$session"-*.jsonl; do adb push "$chunk" "$files/replay/${chunk##*/}" > /dev/null; done
-  fi
-  [ -z "${CAIRNFOLD_GUEST_AVATAR:-}" ] || adb push "$CAIRNFOLD_GUEST_AVATAR" "$dir/guest.vrm" > /dev/null
-  [ -z "${CAIRNFOLD_CONTROL_AVATAR:-}" ] || adb push "$CAIRNFOLD_CONTROL_AVATAR" "$dir/control.vrm" > /dev/null
   # Unworn, the Guardian's lost-tracking dialog is drawn beside the game at the cost of its GPU time. Level 4 is the
   # highest clock sustained warm; left free the GPU moves between 525 and 587 MHz as it warms, and runs stop comparing.
   held_props="guardian_pause=1 cpuLevel=4 gpuLevel=4"
@@ -169,6 +161,14 @@ if [ "${2:-}" = --android ]; then
     stop
   }
   trap restore_headset EXIT
+  [ -z "$saves" ] || adb shell pm clear "$pkg" > /dev/null
+  adb shell "rm -rf $dir $files/replay"
+  adb push "$out/stress.json" "$files/bench.json" > /dev/null
+  if [ -n "$replay" ]; then
+    for chunk in "$(dirname "$replay")/$session"-*.jsonl; do adb push "$chunk" "$files/replay/${chunk##*/}" > /dev/null; done
+  fi
+  [ -z "${CAIRNFOLD_GUEST_AVATAR:-}" ] || adb push "$CAIRNFOLD_GUEST_AVATAR" "$dir/guest.vrm" > /dev/null
+  [ -z "${CAIRNFOLD_CONTROL_AVATAR:-}" ] || adb push "$CAIRNFOLD_CONTROL_AVATAR" "$dir/control.vrm" > /dev/null
   for kv in $held_props; do adb shell "setprop debug.oculus.${kv%%=*} ${kv#*=}"; done
   adb shell am broadcast -a com.oculus.vrpowermanager.prox_close > /dev/null
   for _ in $(seq 30); do

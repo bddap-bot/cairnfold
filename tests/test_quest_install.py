@@ -39,6 +39,8 @@ FAKE_ADB = textwrap.dedent('''\
             sys.exit(1)
         shutil.copytree(on_device(args[1]), args[2], dirs_exist_ok=True)
     elif args[0] == 'push':
+        if fail == 'stage' and args[2].endswith('/bench.json'):
+            sys.exit(43)
         refused = root + '/refused-pushes'
         if fail == 'push' or (os.path.getsize(refused) if os.path.exists(refused) else 0) < int(os.environ.get('FAKE_REFUSE', 0)):
             with open(refused, 'a') as f:
@@ -68,6 +70,15 @@ FAKE_ADB = textwrap.dedent('''\
                         f.write(b'!')
     elif args[0] == 'shell' and (fail == 'shell' or fail == 'shell-after-uninstall' and 'uninstall' in open(root + '/adb.log').read()):
         sys.exit('error: closed')
+    elif args[:3] == ['shell', 'pm', 'clear']:
+        shutil.rmtree(files_of(args[3]))
+        if fail == 'clear':
+            sys.exit(42)
+    elif args[:3] == ['shell', 'dumpsys', 'package']:
+        print('versionName=' + os.environ['FAKE_VERSION'])
+    elif args[0] == 'shell' and (args[1].startswith(('logcat ', 'getprop', 'setprop ')) or
+                                 args[1:3] in (['am', 'broadcast'], ['am', 'force-stop'])):
+        pass
     elif args[0] == 'shell':
         sys.exit(subprocess.run(['sh', '-c', ' '.join(args[1:]).replace('/sdcard', root + '/sdcard')]).returncode)
     else:
@@ -75,8 +86,8 @@ FAKE_ADB = textwrap.dedent('''\
     ''')
 
 
-def apk(path, package, quest=True):
-    strings = ['manifest', 'package', package] + ['com.oculus.intent.category.VR'] * quest
+def apk(path, package, quest=True, version="1"):
+    strings = ['manifest', 'package', package, 'versionName', version] + ['com.oculus.intent.category.VR'] * quest
     offsets, data = [], b''
     for t in strings:
         offsets.append(len(data))
@@ -86,7 +97,8 @@ def apk(path, package, quest=True):
     pool = struct.pack('<HHIIIIII', 0x0001, 28, start + len(data), len(strings), 0, 0, start, 0)
     pool += b''.join(struct.pack('<I', o) for o in offsets) + data
     attr = struct.pack('<IIIHBBI', 0xFFFFFFFF, 1, 2, 8, 0, 0x03, 2)
-    tag = struct.pack('<IIIIHHHHHH', 0, 0xFFFFFFFF, 0xFFFFFFFF, 0, 20, 20, 1, 0, 0, 0) + attr
+    attr += struct.pack('<IIIHBBI', 0xFFFFFFFF, 3, 0xFFFFFFFF, 8, 0, 0x03, 4)
+    tag = struct.pack('<IIIIHHHHHH', 0, 0xFFFFFFFF, 0xFFFFFFFF, 0, 20, 20, 2, 0, 0, 0) + attr
     tag = struct.pack('<HHI', 0x0102, 16, 8 + len(tag)) + tag
     body = pool + tag
     with zipfile.ZipFile(path, 'w') as z:
@@ -130,6 +142,47 @@ class QuestInstallKeepsSaves(unittest.TestCase):
         path = apk(self.root / 'old.apk', package, quest)
         env = {'FAKE_UPDATE': 'Failure [INSTALL_FAILED_VERSION_DOWNGRADE]', **env}
         return subprocess.run([str(script), str(path)], env=dict(self.env, **env), capture_output=True, text=True)
+
+    def test_cold_bench_checks_before_clear_and_restores_even_if_clear_reports_failure(self):
+        scripts = self.root / 'scripts'
+        scripts.mkdir()
+        for name in ('bench.sh', 'records.sh', 'quest-install.sh'):
+            shutil.copy(script.with_name(name), scripts)
+        scene = self.root / 'demo/stress.json'
+        scene.parent.mkdir()
+        scene.write_text('[]')
+
+        def git(*args):
+            return subprocess.check_output(['git', *args], cwd=self.root, text=True).strip()
+
+        git('init', '-q')
+        git('add', 'scripts', 'demo')
+        git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qm', 'fixture')
+        version = git('rev-parse', '--short', 'HEAD')
+        path = apk(self.root / 'bench.apk', self.files.parent.name, version=version)
+        env = {k: v for k, v in self.env.items() if not k.startswith('CAIRNFOLD_')}
+        env.update(CAIRNFOLD_COLD='1', FAKE_VERSION=version, FAKE_UPDATE='Success')
+        scene.write_text('[{}]')
+        git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qam', 'different scene')
+        for failure in ('tree', 'clear', 'stage'):
+            with self.subTest(failure=failure):
+                env['FAKE_FAIL'] = failure
+                (self.files / 'gardens').mkdir(parents=True, exist_ok=True)
+                (self.files / 'gardens/1.save').write_bytes(b'the players\x00 garden')
+                scene.write_text('[{}]' if failure == 'tree' else '[]')
+                log = self.quest / 'adb.log'
+                log.write_text('')
+                run = subprocess.run([scripts / 'bench.sh', self.root / failure, '--android', path],
+                                     env=env, capture_output=True, text=True, timeout=15)
+                if failure == 'tree':
+                    self.assertEqual(run.returncode, 1, run.stderr)
+                    self.assertIn('records: this checkout', run.stderr)
+                    self.assertNotIn('install -r', log.read_text())
+                    self.assertNotIn('pm clear', log.read_text())
+                else:
+                    self.assertEqual(run.returncode, 42 if failure == 'clear' else 43, run.stderr)
+                    self.assertIn('pm clear', log.read_text())
+                self.assertEqual((self.files / 'gardens/1.save').read_bytes(), b'the players\x00 garden')
 
     def test_an_update_adb_accepts_leaves_the_saves_where_they_are(self):
         run = self.install(FAKE_UPDATE='Success')

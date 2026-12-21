@@ -4,6 +4,7 @@
 #                                   the files folder: the saves go under $CAIRNFOLD_QUEST_SAVES first and back after
 #   quest-install.sh --backup|--restore DIR [APK]   copies the saves of APK's package (else the game's) to DIR, or back
 #   quest-install.sh --package APK  prints the package every step acts on, so a renamed build leaves the game be
+#   quest-install.sh --version APK  prints the build revision before installation
 # All but --package refuse a non-Quest APK: the Lepton APK shares the Quest build's package and version code.
 # A failed read of the device stops the run before any uninstall. A save is only an entry of $game_paths, never what
 # the shell pushes beside them (bench output, launch arguments).
@@ -12,7 +13,7 @@ pkg=io.github.bddapbot.cairnfold
 # garden.save and garden.save.bad are a garden kept from before the shelf of gardens: an uninstall would erase it.
 game_paths="garden.save garden.save.bad gardens avatars record-sessions sessions"
 
-package() {
+manifest() {
   python3 - "$@" <<'PY'
 import struct, sys, zipfile
 x = zipfile.ZipFile(sys.argv[1]).read("AndroidManifest.xml")
@@ -34,29 +35,34 @@ while at < len(x):
             else:
                 n = struct.unpack_from("<H", x, p)[0]
                 strings.append(x[p + 2:p + 2 + 2 * n].decode("utf-16le"))
-        if sys.argv[2:] == ["quest"] and "com.oculus.intent.category.VR" not in strings:
+        if "quest" in sys.argv[2:] and "com.oculus.intent.category.VR" not in strings:
             sys.exit(f"quest-install: {sys.argv[1]} is no Quest APK: its manifest lacks com.oculus.intent.category.VR")
     elif kind == 0x0102 and strings[struct.unpack_from("<I", x, at + 20)[0]] == "manifest":
+        field = "versionName" if "--version" in sys.argv[2:] else "package"
         first, step, count = struct.unpack_from("<HHH", x, at + 24)
         for i in range(count):
             a = at + 16 + first + i * step
-            if strings[struct.unpack_from("<I", x, a + 4)[0]] == "package":
-                print(strings[struct.unpack_from("<I", x, a + 8)[0]])
+            if strings[struct.unpack_from("<I", x, a + 4)[0]] == field:
+                print(strings[struct.unpack_from("<I", x, a + 16)[0]])
                 sys.exit(0)
+        sys.exit(f"no {field} in the manifest")
     at += size
-sys.exit("no package in the manifest")
+sys.exit("no manifest")
 PY
 }
 
 if [ "$1" = --package ]; then
-  package "$2"
+  manifest "$2"
+  exit 0
+elif [ "$1" = --version ]; then
+  manifest "$2" quest --version
   exit 0
 fi
 case $1 in
   --backup | --restore) apk=${3:-} ;;
   *) apk=$1 ;;
 esac
-[ -z "$apk" ] || pkg=$(package "$apk" quest)
+[ -z "$apk" ] || pkg=$(manifest "$apk" quest)
 files=/sdcard/Android/data/$pkg/files
 
 backup() {
