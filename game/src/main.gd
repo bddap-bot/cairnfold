@@ -282,8 +282,9 @@ func _ready() -> void:
 			return
 		add_child(CameraPath.new(keys, rig.head))
 	if args.has("script"):
-		var driver := Driver.new(self, Driver.read(args.script))
-		driver.finished.connect(func() -> void: if driver.failed: finish(1))
+		var driver := Driver.new(self, [])
+		driver.steps = Driver.read(args.script, driver._fail)
+		driver.finished.connect(func() -> void: if driver.failed: finish.call_deferred(1))
 		add_child(driver)
 	if args.has("quit-after"):
 		get_tree().create_timer(float(args["quit-after"])).timeout.connect(finish)

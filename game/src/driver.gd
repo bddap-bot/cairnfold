@@ -46,9 +46,11 @@ func _init(owner: Main, script: Array) -> void:
 	steps = script
 
 
-static func read(path: String) -> Array:
+static func read(path: String, fail: Callable = push_error) -> Array:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	assert(parsed is Array, "script %s is not a JSON array" % path)
+	if not parsed is Array:
+		fail.call("script %s is not a JSON array" % path)
+		return []
 	return parsed
 
 
@@ -75,10 +77,11 @@ func _run() -> void:
 		for s: Dictionary in [step] + step.get("build", []):
 			if not has_method("_" + s.op):
 				_fail("no op %s" % s.op)
-	await _drawing()
-	if main.get_viewport().use_xr:
-		for s in HELD:
-			await _hold_pose(s)
+	if not failed:
+		await _drawing()
+		if main.get_viewport().use_xr:
+			for s in HELD:
+				await _hold_pose(s)
 	for step in steps:
 		if failed:
 			break
@@ -899,7 +902,9 @@ func _pond(s: Dictionary) -> void:
 func _wade(s: Dictionary) -> void:
 	var path := _path(s)
 	var pond: PondWater = main.water.pond_at(path[0].x, path[0].z)
-	assert(pond != null, "wade: no pond at %s" % path[0])
+	if pond == null:
+		_fail("wade: no pond at %s" % path[0])
+		return
 	var y: float = pond.surface_y() + s.get("y", 0.0)
 	var t := 0.0
 	var seconds: float = s.get("seconds", 2.0)
@@ -1585,6 +1590,9 @@ func _until(s: Dictionary) -> void:
 			for o in main.wildlife.offers():
 				if o is Dish if s.fed == "dish" else o is Hand:
 					_flock_near(o.global_position, Birds.appetite.notice)
+					if failed:
+						_waiting = {}
+						return
 		t += await _tick()
 	_waiting = {}
 	_fail("until %s timed out" % s)
@@ -2229,7 +2237,9 @@ static func daubs(n: int) -> Array:
 func _wear(s: Dictionary) -> void:
 	var bytes := Avatar.file_bytes(s.file) if s.has("file") else PackedByteArray()
 	var scene := Avatar.read(bytes) if not bytes.is_empty() else null
-	assert(scene != null or not s.has("file"), "driver: %s was not read as an avatar" % s.get("file"))
+	if s.has("file") and scene == null:
+		_fail("%s was not read as an avatar" % s.file)
+		return
 	main.session.put_on.call_deferred(scene, Session.sha256(bytes) if s.has("file") else "", bytes, int(s.get("avatar", 0)), Color(s.get("tint", "#d9824b")))
 	await _frames(2)
 
@@ -2761,13 +2771,16 @@ func _befriend(s: Dictionary) -> void:
 	var elapsed := 0.0
 	while flock.birds.is_empty() and elapsed < 240.0:
 		elapsed += await _tick()
-	assert(not flock.birds.is_empty(), "no conure arrived")
 	var available := flock.birds.filter(func(b: Birds.Bird) -> bool: return not b.carried)
-	assert(not available.is_empty(), "no free bird")
+	if available.is_empty():
+		_fail("no free bird")
+		return
 	var bird: Birds.Bird = available[0]
 	while bird.state != Birds.State.PERCH and elapsed < 260.0:
 		elapsed += await _tick()
-	assert(bird.state == Birds.State.PERCH, "bird did not land")
+	if bird.state != Birds.State.PERCH:
+		_fail("bird did not land")
+		return
 	h.tool = Hand.Tool.SEEDS
 	h.held_still = true
 	h.global_transform = Transform3D(Basis.IDENTITY, bird.node.global_position + Vector3(0.2, -0.15, 0.2))
@@ -2895,6 +2908,8 @@ func _shoulder_bird(s: Dictionary) -> void:
 	var head := main.rig.head.global_position
 	while elapsed < 120.0:
 		_flock_near(head, Birds.FOLLOW_FROM)
+		if failed:
+			return
 		if s.get("trust", false):
 			for b in flock.birds:
 				if b.state == Birds.State.PERCH:
@@ -2911,7 +2926,7 @@ func _shoulder_bird(s: Dictionary) -> void:
 		if was < 20.0 and elapsed >= 20.0:
 			for b in flock.birds:
 				print("conure: %s, affection %.2f, away %.1f s, %.1f m off, asleep %s, head under water %s" % [Birds.State.keys()[b.state], b.affection, b.away, b.node.position.distance_to(main.rig.head.global_position), main.wildlife.asleep(), main.rig.under])
-	assert(false, "no conure came to the shoulder")
+	_fail("no conure came to the shoulder")
 
 
 ## A conure bound within `reach` may perch farther off before it comes.
@@ -2927,13 +2942,17 @@ func _flock_near(at: Vector3, reach: float) -> void:
 			if p.distance_to(at) < best:
 				best = p.distance_to(at)
 				nearest = site
-	assert(nearest != null, "no perch within %.1f m of %s for a conure" % [reach, at])
+	if nearest == null:
+		_fail("no perch within %.1f m of %s for a conure" % [reach, at])
+		return
 	flock.arrive(nearest)
 
 
 func _bird_smear(s: Dictionary) -> void:
 	var h := _hand(s)
-	assert(h.carried != null, "no held bird")
+	if h.carried == null:
+		_fail("no held bird")
+		return
 	var e := _easel_of(s)
 	var frame := e.canvas_frame()
 	var basis := frame.basis
@@ -2952,16 +2971,20 @@ func _bird_smear(s: Dictionary) -> void:
 
 func _bird_shown(s: Dictionary) -> void:
 	var h := _hand(s)
-	assert(h.carried != null, "no held bird")
+	if h.carried == null:
+		_fail("no held bird")
+		return
 	h.carried.visible = s.shown
 	await _frames(2)
 
 
 func _view_held(s: Dictionary) -> void:
 	var h := _hand(s)
-	assert(h.carried != null)
 	h.global_transform = Transform3D(Basis.IDENTITY, main.world.terrain.ground(1.5, 2.0) + Vector3.UP * 1.4)
 	await _frames(30)
+	if h.carried == null:
+		_fail("no held bird")
+		return
 	var at := h.carried.global_position + Vector3.UP * 0.07
 	var hand_pose := h.global_transform
 	main.view(at + Vector3(0.25, 0.13, -0.36), at)
