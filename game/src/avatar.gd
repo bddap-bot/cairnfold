@@ -1083,7 +1083,7 @@ static func _parts(t: Transform3D) -> Array:
 	return [t.origin, Quaternion.IDENTITY, scale]
 
 
-## This avatar's hands and fingers after its last frame, for the avatars around it.
+## This avatar's hand colliders and body contact senders after its last frame, for the avatars around it.
 func hands_of() -> AvatarHands:
 	return evaluator.hands(player)
 
