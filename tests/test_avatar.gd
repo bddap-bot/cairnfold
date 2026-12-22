@@ -1034,7 +1034,8 @@ func _read_skins_bind_only_weighed_bones() -> void:
 	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP])
 	arrays[Mesh.ARRAY_BONES] = PackedInt32Array([2, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0])
 	arrays[Mesh.ARRAY_WEIGHTS] = PackedFloat32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0])
-	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	arrays[Mesh.ARRAY_CUSTOM0] = PackedFloat32Array([0, 1, 2, 3, 4, 5])
+	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "", Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	var skin := Skin.new()
 	for b in 4:
 		skin.add_bind(b, Transform3D.IDENTITY.translated(Vector3.UP * b))
@@ -1043,3 +1044,5 @@ func _read_skins_bind_only_weighed_bones() -> void:
 	var kept: Skin = out[1]
 	var bones: PackedInt32Array = (out[0] as ImporterMesh).get_surface_arrays(0)[Mesh.ARRAY_BONES]
 	check(kept.get_bind_count() == 2 and kept.get_bind_bone(bones[0]) == 2 and kept.get_bind_bone(bones[8]) == 3, "compacting keeps the weighed bones, each vertex still bound to its own")
+	var built := (out[0] as ImporterMesh).get_mesh()
+	check(built.get_surface_count() == 1 and built.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0] == arrays[Mesh.ARRAY_CUSTOM0], "and a surface's further texture coordinates")

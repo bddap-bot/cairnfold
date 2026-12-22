@@ -163,7 +163,7 @@ static func compact(mesh: ImporterMesh, skin: Skin) -> Array:
 		var lods := {}
 		for l in mesh.get_surface_lod_count(i):
 			lods[mesh.get_surface_lod_size(i, l)] = mesh.get_surface_lod_indices(i, l)
-		out.add_surface(mesh.get_surface_primitive_type(i), arrays, Meshes.surface_shapes(mesh, i), lods, mesh.get_surface_material(i), mesh.get_surface_name(i), mesh.get_surface_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		out.add_surface(mesh.get_surface_primitive_type(i), arrays, Meshes.surface_shapes(mesh, i), lods, mesh.get_surface_material(i), mesh.get_surface_name(i), mesh.get_surface_format(i))
 	return [out, kept]
 
 
