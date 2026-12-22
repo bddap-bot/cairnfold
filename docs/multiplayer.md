@@ -278,9 +278,12 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
 - **Limits.** `Avatar.read` reads every file the same way, the player's own before
   it is sent: every device reads one within 100 MiB, its creator's fallback included, whose images are no wider than a 4096 px square, and a device with the memory reads a
   heavier one (below), so players whose devices read a file see the same avatar, and the rest see its player as a
-  built-in. A file is refused with more than 256 images or one wider than `Avatar.MAX_IMAGE_SIDE` (16383 px, the
-  widest WebP image), a mesh of more materials than Godot's renderer draws of one mesh (256), or blend shapes over
-  four million vertices in all (`AvatarImport.MAX_BLEND_VERTICES`). Every triangle and blend shape it keeps is as the
+  built-in. A file is refused with an image wider than `Avatar.MAX_IMAGE_SIDE` (16383 px, the
+  widest WebP image) or a mesh of more materials than Godot's renderer draws of one mesh (256). Images past 256 and
+  blend shapes past four million vertices in all are charged to the read by the memory they take (`Avatar.IMAGE_BYTES`,
+  `Avatar.BLEND_VERTEX_BYTES`), so a device with the memory reads them, the blend shapes counted once Godot has parsed them. A file of more
+  than `Avatar.MAX_DECODE_PIXELS` (4.3 Gpx) is refused on any device, for the time a small one could hold the reader. On a desktop the eight corpus avatars, up to 454 images and 327 MiB, peaked at 0.04 to 2.3 GB as they were
+  read. Every triangle and blend shape it keeps is as the
   author made them, and Godot plays none of its animations: the core's animator does.
   Its images are mipmapped and shrink alike, by halves, only until they fit the memory the device had available as the
   game started above 1.7 GB, shared

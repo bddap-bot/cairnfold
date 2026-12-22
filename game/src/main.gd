@@ -241,7 +241,9 @@ func _ready() -> void:
 		var counts := {}
 		for category in ["walls", "paths", "grounds", "groups", "easels", "boulders"]:
 			counts[category] = world.state[category].size()
-		return {"garden_counts": counts, "masonry_instances": Array(tool.masonry.counts()),
+		var drawn := get_tree().get_nodes_in_group(Avatar.DRAWN).map(func(a: Avatar) -> Dictionary:
+			return {"way": "built-in" if a.source == "" else Avatar.said(a.way), "priced_ms": snappedf(quality.people.cost(a.way.key), 0.001) if a.way != null else 0.0})
+		return {"garden_counts": counts, "avatars": drawn, "masonry_instances": Array(tool.masonry.counts()),
 			"tools": [Hand.Tool.keys()[rig.hands[0].tool], Hand.Tool.keys()[rig.hands[1].tool]],
 			"visiting": not session.visiting.is_empty(), "players": session.players(),
 			"ponds": water.ponds.size(), "ducks": wildlife.ducks().size(), "calls": wildlife.calls.played.duplicate(true)}

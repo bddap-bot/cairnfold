@@ -316,6 +316,30 @@ class BenchmarkRendering(unittest.TestCase):
             self.assertRegex(result.stdout, r"loading .* 17\.80 holds")
             self.assertEqual(json.loads((out / "record.json").read_text())["phases"]["stalled"]["longest_ms"], 184.6)
 
+    def test_a_pc_phase_holds_by_its_longest_frame_and_keeps_how_each_avatar_was_drawn(self):
+        drawn = [{"way": "the file whole", "priced_ms": 0.9}]
+        second = {"label": "corpus/1", "p50": 16.7, "p99": 16.8, "late": 0, "draws": 1, "prims": 1, "viewport_gpu_ms": 4.0, "context": {"avatars": drawn}}
+        for p99, code in [(16.8, 0), (33.4, 1)]:
+            with self.subTest(p99=p99), tempfile.TemporaryDirectory(dir=".") as folder:
+                out = Path(folder)
+                (out / "metrics.json").write_text(json.dumps({"info": {"flat": True, "budget": {"gpu_ms": 11, "refresh_hz": 72, "flat_hz": 60}},
+                                                              "seconds": [second, {**second, "p99": p99}]}))
+                (out / "stress.json").write_text("[]")
+                result = report(out, "pc")
+                self.assertEqual(result.returncode, code, result.stderr)
+                phase = json.loads((out / "record.json").read_text())["phases"]["corpus/1"]
+                self.assertEqual((phase["avatars"], phase["gpu_ms"], phase["longest_ms"]), (drawn, 4.0, p99))
+
+    def test_the_corpus_scene_stands_each_file_alone_in_number_order(self):
+        with tempfile.TemporaryDirectory(dir=".") as folder:
+            for n in (10, 2):
+                (Path(folder) / f"corpus-{n}.glb").touch()
+            (Path(folder) / "other.glb").touch()
+            steps = json.loads(subprocess.run([sys.executable, SCRIPTS / "corpus_scene.py", folder], check=True, capture_output=True, text=True).stdout)
+            self.assertEqual([s["file"] for s in steps if s["op"] == "figures" and s["spots"]], ["corpus:corpus-2.glb", "corpus:corpus-10.glb"])
+            self.assertEqual([s["name"] for s in steps if s["op"] == "label" and s["name"] != "-"],
+                             ["corpus/none-before", "corpus/2", "corpus/10", "corpus/none-after"])
+
     def test_a_deck_game_out_of_flat_mode_measures_nothing(self):
         with tempfile.TemporaryDirectory(dir=".") as folder:
             out = Path(folder)

@@ -616,6 +616,7 @@ func _way(key: String) -> Avatar.Way:
 
 func _dress(id: int, scene: Avatar.Worn, key: String, way: Avatar.Way) -> void:
 	var a := Avatar.drawn(scene, _looks[id][1], key, way, _looks[id][0])
+	a.add_to_group(Avatar.DRAWN)
 	a.evaluator.set_builtin("IsLocal", 0.0)
 	a.ground = func(p: Vector3) -> float: return rig.floor_under.call(p)
 	var old: Avatar = avatars.get(id)

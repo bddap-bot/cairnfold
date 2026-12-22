@@ -10,6 +10,9 @@
 #     a Steam Deck in flat mode, a linux-x64 package launched by Steam as a player's game is (scripts/deck.sh,
 #     CAIRNFOLD_DECK), the scene posing its hands as a VR player's. After its first second, no frame of a held phase
 #     may take over 1.5 periods of Budget.FLAT_HZ.
+#   bench.sh OUT_DIR --pc BUNDLE.tar.gz RUN...
+#     a PC in flat mode, a linux-x64 package silent on a real display, RUN... a host command that runs its arguments
+#     there. Held as a Deck is; a virtual display copies each frame back and holds no refresh.
 # Records go to perf/RIG/SCENE/, committed with the tree they measured (records.sh).
 # A phase whose head stood further than OFF_VIEW_M from where the scene's view put it fails the run, records nothing
 # under perf/, and carries its view_off_m in OUT_DIR/record.json.
@@ -19,7 +22,8 @@
 # Frame's own lacks a file the record wears); CAIRNFOLD_PLAYERS=N adds N-1 headless
 # players in view, CAIRNFOLD_WAVE=1 makes them flat-screen wavers; CAIRNFOLD_GUEST_AVATAR=FILE.vrm
 # dresses them and, on a Quest, is pushed as bench/guest.vrm; CAIRNFOLD_CONTROL_AVATAR=FILE.vrm is pushed beside it as
-# bench/control.vrm.
+# bench/control.vrm. CAIRNFOLD_CORPUS=DIR, on a PC or the Frame, stands DIR's corpus-N.glb files before
+# the eye one at a time (scripts/corpus_scene.py).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out=$(realpath -m "$1")
@@ -34,11 +38,19 @@ players=${CAIRNFOLD_PLAYERS:-1}
 read -ra extra <<< "${CAIRNFOLD_ARGS:-}"
 replay=${CAIRNFOLD_REPLAY:+$(realpath "$CAIRNFOLD_REPLAY")}
 case $players in [1-8]) ;; *) echo "bench: CAIRNFOLD_PLAYERS is 1 to 8" >&2; exit 1 ;; esac
-[ -z "$replay" ] || { { [ "${2:-}" = --android ] || { [ "${2:-}" != --deck ] && [ $# -ge 4 ]; }; } && [ "$players" -eq 1 ]; } ||
+[ -z "$replay" ] || { { [ "${2:-}" = --android ] || { [[ ${2:-} != --* ]] && [ $# -ge 4 ]; }; } && [ "$players" -eq 1 ]; } ||
   { echo "bench: CAIRNFOLD_REPLAY replays on a Quest or the Frame, alone" >&2; exit 1; }
 hosting=
 [ "$players" -eq 1 ] || hosting=7480
-python3 - "${CAIRNFOLD_SCENE:-$here/../demo/stress.json}" "$players" > "$out/stress.json" <<'PY'
+source=${CAIRNFOLD_SCENE:-$here/../demo/stress.json}
+corpus=${CAIRNFOLD_CORPUS:+$(realpath "$CAIRNFOLD_CORPUS")}
+if [ -n "$corpus" ]; then
+  case ${2:---} in --pc|[!-]*) ;; *) echo "bench: CAIRNFOLD_CORPUS runs on a PC or the Frame" >&2; exit 1 ;; esac
+  [ "$players" -eq 1 ] || { echo "bench: CAIRNFOLD_CORPUS stands its avatars for one player" >&2; exit 1; }
+  source=$out/avatar-corpus.json
+  python3 "$here/corpus_scene.py" "$corpus" > "$source"
+fi
+python3 - "$source" "$players" > "$out/stress.json" <<'PY'
 import json, sys
 steps = json.load(open(sys.argv[1]))
 players = int(sys.argv[2])
@@ -261,6 +273,22 @@ elif [ "${2:-}" = --deck ]; then
   [ "$players" -eq 1 ] || join "$here/deck.sh" cat godot.log -- "$("$here/deck.sh" address)"
   wait "$remote" || game=$?
   "$here/deck.sh" pull "$out"
+elif [ "${2:-}" = --pc ]; then
+  device=pc
+  rig=pc
+  [ "$players" -eq 1 ] || { echo "bench: --pc measures one player" >&2; exit 1; }
+  rm -rf "$out/cairnfold"
+  tar -xzf "$3" -C "$out"
+  build=$(cat "$out/cairnfold/REVISION")
+  same "$build"
+  [ -z "$corpus" ] || sed -i "s|corpus:|$corpus/|g" "$out/stress.json"
+  mkdir -p "$out/home"
+  XDG_DATA_HOME=$out/home setsid "${@:4}" timeout --foreground "$limit" "$out/cairnfold/cairnfold" --audio-driver Dummy --xr-mode off -- --desktop --flat --posed-hands \
+    --script "$out/stress.json" --metrics "$out/metrics.json" --capture-dir "$out" --garden "$out/gardens" --seed "$seed" \
+    "${extra[@]}" > "$out/godot.log" 2>&1 &
+  measured=$!
+  wait "$measured" || game=$?
+  measured=
 elif [ $# -ge 4 ]; then
   device=frame
   rig=frame
@@ -278,7 +306,12 @@ elif [ $# -ge 4 ]; then
       play="$play --avatars \"\$HOME/cairnfold-bench/replay/avatars\""
     fi
   fi
-  trap 'ssh -n "$2" "[ ! -f cairnfold-bench/cairnfold/log/pid ] || kill \$(cat cairnfold-bench/cairnfold/log/pid)" || true; stop' EXIT
+  trap 'ssh -n "$2" "rm -rf cairnfold-bench/corpus; [ ! -f cairnfold-bench/cairnfold/log/pid ] || kill \$(cat cairnfold-bench/cairnfold/log/pid)" || true; stop' EXIT
+  if [ -n "$corpus" ]; then
+    scp -qr "$corpus" "$2:cairnfold-bench/corpus"
+    at=$(ssh -n "$2" pwd)/cairnfold-bench/corpus
+    sed "s|corpus:|$at/|g" "$out/stress.json" | ssh "$2" 'cat > cairnfold-bench/cairnfold/log/stress.json'
+  fi
   # shellcheck disable=SC2016 # expanded on the headset
   "${@:4}" --seconds $((limit + 60)) -- 'cd ~/cairnfold-bench/cairnfold
     export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)} DISPLAY=${DISPLAY:-:0}
@@ -307,7 +340,7 @@ if [ "$players" -gt 1 ] && grep -qs "driver: until .* timed out" "$out"/godot.lo
   echo "bench: not all $players players joined" >&2
   exit 1
 fi
-scene=$(basename "${CAIRNFOLD_SCENE:-stress.json}" .json)
+scene=$(basename "$source" .json)
 record=$here/../perf/$rig/$scene/$(date -u +%Y%m%dT%H%M%SZ)-${build:0:7}.json
 failed=
 PYTHONPATH=$here python3 - "$out" "$device" "$record" "$players" <<'PY' || failed=1
@@ -339,7 +372,7 @@ OFF_VIEW_M = 0.1
 off_view = {name: max(s["view_off_m"] for s in secs if "view_off_m" in s) for name, secs in phases.items() if any(s.get("view_off_m", 0) > OFF_VIEW_M for s in secs)}
 if device == "frame" and not d["info"].get("xr"):
     sys.exit("bench: the game ran without an XR session; see the game's log")
-if device == "deck" and not d["info"].get("flat"):
+if device in ("deck", "pc") and not d["info"].get("flat"):
     sys.exit("bench: the game did not come up in flat mode; see the game's log")
 gpu, timewarp, dropped, foreign = {}, {}, set(), {}
 # A second that skipped draws whose pipelines were compiling drew less than its scene (after a cold start meadow read
@@ -353,6 +386,9 @@ if device in ("frame", "deck"):
         if timed and not whole:
             incomplete.add(name)
         gpu[name] = [s["gpu_ms"] / s["frames"] for s in whole or timed]
+elif device == "pc":
+    for name, secs in phases.items():
+        gpu[name] = [s["viewport_gpu_ms"] for s in secs[1:] if "viewport_gpu_ms" in s and id(s) not in unready]
 elif device == "quest":
     # Another process rendering shares the GPU, so its seconds leave their phase unless the phase has no other. A
     # line's phase is the metrics second it falls in: logcat drops lines under load, the game's label prints among them.
@@ -417,12 +453,12 @@ elif device == "quest":
     if unmeasured:
         sys.exit("bench: no runtime GPU time for " + ", ".join(unmeasured) + "; see logcat.txt")
 print(f"{device}: budget {budget['gpu_ms']:.2f} ms of GPU time a frame at {budget['refresh_hz']:.0f} Hz, held on a Quest"
-      + (f"; no frame over {1.5 * 1000.0 / budget['flat_hz']:.1f} ms, held on a Deck" if device == "deck" else ""))
+      + (f"; no frame over {1.5 * 1000.0 / budget['flat_hz']:.1f} ms, held on a Deck and a PC" if device in ("deck", "pc") else ""))
 landings = {}
 for s in d["seconds"]:
     for w in s.get("landings", []):
         landings.setdefault(w["label"], []).append(w)
-print(f"{'phase':18} {'frame p50':>9} {'p99':>7} {'late':>5} {'draws':>6} {'prims':>9} {'land max':>8} {'land late':>9} {'gpu ms':>7}" + (f" {'cyc/us':>6} {'step':>4} {'others':>6}" if device == "frame" else f" {'longest':>8}" if device == "deck" else ""))
+print(f"{'phase':18} {'frame p50':>9} {'p99':>7} {'late':>5} {'draws':>6} {'prims':>9} {'land max':>8} {'land late':>9} {'gpu ms':>7}" + (f" {'cyc/us':>6} {'step':>4} {'others':>6}" if device == "frame" else f" {'longest':>8}" if device in ("deck", "pc") else ""))
 over = []
 summary = {}
 mid = lambda xs: sorted(xs)[len(xs) // 2] if xs else float("nan")
@@ -475,6 +511,9 @@ for name, secs in phases.items():
     mem = [s["mem_mb"] for s in secs if "mem_mb" in s]
     if mem:
         summary[name]["mem_mb"] = {k: max(m[k] for m in mem) for k in mem[0]}
+    drawn = [s["context"]["avatars"] for s in secs if s.get("context", {}).get("avatars")]
+    if drawn:
+        summary[name]["avatars"] = drawn[-1]
     mhz = [s["gpu_cycles_per_busy_us"] for s in secs if "gpu_cycles_per_busy_us" in s]
     if mhz:
         summary[name]["gpu_cycles_per_busy_us"] = mid(mhz)
@@ -504,7 +543,7 @@ for name, secs in phases.items():
             else:
                 row += " OVER"
                 over.append(name)
-    if device == "deck":
+    if device in ("deck", "pc"):
         # A second's frame count swings by one with where the second falls against the display's refresh, so a phase
         # holds by its longest frame: none may miss the refresh after the one it was due for.
         longest = max([s["p99"] for s in secs] + [st["ms"] for s in secs for st in s.get("stalls", [])])

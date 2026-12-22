@@ -397,9 +397,15 @@ static func sched_text(ran: PackedInt64Array) -> String:
 
 static func memory_mb() -> Dictionary:
 	const MIB := 1048576.0
-	return {"textures": snappedf(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / MIB, 0.1),
+	var mb := {"textures": snappedf(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / MIB, 0.1),
 		"buffers": snappedf(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / MIB, 0.1),
 		"video": snappedf(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / MIB, 0.1)}
+	var status := FileAccess.open("/proc/self/status", FileAccess.READ)
+	if status != null:
+		for line in status.get_buffer(1 << 14).get_string_from_utf8().split("\n"):
+			if line.begins_with("VmRSS:"):
+				mb.resident = snappedf(line.to_int() / 1024.0, 0.1)
+	return mb
 
 
 static func _compilations() -> Vector2i:

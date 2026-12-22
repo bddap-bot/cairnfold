@@ -6,13 +6,13 @@ extends GLTFDocumentExtension
 ## the game's own and passes untouched.
 
 const PNG := [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
-const MAX_BLEND_VERTICES := 4000000
 static var _registered := false
 static var _lock := Mutex.new()
 
 
-## A state for AvatarScene.pack: `fits` answers an image's undecoded size, `image` may change each decoded one.
-static func state(fits: Callable, image: Callable) -> GLTFState:
+## A state for AvatarScene.pack: `fits` answers an image's undecoded size, `image` may change each decoded one, `blends`
+## answers how many vertices its blend shapes move in all.
+static func state(fits: Callable, image: Callable, blends: Callable = func(_vertices: int) -> bool: return true) -> GLTFState:
 	_lock.lock()
 	if not _registered:
 		# Ahead of Godot's own: skins compact before their meshes are converted, and images are measured before any
@@ -24,6 +24,7 @@ static func state(fits: Callable, image: Callable) -> GLTFState:
 	var s := GLTFState.new()
 	s.set_additional_data(&"avatar_fits", fits)
 	s.set_additional_data(&"avatar_image", image)
+	s.set_additional_data(&"avatar_blends", blends)
 	s.set_additional_data(&"avatar_refused", "")
 	s.set_additional_data(&"avatar_image_at", 0)
 	s.set_additional_data(&"avatar_means", [])
@@ -86,8 +87,8 @@ func _import_post_parse(s: GLTFState) -> Error:
 	var measured: int = s.get_additional_data(&"avatar_image_at")
 	if images is Array and measured < (images as Array).size() and refused(s) == "":
 		s.set_additional_data(&"avatar_refused", "image %d decoded where it was not measured" % measured)
-	if blended > MAX_BLEND_VERTICES:
-		s.set_additional_data(&"avatar_refused", "blend shapes over %d vertices, past %d" % [blended, MAX_BLEND_VERTICES])
+	if refused(s) == "" and not (s.get_additional_data(&"avatar_blends") as Callable).call(blended):
+		s.set_additional_data(&"avatar_refused", "blend shapes over %d vertices, past what the memory holds" % blended)
 	for m in s.get_materials():
 		if m is BaseMaterial3D:
 			_in_garden(m)

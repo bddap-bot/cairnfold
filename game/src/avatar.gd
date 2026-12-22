@@ -26,8 +26,17 @@ const MEMORY_FLOOR := 1700 << 20
 ## The most a wheel figure's textures hold, mipmaps included: the dial draws it a few centimetres tall, and every file
 ## in the folder holds one.
 const FIGURE_TEXTURE_BYTES := 4 << 20
-## Measured before any decode: a beacon makes every Quest nearby read the file, and blank images decode for seconds.
-const MAX_IMAGES := 256
+## Every device reads this many images and blend shapes over this many vertices in all; what a file holds past them is
+## charged to its read beside its bytes (Avatar.admits), since a small file can name far more of either than its bytes
+## weigh. An image takes a GPU allocation's 64 KiB however small; a blended vertex the renderer's 20 bytes and the
+## parsed positions' and normals' 24.
+const FLOOR_IMAGES := 256
+const IMAGE_BYTES := 64 << 10
+const FLOOR_BLEND_VERTICES := 4000000
+const BLEND_VERTEX_BYTES := 44
+## The pixels a file may have decoded in all, on any device: a blank 4096 px square is 16 KB of file and a seventh of a
+## second of a worker's time, so without it a small file of them holds the reader for hours.
+const MAX_DECODE_PIXELS := 256 * 4096 * 4096
 ## WebP's widest, within a GPU texture's 16384 px; the memory budget, not this, sets the side each is held at.
 const MAX_IMAGE_SIDE := 16383
 ## The widest image the Quest 2 decoded behind MEMORY_FLOOR. A wider one is whole in memory before it shrinks, so its
@@ -35,6 +44,8 @@ const MAX_IMAGE_SIDE := 16383
 const UNGATED_DECODE_PIXELS := 4096 * 4096
 ## A creator's fallback for `name.glb` or `name.vrm` is `name.fallback.glb` or `name.fallback.vrm` beside it.
 const FALLBACK := ".fallback"
+## Every figure standing for someone but the wearer.
+const DRAWN := &"drawn_avatars"
 ## A model faces +Z.
 const FACING := Basis(Vector3.UP, PI)
 ## Without a descriptor's view position, the eyes sit this far above the head bone.
@@ -283,7 +294,7 @@ static func built_in(i: int) -> Worn:
 
 static func _too_heavy(size: int, room: int, wide := 0) -> String:
 	if wide > 0:
-		return "%.1f MB decoding %.0f MB of images whole needs %.0f MB, %.0f MB is available" % [size / 1048576.0, wide / 1048576.0, memory_to_read(weight(size), wide) / 1048576.0, room / 1048576.0]
+		return "%.1f MB with %.0f MB of images and blend shapes past the floors needs %.0f MB, %.0f MB is available" % [size / 1048576.0, wide / 1048576.0, memory_to_read(weight(size), wide) / 1048576.0, room / 1048576.0]
 	return "%.1f MB is past what %.0f MB of memory reads" % [size / 1048576.0, room / 1048576.0]
 
 
@@ -434,10 +445,14 @@ static func said(way: Way) -> String:
 ## A player's file drawn `way`; with none, a file the headset cannot afford in any way (Quality.admit) shows as a
 ## built-in body in its colour, as VRChat does. A built-in, `from` "", is drawn as it is.
 static func drawn(look: Worn, tint: Color, from: String, way: Way, body := 0) -> Avatar:
+	var a: Avatar
 	if from == "":
-		return open(look, tint)
-	var a := open(way.worn, tint, from, way) if way != null else open(built_in(body), look.colour, from)
-	a.stand_in = way == null
+		a = open(look, tint)
+	elif way != null:
+		a = open(way.worn, tint, from, way)
+	else:
+		a = open(built_in(body), look.colour, from)
+		a.stand_in = true
 	return a
 
 
@@ -504,11 +519,14 @@ static func _look_of(bytes: PackedByteArray, hold: Callable, budget: int) -> Wor
 		return null
 	var glb: PackedByteArray = (model as AvatarModel).glb()
 	var images := AvatarImport.images(glb)
-	if images.size() > MAX_IMAGES or images.any(func(size: Vector2i) -> bool: return maxi(size.x, size.y) > MAX_IMAGE_SIDE):
-		print("avatar: refused: %d images, past %d or one wider than %d" % [images.size(), MAX_IMAGES, MAX_IMAGE_SIDE])
+	if images.any(func(size: Vector2i) -> bool: return maxi(size.x, size.y) > MAX_IMAGE_SIDE):
+		print("avatar: refused: an image wider than %d" % MAX_IMAGE_SIDE)
 		return null
-	var wide := wide_bytes(images)
-	if wide > 0 and not hold.call(wide):
+	if AvatarImport.pixels(images) > MAX_DECODE_PIXELS:
+		print("avatar: refused: %d Mpx of images, past %d" % [AvatarImport.pixels(images) / 1000000, MAX_DECODE_PIXELS / 1000000])
+		return null
+	var past := wide_bytes(images) + maxi(images.size() - FLOOR_IMAGES, 0) * IMAGE_BYTES
+	if past > 0 and not hold.call(past):
 		return null
 	var held := AvatarImport.pixels(images) * 4 * 4 / 3
 	var shrink := shrink_for(held, budget)
@@ -517,7 +535,9 @@ static func _look_of(bytes: PackedByteArray, hold: Callable, budget: int) -> Wor
 	var fits := func(size: Vector2i) -> bool:
 		decoded[0] += 1
 		return decoded[0] <= images.size() and size == images[decoded[0] - 1]
-	var state := AvatarImport.state(fits, func(img: Image) -> void: scale_down(img, shrink))
+	var blends := func(vertices: int) -> bool:
+		return vertices <= FLOOR_BLEND_VERTICES or hold.call(past + (vertices - FLOOR_BLEND_VERTICES) * BLEND_VERTEX_BYTES)
+	var state := AvatarImport.state(fits, func(img: Image) -> void: scale_down(img, shrink), blends)
 	trace_import("pack")
 	var packed := AvatarScene.pack(model, state)
 	var why: String = packed.get("error", AvatarImport.refused(state))

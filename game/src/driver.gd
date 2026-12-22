@@ -1524,6 +1524,7 @@ func _stand(i: int, at: Transform3D, way: Avatar.Way) -> Avatar:
 	if _posing:
 		a.ground = func(w: Vector3) -> float: return main.rig.floor_under.call(w)
 	main.add_child(a)
+	a.add_to_group(Avatar.DRAWN)
 	if _still:
 		a.stand()
 		a.set_process(false)

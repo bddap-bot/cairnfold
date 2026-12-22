@@ -154,11 +154,15 @@ func _images_are_measured_before_decoding() -> void:
 	check(measured == [Vector2i(64, 32), Vector2i(16, 8), Vector2i(40, 20)] and AvatarImport.pixels(measured) == 64 * 32 + 16 * 8 + 40 * 20, "an avatar's images are measured from their headers: %s" % [measured])
 	check(Avatar.read(_with_images(bytes, ["GIF89a".to_ascii_buffer() + cut])) == null, "an image that is neither PNG, JPEG nor WebP is refused")
 	var many := []
-	for i in Avatar.MAX_IMAGES:
+	for i in Avatar.FLOOR_IMAGES:
 		many.append(png.call(1, 1))
-	check(Avatar.read(_with_images(bytes, many)) != null, "a file with as many images as the limit is read")
-	check(Avatar.read(_with_images(bytes, many + [png.call(1, 1)])) == null, "a file with more images than the limit is refused")
+	check(Avatar.read(_with_images(bytes, many), 0) != null, "a file with as many images as the floor is read with no memory to spare")
+	var more := _with_images(bytes, many + [png.call(1, 1), png.call(1, 1)])
+	var holds := Avatar.memory_to_read(Avatar.weight(more.size())) + 2 * Avatar.IMAGE_BYTES
+	check(Avatar.read(more, holds - 1) == null and Avatar._reading == 0, "a file with more images than the floor is refused where the memory available does not hold them")
+	check(Avatar.read(more, holds) != null and Avatar._reading == 0, "the same file is read where it does")
 	var full: PackedByteArray = png.call(4096, 4096)
+	check(Avatar.read(_with_images(bytes, Array(range(257)).map(func(_i: int) -> PackedByteArray: return full)), 1 << 40) == null, "blank images past the pixels a file may have decoded are refused with memory to spare, undecoded")
 	check(Avatar.read(_with_images(bytes, Array(range(13)).map(func(_i: int) -> PackedByteArray: return full)), 0) != null, "13 images of a 4096 px square, 218 Mpx, are read with no memory to spare: a file's pixels bound its read by none")
 
 
@@ -285,14 +289,16 @@ func _blend_shapes_are_bounded() -> void:
 	var prim: Dictionary = json.meshes[0].primitives[0]
 	var vertices: int = json.accessors[int(prim.attributes.POSITION)].count
 	var targets: Array = prim.targets
-	var times := AvatarImport.MAX_BLEND_VERTICES / (vertices * targets.size()) + 1
+	var times := Avatar.FLOOR_BLEND_VERTICES / (vertices * targets.size()) + 1
 	var many := []
 	for i in times:
 		many.append_array(targets)
 	prim.targets = many
 	json.meshes[0].erase("weights")
 	json.meshes[0].get("extras", {}).erase("targetNames")
-	check(Avatar.read(Glb.pack(json, Glb.bin(bytes))) == null, "a file of %d blend shapes over %d vertices is refused" % [many.size(), vertices])
+	var heavy := Glb.pack(json, Glb.bin(bytes))
+	check(Avatar.read(heavy, 0) == null and Avatar._reading == 0, "a file of %d blend shapes over %d vertices is refused with no memory to spare" % [many.size(), vertices])
+	check(Avatar.read(heavy, Avatar.memory_to_read(Avatar.weight(heavy.size())) + 4 * Avatar.FLOOR_BLEND_VERTICES * Avatar.BLEND_VERTEX_BYTES) != null and Avatar._reading == 0, "the same file is read where the memory available holds them")
 
 
 func _with_images(bytes: PackedByteArray, images: Array) -> PackedByteArray:
