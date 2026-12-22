@@ -22,8 +22,8 @@
 # Frame's own lacks a file the record wears); CAIRNFOLD_PLAYERS=N adds N-1 headless
 # players in view, CAIRNFOLD_WAVE=1 makes them flat-screen wavers; CAIRNFOLD_GUEST_AVATAR=FILE.vrm
 # dresses them and, on a Quest, is pushed as bench/guest.vrm; CAIRNFOLD_CONTROL_AVATAR=FILE.vrm is pushed beside it as
-# bench/control.vrm. CAIRNFOLD_CORPUS=DIR, on a PC or the Frame, stands DIR's corpus-N.glb files before
-# the eye one at a time (scripts/corpus_scene.py).
+# bench/control.vrm. CAIRNFOLD_CORPUS=DIR, on a PC or the Frame, measures DIR's corpus-N.glb files in the scene
+# scripts/corpus_scene.py makes of them: before the eye one at a time, or with CAIRNFOLD_PLAYERS=N each worn by a player.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out=$(realpath -m "$1")
@@ -46,9 +46,11 @@ source=${CAIRNFOLD_SCENE:-$here/../demo/stress.json}
 corpus=${CAIRNFOLD_CORPUS:+$(realpath "$CAIRNFOLD_CORPUS")}
 if [ -n "$corpus" ]; then
   case ${2:---} in --pc|[!-]*) ;; *) echo "bench: CAIRNFOLD_CORPUS runs on a PC or the Frame" >&2; exit 1 ;; esac
-  [ "$players" -eq 1 ] || { echo "bench: CAIRNFOLD_CORPUS stands its avatars for one player" >&2; exit 1; }
   source=$out/avatar-corpus.json
-  python3 "$here/corpus_scene.py" "$corpus" > "$source"
+  [ "$players" -eq 1 ] || source=$out/avatar-crowd.json
+  python3 "$here/corpus_scene.py" "$corpus" "$players" "$here/../demo/full.json" > "$source"
+  # The game names a worn avatar by its file's hash.
+  (cd "$corpus" && sha256sum corpus-*.glb) > "$out/corpus.sha256"
 fi
 python3 - "$source" "$players" > "$out/stress.json" <<'PY'
 import json, sys
@@ -86,11 +88,14 @@ stop() {
 }
 trap stop EXIT
 join() {
-  local cmd=() addr port='' spots=("6 6" "10 2" "14 -2" "-6 8" "-10 4" "-12 -4" "2 12") g x z
+  local cmd=() addr port='' spots=("6 6" "10 2" "14 -2" "-6 8" "-10 4" "-12 -4" "2 12") wait=180 g x z
+  # A folder of avatars takes minutes to reach the measured device.
+  [ -z "$corpus" ] || wait=900
+  [ -z "$corpus" ] || spots=("8.2 -1.3" "8.2 0" "8.2 1.3" "9.6 -2.1" "9.6 -0.7" "9.6 0.7" "9.6 2.1")
   while [ "$1" != -- ]; do cmd+=("$1"); shift; done
   addr=$2
   [ -n "$addr" ] || { echo "bench: no address for the measured instance" >&2; exit 1; }
-  for _ in $(seq 180); do
+  for _ in $(seq $wait); do
     port=$("${cmd[@]}" 2>/dev/null | sed -n 's/.*session: hosting on port \([0-9]*\).*/\1/p' | tail -1 || true)
     [ -n "$port" ] && break
     sleep 1
@@ -100,7 +105,8 @@ join() {
     read -r x z <<<"${spots[$((g - 1))]}"
     python3 - "$x" "$z" "$players" "${CAIRNFOLD_WAVE:-0}" > "$out/guest$g.json" <<'PYTHON'
 import json, sys
-x, z, players, wave = map(int, sys.argv[1:])
+x, z = map(float, sys.argv[1:3])
+players, wave = map(int, sys.argv[3:])
 steps = [{"op": "place", "x": x, "z": z}, {"op": "until", "players": players, "seconds": 180}]
 if wave:
     steps += [{"op": "face", "at": [0, 1.4, 0]}]
@@ -276,7 +282,6 @@ elif [ "${2:-}" = --deck ]; then
 elif [ "${2:-}" = --pc ]; then
   device=pc
   rig=pc
-  [ "$players" -eq 1 ] || { echo "bench: --pc measures one player" >&2; exit 1; }
   rm -rf "$out/cairnfold"
   tar -xzf "$3" -C "$out"
   build=$(cat "$out/cairnfold/REVISION")
@@ -285,8 +290,9 @@ elif [ "${2:-}" = --pc ]; then
   mkdir -p "$out/home"
   XDG_DATA_HOME=$out/home setsid "${@:4}" timeout --foreground "$limit" "$out/cairnfold/cairnfold" --audio-driver Dummy --xr-mode off -- --desktop --flat --posed-hands \
     --script "$out/stress.json" --metrics "$out/metrics.json" --capture-dir "$out" --garden "$out/gardens" --seed "$seed" \
-    "${extra[@]}" > "$out/godot.log" 2>&1 &
+    ${hosting:+--port "$hosting"} "${extra[@]}" > "$out/godot.log" 2>&1 &
   measured=$!
+  [ "$players" -eq 1 ] || join cat "$out/godot.log" -- 127.0.0.1
   wait "$measured" || game=$?
   measured=
 elif [ $# -ge 4 ]; then
@@ -347,6 +353,8 @@ PYTHONPATH=$here python3 - "$out" "$device" "$record" "$players" <<'PY' || faile
 import bisect, json, os, re, sys
 from past_budget import past_budget
 out, device, record, players = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+hashes = os.path.join(out, "corpus.sha256")
+corpus = dict(line.split() for line in open(hashes)) if os.path.exists(hashes) else {}
 for name in ["logcat.txt", "godot.log"]:
     path = os.path.join(out, name)
     if os.path.exists(path):
@@ -513,7 +521,9 @@ for name, secs in phases.items():
         summary[name]["mem_mb"] = {k: max(m[k] for m in mem) for k in mem[0]}
     drawn = [s["context"]["avatars"] for s in secs if s.get("context", {}).get("avatars")]
     if drawn:
-        summary[name]["avatars"] = drawn[-1]
+        # A figure drawn another way moves to the end of the list, so its seconds are matched by its file.
+        summary[name]["avatars"] = [{**a, "file": corpus.get(a["file"], os.path.basename(a["file"])), "core_ms": mid([b["core_ms"] for d in drawn for b in d if (b["file"], b["own"]) == (a["file"], a["own"])])}
+                                    for a in drawn[-1]]
     mhz = [s["gpu_cycles_per_busy_us"] for s in secs if "gpu_cycles_per_busy_us" in s]
     if mhz:
         summary[name]["gpu_cycles_per_busy_us"] = mid(mhz)

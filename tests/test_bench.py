@@ -317,18 +317,20 @@ class BenchmarkRendering(unittest.TestCase):
             self.assertEqual(json.loads((out / "record.json").read_text())["phases"]["stalled"]["longest_ms"], 184.6)
 
     def test_a_pc_phase_holds_by_its_longest_frame_and_keeps_how_each_avatar_was_drawn(self):
-        drawn = [{"way": "the file whole", "priced_ms": 0.9}]
+        drawn = [{"file": name, "own": False, "way": "the file whole", "core_ms": ms} for name, ms in (("a1", 0.3), ("/x/corpus-2.glb", 5.0))]
         second = {"label": "corpus/1", "p50": 16.7, "p99": 16.8, "late": 0, "draws": 1, "prims": 1, "viewport_gpu_ms": 4.0, "context": {"avatars": drawn}}
         for p99, code in [(16.8, 0), (33.4, 1)]:
             with self.subTest(p99=p99), tempfile.TemporaryDirectory(dir=".") as folder:
                 out = Path(folder)
                 (out / "metrics.json").write_text(json.dumps({"info": {"flat": True, "budget": {"gpu_ms": 11, "refresh_hz": 72, "flat_hz": 60}},
-                                                              "seconds": [second, {**second, "p99": p99}]}))
+                                                              "seconds": [second, {**second, "context": {"avatars": drawn[::-1]}}, {**second, "p99": p99}]}))
+                (out / "corpus.sha256").write_text("a1  corpus-1.glb\n")
                 (out / "stress.json").write_text("[]")
                 result = report(out, "pc")
                 self.assertEqual(result.returncode, code, result.stderr)
                 phase = json.loads((out / "record.json").read_text())["phases"]["corpus/1"]
-                self.assertEqual((phase["avatars"], phase["gpu_ms"], phase["longest_ms"]), (drawn, 4.0, p99))
+                self.assertEqual(([(a["file"], a["core_ms"]) for a in phase["avatars"]], phase["gpu_ms"], phase["longest_ms"]),
+                                 ([("corpus-1.glb", 0.3), ("corpus-2.glb", 5.0)], 4.0, p99))
 
     def test_the_corpus_scene_stands_each_file_alone_in_number_order(self):
         with tempfile.TemporaryDirectory(dir=".") as folder:
@@ -339,6 +341,17 @@ class BenchmarkRendering(unittest.TestCase):
             self.assertEqual([s["file"] for s in steps if s["op"] == "figures" and s["spots"]], ["corpus:corpus-2.glb", "corpus:corpus-10.glb"])
             self.assertEqual([s["name"] for s in steps if s["op"] == "label" and s["name"] != "-"],
                              ["corpus/none-before", "corpus/2", "corpus/10", "corpus/none-after"])
+
+    def test_the_corpus_crowd_wears_the_heaviest_files_a_player_each(self):
+        with tempfile.TemporaryDirectory(dir=".") as folder:
+            for n, size in ((1, 5), (2, 30), (3, 20)):
+                (Path(folder) / f"corpus-{n}.glb").write_bytes(bytes(size))
+            crowd = lambda players: subprocess.run([sys.executable, SCRIPTS / "corpus_scene.py", folder, players, SCRIPTS.parent / "demo" / "full.json"],
+                                                   capture_output=True, text=True)
+            steps = json.loads(crowd("2").stdout)
+            self.assertEqual([s.get("file", s.get("files")) for s in steps if s["op"] in ("wear", "others_wear")], ["corpus:corpus-2.glb", ["corpus:corpus-3.glb"]])
+            self.assertIn("village", [s["op"] for s in steps])
+            self.assertNotEqual(crowd("4").returncode, 0)
 
     def test_a_deck_game_out_of_flat_mode_measures_nothing(self):
         with tempfile.TemporaryDirectory(dir=".") as folder:

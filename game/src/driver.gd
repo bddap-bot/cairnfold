@@ -1497,6 +1497,18 @@ func _figures(s: Dictionary) -> void:
 		_stood.append(_stand(i, Transform3D(Basis.looking_at(Vector3(-foot.x, 0, -foot.z)), foot), main.quality.way(_figure_path, scene)))
 
 
+## Each other player in turn wears the next of `files`, read as one they sent is.
+func _others_wear(s: Dictionary) -> void:
+	var session := main.session
+	var ids := session.avatars.keys()
+	ids.sort()
+	assert(ids.size() >= s.files.size(), "driver: %d files for %d other players" % [s.files.size(), ids.size()])
+	for i in s.files.size():
+		session._read(PackedByteArray(), s.files[i], session._worn_by_peer.bind(ids[i]), ids[i], Avatar.texture_budget(), 0, false, true)
+	while session._jobs.any(func(j: Dictionary) -> bool: return j.peer in ids):
+		await get_tree().process_frame
+
+
 func _refuse(key: String) -> void:
 	for i in _stood.size():
 		if _stood[i].way != null and _stood[i].way.key == key:
@@ -2239,7 +2251,7 @@ static func daubs(n: int) -> Array:
 
 func _wear(s: Dictionary) -> void:
 	var bytes := Avatar.file_bytes(s.file) if s.has("file") else PackedByteArray()
-	var scene := Avatar.read(bytes) if not bytes.is_empty() else null
+	var scene := Avatar.read(bytes, Avatar.available_memory(), Avatar.texture_budget(), true) if not bytes.is_empty() else null
 	if s.has("file") and scene == null:
 		_fail("%s was not read as an avatar" % s.file)
 		return
