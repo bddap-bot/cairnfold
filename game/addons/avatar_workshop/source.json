@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/bddap-bot/avatar-workshop",
-  "commit": "42ed5f5b88413691f465ea85cea574c5e758eef8",
-  "archive_sha256": "854289096bfc0fcda8046e9b9fe08ce4009f22eb8f78f5017c56212493582125",
+  "commit": "d9fa6915b3565860bdfc712125347cc495808bd3",
+  "archive_sha256": "e156fda34a0a67c367498ba9c25daeb5d2128168758639f406a3811e94abff0d",
   "license": "MIT OR Apache-2.0",
   "files": {
     "LICENSE-AudioLink": {
@@ -26,7 +26,7 @@
     },
     "avatar_scene.gd": {
       "source": "addons/avatar_workshop/avatar_scene.gd",
-      "sha256": "1487fe56eb6fc190bbd916980117f2fc4ba4fa6e22ef5216472f64a53c2abdd8"
+      "sha256": "0790f7ff9ea3ee893f0a859adf7e5acadd1aff0890571a372b2170e02481638e"
     },
     "avatar_scene.gd.uid": {
       "source": "addons/avatar_workshop/avatar_scene.gd.uid",
@@ -34,7 +34,7 @@
     },
     "mtoon.gd": {
       "source": "addons/avatar_workshop/mtoon.gd",
-      "sha256": "6a88b97b6e6d5dee9a624120205632d596ef16c160506038c363827ab46517c8"
+      "sha256": "00485588e0aa5dc5d7eb7b1bbf0e76d32285528aa3a3d8b02b1138a47b89083c"
     },
     "mtoon.gd.uid": {
       "source": "addons/avatar_workshop/mtoon.gd.uid",
@@ -66,7 +66,7 @@
     },
     "render_state.gd": {
       "source": "addons/avatar_workshop/render_state.gd",
-      "sha256": "72bf69025ccf629373b34f51f75ecf286dcbfc3a0ec517d586a5227d01e00074"
+      "sha256": "930c90d8469e4dd8a8ddc763d9a2ba53db1c662bf730aaa1d7213d19c2e34a0a"
     },
     "render_state.gd.uid": {
       "source": "addons/avatar_workshop/render_state.gd.uid",
@@ -106,7 +106,7 @@
     },
     "toon.gd": {
       "source": "addons/avatar_workshop/toon.gd",
-      "sha256": "525d9be88bdc06bc2e240804770adf5f5c352b40857d422c8112a761724d1fe8"
+      "sha256": "744daad3e43212b14f69118abb00f894600b367bb9306723b87674e5e5aba615"
     },
     "toon.gd.uid": {
       "source": "addons/avatar_workshop/toon.gd.uid",
