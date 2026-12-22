@@ -121,7 +121,7 @@ print(json.dumps(steps))
 PYTHON
     local flat=()
     [ "${CAIRNFOLD_WAVE:-0}" != 1 ] || flat=(--flat)
-    (cd "$out" && exec timeout 1500 godot4 --headless --path "$here/../game" --xr-mode off -- --desktop "${flat[@]}" --join "$addr:$port" \
+    (cd "$out" && exec timeout 1500 godot4 --headless --max-fps 72 --path "$here/../game" --xr-mode off -- --desktop "${flat[@]}" --join "$addr:$port" \
       --port 7536 --avatar "$g" "${guest_avatar[@]}" --script "$out/guest$g.json") > "$out/guest$g.log" 2>&1 < /dev/null &
     guests+=($!)
   done

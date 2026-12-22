@@ -1529,9 +1529,13 @@ func _reference(s: Dictionary) -> void:
 	var afforded := _stood[0].way
 	print("reference: %s drawn %s" % [s.name, Avatar.said(afforded)])
 	var ways := Avatar.ways(_figures_read[0], _figure_path)
+	# These draws are the bench's own: the ladder would step the garden down for them.
+	var pinned := main.quality.pin
+	main.quality.pin = main.quality.step()
 	for w in ways:
 		if w == ways[0] or afforded != null and w.key == afforded.key:
 			await _draw_reference(s, renders, spec, lit, w)
+	main.quality.pin = pinned
 
 
 func _draw_reference(s: Dictionary, renders: Dictionary, spec: Dictionary, lit: Dictionary, way: Avatar.Way) -> void:
