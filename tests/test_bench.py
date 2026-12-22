@@ -342,6 +342,16 @@ class BenchmarkRendering(unittest.TestCase):
             self.assertEqual([s["name"] for s in steps if s["op"] == "label" and s["name"] != "-"],
                              ["corpus/none-before", "corpus/2", "corpus/10", "corpus/none-after"])
 
+    def test_a_recording_beside_a_corpus_file_is_drawn_after_its_phase(self):
+        with tempfile.TemporaryDirectory(dir=".") as folder:
+            for n in (1, 2):
+                (Path(folder) / f"corpus-{n}.glb").write_bytes(b"")
+            (Path(folder) / "recording-2").mkdir()
+            steps = json.loads(subprocess.run([sys.executable, SCRIPTS / "corpus_scene.py", folder], capture_output=True, text=True).stdout)
+            drawn = [i for i, s in enumerate(steps) if s["op"] == "reference"]
+            self.assertEqual([steps[i]["recording"] for i in drawn], ["corpus:recording-2"])
+            self.assertEqual([s["file"] for s in steps[:drawn[0]] if s["op"] == "figures"], ["corpus:corpus-1.glb", "corpus:corpus-2.glb"])
+
     def test_the_corpus_crowd_wears_the_heaviest_files_a_player_each(self):
         with tempfile.TemporaryDirectory(dir=".") as folder:
             for n, size in ((1, 5), (2, 30), (3, 20)):

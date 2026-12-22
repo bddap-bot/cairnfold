@@ -3,10 +3,13 @@ extends Node
 
 signal finished
 
+const Reference = preload("res://addons/avatar_workshop/reference.gd")
+
 const SETTLED_S := 1.0
 const SETTLE_MAX_S := 5.0
 ## Flow texel-steps a frame while `painting` replays: a thousand times Budget.PAINT_STEPS, under a second on a Quest 2.
 const SETUP_STEPS := 3.0e8
+const COMPILED_MAX_S := 120.0
 const LAYERS := ["terrain", "grass", "flowers", "trees", "mountains", "sky", "stars", "sun_disc", "sun", "shadows", "masonry", "ivy", "moss", "boulders", "camera_previews", "ambient", "fog", "post", "msaa", "water", "hands", "book", "self", "ceilings", "underfoot", "eyes", "flames", "halos", "smoke", "wildlife", "shy", "interior"]
 
 var main: Main
@@ -58,6 +61,8 @@ func _ready() -> void:
 	main.world.capped.connect(_on_capped)
 	main.quality.people.refused.connect(_refuse)
 	main.quality.people.reopened.connect(_reoffer)
+	if steps.any(func(s: Dictionary) -> bool: return s.op == "reference"):
+		Avatar.AvatarScene.RenderState.set_clock(0.0)
 	_run()
 
 
@@ -1507,6 +1512,78 @@ func _others_wear(s: Dictionary) -> void:
 		session._read(PackedByteArray(), s.files[i], session._worn_by_peer.bind(ids[i]), ids[i], Avatar.texture_budget(), 0, false, true)
 	while session._jobs.any(func(j: Dictionary) -> bool: return j.peer in ids):
 		await get_tree().process_frame
+
+
+## The figures' file played by `recording` and drawn from its camera in its light (Reference), whole and, where the
+## headroom draws the figure another way, that way too, into captures/<name>/<way>.
+func _reference(s: Dictionary) -> void:
+	if _figure_path == "" or _figures_read[0].part != "":
+		print("reference: %s is of a file this device did not read" % s.name)
+		return
+	var renders: Variant = Reference.renders(s.recording)
+	var spec: Variant = JSON.parse_string(FileAccess.get_file_as_string(s.recording.path_join("camera.json")))
+	var lit: Variant = Reference.lighting(spec, s.recording) if spec is Dictionary else "%s has no camera.json" % s.recording
+	if renders is String or lit is String:
+		_fail(renders if renders is String else lit)
+		return
+	var afforded := _stood[0].way
+	print("reference: %s drawn %s" % [s.name, Avatar.said(afforded)])
+	var ways := Avatar.ways(_figures_read[0], _figure_path)
+	for w in ways:
+		if w == ways[0] or afforded != null and w.key == afforded.key:
+			await _draw_reference(s, renders, spec, lit, w)
+
+
+func _draw_reference(s: Dictionary, renders: Dictionary, spec: Dictionary, lit: Dictionary, way: Avatar.Way) -> void:
+	var a := Avatar.drawn(_figures_read[0], Color.WHITE, _figure_path, way)
+	var refused: String = a.evaluator.replay(s.recording)
+	if refused != "":
+		a.free()
+		_fail(refused)
+		return
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	view.size = Vector2i(int(spec.width), int(spec.height))
+	view.msaa_3d = get_viewport().msaa_3d
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.add_child(a)
+	add_child(view)
+	a.set_process(false)
+	var staged := false
+	var left := renders.size()
+	while left > 0:
+		var f: Variant = a.evaluator.step()
+		if not f is int:
+			_fail("%s ended %d renders early: %s" % [s.recording, left, f])
+			break
+		a.transform = a.evaluator.replay_root()
+		if not staged:
+			view.add_child(Reference.stage(spec, lit, a.transform))
+			staged = true
+		if not renders.has(f):
+			continue
+		a.evaluator.apply()
+		Avatar.AvatarScene.RenderState.set_clock(renders[f].time)
+		if not await _drawn(view):
+			_fail("%s still compiling after %d s" % [renders[f].name, COMPILED_MAX_S])
+			break
+		var path := main.capture_path("%s/%s" % [s.name, Avatar.said(way).replace(" ", "-")]).path_join(renders[f].name)
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		view.get_texture().get_image().save_png(path)
+		left -= 1
+	view.queue_free()
+
+
+## Whether `view` drew all it holds in time. Skinned meshes are culled by last frame's bounds, so the second frame after a
+## pose is the first to draw them whole.
+func _drawn(view: SubViewport) -> bool:
+	var start := Time.get_ticks_msec()
+	await _frames(3)
+	while not Quality.nothing_skipped(view.get_viewport_rid()):
+		if Time.get_ticks_msec() - start > COMPILED_MAX_S * 1000.0:
+			return false
+		await _frames(1)
+	return true
 
 
 func _refuse(key: String) -> void:

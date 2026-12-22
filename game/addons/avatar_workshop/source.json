@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/bddap-bot/avatar-workshop",
-  "commit": "d9fa6915b3565860bdfc712125347cc495808bd3",
-  "archive_sha256": "e156fda34a0a67c367498ba9c25daeb5d2128168758639f406a3811e94abff0d",
+  "commit": "9747c6dc28d3cb638311991f2fcd140dc5b5b8e3",
+  "archive_sha256": "c523da79a051b4d7fa6a844d9a1396fde7a53cb28ccc8945b972de2a335e163e",
   "license": "MIT OR Apache-2.0",
   "files": {
     "LICENSE-AudioLink": {
@@ -163,6 +163,14 @@
     "LICENSE-lilToon": {
       "source": "addons/avatar_workshop/LICENSE-lilToon",
       "sha256": "7ca2e241979e77241d90ce5c122dc2f5128881ed5af3538eb9aa1e61f35d2660"
+    },
+    "reference.gd": {
+      "source": "addons/avatar_workshop/reference.gd",
+      "sha256": "66cd6b03a74d5856100d057e488db535f2c34eaaeaddca48fff5e6ae846f6aec"
+    },
+    "reference.gd.uid": {
+      "source": "addons/avatar_workshop/reference.gd.uid",
+      "sha256": "560beacd4bc8d421d0abb89a687b80a90562f003872416c6ec5192fc296e6b94"
     }
   }
 }

@@ -24,6 +24,8 @@
 # dresses them and, on a Quest, is pushed as bench/guest.vrm; CAIRNFOLD_CONTROL_AVATAR=FILE.vrm is pushed beside it as
 # bench/control.vrm. CAIRNFOLD_CORPUS=DIR, on a PC or the Frame, measures DIR's corpus-N.glb files in the scene
 # scripts/corpus_scene.py makes of them: before the eye one at a time, or with CAIRNFOLD_PLAYERS=N each worn by a player.
+# A recording of corpus-N.glb in Unity (Avatar Workshop's reference/run.sh) beside it as DIR/recording-N is drawn on the
+# device after its phase, into reference-N/<how it was drawn>/render.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out=$(realpath -m "$1")

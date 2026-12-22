@@ -27,7 +27,10 @@ def alone(files: list[Path]) -> list[dict]:
     steps = [{"op": "label", "name": "-"}, {"op": "view", "ground": True, "eye": [3, 1.65, 4], "at": [SPOT[0], 1.3, SPOT[1]]},
              settle, *phase("corpus/none-before")]
     for f in files:
-        steps += [{"op": "figures", "file": f"corpus:{f.name}", "spots": [SPOT]}, settle, *phase(f"corpus/{f.stem.removeprefix('corpus-')}")]
+        number = f.stem.removeprefix("corpus-")
+        steps += [{"op": "figures", "file": f"corpus:{f.name}", "spots": [SPOT]}, settle, *phase(f"corpus/{number}")]
+        if (f.parent / f"recording-{number}").is_dir():
+            steps += [{"op": "label", "name": "-"}, {"op": "reference", "recording": f"corpus:recording-{number}", "name": f"reference-{number}"}]
     return [*steps, {"op": "figures", "spots": []}, settle, *phase("corpus/none-after"), {"op": "quit"}]
 
 
