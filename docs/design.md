@@ -2697,7 +2697,7 @@ A crown is lit and shaded as one soft mass, at no measured cost
   the shadow-made hatching on a side-lit crown. GPU time a frame: 7.69 ms both before and after
   close under a crown, 6.79 then 6.87 ms looking over the meadow.
 - The sun's shadows take Godot's hard filter (`soft_shadow_filter_quality` 0), which the engine
-  reads as a fixed box of compares (docs/shadows.md). The soft filter rotated its samples per
+  reads as a fixed set of compares (docs/shadows.md). The soft filter rotated its samples per
   pixel, and the crown's caster lies within the filter's reach of the crown over a wide band,
   so that band took the rotation as a fixed diagonal grain one to two pixels wide. Hiding the
   caster left the crown exactly as with shadows off; backlight off, normal bias and a deeper

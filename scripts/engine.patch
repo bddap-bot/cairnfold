@@ -424,7 +424,7 @@
  				shader_versions.push_back(ShaderRD::VariantDefine(shader_group, base_define + "", default_enabled)); // SHADER_VERSION_COLOR_PASS
 --- a/servers/rendering/renderer_rd/shaders/forward_mobile/scene_forward_mobile.glsl
 +++ b/servers/rendering/renderer_rd/shaders/forward_mobile/scene_forward_mobile.glsl
-@@ -1920,7 +1920,13 @@
+@@ -1920,9 +1920,28 @@
  				half shadow = half(1.0);
  
  				if (directional_lights.data[i].shadow_opacity > 0.001) {
@@ -437,8 +437,104 @@
 +#endif
  
  					vec4 pssm_coord;
++					// How the receiver's place in the map changes over the screen, before a bias along normals that turn
++					// across a face bends it.
++					mat2x3 receiver = mat2x3(0.0);
++					vec3 vertex_dx = vec3(0.0);
++					vec3 vertex_dy = vec3(0.0);
++					if (sc_directional_shadow_wide()) {
++						vertex_dx = dFdx(vertex);
++						vertex_dy = dFdy(vertex);
++					}
++#define RECEIVER_FUNC(m_matrix)                                                              \
++	if (sc_directional_shadow_wide()) {                                                      \
++		receiver = mat2x3(mat3(m_matrix) * vertex_dx, mat3(m_matrix) * vertex_dy);           \
++	}
  					float blur_factor;
-@@ -2010,12 +2016,12 @@
+ 					hvec3 light_dir = hvec3(directional_lights.data[i].direction);
+ 					hvec3 base_normal_bias = geo_normal * (half(1.0) - max(half(0.0), dot(light_dir, -geo_normal)));
+@@ -1939,6 +1958,7 @@
+ 						BIAS_FUNC(v, 0)
+ 
+ 						pssm_coord = (directional_lights.data[i].shadow_matrix1 * v);
++						RECEIVER_FUNC(directional_lights.data[i].shadow_matrix1)
+ 						blur_factor = 1.0;
+ 					} else if (depth_z < directional_lights.data[i].shadow_split_offsets.y) {
+ 						vec4 v = vec4(vertex, 1.0);
+@@ -1946,6 +1966,7 @@
+ 						BIAS_FUNC(v, 1)
+ 
+ 						pssm_coord = (directional_lights.data[i].shadow_matrix2 * v);
++						RECEIVER_FUNC(directional_lights.data[i].shadow_matrix2)
+ 						// Adjust shadow blur with reference to the first split to reduce discrepancy between shadow splits.
+ 						blur_factor = directional_lights.data[i].shadow_split_offsets.x / directional_lights.data[i].shadow_split_offsets.y;
+ 					} else if (depth_z < directional_lights.data[i].shadow_split_offsets.z) {
+@@ -1954,6 +1975,7 @@
+ 						BIAS_FUNC(v, 2)
+ 
+ 						pssm_coord = (directional_lights.data[i].shadow_matrix3 * v);
++						RECEIVER_FUNC(directional_lights.data[i].shadow_matrix3)
+ 						// Adjust shadow blur with reference to the first split to reduce discrepancy between shadow splits.
+ 						blur_factor = directional_lights.data[i].shadow_split_offsets.x / directional_lights.data[i].shadow_split_offsets.z;
+ 					} else {
+@@ -1962,6 +1984,7 @@
+ 						BIAS_FUNC(v, 3)
+ 
+ 						pssm_coord = (directional_lights.data[i].shadow_matrix4 * v);
++						RECEIVER_FUNC(directional_lights.data[i].shadow_matrix4)
+ 						// Adjust shadow blur with reference to the first split to reduce discrepancy between shadow splits.
+ 						blur_factor = directional_lights.data[i].shadow_split_offsets.x / directional_lights.data[i].shadow_split_offsets.w;
+ 					}
+@@ -1970,7 +1993,11 @@
+ 
+ 					bool blend_split = sc_directional_light_blend_split(i);
+ 					float blend_split_weight = blend_split ? 1.0f : 0.0f;
+-					shadow = half(sample_directional_pcf_shadow(directional_shadow_atlas, scene_data.directional_shadow_pixel_size * directional_lights.data[i].soft_shadow_scale * (blur_factor + (1.0 - blur_factor) * blend_split_weight), pssm_coord, scene_data.taa_frame_count));
++					if (sc_directional_shadow_wide()) {
++						shadow = sample_directional_shadow_wide(directional_shadow_atlas, pssm_coord.xyz, receiver);
++					} else {
++						shadow = half(sample_directional_pcf_shadow(directional_shadow_atlas, scene_data.directional_shadow_pixel_size * directional_lights.data[i].soft_shadow_scale * (blur_factor + (1.0 - blur_factor) * blend_split_weight), pssm_coord, scene_data.taa_frame_count));
++					}
+ 
+ 					if (blend_split) {
+ 						half pssm_blend;
+@@ -1980,6 +2007,7 @@
+ 							vec4 v = vec4(vertex, 1.0);
+ 							BIAS_FUNC(v, 1)
+ 							pssm_coord = (directional_lights.data[i].shadow_matrix2 * v);
++							RECEIVER_FUNC(directional_lights.data[i].shadow_matrix2)
+ 							pssm_blend = half(smoothstep(directional_lights.data[i].shadow_split_offsets.x - directional_lights.data[i].shadow_split_offsets.x * 0.1, directional_lights.data[i].shadow_split_offsets.x, depth_z));
+ 							// Adjust shadow blur with reference to the first split to reduce discrepancy between shadow splits.
+ 							blur_factor2 = directional_lights.data[i].shadow_split_offsets.x / directional_lights.data[i].shadow_split_offsets.y;
+@@ -1987,6 +2015,7 @@
+ 							vec4 v = vec4(vertex, 1.0);
+ 							BIAS_FUNC(v, 2)
+ 							pssm_coord = (directional_lights.data[i].shadow_matrix3 * v);
++							RECEIVER_FUNC(directional_lights.data[i].shadow_matrix3)
+ 							pssm_blend = half(smoothstep(directional_lights.data[i].shadow_split_offsets.y - directional_lights.data[i].shadow_split_offsets.y * 0.1, directional_lights.data[i].shadow_split_offsets.y, depth_z));
+ 							// Adjust shadow blur with reference to the first split to reduce discrepancy between shadow splits.
+ 							blur_factor2 = directional_lights.data[i].shadow_split_offsets.x / directional_lights.data[i].shadow_split_offsets.z;
+@@ -1994,6 +2023,7 @@
+ 							vec4 v = vec4(vertex, 1.0);
+ 							BIAS_FUNC(v, 3)
+ 							pssm_coord = (directional_lights.data[i].shadow_matrix4 * v);
++							RECEIVER_FUNC(directional_lights.data[i].shadow_matrix4)
+ 							pssm_blend = half(smoothstep(directional_lights.data[i].shadow_split_offsets.z - directional_lights.data[i].shadow_split_offsets.z * 0.1, directional_lights.data[i].shadow_split_offsets.z, depth_z));
+ 							// Adjust shadow blur with reference to the first split to reduce discrepancy between shadow splits.
+ 							blur_factor2 = directional_lights.data[i].shadow_split_offsets.x / directional_lights.data[i].shadow_split_offsets.w;
+@@ -2004,18 +2034,23 @@
+ 
+ 						pssm_coord /= pssm_coord.w;
+ 
+-						half shadow2 = half(sample_directional_pcf_shadow(directional_shadow_atlas, scene_data.directional_shadow_pixel_size * directional_lights.data[i].soft_shadow_scale * (blur_factor2 + (1.0 - blur_factor2) * blend_split_weight), pssm_coord, scene_data.taa_frame_count));
++						half shadow2;
++						if (sc_directional_shadow_wide()) {
++							shadow2 = sample_directional_shadow_wide(directional_shadow_atlas, pssm_coord.xyz, receiver);
++						} else {
++							shadow2 = half(sample_directional_pcf_shadow(directional_shadow_atlas, scene_data.directional_shadow_pixel_size * directional_lights.data[i].soft_shadow_scale * (blur_factor2 + (1.0 - blur_factor2) * blend_split_weight), pssm_coord, scene_data.taa_frame_count));
++						}
+ 						shadow = mix(shadow, shadow2, pssm_blend);
+ 					}
  
  #ifdef USE_LIGHTMAP
  					if (shadowmask_mode == LIGHTMAP_SHADOWMASK_MODE_REPLACE) {
@@ -454,7 +550,7 @@
  #ifdef USE_LIGHTMAP
  					}
  #endif
-@@ -2265,9 +2271,7 @@
+@@ -2265,9 +2300,7 @@
  	out_color.rgb = mix(out_color.rgb, fog.rgb, fog.a);
  #endif // !FOG_DISABLED
  
@@ -1091,7 +1187,15 @@
  				uint32_t penumbra_shadow_samples : 6;
 --- a/servers/rendering/renderer_rd/shaders/forward_mobile/scene_forward_mobile_inc.glsl
 +++ b/servers/rendering/renderer_rd/shaders/forward_mobile/scene_forward_mobile_inc.glsl
-@@ -216,6 +216,21 @@
+@@ -212,10 +212,29 @@
+ 	return ((sc_packed_1() >> (21 + i)) & 1U) != 0;
+ }
+ 
++bool sc_directional_shadow_wide() {
++	return ((sc_packed_1() >> 29) & 1U) != 0;
++}
++
+ half sc_luminance_multiplier() {
  	return half(sc_packed_2());
  }
  
@@ -1553,38 +1657,44 @@
  	Iterator end() {
 --- a/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
 +++ b/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
-@@ -284,9 +284,38 @@
+@@ -280,13 +280,44 @@
+ 	return fract(magic.z * fract(dot(pos, magic.xy)));
+ }
+ 
++// A hard shadow under a 5x5-texel tent laid by nine bilinear compares. `receiver` holds the screen derivatives of the
++// receiver's place in the map; each compare follows the plane they span, so a tilted face does not shade itself.
++half sample_directional_shadow_wide(texture2D shadow, vec3 coord, mat2x3 receiver) {
++	vec2 texel = scene_data_block.data.directional_shadow_pixel_size;
++	float det = receiver[0].x * receiver[1].y - receiver[0].y * receiver[1].x;
++	vec2 slope = vec2(0.0);
++	if (abs(det) > 1e-30) {
++		slope = vec2(receiver[0].z * receiver[1].y - receiver[1].z * receiver[0].y, receiver[1].z * receiver[0].x - receiver[0].z * receiver[1].x) / det;
++	}
++	vec2 at = coord.xy / texel + 0.5;
++	vec2 base = floor(at);
++	vec2 part = at - base;
++	vec2 weight[3] = vec2[](4.0 - 3.0 * part, vec2(7.0), 1.0 + 3.0 * part);
++	vec2 offset[3] = vec2[]((3.0 - 2.0 * part) / weight[0] - 2.0, (3.0 + part) / weight[1], part / weight[2] + 2.0);
++	float lit = 0.0;
++	for (int i = 0; i < 3; i++) {
++		for (int j = 0; j < 3; j++) {
++			vec2 read = (base - 0.5 + vec2(offset[i].x, offset[j].y)) * texel;
++			lit += weight[i].x * weight[j].y * textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(read, coord.z + dot(read - coord.xy, slope), 1.0));
++		}
++	}
++	return half(lit * (1.0 / 144.0));
++}
++
+ half sample_directional_pcf_shadow(texture2D shadow, vec2 shadow_pixel_size, vec4 coord, float taa_frame_count) {
  	vec2 pos = coord.xy;
  	float depth = coord.z;
  
 -	//if only one sample is taken, take it from the center
-+	// Bilinear compares tile a box: a single one leaves a sawtooth along every edge, and the soft kernels jitter per
-+	// pixel. A light's blur is the box's half-width in texels: four compares, or nine where a light's blur is wide,
-+	// whose further reach follows the receiver's slope so a tilted face does not shade itself.
++	// A single bilinear compare leaves a sawtooth along every edge, and the soft kernels jitter per pixel. Four tile a
++	// box, the light's blur its half-width in texels.
  	if (sc_directional_soft_shadow_samples() == 0) {
 -		return half(textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos, depth, 1.0)));
 +		vec2 texel = scene_data_block.data.directional_shadow_pixel_size;
-+#ifdef DIRECTIONAL_SHADOW_WIDE
-+		if (DIRECTIONAL_SHADOW_WIDE) {
-+			vec3 dx = dFdx(coord.xyz);
-+			vec3 dy = dFdy(coord.xyz);
-+			float det = dx.x * dy.y - dx.y * dy.x;
-+			// Where two splits meet, neighbouring pixels read different maps and their difference is no slope.
-+			vec2 reach = max(abs(dx.xy), abs(dy.xy));
-+			if (abs(det) > 1e-30 && max(reach.x, reach.y) < 16.0 * texel.x) {
-+				vec2 slope = vec2(dx.z * dy.y - dy.z * dx.y, dy.z * dx.x - dx.z * dy.x) / det;
-+				vec2 apart = max(shadow_pixel_size - texel * 0.5, texel * 0.5);
-+				float box = 0.0;
-+				for (int i = -1; i <= 1; i++) {
-+					for (int j = -1; j <= 1; j++) {
-+						vec2 offset = vec2(float(i), float(j)) * apart;
-+						box += textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + offset, depth + dot(offset, slope), 1.0));
-+					}
-+				}
-+				return half(box * (1.0 / 9.0));
-+			}
-+		}
-+#endif
 +		vec2 half_texel = min(shadow_pixel_size, texel) * 0.5;
 +		float box = textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(-half_texel.x, -half_texel.y), depth, 1.0));
 +		box += textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(pos + vec2(half_texel.x, -half_texel.y), depth, 1.0));
@@ -1606,21 +1716,6 @@
  			};
  		};
  
---- a/servers/rendering/renderer_rd/shaders/forward_mobile/scene_forward_mobile_inc.glsl
-+++ b/servers/rendering/renderer_rd/shaders/forward_mobile/scene_forward_mobile_inc.glsl
-@@ -212,6 +212,12 @@
- 	return ((sc_packed_1() >> (21 + i)) & 1U) != 0;
- }
- 
-+bool sc_directional_shadow_wide() {
-+	return ((sc_packed_1() >> 29) & 1U) != 0;
-+}
-+
-+#define DIRECTIONAL_SHADOW_WIDE sc_directional_shadow_wide()
-+
- half sc_luminance_multiplier() {
- 	return half(sc_packed_2());
- }
 --- a/servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.cpp
 +++ b/servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.cpp
 @@ -1140,6 +1140,7 @@

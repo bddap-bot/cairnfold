@@ -15,8 +15,8 @@ const MOON_DISC := {"span": 9.0, "radius": 2.5}
 # of SHADOW_SPLITS, the nearest fine enough that a shadow crossing what the player stands in shows no stair steps.
 const SHADOW_REACH := 256.0
 const SHADOW_SPLITS: Array[float] = [4.0, 12.0, 40.0]
-## The half-width in texels of the box the engine reads a shadow over: past 1.25 it draws with nine compares for four
-## (scripts/engine.patch), which clears the tooth a shadow map's texel leaves along an edge.
+## The half-width in texels of the box four compares read a shadow over. Past 1.25 the engine draws a fixed 5x5-texel tent
+## of nine instead (scripts/engine.patch), and a wider blur only adds depth bias.
 const SHADOW_BLUR := 1.0
 const SHADOW_BLUR_SOFT := 1.5
 const SPLIT_BY_DISTANCE := "rendering/lights_and_shadows/directional_shadow/split_by_distance"
