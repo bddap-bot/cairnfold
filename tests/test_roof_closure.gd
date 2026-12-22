@@ -24,8 +24,51 @@ func _run() -> void:
 			for curve in [-RoofLayout.CURVE, 0.0, RoofLayout.CURVE]:
 				for thatch in [false, true]:
 					_case(finish_kind, 1.2, curve, thatch, 1.5, RoofLayout.Kind.GABLE, end)
+	for pitch in [0.6, 1.2, 2.0, 4.0]:
+		for curve in [-RoofLayout.CURVE, 0.0, RoofLayout.CURVE]:
+			for span in [3.0, 4.0, 4.5]:
+				_coped(pitch, curve, span)
 	print("tests: roof closure: %d cases, %d probes, %d leaks; %d instances, %d triangles" % [cases, probes, failures, instances, triangles])
 	finish()
+
+
+## Seen square on, a coped gable's apex shows stone or mortar, never the backing on its centre line.
+func _coped(pitch: float, curve: float, span: float) -> void:
+	var r := RoofLayout.new()
+	r.pitch = pitch
+	r.curve = curve
+	var w := WallLayout.new()
+	w.seed = 216519444
+	w.points = WallLayout.rectangle(Vector3.ZERO, Vector3(5.0, 0, 0), span)
+	w.closed = true
+	w.height = 2.4
+	w.cover = WallLayout.Cover.ROOF
+	w.gable = r
+	w.build(Terrain.flat)
+	var kinds := Wall.kinds()
+	Wall.pack_roof(w, r, kinds, Palette.plain())
+	var packed := Wall.pack(w, kinds, Palette.plain())
+	var mesh := TriangleMesh.new()
+	assert(mesh.create_from_faces(HouseLeaks.instances(packed.stone, kinds[Wall.Part.STONE]) + HouseLeaks.instances(packed.mortar, kinds[Wall.Part.MORTAR])))
+	var f := r.frame()
+	var proud := 0.0
+	for st in w.stones:
+		if st.kind == "mortar" and st.y > w.height + WallLayout.CAP:
+			for p in WallLayout.drawn_corners(st):
+				proud = maxf(proud, p.y - r.height_at(p.x, p.z))
+	check(proud < 0.03, "a coped gable's mortar, pitch=%.1f curve=%.2f span=%.1f, stands %.2f m through its roof" % [pitch, curve, span, proud])
+	var bare := 0
+	for end in [-1.0, 1.0]:
+		var face: Vector3 = f.mid + f.along * end * r.ridge_length() * 0.5
+		for i in range(-8, 9):
+			var at: Vector3 = face + f.across * i * 0.025
+			at.y = r.base + 0.01
+			while at.y < r.height_at(at.x, at.z) - 0.1:
+				var hit := mesh.intersect_ray(at + f.along * end, -f.along * end)
+				if hit.is_empty() or (hit.position - at).dot(f.along * end) < 0.05:
+					bare += 1
+				at.y += 0.02
+	check(bare == 0, "the apex of a coped gable, pitch=%.1f curve=%.2f span=%.1f, shows its backing at %d points" % [pitch, curve, span, bare])
 
 
 func _case(finish_kind: WallLayout.Finish, pitch: float, curve: float, thatch: bool, raised: float, kind := RoofLayout.Kind.GABLE, end_style := WallLayout.GableEnd.WALL) -> void:

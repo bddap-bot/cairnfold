@@ -2958,8 +2958,8 @@ toward the light, such as a chimney's foot, takes the roof's shadow.
 
 Probes up among a roof's tiles cannot tell its inside from its outside, so plaster
 reads lower: the lime torching under a pitched roof's tiles takes the probe on the
-floor below it, and a plaster gable's face the air a metre before it, no higher
-than 1.5 m over the ground. The torching is one face thick and faces down, so it
+floor below it, or under the eaves the open ground outside its wall, and a plaster
+gable's face the air a metre before it, no higher than 1.5 m over the ground. The torching is one face thick and faces down, so it
 casts shadows from both faces; cast from its front only, the sun would come
 through the gaps between the tiles.
 

@@ -2417,27 +2417,48 @@ func _lay_gables() -> void:
 				var rows: Array[Vector2] = []
 				while not plastered() and gable.out_at((rows.size() + 1) * COURSE, hs) >= 0.2:
 					rows.append(Vector2(rows.size(), gable.out_at((rows.size() + 1) * COURSE, hs)))
-				_lay_gable_rows(mid, hs, base, rows, rng)
-				if not TimberFrame.applies(self) and not gable.thatch:
+				var coped := not TimberFrame.applies(self) and not gable.thatch
+				_lay_gable_rows(mid, hs, base, rows, rng, coped and not plastered())
+				if coped:
 					_lay_verge(mid, hs, base, rng, "cope")
+					if not plastered():
+						_fill_apex(mid, hs, base, rows.size() * COURSE)
 
 
 ## Rows are Vector2(course, half-width); the roof's infill closes what the slopes leave. Courses stop at the corners.
-func _lay_gable_rows(mid: float, hs: float, base: float, rows: Array[Vector2], rng: RandomNumberGenerator) -> void:
+func _lay_gable_rows(mid: float, hs: float, base: float, rows: Array[Vector2], rng: RandomNumberGenerator, coped: bool) -> void:
 	var h := COURSE
 	var edge := hs - THICKNESS * 0.5
-	var inset := 0.0 if plastered() else JOINT
 	for row in rows:
 		var y := base + row.x * h
 		var half := minf(row.y, edge)
 		var offset := (0.5 if posmod(courses() + int(row.x), 2) == 1 else 0.0) * rng.randf_range(0.3, 0.6)
-		for span in _standing([[mid - half, mid + half]]):
-			if not plastered():
+		var spans := _standing([[mid - half, mid + half]])
+		if not plastered():
+			for span in spans:
 				_lay_course(span[0], span[1], y, h, offset, rng)
-			_lay_mortar([[y, h, [[span[0] + inset, span[1] - inset]]]])
+		_lay_mortar([[y, h, _behind_cope(mid, hs, half) if coped else spans]])
 		if row.y > hs - 0.01:
 			for side in [-1.0, 1.0]:
 				_part(mid + side * edge, y + h * 0.5, Vector3(THICKNESS, h, THICKNESS), PLASTER if plastered() else stone_color(rng), rng, "plaster" if plastered() else "block", 0.0, 0.0, mid)
+
+
+## Mortar's span out to `half`, _lay_mortar taking JOINT off each end, short of the corner, where it would turn with the wall.
+func _behind_cope(mid: float, hs: float, half: float) -> Array:
+	var reach := minf(half, hs - THICKNESS * 0.5 - JOINT * 2.0) + JOINT
+	return _standing([[mid - reach, mid + reach]])
+
+
+## The courses stop at `from`, short of the apex; left open there, the cope's undersides show as dark as the roof space.
+func _fill_apex(mid: float, hs: float, base: float, from: float) -> void:
+	var bands := []
+	var h := COURSE / 3.0
+	var half := gable.out_at(from + h, hs)
+	while half > 0.01:
+		bands.append([base + from, h, _behind_cope(mid, hs, half)])
+		from += h
+		half = gable.out_at(from + h, hs)
+	_lay_mortar(bands)
 
 
 ## Each step is Vector3(half-width, first course, courses); above the first they stand inside the corners.
@@ -2476,7 +2497,7 @@ func _lay_crow_steps(mid: float, hs: float, base: float, rng: RandomNumberGenera
 	for st in steps:
 		for c in range(st.y, st.y + st.z):
 			rows.append(Vector2(c, st.x))
-	_lay_gable_rows(mid, hs, base, rows, rng)
+	_lay_gable_rows(mid, hs, base, rows, rng, false)
 	for i in steps.size():
 		var top := base + (steps[i].y + steps[i].z) * COURSE + CAP * 0.5
 		var outer := steps[i].x + 0.06

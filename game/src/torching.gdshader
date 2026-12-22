@@ -18,6 +18,22 @@ varying vec3 world_nrm;
 varying vec3 bounce_at;
 varying vec3 lamp_at;
 
+bool under_eaves(int row, vec2 xz) {
+	return row != NO_ROOM && room_at(xz).x <= -ROOM_TORCHING_REACH;
+}
+
+// Metres past the centre line the field's slope holds to, its outermost texels (Interior.SHELL_FIELD) blending into none;
+// a read this far out is clear of the room as it is.
+const float SLOPE_REACH = 0.9;
+
+// Stepped out along the field, as the lime itself faces down and in, or straight down where the eaves run level.
+vec2 clear_of_wall(vec2 xz) {
+	float inside = room_at(xz).x;
+	vec2 slope = room_slope(xz, bounce_grid.y / float(textureSize(room_field, 0).x));
+	float steep = dot(slope, slope);
+	return inside < -SLOPE_REACH || steep < 0.25 ? xz : xz - slope * (ROOM_OUT + inside) / steep;
+}
+
 void vertex() {
 	world_pos = laid_point((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	world_nrm = laid_dir(normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz));
@@ -26,7 +42,7 @@ void vertex() {
 	// The probes beside it stand among the tiles; the floor's see the room through its doors. A gable's outer backing
 	// (COLOR.r) shows where its courses stop short of the apex, so it reads the air outside as their stones do.
 	bool outside = COLOR.r > 0.5 && !within_walls(world_pos.xz + world_nrm.xz * 0.5);
-	bounce_at = outside ? bounce_over(world_pos, world_nrm, ground) : bounce_on_ground(room_read(room_row, world_pos, world_nrm, world_pos, ROOM_TORCHING_REACH).xz);
+	bounce_at = outside ? bounce_over(world_pos, world_nrm, ground) : bounce_on_ground(under_eaves(room_row, world_pos.xz) ? clear_of_wall(world_pos.xz) : room_read(room_row, world_pos, world_nrm, world_pos, ROOM_TORCHING_REACH).xz);
 	lamp_at = lamp_over(world_pos, world_nrm, ground);
 }
 
