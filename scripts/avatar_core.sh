@@ -34,12 +34,13 @@ if [ -f "$out/$library" ]; then
   exit 0
 fi
 mkdir -p "$dir"
-# Outside $HOME, so no .cargo/config.toml above it applies.
-work=$(mktemp -d)
-log=$dir/$triple-$key.log
+# Under $TMPDIR, outside $HOME so no .cargo/config.toml above it applies, and outside the cache since a killed build
+# skips its trap.
+work=$(mktemp -d -t cairnfold-avatar-core.XXXXXX)
+log=$work.log
 echo "avatar_core: building $triple-$key, log in $log" >&2
 exec 3>&1 4>&2 > "$log" 2>&1
-trap '[ $? = 0 ] || tail -60 "$log" >&4; rm -rf "$work"' EXIT
+trap 'if [ $? = 0 ]; then rm -f "$log"; else tail -60 "$log" >&4; fi; rm -rf "$work"' EXIT
 tar -xzf "$(fetch "${repository/github.com/codeload.github.com}/tar.gz/$commit" "$archive")" -C "$work" --strip-components=1
 cd "$work"
 cargo() {
@@ -48,9 +49,7 @@ cargo() {
 }
 if [ "$1" = reference ]; then
   cargo run --release --example run -p avatar-core -- avatar-core/fixtures/reference/fixture-animator avatar-core/fixtures/unity-synthetic.glb "$work/out"
-  done=$(mktemp -d -p "$dir")
-  cp -a "$work/out/." "$done"
-  mv -T "$done" "$out" 2>/dev/null || { rm -rf "$done"; [ -f "$out/$library" ]; }
+  cache_put "$work/out" "$out"
   echo "$out" >&3
   exit 0
 fi
@@ -59,5 +58,5 @@ mkdir -p "$work/out/$(dirname "$library")"
 mv "$work/target/$triple/release/$(basename "$library")" "$work/out/$library"
 cargo metadata --format-version 1 --filter-platform "$triple" | python3 "$root/scripts/crate_notices.py" "$work/out/notices" \
   "$work/Cargo.lock" "https://github.com/godot-rust/gdext=$(fetch "${godot_rust_license[@]}")" "nanoserde-derive=$(fetch "${nanoserde_license[@]}")"
-mv -T "$work/out" "$out" 2>/dev/null || [ -f "$out/$library" ]
+cache_put "$work/out" "$out"
 echo "$out" >&3

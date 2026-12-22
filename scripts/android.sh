@@ -18,8 +18,9 @@ unzip -p "$(fetch "${godot_templates[@]}")" templates/android_source.zip > "$tdi
 vendors=$(fetch "${openxr_vendors[@]}")
 number=$(build_number "$root")
 # The default 3 h idle timeout held a worker's RAM; a minute still serves back-to-back exports. A daemon dies with its
-# export's cgroup, so only that cgroup may reuse it: one a finished job left was killed mid-export.
-daemons=$cache/gradle/daemons/$(cksum < /proc/self/cgroup | cut -d' ' -f1)
+# export's cgroup, so only that cgroup may reuse it: one a finished job left was killed mid-export. The registry and
+# its daemon logs live under $TMPDIR, since no later cgroup reads them.
+daemons=${TMPDIR:-/tmp}/cairnfold-gradle-daemons/$(cksum < /proc/self/cgroup | cut -d' ' -f1)
 export GRADLE_USER_HOME=$cache/gradle GRADLE_OPTS="-Dorg.gradle.daemon.idletimeout=60000 -Dorg.gradle.daemon.registry.base=$daemons"
 
 unzip -q "$vendors" 'asset/addons/*' -d "$stage/vendors"

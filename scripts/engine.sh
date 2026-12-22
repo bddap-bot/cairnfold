@@ -35,11 +35,12 @@ if [ -f "$out" ]; then
 fi
 
 mkdir -p "$dir"
-work=$(mktemp -d "$dir/build.XXXXXX")
-log=$out.log
+# Under $TMPDIR, since a killed build skips its trap and its tree would stay in the cache.
+work=$(mktemp -d -t cairnfold-engine.XXXXXX)
+log=$work.log
 echo "engine: building $target-$key, log in $log" >&2
 exec 3>&1 4>&2 > "$log" 2>&1
-trap '[ $? = 0 ] || tail -60 "$log" >&4; rm -rf "$work"' EXIT
+trap 'if [ $? = 0 ]; then rm -f "$log"; else tail -60 "$log" >&4; fi; rm -rf "$work"' EXIT
 tar -xJf "$(fetch "${godot_source[@]}")" -C "$work"
 src=$work/godot-$godot_version-stable
 patch -d "$src" -p1 --forward --batch < "$patch_file"
@@ -80,5 +81,5 @@ with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w") as zout:
 EOF
     ;;
 esac
-mv "$work/out" "$out"
+cache_put "$work/out" "$out"
 echo "$out" >&3

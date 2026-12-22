@@ -49,6 +49,20 @@ fetch() {
   echo "$file"
 }
 
+# cache_put SRC DEST moves a finished build into the cache through DEST.part, so DEST never holds a half-copied output
+# when SRC is on another filesystem. The lock lets each put clear a .part a killed one left. A directory DEST a
+# concurrent build put first is kept.
+cache_put() {
+  local lock ok=0
+  exec {lock}<"$(dirname "$2")"
+  flock "$lock"
+  rm -rf "$2.part"
+  if mv -T "$1" "$2.part" && { mv -T "$2.part" "$2" 2>/dev/null || [ -e "$2" ]; }; then ok=1; fi
+  rm -rf "$2.part"
+  exec {lock}<&-
+  [ "$ok" = 1 ]
+}
+
 # The commit count numbers builds and releases; a shallow clone would undercount it.
 build_number() {
   [ "$(git -C "$1" rev-parse --is-shallow-repository)" = false ] || { echo "build: shallow clone, fetch --unshallow first" >&2; return 1; }
