@@ -822,7 +822,8 @@ func _read(bytes: PackedByteArray, path: String, done: Callable, peer := 0, budg
 			b = Avatar.file_bytes(path, 1 << 62)
 			if len(b) != figure_size:
 				b = PackedByteArray()
-		out.merge({"key": sha256(b), "bytes": b, "scene": scene}))
+		out.merge({"key": sha256(b), "bytes": b, "scene": scene})
+		AvatarModel.release_freed())
 	_jobs.append({"task": task, "peer": peer, "done": func() -> void: done.call(out.key, out.bytes, out.scene)})
 
 

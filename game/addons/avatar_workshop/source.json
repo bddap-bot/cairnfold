@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/bddap-bot/avatar-workshop",
-  "commit": "9747c6dc28d3cb638311991f2fcd140dc5b5b8e3",
-  "archive_sha256": "c523da79a051b4d7fa6a844d9a1396fde7a53cb28ccc8945b972de2a335e163e",
+  "commit": "54b1632cab2dfed1dfaa56e094017ba04e890baf",
+  "archive_sha256": "e8d7b04e42eab63b34869667cecc4fe5d9be8e432f556f40d2201473137f8fd3",
   "license": "MIT OR Apache-2.0",
   "files": {
     "LICENSE-AudioLink": {
