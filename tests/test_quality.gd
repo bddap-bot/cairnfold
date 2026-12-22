@@ -52,6 +52,9 @@ func _initialize() -> void:
 	_a_file_is_drawn_the_dearest_way_its_headroom_takes()
 	_a_file_is_drawn_off_the_view_while_its_figure_stands_in()
 	_dear_frames_refuse_a_file_without_the_median()
+	_a_file_is_held_to_the_main_threads_headroom_too()
+	_a_wearers_own_file_is_priced_as_they_see_it()
+	_the_headroom_leaves_out_what_is_drawn_off_the_view()
 	finish()
 
 
@@ -663,76 +666,76 @@ func _a_file_is_priced_by_what_its_frames_measure() -> void:
 	p.refused.connect(func(key: String) -> void: refused.append(key))
 	p.reopened.connect(func() -> void: reopened[0] += 1)
 	for i in Quality.People.FRAMES - 1:
-		p.measure(8.0)
+		p.measure(Vector2(8.0, 0.0))
 	check(not p.measured(), "one frame short of the window nothing is priced")
-	p.measure(8.0)
+	p.measure(Vector2(8.0, 0.0))
 	check(p.measured(), "a full window prices files")
 	check(_let_in(p, "dear", line), "an unmeasured file is let in to be measured: %s" % p.why)
 	check(not p.admit("cheap", line), "another waits while the headroom is held for it: %s" % p.why)
 	for i in Quality.People.FRAMES:
-		p.measure(6.0)
+		p.measure(Vector2(6.0, 0.0))
 	check(p.trial.key == "dear", "out of view a file is not measured")
 	_try(p, 26.0, Quality.Map.TRIAL_FRAMES - 1)
 	for i in Quality.People.FRAMES:
-		p.measure(26.0)
+		p.measure(Vector2(26.0, 0.0))
 	_try(p, 26.0, Quality.Map.TRIAL_FRAMES - 1)
 	check(p.trial != null and refused.is_empty(), "a file that leaves view before its trial ends starts over")
-	p.measure(26.0, true)
+	p.measure(Vector2(26.0, 0.0), true)
 	check(p.trial == null and refused == ["dear"], "a file its frames show past the headroom is refused: %s" % p.why)
 	check("18.00 ms" in p.why, "against the frames before it was let in, however the frames since run: %s" % p.why)
 	var offers: int = reopened[0]
 	for i in Quality.People.FRAMES - 1:
-		p.measure(8.0)
+		p.measure(Vector2(8.0, 0.0))
 	check(not p.admit("cheap", line) and "held" in p.why, "the window measured with it is no headroom to price by: %s" % p.why)
-	p.measure(8.0)
+	p.measure(Vector2(8.0, 0.0))
 	check(reopened[0] == offers, "files are offered again only once the window is measured afresh")
-	p.measure(8.0)
+	p.measure(Vector2(8.0, 0.0))
 	check(reopened[0] == offers + 1, "and then they are")
 	check(not p.admit("dear", line), "a refused file stays refused at its measured cost: %s" % p.why)
-	p.measure(60.0)
+	p.measure(Vector2(60.0, 0.0))
 	check(_let_in(p, "cheap", line), "another is let in to be measured: %s" % p.why)
 	_try(p, 10.5, Quality.Map.TRIAL_FRAMES - 1)
-	p.measure(60.0, true)
+	p.measure(Vector2(60.0, 0.0), true)
 	check(refused == ["dear"] and p.trial == null, "a file whose frames hold the line stays drawn, one stalled frame aside: %s" % p.why)
 	check("2.50 ms" in p.why, "its cost is the median over the median: %s" % p.why)
 	for i in Quality.People.FRAMES:
-		p.measure(10.5)
+		p.measure(Vector2(10.5, 0.0))
 	check(not p.admit("cheap", line), "a second figure of it is priced at its measured cost against what is left: %s" % p.why)
 	for i in Quality.People.FRAMES:
-		p.measure(8.0)
+		p.measure(Vector2(8.0, 0.0))
 	check(p.admit("cheap", line) and p.trial == null, "with room it is let in at its cost, unmeasured again: %s" % p.why)
 	check(not p.admit("cheap", line), "a file just let in takes its share of the room: %s" % p.why)
 	for i in Quality.People.SHOWN_FRAMES:
-		p.measure(8.0)
+		p.measure(Vector2(8.0, 0.0))
 	check(p.admit("cheap", line), "once the median holds it the room is the frames' to measure: %s" % p.why)
 	check(_let_in(p, "next", line), "an unmeasured file is let in beside it: %s" % p.why)
 	_try(p, 11.0, Quality.Map.TRIAL_FRAMES)
 	check("0.50 ms" in p.why and refused.back() == "next", "its frames are priced over what the file let in just before takes too: %s" % p.why)
 	for i in Quality.People.FRAMES:
-		p.measure(12.0)
+		p.measure(Vector2(12.0, 0.0))
 	check(not p.admit("new", line), "an unmeasured file waits for headroom: %s" % p.why)
 	var was: int = reopened[0]
 	for i in Quality.People.FRAMES:
-		p.measure(8.0)
+		p.measure(Vector2(8.0, 0.0))
 	check(reopened[0] > was, "figures standing in are offered again as the frames are measured")
 	check(_let_in(p, "new", line), "and it is let in to be measured: %s" % p.why)
 	for i in Quality.People.PATIENCE:
-		p.measure(8.0)
+		p.measure(Vector2(8.0, 0.0))
 	check(p.trial != null, "a figure out of view is waited for")
-	p.measure(8.0)
+	p.measure(Vector2(8.0, 0.0))
 	check(p.trial == null and refused.back() == "new", "until its patience runs out, unpriced: %s" % p.why)
 	for i in Quality.People.FRAMES:
-		p.measure(8.0)
+		p.measure(Vector2(8.0, 0.0))
 	check(not p.admit("new", line) and "waiting" in p.why, "a file left unmeasured sits out the next offer: %s" % p.why)
-	p.measure(8.0)
+	p.measure(Vector2(8.0, 0.0))
 	check(_let_in(p, "new", line), "and is measured when offered after it: %s" % p.why)
 	p.abandon("its figure gone")
 	check(p.trial == null and refused.back() == "new", "a file no figure draws any longer is left unmeasured")
 	for i in Quality.People.FRAMES + 1:
-		p.measure(8.0)
+		p.measure(Vector2(8.0, 0.0))
 	check(not p.admit("new", line), "left again, it sits out twice as many: %s" % p.why)
 	for i in Quality.People.FRAMES:
-		p.measure(8.0)
+		p.measure(Vector2(8.0, 0.0))
 	check(_let_in(p, "new", line), "and then is measured: %s" % p.why)
 	var q := Quality.new(Callable(), null, null)
 	check(q.files() and q.way("file", Avatar.Worn.new()).key == "file", "with nothing pacing the picture nothing is priced and every file is drawn whole")
@@ -744,44 +747,44 @@ func _a_file_is_drawn_the_dearest_way_its_headroom_takes() -> void:
 	q.budget_ms = 1000.0 / 72.0
 	var room := q.budget_ms * Quality.Governor.LINE - 8.0
 	for i in Quality.People.FRAMES:
-		q.people.measure(8.0)
+		q.people.measure(Vector2(8.0, 0.0))
 	var worn := Avatar.Worn.new()
 	worn.fallback = Avatar.Worn.new()
 	worn.fallback.part = Avatar.FALLBACK
 	check(Avatar.ways(worn, "k").map(func(w: Avatar.Way) -> String: return w.key) == ["k", "k#plain", "k.fallback", "k.fallback#plain"], "a file's ways run from whole to its creator's fallback, plain")
-	q.people._costs = {"k": room + 1.0, "k#plain": room - 1.0}
+	q.people._costs = {"k": Vector2(room + 1.0, 0.0), "k#plain": Vector2(room - 1.0, 0.0)}
 	var way := q.way("k", worn)
 	check(way != null and way.key == "k#plain" and way.plain and way.worn == worn, "a file whole past the headroom is drawn plain where that is within it: %s" % q.people.why)
 	var refused_ways: Array[String] = []
 	q.people.refused.connect(func(key: String) -> void: refused_ways.append(key))
 	var settle := func() -> void:
 		for i in Quality.People.FRAMES:
-			q.people.measure(8.0)
+			q.people.measure(Vector2(8.0, 0.0))
 	settle.call()
-	q.people._costs = {"k": room + 1.0, "k#plain": room + 0.5, "k.fallback": room - 1.0}
+	q.people._costs = {"k": Vector2(room + 1.0, 0.0), "k#plain": Vector2(room + 0.5, 0.0), "k.fallback": Vector2(room - 1.0, 0.0)}
 	way = q.way("k", worn)
 	check(way != null and way.worn == worn.fallback and not way.plain, "and as its creator's fallback where only that is: %s" % q.people.why)
 	var a := Avatar.new()
 	a.source = "k"
 	a.way = way
 	settle.call()
-	q.people._costs = {"k": 2.0 * room, "k#plain": 2.0 * room - 0.5, "k.fallback": room - 1.0}
+	q.people._costs = {"k": Vector2(2.0 * room, 0.0), "k#plain": Vector2(2.0 * room - 0.5, 0.0), "k.fallback": Vector2(room - 1.0, 0.0)}
 	check(q.dearer(a, worn) == null, "a figure is offered only the ways dearer than the one it is drawn: %s" % q.people.why)
-	q.people._costs["k#plain"] = room - 0.5
+	q.people._costs["k#plain"] = Vector2(room - 0.5, 0.0)
 	way = q.dearer(a, worn)
 	check(way != null and way.key == "k#plain", "and is drawn the dearer way once the headroom takes it: %s" % q.people.why)
 	a.free()
 	settle.call()
-	q.people._costs = {"w": room + 0.5}
-	check(not q.people.admit("w", q.budget_ms * Quality.Governor.LINE) and q.people.admit("w", q.budget_ms * Quality.Governor.LINE, 1.0), "a way within the headroom only with the price of what it replaces freed is let in in its place")
-	check(is_equal_approx(q.people._headroom(q.budget_ms * Quality.Governor.LINE), 0.5), "and takes only what it costs over that: %.3f" % q.people._headroom(q.budget_ms * Quality.Governor.LINE))
+	q.people._costs = {"w": Vector2(room + 0.5, 0.0)}
+	check(not q.people.admit("w", q.budget_ms * Quality.Governor.LINE) and q.people.admit("w", q.budget_ms * Quality.Governor.LINE, Vector2(1.0, 0.0)), "a way within the headroom only with the price of what it replaces freed is let in in its place")
+	check(is_equal_approx(q.people._headroom(q.budget_ms * Quality.Governor.LINE).x, 0.5), "and takes only what it costs over that: %.3f" % q.people._headroom(q.budget_ms * Quality.Governor.LINE).x)
 	settle.call()
 	q.people._costs = {}
-	check(not q.people.admit("n", q.budget_ms * Quality.Governor.LINE, 1.0) and q.people.trial.room == room + 1.0, "unpriced, it is measured off the view against the headroom with that freed: %s" % q.people.why)
+	check(not q.people.admit("n", q.budget_ms * Quality.Governor.LINE, Vector2(1.0, 0.0)) and is_equal_approx(q.people.trial.room.x, room + 1.0), "unpriced, it is measured off the view against the headroom with that freed: %s" % q.people.why)
 	q.people.trial.rung = Quality.People.RUNGS.size()
-	q.people.trial.seen = room + 0.5
+	q.people.trial.seen = Vector2(room + 0.5, 0.0)
 	check(not q.people.admit("n", q.budget_ms * Quality.Governor.LINE) and q.people.trial != null and not q.people.trial.shown and refused_ways.is_empty(), "a figure freeing less than the one it was priced for, past its headroom, leaves it to that one unrefused: %s" % q.people.why)
-	check(q.people.admit("n", q.budget_ms * Quality.Governor.LINE, 1.0) and is_equal_approx(q.people.trial.before, 8.0 - 1.0) and is_equal_approx(q.people.trial.limit, 8.0 + room), "then measured in view over the frames less what it replaces, held to the frame the headroom allows: %s" % q.people.why)
+	check(q.people.admit("n", q.budget_ms * Quality.Governor.LINE, Vector2(1.0, 0.0)) and is_equal_approx(q.people.trial.before.x, 8.0 - 1.0) and is_equal_approx(q.people.trial.limit.x, 8.0 + room), "then measured in view over the frames less what it replaces, held to the frame the headroom allows: %s" % q.people.why)
 	q.people.abandon("done")
 	settle.call()
 	q.people._costs = {}
@@ -798,24 +801,24 @@ func _a_file_past_the_headroom_off_the_view_is_never_drawn_in_it() -> void:
 	p.refused.connect(func(key: String) -> void: refused.append(key))
 	p.reopened.connect(func() -> void: reopened[0] += 1)
 	for i in Quality.People.FRAMES:
-		p.measure(10.0)
+		p.measure(Vector2(10.0, 0.0))
 	var offers: int = reopened[0]
 	check(not p.admit("dear", line) and p.trial.key == "dear" and p.trial.off_view(), "an unmeasured file is first drawn off the view, its figure standing in: %s" % p.why)
 	check(not p.admit("dear", line) and not p.admit("other", line), "and neither it nor another is drawn in view meanwhile: %s" % p.why)
 	_off(p, 0.3, Quality.Map.TRIAL_FRAMES - 1)
-	p.probe(9.0, false)
+	p.probe(Vector2(9.0, 0.0), false)
 	_off(p, 0.3, Quality.Map.TRIAL_FRAMES - 1)
 	check(p.trial.rung == 0, "a frame off the view that skips a draw starts the rung over")
-	p.probe(0.3, true)
+	p.probe(Vector2(0.3, 0.0), true)
 	check(p.trial.rung == 1 and refused.is_empty(), "a rung within the headroom passes to the next: %s" % p.why)
 	_off(p, 1.4, Quality.Map.TRIAL_FRAMES)
 	check(p.trial == null and refused == ["dear"] and reopened[0] == offers, "past the headroom at a rung it is refused before the view draws it: %s" % p.why)
-	check("1.40 ms" in p.why and "1.11 ms headroom" in p.why, "priced at what that rung took against the headroom: %s" % p.why)
+	check("1.40 ms" in p.why and "a headroom of 1.11 ms" in p.why, "priced at what that rung took against the headroom: %s" % p.why)
 	for i in Quality.People.FRAMES + 1:
-		p.measure(10.0)
-	check(not p.admit("dear", line) and "1.40 ms off the view" in p.why, "it is not tried again while the headroom is under what the rung took: %s" % p.why)
+		p.measure(Vector2(10.0, 0.0))
+	check(not p.admit("dear", line) and "1.40 ms of GPU and 0.00 of CPU off the view" in p.why, "it is not tried again while the headroom is under what the rung took: %s" % p.why)
 	for i in Quality.People.FRAMES:
-		p.measure(9.5)
+		p.measure(Vector2(9.5, 0.0))
 	check(not p.admit("dear", line) and p.trial != null and p.trial.rung == 0, "it is tried again once the headroom passes it: %s" % p.why)
 	offers = reopened[0]
 	for r in Quality.People.RUNGS.size() - 1:
@@ -829,11 +832,11 @@ func _a_file_past_the_headroom_off_the_view_is_never_drawn_in_it() -> void:
 	_try(p, 10.4, Quality.Map.TRIAL_FRAMES)
 	check(p.trial == null and refused == ["dear"] and "0.90 ms" in p.why, "in view it is priced by its frames there: %s" % p.why)
 	for i in Quality.People.FRAMES:
-		p.measure(10.0)
+		p.measure(Vector2(10.0, 0.0))
 	check(not p.admit("next", line) and p.trial.off_view(), "the next file goes off the view first: %s" % p.why)
 	_off(p, 0.1, Quality.Map.TRIAL_FRAMES)
 	for i in Quality.People.PATIENCE + 1:
-		p.measure(10.0)
+		p.measure(Vector2(10.0, 0.0))
 	check(p.trial == null and refused.back() == "next", "a file no figure takes off the view is left unmeasured: %s" % p.why)
 
 
@@ -859,7 +862,7 @@ func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
 	check(q._off_view != null and q._off_view.size == Vector2i(Vector2(800, 600) * q.view.scaling_3d_scale * Quality.People.RUNGS[0]), "drawn at its first rung's share of the eye's width: %s" % [q._off_view.size if q._off_view != null else null])
 	for r in Quality.People.RUNGS.size():
 		for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
-			q.people.probe(0.1, true)
+			q.people.probe(Vector2(0.1, 0.0), true)
 	run.call(1)
 	check(q._off_view == null, "once it passes every rung nothing is drawn off the view")
 	q.view.free()
@@ -873,32 +876,136 @@ func _dear_frames_refuse_a_file_without_the_median() -> void:
 	var refused: Array[String] = []
 	p.refused.connect(func(key: String) -> void: refused.append(key))
 	for i in Quality.People.FRAMES:
-		p.measure(10.0)
+		p.measure(Vector2(10.0, 0.0))
 	p.admit("dear", line)
-	p.probe(4.0, true)
-	p.probe(3.3, true)
-	p.probe(4.0, true)
+	p.probe(Vector2(4.0, 0.0), true)
+	p.probe(Vector2(3.3, 0.0), true)
+	p.probe(Vector2(4.0, 0.0), true)
 	check(p.trial != null, "one reading past three times the headroom off the view is not enough")
-	check(p.probe(4.0, true) != "" and p.trial == null and refused == ["dear"], "two in a row refuse it before the timer settles: %s" % p.why)
+	check(p.probe(Vector2(4.0, 0.0), true) != "" and p.trial == null and refused == ["dear"], "two in a row refuse it before the timer settles: %s" % p.why)
 	check("4.00 ms" in p.why, "at the reading: %s" % p.why)
 	for i in Quality.People.FRAMES + 1:
-		p.measure(10.0)
+		p.measure(Vector2(10.0, 0.0))
 	for i in Quality.People.FRAMES:
-		p.measure(6.0)
+		p.measure(Vector2(6.0, 0.0))
 	check(not p.admit("dear", line) and p.trial != null, "tried again once the headroom passes it: %s" % p.why)
 	for r in Quality.People.RUNGS.size():
 		_off(p, 3.0, Quality.Map.TRIAL_FRAMES)
 	for i in Quality.People.FRAMES:
-		p.measure(9.0)
+		p.measure(Vector2(9.0, 0.0))
 	check(not p.admit("dear", line) and p.trial == null and refused.back() == "dear" and "3.00 ms" in p.why, "a file the headroom no longer holds when it is offered is refused then: %s" % p.why)
 	check(not p.admit("dear", line), "and waits for the headroom again: %s" % p.why)
 	for i in Quality.People.FRAMES:
-		p.measure(6.0)
+		p.measure(Vector2(6.0, 0.0))
 	p.admit("dear", line)
-	p.probe(16.0, true)
-	p.probe(16.0, false)
-	p.probe(16.0, true)
+	p.probe(Vector2(16.0, 0.0), true)
+	p.probe(Vector2(16.0, 0.0), false)
+	p.probe(Vector2(16.0, 0.0), true)
 	check(p.trial != null, "a frame that skipped a draw breaks the run of dear readings")
+
+
+func _a_file_is_held_to_the_main_threads_headroom_too() -> void:
+	var line := 1000.0 / 72.0 * Quality.Governor.LINE
+	var p := Quality.People.new()
+	var refused: Array[String] = []
+	p.refused.connect(func(key: String) -> void: refused.append(key))
+	var settle := func(cpu: float) -> void:
+		for i in Quality.People.FRAMES + 1:
+			p.measure(Vector2(2.0, cpu))
+	settle.call(8.0)
+	check(not p.admit("busy", line) and p.trial.off_view(), "a file is drawn off the view against both headrooms: %s" % p.why)
+	for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
+		p.probe(Vector2(0.1, 5.0), true)
+	check(p.trial == null and refused == ["busy"], "one whose posing takes more than the main thread has left is refused at the first width, whatever the GPU has: %s" % p.why)
+	settle.call(8.0)
+	check(not p.admit("busy", line) and p.trial == null, "and is not tried again on the GPU's headroom alone: %s" % p.why)
+	settle.call(4.0)
+	check(not p.admit("busy", line) and p.trial != null, "but once the main thread's passes what it took: %s" % p.why)
+	for i in Quality.People.RUNGS.size() * (Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES):
+		p.probe(Vector2(0.1, 5.0), true)
+	check(p.admit("busy", line), "within both it is measured in view: %s" % p.why)
+	for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
+		p.measure(Vector2(2.5, 9.0), true)
+	check(p.trial == null and p.cost("busy").is_equal_approx(Vector2(0.5, 5.0)) and refused == ["busy"], "and priced in both: %s" % p.why)
+	settle.call(9.0)
+	check(not p.admit("busy", line), "a second figure of it waits for the main thread: %s" % p.why)
+	check(p.admit("busy", line, Vector2(0.0, 5.0)), "unless it takes the place of one that frees as much: %s" % p.why)
+
+
+func _a_wearers_own_file_is_priced_as_they_see_it() -> void:
+	var line := 1000.0 / 72.0 * Quality.Governor.LINE
+	var p := Quality.People.new()
+	for i in Quality.People.FRAMES:
+		p.measure(Vector2(8.0, 4.0))
+	check(not p.admit("mine", line, Vector2.ZERO, true) and p.trial.off_view(), "a wearer's own file is first drawn off the view: %s" % p.why)
+	for i in Quality.People.RUNGS.size() * (Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES):
+		p.probe(Vector2(1.5, 2.0), true)
+	check(p.admit("mine", line, Vector2.ZERO, true) and p.trial == null and p.cost("mine") == Vector2(1.5, 2.0), "and worn at the price that took, never standing whole in view to be measured: %s" % p.why)
+	var q := Quality.new(Callable(), null, null)
+	q.budget_ms = 1000.0 / 72.0
+	var settle := func() -> void:
+		for i in Quality.People.FRAMES + 1:
+			q.people.measure(Vector2(8.0, 4.0))
+	settle.call()
+	var worn := Avatar.Worn.new()
+	var a := Avatar.new()
+	a.source = "mine"
+	a.way = q.own_way(worn, "mine")
+	check(a.way != null and a.way.key == "mine#own" and q.people.trial.key == "mine#own", "a file put on is worn whole while it is priced: %s" % q.people.why)
+	a.core_ms = 2.0
+	for i in Quality.People.RUNGS.size() * (Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES):
+		q.people.probe(Vector2(1.5, 2.0), true)
+	check(q.own_way(worn, "mine", a).key == a.way.key and q.people.kept_ms == 1.5, "once priced it stays, its GPU price kept from others for when they look down: %s" % q.people.why)
+	settle.call()
+	check(is_equal_approx(q.people._headroom(line).x, line - 9.5), "out of the frames' headroom")
+	check(_let_in(q.people, "theirs", line), "another player's file is measured in view meanwhile: %s" % q.people.why)
+	_try(q.people, 9.2, Quality.Map.TRIAL_FRAMES)
+	check(is_equal_approx(q.people.cost("theirs").x, 1.2), "and out of no other file's price: %s" % q.people.why)
+	settle.call()
+	check(not q.admit(Avatar.Way.new("another", worn, false)) and q.people.trial != null, "another file is being measured")
+	var other := Avatar.new()
+	check(q.own_way(worn, "mine", other).key == "mine#own", "and one already priced is put on as it was priced all the same: %s" % q.people.why)
+	other.free()
+	check(is_equal_approx(q.people._headroom(line).y, line - 4.0 - 2.0), "its main thread's time out of the headroom until the frames hold it")
+	q.people.trial.shown = true
+	q.own_way(null, "", a)
+	check(q.people.trial == null, "and a body changed under a file measured in view ends its measuring: %s" % q.people.why)
+	q.people.trial = null
+	check(q.own_way(null, "") == null and q.people.kept_ms == 0.0, "and given back with the file off")
+	q.people._costs = {}
+	a.way = q.own_way(worn, "mine")
+	q.people._floors = {"mine#own": Vector2(20.0, 0.0)}
+	q.people.trial = null
+	check(q.own_way(worn, "mine", a).key == "mine#plain#own", "past the headroom it is drawn plain while that is priced")
+	q.people._floors["mine#plain#own"] = Vector2(20.0, 0.0)
+	q.people.trial = null
+	check(q.own_way(worn, "mine", a) == null, "and not at all where no way fits")
+	for i in Quality.People.FRAMES * 2:
+		q.people.measure(Vector2(8.0, 30.0))
+	check(q.own_way(worn, "heavy", a).key == "heavy#own" and q.people.trial != null, "with no headroom left, what it wears is still priced: %s" % q.people.why)
+	for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
+		if q.people.trial != null:
+			q.people.probe(Vector2(1.0, 8.0), true)
+	check(q.people.trial == null and q.people.judged("heavy#own"), "and refused: %s" % q.people.why)
+	a.free()
+	q.free()
+
+
+func _the_headroom_leaves_out_what_is_drawn_off_the_view() -> void:
+	var q := Quality.new(func() -> float: return 72.0, null, Flora.new(Terrain.new(), Ground.new()))
+	q.view = SubViewport.new()
+	q._warm = Quality.WARMUP_S + 1.0
+	q._primed = q._priming.size() * Quality.PRIME_FRAMES
+	q._off_avatar = Avatar.new()
+	q._off_avatar.core_ms = 3.0
+	q.people.trial = Quality.People.Trial.new("file", Vector2.ONE, Vector2.ZERO)
+	q.people.trial.rung = Quality.People.RUNGS.size()
+	q.frame(8.0, DT, 5.0)
+	check(q.people._ms[0] == Vector2(8.0, 2.0), "the main thread's time is the frame's less the figure's posed off the view: %s" % q.people._ms)
+	q._off_avatar.free()
+	q._flora.free()
+	q.view.free()
+	q.free()
 
 
 ## Lets the unmeasured file `key` in to be measured in view, its frames off the view taking `ms` at every rung.
@@ -913,13 +1020,13 @@ func _let_in(p: Quality.People, key: String, line: float, ms := 0.1) -> bool:
 ## Frames of `ms` off the view, all drawn: the GPU timer's settle, then `frames` more.
 func _off(p: Quality.People, ms: float, frames: int) -> void:
 	for i in Quality.Map.SETTLE_FRAMES + frames:
-		p.probe(ms, true)
+		p.probe(Vector2(ms, 0.0), true)
 
 
 ## Frames of `ms` with the file being measured in view: the GPU timer's settle, then `frames` more.
 func _try(p: Quality.People, ms: float, frames: int) -> void:
 	for i in Quality.Map.SETTLE_FRAMES + frames:
-		p.measure(ms, true)
+		p.measure(Vector2(ms, 0.0), true)
 
 
 func _a_pinned_step_holds_the_density_map() -> void:

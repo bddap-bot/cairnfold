@@ -326,7 +326,7 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   the hand still goes to the controller and the forearm's skin stretches after it. The
   built-in avatars are skinned the same way, each part wholly weighed to its bone. Each
   surface is a draw call, one per material of each mesh. A headset whose frame still runs over at every other cut of
-  the quality ladder draws each other player's own file as a built-in avatar in the
+  the quality ladder draws every player's own file as a built-in avatar in the
   file's colour ("People past the headset" in design.md). Skinning reads the weights only of the blend shapes that
   move a mesh (`scripts/engine.patch`), since a face carries hundreds at rest: on a Quest 2 that took 1.15 ms off
   three figures of a 47,000-vertex avatar whose face carries 267.

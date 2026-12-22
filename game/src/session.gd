@@ -85,6 +85,9 @@ var _reading := ""
 var worn := PackedByteArray()
 ## Named in the beacon so the picker can fetch the file before anyone joins; "" for a built-in avatar.
 var worn_key := ""
+## What this player wears as put on (`put_on`), which `Quality.own_way` chooses how to draw; its key "" for a built-in.
+var _own: Avatar.Worn
+var _own_key := ""
 ## By file hash: this player's own and those nearby gardens' beacons name.
 var previews := {}
 ## By peer: `_looks` [built-in avatar, colour], `_wearing` the hash of their file ("" for none).
@@ -157,7 +160,8 @@ func _ready() -> void:
 		if _listen.bind(beacon_port + p, "*" if lan else "127.0.0.1") == OK:
 			break
 	me.offer(_key)
-	rig.wear(Avatar.open(Avatar.built_in(avatar), colour))
+	_own = Avatar.built_in(avatar)
+	rig.wear(Avatar.open(_own, colour))
 	host()
 
 
@@ -290,6 +294,7 @@ func _process(delta: float) -> void:
 	_finish_jobs()
 	if quality != null and quality.files() != _files:
 		_files = quality.files()
+		_redraw_own()
 		for id: int in _wearing:
 			if _wearing[id] != "":
 				_dress(id, _scenes[_wearing[id]], _wearing[id], _way(_wearing[id]))
@@ -592,16 +597,19 @@ func _worn_by_peer(key: String, _bytes: PackedByteArray, scene: Avatar.Worn, id:
 
 
 ## Players drawn the way `key` stand in built-in bodies, its price past the headroom (People.refused), until a cheaper
-## way is priced.
+## way is priced. This player's own body is drawn the next way of its file.
 func refuse(key: String) -> void:
+	if rig.body.way != null and rig.body.way.key == key:
+		_redraw_own()
 	for id: int in avatars.keys():
 		var a: Avatar = avatars[id]
 		if a.way != null and a.way.key == key and _scenes.has(a.source):
 			_dress(id, _scenes[a.source], a.source, null)
 
 
-## Players are drawn a dearer way of their files where the headroom now lets one in (People.reopened).
+## Players, this one first, are drawn a dearer way of their files where the headroom now lets one in (People.reopened).
 func reoffer() -> void:
+	_redraw_own()
 	for id: int in avatars.keys():
 		var a: Avatar = avatars[id]
 		if _scenes.has(a.source):
@@ -735,7 +743,7 @@ func _read_next() -> void:
 		var budget := Avatar.texture_budget() if whole else Avatar.FIGURE_TEXTURE_BYTES
 		var file := files[_reading] as Dictionary
 		var figure_size: int = file.size if whole and file.scene != null else 0
-		_read(PackedByteArray(), folder.path_join(_reading), _have_file.bind(_reading, file.seen, whole), 0, budget, figure_size, whole)
+		_read(PackedByteArray(), folder.path_join(_reading), _have_file.bind(_reading, file.seen, whole), 0, budget, figure_size, whole, whole)
 
 
 func _have_file(key: String, bytes: PackedByteArray, scene: Avatar.Worn, f: String, seen: String, whole: bool) -> void:
@@ -747,9 +755,10 @@ func _have_file(key: String, bytes: PackedByteArray, scene: Avatar.Worn, f: Stri
 			files[f].merge({"key": key, "scene": scene}, true)
 		elif f == _wanted:
 			_wanted = ""
-			if scene == null and files[f].scene != null:
+			if (scene == null or scene.part == Avatar.FALLBACK) and files[f].scene != null:
 				if key == files[f].key:
 					print("session: %s was not read whole, so its figure is worn" % folder.path_join(f))
+					files[f].scene.fallback = scene
 					scene = files[f].scene
 			if scene != null and key != worn_key:
 				_set_look(key, bytes, scene)
@@ -777,7 +786,21 @@ func put_on(scene: Avatar.Worn, key: String, bytes: PackedByteArray, look: int, 
 	world.hear("look", [bytes, look, tint])
 	avatar = look
 	colour = tint
-	rig.wear(Avatar.open(scene if scene != null else Avatar.built_in(look), tint, key))
+	_own = scene if scene != null else Avatar.built_in(look)
+	_own_key = key if scene != null else ""
+	var way: Avatar.Way = null
+	if quality != null:
+		way = quality.own_way(_own, _own_key, rig.body)
+	elif _own_key != "":
+		way = Avatar.ways(_own, _own_key, true)[0]
+	rig.wear(Avatar.drawn(_own, colour, _own_key, way, avatar), _own.eye_height())
+
+
+func _redraw_own() -> void:
+	var way := quality.own_way(_own, _own_key, rig.body)
+	if _own_key != "" and (way.key if way != null else "") != (rig.body.way.key if rig.body.way != null else ""):
+		print("session: this player's avatar drawn %s" % Avatar.said(way))
+		rig.redraw(Avatar.drawn(_own, colour, _own_key, way, avatar))
 
 
 ## On a worker thread; `done(hash, bytes, scene)` follows on this one, `scene` null unless it read as an avatar.
@@ -1001,7 +1024,7 @@ func _hold_physbone(peer: int, side: int, physbone: int, pose := false) -> void:
 			rig.body.holders.erase(held)
 			if physbone == -1 and pose:
 				rig.body.pose_requests.append(held)
-	if physbone < 0 or physbone >= rig.body.physbone_count() or rig.body.holders.has(physbone) or not rig.body.grabbable(physbone, peer != multiplayer.get_unique_id()):
+	if rig.body.stand_in or physbone < 0 or physbone >= rig.body.physbone_count() or rig.body.holders.has(physbone) or not rig.body.grabbable(physbone, peer != multiplayer.get_unique_id()):
 		return
 	var hand: Variant = _grip_hand(peer, side)
 	if hand == null:

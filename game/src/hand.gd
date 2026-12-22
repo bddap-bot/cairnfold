@@ -869,6 +869,9 @@ func _open_expressions() -> void:
 		if hand != self and hand.expressions != null:
 			hand.close_wheel()
 	expressions = rig.body.menu
+	if expressions == null:
+		close_wheel()
+		return
 	_expression_level()
 
 

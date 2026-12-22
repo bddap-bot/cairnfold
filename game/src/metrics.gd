@@ -573,6 +573,24 @@ static func _no_phases() -> Dictionary:
 	return by
 
 
+## The memory the file avatar `a` is drawn from holds, its meshes' LODs aside, which every avatar in it shares.
+static func held_mb(a: Avatar) -> Dictionary:
+	if not a.worn.has_meta(&"mesh_bytes"):
+		var meshes := {}
+		for mi: MeshInstance3D in a.find_children("*", "MeshInstance3D", true, false):
+			meshes[mi.mesh] = true
+		var bytes := 0
+		for mesh: Mesh in meshes:
+			for i in (mesh.get_surface_count() if mesh is ArrayMesh else 0):
+				var format: int = mesh.surface_get_format(i)
+				var count: int = mesh.surface_get_array_len(i)
+				var shaped := RenderingServer.mesh_surface_get_format_vertex_stride(format, count) + RenderingServer.mesh_surface_get_format_normal_tangent_stride(format, count)
+				var once := RenderingServer.mesh_surface_get_format_attribute_stride(format, count) + RenderingServer.mesh_surface_get_format_skin_stride(format, count)
+				bytes += count * (shaped * (1 + mesh.get_blend_shape_count()) + once) + mesh.surface_get_array_index_len(i) * (2 if count <= 65536 else 4)
+		a.worn.set_meta(&"mesh_bytes", bytes)
+	return {"textures": snappedf(a.worn.texture_bytes / 1048576.0, 0.1), "meshes": snappedf(a.worn.get_meta(&"mesh_bytes") / 1048576.0, 0.1)}
+
+
 static func main_split(times_s: Dictionary) -> Dictionary:
 	var split := {}
 	for phase in MAIN_PHASES:

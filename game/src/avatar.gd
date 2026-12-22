@@ -172,6 +172,18 @@ class Worn:
 			prepared.append(instance)
 		return true
 
+	## Where its eyes are at rest, in an instance of it whose top node is `root`.
+	func eyes_at(root: Node3D) -> Vector3:
+		if view is Vector3:
+			return view
+		var skeleton: Skeleton3D = root.get_node(packed.skeletons[humanoid.hips])
+		return Meshes.relative(skeleton, root) * skeleton.get_bone_global_rest(skeleton.find_bone(packed.bones[humanoid.head])).origin + EYES_OVER_HEAD
+
+	func eye_height() -> float:
+		if prepared.is_empty() and not view is Vector3:
+			prepared.append(AvatarScene.instance(packed))
+		return eyes_at(prepared[-1].root if not prepared.is_empty() else null).y
+
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_PREDELETE:
 			for instance in prepared:
@@ -184,17 +196,20 @@ class Way:
 	var worn: Worn
 	## Lit once a vertex, without normal maps or emission (AvatarImport.plain), and casting no shadow.
 	var plain: bool
+	## Drawn for its wearer, who sees it from its own eyes.
+	var own: bool
 
-	func _init(named: String, read: Worn, cheap: bool) -> void:
+	func _init(named: String, read: Worn, cheap: bool, mine := false) -> void:
 		key = named
 		worn = read
 		plain = cheap
+		own = mine
 
 
 ## A built-in's path, or the hash of a player's own file.
 var source := ""
 var worn: Worn
-## How a player's file is drawn; null for a built-in, a stand-in or the player's own body.
+## How a player's file is drawn; null for a built-in or a built-in standing in.
 var way: Way
 var tint: Color
 var eye_height := 0.0
@@ -212,7 +227,8 @@ var torso := NAN
 var gait: Gait
 var ground := Callable()
 var posture := Posture.new()
-## A built-in standing in for an undrawn file.
+## Drawn in place of the file its player wears: a built-in, or its creator's fallback. Its PhysBones are not the file's, by
+## whose numbers players grab them.
 var stand_in := false
 ## Set at a cut: the body's next frame restarts its PhysBones, which would otherwise swing from where it was.
 var restart := false
@@ -270,6 +286,8 @@ var _root_frame: Transform3D
 var _root_joint: Joint
 var _evaluated := false
 var _processed := -1
+## The main thread's time in its last frame's evaluation.
+var core_ms := 0.0
 ## Held: a mesh frees its own materials before its render instance, whose teardown then reads them.
 var _tints: Array[Material] = []
 
@@ -427,12 +445,13 @@ static func scale_down(img: Image, shrink: int) -> void:
 
 ## The ways of drawing file `key` read as `look`, dearest first: as its creator made it, then plain, then its creator's
 ## fallback the same two ways. Each costs a headset what its own frames measure (Quality.admit).
-static func ways(look: Worn, key: String) -> Array[Way]:
+static func ways(look: Worn, key: String, own := false) -> Array[Way]:
 	var out: Array[Way] = []
+	var seen := "#own" if own else ""
 	for w: Worn in [look, look.fallback]:
 		if w != null:
-			out.append(Way.new(key + w.part, w, false))
-			out.append(Way.new(key + w.part + "#plain", w, true))
+			out.append(Way.new(key + w.part + seen, w, false, own))
+			out.append(Way.new(key + w.part + "#plain" + seen, w, true, own))
 	return out
 
 
@@ -450,6 +469,7 @@ static func drawn(look: Worn, tint: Color, from: String, way: Way, body := 0) ->
 		a = open(look, tint)
 	elif way != null:
 		a = open(way.worn, tint, from, way)
+		a.stand_in = way.worn.part == FALLBACK
 	else:
 		a = open(built_in(body), look.colour, from)
 		a.stand_in = true
@@ -598,7 +618,7 @@ static func open(look: Worn, tint: Color, from := "", way: Way = null) -> Avatar
 		top_node = a.evaluator.parent(top_node)
 	a._hips = hips
 	a._head = a._joints.head
-	var eye_at: Vector3 = look.view if look.view is Vector3 else a._head.rest.origin + EYES_OVER_HEAD
+	var eye_at := look.eyes_at(a._model)
 	a.eye_height = eye_at.y
 	a._eyes = a._eye_rotations()
 	var names: Array[String] = []
@@ -799,6 +819,20 @@ func bone(name: String) -> Transform3D:
 	return global_transform * _get_joint(_joints[name])
 
 
+## Layers it for its wearer: the eyes see it headless, and cameras and mirrors whole. The meshes only the eyes see.
+func layer_for_wearer() -> Array[MeshInstance3D]:
+	for v: VisualInstance3D in find_children("*", "VisualInstance3D", true, false):
+		v.layers = Quality.SELF_LAYER
+	for mi in swaying():
+		mi.layers = Quality.PEOPLE_LAYER | Quality.SELF_LAYER
+	var seen := headless()
+	for mi in seen:
+		mi.layers = Quality.EYES_LAYER
+	for p in body_particles():
+		p.layers |= Quality.EYES_LAYER
+	return seen
+
+
 ## For the wearer's eyes: every vertex the head moves is drawn at the eyes, so what joins it to the body is seen edge
 ## on. Swaying meshes are left out: the eyes already see them.
 func headless() -> Array[MeshInstance3D]:
@@ -837,6 +871,15 @@ func particles() -> Array:
 	return out
 
 
+## Those off its head, which its wearer's eyes see with its body.
+func body_particles() -> Array[MultiMeshInstance3D]:
+	var out: Array[MultiMeshInstance3D] = []
+	for p: Array in particles():
+		if not on_head(p[1]):
+			out.append(p[0])
+	return out
+
+
 ## Whether `node` is the head or moves with it.
 func on_head(node: int) -> bool:
 	while node >= 0 and node != _head.node:
@@ -857,14 +900,14 @@ func swaying() -> Array[MeshInstance3D]:
 	return out
 
 
-## Only the meshes of a player's file drawn whole cast a shadow (Way): the shadow pass draws them again, which its price
+## Only the meshes of another player's file drawn whole cast a shadow (Way): the shadow pass draws them again, which its price
 ## then holds. The model records no renderer's own shadow setting, and particles cast none.
 func _dress(n: Node, tint: Color, way: Way) -> void:
 	var plain := way != null and way.plain
 	if n is VisualInstance3D:
 		(n as VisualInstance3D).layers = Quality.PEOPLE_LAYER
 	if n is GeometryInstance3D:
-		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if way != null and not plain and n is MeshInstance3D else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if way != null and not plain and not way.own and n is MeshInstance3D else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if n is MeshInstance3D:
 		var mi: MeshInstance3D = n
 		for i in mi.mesh.get_surface_count():
@@ -1175,7 +1218,9 @@ func evaluate(delta: float) -> void:
 	if root_placed:
 		_skeleton.set_bone_pose(_root_joint.bone, root_pose)
 	_evaluated = true
-	core_us += Time.get_ticks_usec() - start
+	var took := Time.get_ticks_usec() - start
+	core_us += took
+	core_ms = took / 1000.0
 
 
 ## One core frame onto the scene, its dynamics `dt` and its animator `animator_dt` seconds on: the root's [position,

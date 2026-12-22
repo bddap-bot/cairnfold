@@ -34,4 +34,32 @@ func _run() -> void:
 	session._dress(7, file, "file", Avatar.ways(file, "file")[1])
 	session.reoffer()
 	check((session.avatars[7] as Avatar).way.key == "file", "a figure drawn plain is drawn whole where the headroom lets that in")
+	await _its_wearers_own_body_is_drawn_as_dear_as_it_is_priced(file)
 	finish()
+
+
+func _its_wearers_own_body_is_drawn_as_dear_as_it_is_priced(file: Avatar.Worn) -> void:
+	var session := main.session
+	var rig := main.rig
+	session.put_on(file, "mine", PackedByteArray(), 0, Color.WHITE)
+	var whole := rig.body
+	check(whole.worn == file and whole.way.own and is_equal_approx(rig._eye_height, whole.eye_height), "the wearer's own file is worn at once, the world fitted to its eyes")
+	check(whole.find_children("*", "MeshInstance3D", true, false).all(func(mi: MeshInstance3D) -> bool: return mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF), "casting no shadow")
+	await until(func() -> bool: return rig._pending == null and rig._fade_t < 0.0, "the new fit lands")
+	var scale := rig.world_scale
+	rig._eye_height *= 1.2
+	rig.right.close_wheel()
+	main.quality.pin = Quality.ladder.size() - 1
+	await frames(2)
+	check(rig.body.stand_in and rig.body.source == "mine" and rig.body.eyes.origin.is_equal_approx(rig.head.global_position), "at a step that draws no files it stands as a built-in, posed where they are")
+	main.quality.pin = Quality.ladder.size() - 2
+	await frames(2)
+	check(rig.body.worn == file and rig._pending == null and rig.world_scale == scale, "and in their file once the step draws them, cutting and rescaling nothing though the fit has drifted")
+	file.fallback = Avatar.read(FileAccess.get_file_as_bytes(avatar_file("godette-0.x.vrm")))
+	file.fallback.part = Avatar.FALLBACK
+	rig.redraw(Avatar.drawn(file, Color.WHITE, "mine", Avatar.ways(file, "mine", true)[2]))
+	check(rig.body.stand_in and rig._pending == null, "their creator's fallback stands in for it")
+	session.reoffer()
+	check(rig.body.worn == file, "until the headroom lets the file in again")
+	session.put_on(null, "", PackedByteArray(), 1, Color.WHITE)
+	check(rig.body.worn == Avatar.built_in(1) and rig.body.way == null and not rig.body.stand_in, "a built-in is worn as it is")

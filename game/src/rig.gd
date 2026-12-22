@@ -58,6 +58,9 @@ var hands: Array[Hand] = []
 var body: Avatar
 var speech := Speech.new()
 var _seen: Array[MeshInstance3D] = []
+var _eye_height := 0.0
+## The expression parameters last seen on the file (`Avatar.Worn.part` "") and on its fallback, for when either is drawn again.
+var _expressed := {}
 ## The worn avatar's particles off its head, which the eyes see with its body; mirrors and lenses always see them.
 var _seen_particles: Array[MultiMeshInstance3D] = []
 var _wrists_noted := [{}, {}]
@@ -141,11 +144,48 @@ func _build_markers() -> void:
 	head.add_child(_fade)
 
 
-## Cameras and mirrors see it whole; the eyes see it headless while both hands are empty.
-func wear(a: Avatar) -> void:
+## `eye_height`: that of the file `a` is drawn for, else `a`'s own.
+func wear(a: Avatar, eye_height := 0.0) -> void:
 	for hand in hands:
 		hand.close_wheel()
-	expression_store.wear(a.menu, a.source)
+	_expressed.clear()
+	_eye_height = eye_height if eye_height > 0.0 else a.eye_height
+	_become(a)
+	if _pending == null and not _covered and absf(fit() / world_scale - 1.0) > REFIT:
+		_cut(null, 0.0, "a new avatar")
+
+
+## Draws the avatar worn as `a`, another way of its file, which the wearer did not ask for: nothing they hold, chose or see
+## from changes.
+func redraw(a: Avatar) -> void:
+	for hand in hands:
+		if hand.expressions != null:
+			hand.close_wheel()
+	var was := body
+	if was.menu != null:
+		_expressed[was.worn.part] = was.menu.values.duplicate()
+		for key: String in was.menu.pulses:
+			_expressed[was.worn.part].erase(key)
+	_become(a)
+	if a.menu != null:
+		var chosen: Dictionary = _expressed.get(a.worn.part, {})
+		for key: String in chosen:
+			a.menu.put(key, chosen[key])
+	if not a.stand_in and not was.stand_in:
+		a.holders = was.holders
+		a.pose_requests = was.pose_requests
+	a.posture.take(was.posture)
+	for side in 2:
+		a.track_hand(side, was.capsules[side])
+	pose_body()
+	# From its creator's defaults its animator sets out for what is chosen in one frame and is there in another.
+	for dt: float in [0.0, Avatar.RESTART_S, Avatar.RESTART_S]:
+		a.evaluate(dt)
+
+
+## Cameras and mirrors see it whole; the eyes see it headless while both hands are empty.
+func _become(a: Avatar) -> void:
+	expression_store.wear(a.menu, a.source + a.worn.part)
 	if body != null:
 		body.queue_free()
 	body = a
@@ -153,22 +193,11 @@ func wear(a: Avatar) -> void:
 	a.top_level = true
 	a.ground = func(p: Vector3) -> float: return floor_under.call(p)
 	a.visible = true
-	for v: VisualInstance3D in a.find_children("*", "VisualInstance3D", true, false):
-		v.layers = Quality.SELF_LAYER
-	for mi in a.swaying():
-		mi.layers = Quality.PEOPLE_LAYER | Quality.SELF_LAYER
-	_seen = a.headless()
-	for mi in _seen:
-		mi.layers = Quality.EYES_LAYER
-	_seen_particles.clear()
-	for p: Array in a.particles():
-		if not a.on_head(p[1]):
-			_seen_particles.append(p[0])
+	_seen = a.layer_for_wearer()
+	_seen_particles = a.body_particles()
 	_eyes_see_body()
 	add_child(a)
 	_landing.wear(a)
-	if _pending == null and not _covered and absf(fit() / world_scale - 1.0) > REFIT:
-		_cut(null, 0.0, "a new avatar")
 
 
 ## A hand holding a tool is drawn as the tool alone, so its fingers never reach in front of a camera's lens.
@@ -187,7 +216,7 @@ func pose_body(delta := 0.0) -> void:
 	var tracked := tracked_hands()
 	body.curl(left.curls + right.curls, tracked)
 	body.speak(speech.viseme, speech.voice)
-	body.evaluator.set_builtin("Upright", clampf(head.position.y / body.eye_height, 0.0, 1.0))
+	body.evaluator.set_builtin("Upright", clampf(head.position.y / _eye_height, 0.0, 1.0))
 	body.evaluator.set_builtin("Grounded", float(global_position.y <= _floor_y + 0.01))
 	body.tracking(tracked, get_viewport().use_xr, get_tree().paused)
 	_note_wrists()
@@ -240,7 +269,7 @@ func torso() -> Transform3D:
 	var grips: Array[Vector3] = []
 	for h in hands:
 		grips.append(global_transform.affine_inverse() * (h.body.global_transform * h.palm).origin)
-	_torso = Torso.follow(_torso, head.transform, grips, body.eye_height / EYE if body != null else 1.0)
+	_torso = Torso.follow(_torso, head.transform, grips, _eye_height / EYE if body != null else 1.0)
 	return global_transform * Torso.frame(head.transform, _torso)
 
 
@@ -264,7 +293,7 @@ func _process(delta: float) -> void:
 
 ## The avatar's eye height over the wearer's, so they see from its eyes and reach as far as its arms.
 func fit() -> float:
-	return clampf(body.eye_height / stature.eye(EYE), FITS.x, FITS.y) if body != null else 1.0
+	return clampf(_eye_height / stature.eye(EYE), FITS.x, FITS.y) if body != null else 1.0
 
 
 func _locomotion_input(delta: float) -> void:
