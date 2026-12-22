@@ -2786,7 +2786,8 @@ measure (`Quality.watch`, `Quality.People`), dearest first, a cheaper way priced
 headroom, and a figure drawn a cheaper way is offered the dearer ones again each time the headroom is measured afresh.
 A way not yet priced first stands as the built-in avatar while a copy of it is drawn alone off the view, in a world of its own, framed
 from its eyes to its hips as near as the eye's field holds, at an eighth, a quarter, half and all of the width that
-covers as many of its pixels as the eyes do together (`Quality._draw_off_view`, `People.probe`). Its cost only grows
+covers as many of its pixels as the eyes do together (`Quality._draw_off_view`, `People.probe`). What that view takes
+with nothing in it, timed once at each size it is drawn (`Quality.less_empty`), is no part of the price. The cost only grows
 with the width, so a width past the headroom refuses it before the view draws it, and a file is tried again only once
 the headroom passes what it took. A narrow width saves only the file's work a pixel; its work a vertex is paid at every
 width, so two readings in a row past three times the headroom refuse it without waiting for the median: off the view the

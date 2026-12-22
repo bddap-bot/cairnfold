@@ -131,7 +131,13 @@ var _watched_under := []
 var _off_way: Avatar.Way
 var _off_view: SubViewport
 var _off_avatar: Avatar
+var _off_sun: DirectionalLight3D
 var _off_ms := 0.0
+## The size, anti-aliasing and shadows it is drawn under.
+var _off_under := []
+## By `_off_under`, what the view takes with nothing in it, and the readings one not yet known is being told from.
+var _empty := {}
+var _empty_frames := PackedVector2Array()
 var _said := ""
 ## A step held for measuring; -1 while governed. Each pin, and each release, starts the density map afresh and on, so
 ## two phases at one pinned step measure one map whatever the governed play before them did.
@@ -388,7 +394,7 @@ func frame(ms: float, delta: float, work := 0.0) -> void:
 				people.abandon("its figure gone")
 			elif measuring != null and measuring.shown and _watched_under != [step(), map.on]:
 				people.abandon("the step or the density map changed under it")
-			people.measure(Vector2(frame_ms, work - (_off_avatar.core_ms if _off_avatar != null else 0.0)), people.trial != null and is_instance_valid(_watched) and _whole_in_view(_watched) and nothing_skipped(view.get_viewport_rid()))
+			people.measure(Vector2(frame_ms, work - (_off_avatar.core_ms if _off_avatar != null and _off_avatar.visible else 0.0)), people.trial != null and is_instance_valid(_watched) and _whole_in_view(_watched) and nothing_skipped(view.get_viewport_rid()))
 			if people.trial != null and people.trial.off_view():
 				_draw_off_view(people.trial)
 			elif measuring != null and measuring.shown and people.trial == null:
@@ -398,6 +404,7 @@ func frame(ms: float, delta: float, work := 0.0) -> void:
 		if _off_view != null and (people.trial == null or not people.trial.off_view()):
 			_off_view.queue_free()
 			_off_view = null
+			_off_sun = null
 			_off_avatar = null
 			_off_way = null
 		_warm += delta
@@ -455,9 +462,8 @@ func _draw_off_view(trial: People.Trial) -> void:
 			a.layer_for_wearer()
 		_off_avatar = a
 		if _look != null:
-			var sun: DirectionalLight3D = _look.sun.duplicate(0)
-			sun.shadow_enabled = sun.shadow_enabled and not _off_way.plain
-			_off_view.add_child(sun)
+			_off_sun = _look.sun.duplicate(0)
+			_off_view.add_child(_off_sun)
 		var camera := Camera3D.new()
 		var fov := view.get_camera_3d().fov if view.get_camera_3d() != null else camera.fov
 		if _xr != null:
@@ -476,21 +482,44 @@ func _draw_off_view(trial: People.Trial) -> void:
 		add_child(_off_view)
 		RenderingServer.viewport_set_measure_render_time(_off_view.get_viewport_rid(), true)
 		_off_ms = 0.0
-	_off_view.msaa_3d = view.msaa_3d
+		_off_under = []
 	# One view drawn as wide as all the eyes together covers as many of the figure's pixels as they do.
 	var eyes := Vector2(_xr.get_render_target_size()) * sqrt(_xr.get_view_count()) if _xr != null else view.get_visible_rect().size
 	var size := Vector2i((eyes * view.scaling_3d_scale * People.RUNGS[trial.rung]).max(Vector2.ONE))
+	var under := [size, view.msaa_3d, _look != null and _look.sun.shadow_enabled and not _off_way.plain]
 	var rid := _off_view.get_viewport_rid()
 	var ms := RenderingServer.viewport_get_measured_render_time_gpu(rid)
-	if ms > 0.0 and ms != _off_ms and _off_view.size == size:
-		var said := people.probe(Vector2(ms, _off_avatar.core_ms + RenderingServer.viewport_get_measured_render_time_cpu(rid)), nothing_skipped(rid))
-		if said != "":
-			print("quality: %s" % said)
-	elif _off_view.size != size:
+	if under != _off_under:
+		_off_under = under
 		_off_view.size = size
-		trial.settle = Map.SETTLE_FRAMES
-		trial.frames.clear()
+		_off_view.msaa_3d = view.msaa_3d
+		if _off_sun != null:
+			_off_sun.shadow_enabled = under[2]
+		_empty_frames.clear()
+		_off_avatar.visible = _empty.has(under)
+		trial.start_over()
+	elif ms > 0.0 and ms != _off_ms:
+		var taken: Variant = less_empty(Vector2(ms, RenderingServer.viewport_get_measured_render_time_cpu(rid)), under)
+		if taken == null:
+			trial.start_over()
+			_off_avatar.visible = _empty.has(under)
+		else:
+			var said := people.probe(taken + Vector2(0.0, _off_avatar.core_ms), nothing_skipped(rid))
+			if said != "":
+				print("quality: %s" % said)
 	_off_ms = ms
+
+
+## `ms` of a view drawn `under` some settings, less what it takes empty, or null while `ms` is of it empty, to learn that.
+func less_empty(ms: Vector2, under: Array) -> Variant:
+	if _empty.has(under):
+		return (ms - _empty[under]).max(Vector2.ZERO)
+	_empty_frames.append(ms)
+	if _empty_frames.size() == Map.SETTLE_FRAMES + Map.TRIAL_FRAMES:
+		_empty[under] = People.median(_empty_frames.slice(Map.SETTLE_FRAMES))
+		_empty_frames.clear()
+		print("quality: the view a file is priced in takes %s empty at %s" % [People.said(_empty[under]), under[0]])
+	return null
 
 
 ## Once per step, so a measurement that sets a knob itself (Driver's `antialias`) keeps it while the step holds.
@@ -563,6 +592,11 @@ class People:
 			key = file
 			room = headroom
 			freed = replaced
+
+		func start_over() -> void:
+			settle = Map.SETTLE_FRAMES
+			frames.clear()
+			dear = 0
 
 	var why := ""
 	## The GPU's part of the wearer's own body's price, kept for when they look at it.
@@ -704,9 +738,7 @@ class People:
 	## settled to is of this rung or a narrower one, so one past the headroom is never under the rung's cost.
 	func probe(ms: Vector2, drawn: bool) -> String:
 		if not drawn:
-			trial.settle = Map.SETTLE_FRAMES
-			trial.frames.clear()
-			trial.dear = 0
+			trial.start_over()
 			return ""
 		var width := RUNGS[trial.rung]
 		trial.dear = trial.dear + 1 if ms.x > trial.room.x * DEAR else 0

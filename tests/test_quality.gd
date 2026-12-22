@@ -860,11 +860,27 @@ func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
 	run.call(Quality.People.FRAMES)
 	check(q.people.trial != null and q.people.trial.off_view(), "with no figure of it drawn whole in view its measuring goes on: %s" % q.people.why)
 	check(q._off_view != null and q._off_view.size == Vector2i(Vector2(800, 600) * q.view.scaling_3d_scale * Quality.People.RUNGS[0]), "drawn at its first rung's share of the eye's width: %s" % [q._off_view.size if q._off_view != null else null])
+	check(not q._off_avatar.visible, "a view not yet timed empty is drawn empty first")
+	q._empty_frames.append(Vector2.ONE)
+	q.view.msaa_3d = Viewport.MSAA_8X
+	run.call(2)
+	check(q._empty_frames.is_empty() and q._off_view.msaa_3d == Viewport.MSAA_8X, "a step that changes what the view is drawn under times it empty afresh")
+	q._empty[[q._off_view.size, Viewport.MSAA_4X, false]] = Vector2.ONE
+	q.view.msaa_3d = Viewport.MSAA_4X
+	run.call(2)
+	check(q._off_avatar.visible, "one already timed empty shows the figure at once")
 	for r in Quality.People.RUNGS.size():
 		for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
 			q.people.probe(Vector2(0.1, 0.0), true)
 	run.call(1)
 	check(q._off_view == null, "once it passes every rung nothing is drawn off the view")
+	var small := [Vector2i(100, 75), Viewport.MSAA_4X, true]
+	var wide := [Vector2i(800, 600), Viewport.MSAA_4X, true]
+	for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
+		check(q.less_empty(Vector2(9.0 if i < Quality.Map.SETTLE_FRAMES else 2.0, 0.5), small) == null, "a view not yet timed empty is timed so first, frame %d" % i)
+	check(q.less_empty(Vector2(5.0, 0.75), small) == Vector2(3.0, 0.25), "what the view takes empty, past the timer's settling, is no part of a file's price")
+	check(q.less_empty(Vector2(1.0, 0.25), small) == Vector2.ZERO, "and a price is never under nothing")
+	check(q.less_empty(Vector2(5.0, 0.75), wide) == null, "a wider view is timed empty on its own")
 	q.view.free()
 	q.free()
 	flora.free()
@@ -1002,6 +1018,9 @@ func _the_headroom_leaves_out_what_is_drawn_off_the_view() -> void:
 	q.people.trial.rung = Quality.People.RUNGS.size()
 	q.frame(8.0, DT, 5.0)
 	check(q.people._ms[0] == Vector2(8.0, 2.0), "the main thread's time is the frame's less the figure's posed off the view: %s" % q.people._ms)
+	q._off_avatar.visible = false
+	q.frame(9.0, DT, 5.0)
+	check(q.people._ms[1] == Vector2(9.0, 5.0), "hidden, the figure is not posed, so nothing is left out: %s" % q.people._ms)
 	q._off_avatar.free()
 	q._flora.free()
 	q.view.free()
