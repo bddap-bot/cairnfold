@@ -69,7 +69,7 @@ func _run() -> void:
 	var counts := {}
 	for event in events:
 		print("import %s thread=%d task=%d" % event)
-		check(event[1] != OS.get_main_thread_id() and event[2] >= 0, "worker for " + str(event))
+		check(event[1] != OS.get_main_thread_id() and event[2] < 0, "off the main thread and the pool's: " + str(event))
 		counts[event[0]] = counts.get(event[0], 0) + 1
 	for operation in ["list", "stat", "memory", "read", "convert", "pack", "decode", "read figure"]:
 		check(counts.get(operation, 0) > 0, "observed " + operation)

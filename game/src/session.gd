@@ -685,7 +685,8 @@ func _look_in_folder() -> void:
 	_choice_during_scan = false
 	var directory := folder
 	var found := {}
-	var task := WorkerThreadPool.add_task(func() -> void:
+	var task := Thread.new()
+	task.start(func() -> void:
 		Avatar.trace_import("list")
 		for f in DirAccess.get_files_at(directory):
 			if f.get_extension().to_lower() in Avatar.FILES and not Avatar.is_fallback(f):
@@ -803,12 +804,14 @@ func _redraw_own() -> void:
 		rig.redraw(Avatar.drawn(_own, colour, _own_key, way, avatar))
 
 
-## On a worker thread; `done(hash, bytes, scene)` follows on this one, `scene` null unless it read as an avatar.
+## On a thread of its own: glibc keeps what a thread freed for that thread, so the pool's sixteen would each come to hold
+## an avatar's gigabyte. `done(hash, bytes, scene)` follows on this one, `scene` null unless it read as an avatar.
 ## `peer` is whose file it is, 0 for this player's own or a picker fetch; `fallback` reads the creator's fallback a file
 ## carries, as for a figure drawn for someone else.
 func _read(bytes: PackedByteArray, path: String, done: Callable, peer := 0, budget := Avatar.texture_budget(), figure_size := 0, player := false, fallback := false) -> void:
 	var out := {}
-	var task := WorkerThreadPool.add_task(func() -> void:
+	var task := Thread.new()
+	task.start(func() -> void:
 		var b := Avatar.file_bytes(path) if path != "" else bytes
 		var scene := Avatar.read(b, Avatar.available_memory(), budget, fallback) if not b.is_empty() else null
 		if player and scene != null and not scene.prepare_player():
@@ -826,15 +829,15 @@ func _read(bytes: PackedByteArray, path: String, done: Callable, peer := 0, budg
 func _exit_tree() -> void:
 	_shelf.stop()
 	for job in _jobs:
-		WorkerThreadPool.wait_for_task_completion(job.task)
+		job.task.wait_to_finish()
 	_jobs.clear()
 
 
 func _finish_jobs() -> void:
 	for i in range(_jobs.size() - 1, -1, -1):
 		var job := _jobs[i]
-		if WorkerThreadPool.is_task_completed(job.task):
-			WorkerThreadPool.wait_for_task_completion(job.task)
+		if not job.task.is_alive():
+			job.task.wait_to_finish()
 			_jobs.remove_at(i)
 			job.done.call()
 			_read_waiting()
