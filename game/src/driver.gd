@@ -1502,7 +1502,7 @@ func _figures(s: Dictionary) -> void:
 		_stood.append(_stand(i, Transform3D(Basis.looking_at(Vector3(-foot.x, 0, -foot.z)), foot), main.quality.way(_figure_path, scene)))
 
 
-## Each other player in turn wears the next of `files`, read as one they sent is.
+## Each other player in turn wears the next of `files`, read as one they sent is, once the one before is.
 func _others_wear(s: Dictionary) -> void:
 	var session := main.session
 	var ids := session.avatars.keys()
@@ -1510,8 +1510,8 @@ func _others_wear(s: Dictionary) -> void:
 	assert(ids.size() >= s.files.size(), "driver: %d files for %d other players" % [s.files.size(), ids.size()])
 	for i in s.files.size():
 		session._read(PackedByteArray(), s.files[i], session._worn_by_peer.bind(ids[i]), ids[i], Avatar.texture_budget(), 0, false, true)
-	while session._jobs.any(func(j: Dictionary) -> bool: return j.peer in ids):
-		await get_tree().process_frame
+		while session._jobs.any(func(j: Dictionary) -> bool: return j.peer == ids[i]):
+			await get_tree().process_frame
 
 
 ## The figures' file played by `recording` and drawn from its camera in its light (Reference), whole and, where the
@@ -2330,11 +2330,15 @@ static func daubs(n: int) -> Array:
 	return out
 
 
+## With `unread` "built-in", a file this device cannot read leaves its player in the built-in body, as the game does.
 func _wear(s: Dictionary) -> void:
 	var bytes := Avatar.file_bytes(s.file) if s.has("file") else PackedByteArray()
 	var scene := Avatar.read(bytes, Avatar.available_memory(), Avatar.texture_budget(), true) if not bytes.is_empty() else null
 	if s.has("file") and scene == null:
-		_fail("%s was not read as an avatar" % s.file)
+		if s.get("unread") == "built-in":
+			print("driver: %s was not read as an avatar, so its player stands as a built-in" % s.file)
+		else:
+			_fail("%s was not read as an avatar" % s.file)
 		return
 	main.session.put_on.call_deferred(scene, Session.sha256(bytes) if s.has("file") else "", bytes, int(s.get("avatar", 0)), Color(s.get("tint", "#d9824b")))
 	await _frames(2)

@@ -16,6 +16,10 @@ func _run() -> void:
 	await _reject({"op": "wear", "file": path, "avatar": 1 - before}, "refused avatar")
 	check(main.session.avatar == before, "a refused file never substitutes a built-in")
 	await _reject({"op": "wear", "file": "user://missing.vrm"}, "unreadable avatar")
+	var crowd := Driver.new(main, [])
+	await crowd._wear({"file": path, "unread": "built-in"})
+	check(not crowd.failed and main.session.avatar == before, "a bench player whose file this device cannot read stays in the built-in body")
+	crowd.free()
 	await _reject({"op": "wade", "points": [[0, 0], [1, 1]]}, "missing pond")
 	for op in ["bird_smear", "bird_shown", "view_held"]:
 		await _reject({"op": op, "shown": true}, op)

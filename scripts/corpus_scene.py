@@ -40,7 +40,7 @@ def crowd(files: list[Path], players: int, garden: list[dict]) -> list[dict]:
     worn = [f"corpus:{f.name}" for f in sorted(files, key=lambda f: -f.stat().st_size)[:players]]
     built = garden[:next(i for i, s in enumerate(garden) if s["op"] == "view")]
     return [*built, {"op": "view", "ground": True, "eye": EYE, "at": FACING}, {"op": "wait", "seconds": SETTLE_S}, *phase("crowd/built-in"),
-            {"op": "wear", "file": worn[0]}, {"op": "others_wear", "files": worn[1:]}, {"op": "wait", "seconds": PRICED_S}, *phase("crowd/facing"),
+            {"op": "wear", "file": worn[0], "unread": "built-in"}, {"op": "others_wear", "files": worn[1:]}, {"op": "wait", "seconds": PRICED_S}, *phase("crowd/facing"),
             {"op": "view", "ground": True, "eye": EYE, "at": AWAY}, {"op": "wait", "seconds": SETTLE_S}, *phase("crowd/away"), {"op": "quit"}]
 
 
