@@ -66,198 +66,723 @@
 transparency = 2
 alpha_scissor_threshold = 0.5
 alpha_antialiasing_mode = 0
-shading_mode = 2
 texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k4y70"]
 transparency = 2
 alpha_scissor_threshold = 0.5
 alpha_antialiasing_mode = 0
-shading_mode = 2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_488uc"]
 transparency = 2
 alpha_scissor_threshold = 0.5
 alpha_antialiasing_mode = 0
-shading_mode = 2
 texture_filter = 4
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v3jv6"]
 transparency = 2
 alpha_scissor_threshold = 0.5
 alpha_antialiasing_mode = 0
-shading_mode = 2
 texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qd6ii"]
 transparency = 2
 alpha_scissor_threshold = 0.5
 alpha_antialiasing_mode = 0
-cull_mode = 2
-shading_mode = 2
+normal_enabled = true
 texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q7jsq"]
 transparency = 2
 alpha_scissor_threshold = 0.5
 alpha_antialiasing_mode = 0
-cull_mode = 2
-shading_mode = 2
+normal_enabled = true
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ma1lj"]
 transparency = 2
 alpha_scissor_threshold = 0.5
 alpha_antialiasing_mode = 0
-cull_mode = 2
-shading_mode = 2
+normal_enabled = true
 texture_filter = 4
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2mqp0"]
 transparency = 2
 alpha_scissor_threshold = 0.5
 alpha_antialiasing_mode = 0
-cull_mode = 2
-shading_mode = 2
+normal_enabled = true
 texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ldiye"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+emission_enabled = true
+texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lhlxd"]
-vertex_color_use_as_albedo = true
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xhluq"]
-vertex_color_use_as_albedo = true
-vertex_color_is_srgb = true
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_37vam"]
-transparency = 1
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_svdyj"]
-transparency = 1
-vertex_color_use_as_albedo = true
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4psi7"]
-transparency = 1
-rim_enabled = true
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_826mm"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
 emission_enabled = true
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xhluq"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+emission_enabled = true
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_37vam"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+emission_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_svdyj"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+emission_enabled = true
+normal_enabled = true
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4psi7"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+emission_enabled = true
+normal_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_826mm"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+emission_enabled = true
+normal_enabled = true
+texture_filter = 4
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aujdd"]
-cull_mode = 2
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+emission_enabled = true
+normal_enabled = true
+texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mhv5m"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
 cull_mode = 2
-vertex_color_use_as_albedo = true
+texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ta630"]
-vertex_color_use_as_albedo = true
-backlight_enabled = true
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_83iss"]
-shading_mode = 2
-texture_filter = 2
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+texture_filter = 4
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hrvgj"]
-transparency = 1
-shading_mode = 2
-texture_filter = 2
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oono5"]
-shading_mode = 2
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+normal_enabled = true
+texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_seppb"]
-transparency = 1
-shading_mode = 2
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+normal_enabled = true
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x13lk"]
-shading_mode = 2
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+normal_enabled = true
 texture_filter = 4
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yoa6w"]
-transparency = 1
-shading_mode = 2
-texture_filter = 4
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+normal_enabled = true
+texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xrdtr"]
-shading_mode = 2
-texture_filter = 5
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+emission_enabled = true
+texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ret7y"]
-transparency = 1
-shading_mode = 2
-texture_filter = 5
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+emission_enabled = true
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s5bog"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
 cull_mode = 2
-shading_mode = 2
-texture_filter = 2
+emission_enabled = true
+texture_filter = 4
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ob12n"]
-transparency = 1
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
 cull_mode = 2
-shading_mode = 2
-texture_filter = 2
+emission_enabled = true
+texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qjilg"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
 cull_mode = 2
-shading_mode = 2
+emission_enabled = true
+normal_enabled = true
+texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_micgd"]
-transparency = 1
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
 cull_mode = 2
-shading_mode = 2
+emission_enabled = true
+normal_enabled = true
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2lsad"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
 cull_mode = 2
-shading_mode = 2
+emission_enabled = true
+normal_enabled = true
 texture_filter = 4
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6iheq"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+emission_enabled = true
+normal_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xt4k4"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+shading_mode = 2
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yvylo"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+shading_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nbkq6"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+shading_mode = 2
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6pcfn"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+shading_mode = 2
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f7odc"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+shading_mode = 2
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dbls3"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+shading_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sl3wa"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+shading_mode = 2
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tultj"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+shading_mode = 2
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a81hp"]
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mno7m"]
+transparency = 1
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w5h33"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7mtl1"]
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_umlxj"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0f5sn"]
+transparency = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0vqef"]
+transparency = 1
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g3mpm"]
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8n08j"]
+transparency = 1
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bocw1"]
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_abrik"]
+transparency = 1
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iayxm"]
+transparency = 1
+rim_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p2muv"]
+normal_enabled = true
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ix0cy"]
+transparency = 1
+normal_enabled = true
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xlpcq"]
+normal_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ftjtg"]
+transparency = 1
+normal_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kdmav"]
+normal_enabled = true
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_njxd8"]
+transparency = 1
+normal_enabled = true
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v6hb3"]
+normal_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i034c"]
+transparency = 1
+normal_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3mawi"]
+emission_enabled = true
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_03rrf"]
+transparency = 1
+emission_enabled = true
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kjtlx"]
+emission_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1yir2"]
+transparency = 1
+emission_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dl6mv"]
+emission_enabled = true
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_32b5h"]
+transparency = 1
+emission_enabled = true
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sy21w"]
+emission_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d551n"]
+transparency = 1
+emission_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0d33h"]
+emission_enabled = true
+normal_enabled = true
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1mmfp"]
+transparency = 1
+emission_enabled = true
+normal_enabled = true
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_byl1w"]
+emission_enabled = true
+normal_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oes41"]
+transparency = 1
+emission_enabled = true
+normal_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jb6s1"]
+emission_enabled = true
+normal_enabled = true
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_srhdn"]
+transparency = 1
+emission_enabled = true
+normal_enabled = true
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dtug4"]
+emission_enabled = true
+normal_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5cpin"]
+transparency = 1
+emission_enabled = true
+normal_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n6dac"]
+cull_mode = 2
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_701be"]
+transparency = 1
+cull_mode = 2
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jrn3h"]
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6hsw0"]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p0hrs"]
+transparency = 1
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6q540"]
+cull_mode = 2
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dpjyh"]
+transparency = 1
+cull_mode = 2
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wf0kg"]
+cull_mode = 2
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fefng"]
+transparency = 1
+cull_mode = 2
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rcqeo"]
+cull_mode = 2
+normal_enabled = true
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3p7by"]
+transparency = 1
+cull_mode = 2
+normal_enabled = true
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0jdx4"]
+cull_mode = 2
+normal_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uv4pc"]
+transparency = 1
+cull_mode = 2
+normal_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c7of4"]
+cull_mode = 2
+normal_enabled = true
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n8ymk"]
+transparency = 1
+cull_mode = 2
+normal_enabled = true
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rh4we"]
+cull_mode = 2
+normal_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mlodn"]
+transparency = 1
+cull_mode = 2
+normal_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bjh2j"]
+cull_mode = 2
+emission_enabled = true
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o2ajl"]
+transparency = 1
+cull_mode = 2
+emission_enabled = true
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cmp37"]
+cull_mode = 2
+emission_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lq1sj"]
+transparency = 1
+cull_mode = 2
+emission_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nn3tr"]
+cull_mode = 2
+emission_enabled = true
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s258n"]
+transparency = 1
+cull_mode = 2
+emission_enabled = true
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k6jj1"]
+cull_mode = 2
+emission_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_liu3f"]
+transparency = 1
+cull_mode = 2
+emission_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1cs23"]
+cull_mode = 2
+emission_enabled = true
+normal_enabled = true
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fepo4"]
+transparency = 1
+cull_mode = 2
+emission_enabled = true
+normal_enabled = true
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_de0q8"]
+cull_mode = 2
+emission_enabled = true
+normal_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o66l5"]
+transparency = 1
+cull_mode = 2
+emission_enabled = true
+normal_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a1kdp"]
+cull_mode = 2
+emission_enabled = true
+normal_enabled = true
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n23fp"]
+transparency = 1
+cull_mode = 2
+emission_enabled = true
+normal_enabled = true
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cv45o"]
+cull_mode = 2
+emission_enabled = true
+normal_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rj7sh"]
+transparency = 1
+cull_mode = 2
+emission_enabled = true
+normal_enabled = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1fd5a"]
+vertex_color_use_as_albedo = true
+backlight_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8ikq3"]
+shading_mode = 2
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2ic3w"]
+transparency = 1
+shading_mode = 2
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hgpsx"]
+shading_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pb0r3"]
+transparency = 1
+shading_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_miyq2"]
+shading_mode = 2
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g7umi"]
+transparency = 1
+shading_mode = 2
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gacgg"]
+shading_mode = 2
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xo0sk"]
+transparency = 1
+shading_mode = 2
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lfmu6"]
+cull_mode = 2
+shading_mode = 2
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vhfh8"]
+transparency = 1
+cull_mode = 2
+shading_mode = 2
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8u3fq"]
+cull_mode = 2
+shading_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1omr1"]
+transparency = 1
+cull_mode = 2
+shading_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lnm1g"]
+cull_mode = 2
+shading_mode = 2
+texture_filter = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_igfpj"]
 transparency = 1
 cull_mode = 2
 shading_mode = 2
 texture_filter = 4
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xt4k4"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x6yr2"]
 cull_mode = 2
 shading_mode = 2
 texture_filter = 5
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yvylo"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_brqem"]
 transparency = 1
 cull_mode = 2
 shading_mode = 2
 texture_filter = 5
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nbkq6"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y6l0y"]
 shading_mode = 0
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6pcfn"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tlag0"]
 transparency = 1
 shading_mode = 0
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f7odc"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5ifef"]
 transparency = 1
 no_depth_test = true
 shading_mode = 0
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dbls3"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2f0b6"]
 transparency = 1
 cull_mode = 2
 shading_mode = 0
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sl3wa"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_03a1h"]
 transparency = 1
 cull_mode = 2
 depth_draw_mode = 2
 shading_mode = 0
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_tultj"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_xhd2v"]
 render_priority = 0
 shader = ExtResource("1_bpdq0")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_a81hp"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4cd3d"]
 render_priority = 0
 shader = ExtResource("2_3i6i3")
 shader_parameter/impasto = null
@@ -268,7 +793,7 @@ shader_parameter/open = null
 shader_parameter/thumb = null
 shader_parameter/thumb_clear = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_mno7m"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_58h8x"]
 render_priority = 0
 shader = ExtResource("3_l4ysx")
 shader_parameter/kind = null
@@ -283,7 +808,7 @@ shader_parameter/gutter_bow = null
 shader_parameter/leaf_width = null
 shader_parameter/edge_paint = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_w5h33"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mjnrk"]
 render_priority = 0
 shader = ExtResource("4_cpds4")
 shader_parameter/size = null
@@ -291,7 +816,7 @@ shader_parameter/front = null
 shader_parameter/cloth = null
 shader_parameter/leather = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_7mtl1"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vt85q"]
 render_priority = 0
 shader = ExtResource("5_vgea0")
 shader_parameter/width = null
@@ -308,7 +833,7 @@ shader_parameter/back_fade = null
 shader_parameter/front_seed = null
 shader_parameter/back_seed = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_umlxj"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_i86oh"]
 shader = ExtResource("6_ft1nb")
 shader_parameter/face_seed = null
 shader_parameter/face_drawn = null
@@ -319,19 +844,19 @@ shader_parameter/cloth = null
 shader_parameter/leather = null
 shader_parameter/paper = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_0f5sn"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_58h38"]
 render_priority = 0
 shader = ExtResource("7_jn16d")
 shader_parameter/glow = null
 shader_parameter/colour = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_0vqef"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_b5tkf"]
 render_priority = 0
 shader = ExtResource("8_gi6c5")
 shader_parameter/paint_colour = null
 shader_parameter/load = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_g3mpm"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_edhxl"]
 render_priority = 0
 shader = ExtResource("9_cqsmb")
 shader_parameter/fill = null
@@ -339,7 +864,7 @@ shader_parameter/pending = null
 shader_parameter/over = null
 shader_parameter/size = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_8n08j"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wy1kg"]
 render_priority = 0
 shader = ExtResource("10_ngcbu")
 shader_parameter/wind_dir = null
@@ -348,39 +873,39 @@ shader_parameter/gust_wavelength = null
 shader_parameter/gust_speed = null
 shader_parameter/body = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_bocw1"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8siej"]
 render_priority = 0
 shader = ExtResource("11_p0rga")
 shader_parameter/impasto = null
 shader_parameter/grain = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_abrik"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sekem"]
 shader = ExtResource("12_7m3lg")
 shader_parameter/impasto = null
 shader_parameter/grain = null
 shader_parameter/height = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_iayxm"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_v2o5c"]
 render_priority = 0
 shader = ExtResource("13_fpk5p")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_p2muv"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fky2f"]
 render_priority = 0
 shader = ExtResource("14_b2dh8")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ix0cy"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_68r22"]
 render_priority = 0
 shader = ExtResource("15_iambm")
 shader_parameter/tint = null
 shader_parameter/radius = null
 shader_parameter/moon = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_xlpcq"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wpjvb"]
 render_priority = 0
 shader = ExtResource("16_yog56")
 shader_parameter/swing = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ftjtg"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_p37o5"]
 render_priority = 0
 shader = ExtResource("17_fn1hg")
 shader_parameter/clock = null
@@ -388,17 +913,17 @@ shader_parameter/dusk = null
 shader_parameter/fade = null
 shader_parameter/tint = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_kdmav"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_v0seo"]
 render_priority = 0
 shader = ExtResource("18_wb7aj")
 shader_parameter/shallow = null
 shader_parameter/deep = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_njxd8"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3y6wp"]
 render_priority = 0
 shader = ExtResource("19_oax8p")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_v6hb3"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_77ftt"]
 render_priority = 0
 shader = ExtResource("20_pwana")
 shader_parameter/draw_reach = null
@@ -410,7 +935,7 @@ shader_parameter/survivors_from = null
 shader_parameter/sink = null
 shader_parameter/stem = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_i034c"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_x4qr8"]
 render_priority = 0
 shader = ExtResource("21_0o4bc")
 shader_parameter/wind_dir = null
@@ -442,11 +967,11 @@ shader_parameter/pad_green = null
 shader_parameter/stalk = null
 shader_parameter/eye = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_3mawi"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8h3q4"]
 render_priority = 0
 shader = ExtResource("22_3wo2c")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_03rrf"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_p7cd5"]
 render_priority = 0
 shader = ExtResource("23_h3mlh")
 shader_parameter/wind_dir = null
@@ -490,11 +1015,11 @@ shader_parameter/weed_tip = null
 shader_parameter/weed_deep = null
 shader_parameter/under_ice = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_kjtlx"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_q0oli"]
 render_priority = 0
 shader = ExtResource("24_yypx6")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_1yir2"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_higif"]
 render_priority = 0
 shader = ExtResource("25_2evwu")
 shader_parameter/colour = null
@@ -502,14 +1027,14 @@ shader_parameter/use_vertex = null
 shader_parameter/uv_scale = null
 shader_parameter/uv_offset = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_dl6mv"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gugia"]
 render_priority = 0
 shader = ExtResource("26_fhjq6")
 shader_parameter/backlight = null
 shader_parameter/reach = null
 shader_parameter/full_layer = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_32b5h"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ho3ty"]
 render_priority = 0
 shader = ExtResource("27_s2s7r")
 shader_parameter/stone = null
@@ -519,7 +1044,7 @@ shader_parameter/level = null
 shader_parameter/radii = null
 shader_parameter/top = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_sy21w"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gogwg"]
 render_priority = 0
 shader = ExtResource("28_qq3rt")
 shader_parameter/wind_dir = null
@@ -530,7 +1055,7 @@ shader_parameter/roughness = null
 shader_parameter/backlight = null
 shader_parameter/crown_lump = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_d551n"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mybbj"]
 render_priority = 0
 shader = ExtResource("29_5mjgs")
 shader_parameter/root_color = null
@@ -542,30 +1067,30 @@ shader_parameter/hill_height = null
 shader_parameter/hill_radius = null
 shader_parameter/radius = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_0d33h"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jhh88"]
 render_priority = 0
 shader = ExtResource("30_heoyh")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_1mmfp"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_oo7x4"]
 render_priority = 0
 shader = ExtResource("31_it7ro")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_byl1w"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_i31tr"]
 render_priority = 0
 shader = ExtResource("32_tpgb2")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_oes41"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_oweps"]
 render_priority = 0
 shader = ExtResource("33_4s722")
 shader_parameter/stone = null
 shader_parameter/slope = null
 shader_parameter/snow = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_jb6s1"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_au7ii"]
 render_priority = 0
 shader = ExtResource("34_ces1f")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_srhdn"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_amgj8"]
 render_priority = 0
 shader = ExtResource("35_3l3of")
 shader_parameter/colour = null
@@ -576,38 +1101,38 @@ shader_parameter/track = null
 shader_parameter/alpha = null
 shader_parameter/half_size = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_dtug4"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_xejms"]
 render_priority = 0
 shader = ExtResource("36_p3t6d")
 shader_parameter/glass_colour = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_5cpin"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_owxfi"]
 render_priority = 0
 shader = ExtResource("37_yxe4b")
 shader_parameter/glass_colour = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_n6dac"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hcymn"]
 render_priority = 0
 shader = ExtResource("38_jy1ip")
 shader_parameter/roughness = null
 shader_parameter/bough_from = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_701be"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_15obd"]
 render_priority = 0
 shader = ExtResource("39_vlta5")
 shader_parameter/albedo = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_jrn3h"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cj44f"]
 render_priority = 0
 shader = ExtResource("40_o70t5")
 shader_parameter/paint_colour = null
 shader_parameter/stained = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_6hsw0"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_a5xwa"]
 render_priority = 0
 shader = ExtResource("41_vup16")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_p0hrs"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_n7ifj"]
 render_priority = 0
 shader = ExtResource("42_yvkh0")
 shader_parameter/stone_look = null
@@ -617,15 +1142,15 @@ shader_parameter/moss = null
 shader_parameter/window_glow = null
 shader_parameter/glass_colour = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_6q540"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_q5c4c"]
 render_priority = 0
 shader = ExtResource("43_g42k8")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_dpjyh"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vppht"]
 render_priority = 0
 shader = ExtResource("44_r1p1o")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_wf0kg"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ln5nj"]
 shader = ExtResource("45_h1edw")
 shader_parameter/zenith = null
 shader_parameter/horizon = null
@@ -638,7 +1163,7 @@ shader_parameter/moon_dir = null
 shader_parameter/moon_glow = null
 shader_parameter/stars = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_fefng"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_stphq"]
 render_priority = 0
 shader = ExtResource("46_xnuaw")
 shader_parameter/wind_dir = null
@@ -648,15 +1173,15 @@ shader_parameter/gust_speed = null
 shader_parameter/rise = null
 shader_parameter/drift = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_rcqeo"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5jkbp"]
 render_priority = 0
 shader = ExtResource("47_nb2sl")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_3p7by"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5x2bh"]
 render_priority = 0
 shader = ExtResource("48_m6x0f")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_0jdx4"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_lp0a8"]
 render_priority = 0
 shader = ExtResource("49_3718t")
 shader_parameter/amount = null
@@ -666,12 +1191,12 @@ shader_parameter/fall = null
 shader_parameter/size = null
 shader_parameter/least = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_uv4pc"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pqv2k"]
 render_priority = 0
 shader = ExtResource("50_1tfhe")
 shader_parameter/swing = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_c7of4"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2w338"]
 render_priority = 0
 shader = ExtResource("51_ta3tb")
 shader_parameter/stone_look = null
@@ -681,7 +1206,7 @@ shader_parameter/moss = null
 shader_parameter/window_glow = null
 shader_parameter/glass_colour = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_n8ymk"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_6etwe"]
 render_priority = 0
 shader = ExtResource("52_cbrl4")
 shader_parameter/stone_look = null
@@ -692,7 +1217,7 @@ shader_parameter/span = null
 shader_parameter/earth = null
 shader_parameter/meadow = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_rh4we"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5vd3v"]
 render_priority = 0
 shader = ExtResource("53_gfjbq")
 shader_parameter/stone_look = null
@@ -703,7 +1228,7 @@ shader_parameter/span = null
 shader_parameter/earth = null
 shader_parameter/meadow = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_mlodn"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cgg2v"]
 render_priority = 0
 shader = ExtResource("54_f85ym")
 shader_parameter/stone_look = null
@@ -713,14 +1238,14 @@ shader_parameter/moss = null
 shader_parameter/window_glow = null
 shader_parameter/glass_colour = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_bjh2j"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_34n2l"]
 render_priority = 0
 shader = ExtResource("55_hq2hk")
 shader_parameter/tone = null
 shader_parameter/strokes = null
 shader_parameter/lift = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_o2ajl"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_7nuqx"]
 render_priority = 0
 shader = ExtResource("56_0twvu")
 shader_parameter/root_color = null
@@ -751,7 +1276,7 @@ shader_parameter/rock_steep = null
 shader_parameter/far_grass = null
 shader_parameter/full_layer = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_cmp37"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8cnv2"]
 render_priority = 0
 shader = ExtResource("57_jm4b7")
 shader_parameter/root_color = null
@@ -782,17 +1307,17 @@ shader_parameter/rock_steep = null
 shader_parameter/far_grass = null
 shader_parameter/full_layer = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_lq1sj"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_oqlwi"]
 render_priority = 0
 shader = ExtResource("58_7rh2u")
 shader_parameter/moss = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_nn3tr"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hohb4"]
 render_priority = 0
 shader = ExtResource("59_4ni34")
 shader_parameter/albedo = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_s258n"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_g4g7h"]
 render_priority = 0
 shader = ExtResource("60_oyu4c")
 shader_parameter/level = null
@@ -801,7 +1326,7 @@ shader_parameter/ray = null
 shader_parameter/sun = null
 shader_parameter/ambient = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_k6jj1"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rurdg"]
 render_priority = 0
 shader = ExtResource("61_tngqv")
 shader_parameter/level = null
@@ -814,4 +1339,4 @@ shader_parameter/foam_color = null
 shader_parameter/wave_strength = null
 
 [resource]
-metadata/materials = [SubResource("StandardMaterial3D_2d7w4"), SubResource("StandardMaterial3D_k4y70"), SubResource("StandardMaterial3D_488uc"), SubResource("StandardMaterial3D_v3jv6"), SubResource("StandardMaterial3D_qd6ii"), SubResource("StandardMaterial3D_q7jsq"), SubResource("StandardMaterial3D_ma1lj"), SubResource("StandardMaterial3D_2mqp0"), SubResource("StandardMaterial3D_ldiye"), SubResource("StandardMaterial3D_lhlxd"), SubResource("StandardMaterial3D_xhluq"), SubResource("StandardMaterial3D_37vam"), SubResource("StandardMaterial3D_svdyj"), SubResource("StandardMaterial3D_4psi7"), SubResource("StandardMaterial3D_826mm"), SubResource("StandardMaterial3D_aujdd"), SubResource("StandardMaterial3D_mhv5m"), SubResource("StandardMaterial3D_ta630"), SubResource("StandardMaterial3D_83iss"), SubResource("StandardMaterial3D_hrvgj"), SubResource("StandardMaterial3D_oono5"), SubResource("StandardMaterial3D_seppb"), SubResource("StandardMaterial3D_x13lk"), SubResource("StandardMaterial3D_yoa6w"), SubResource("StandardMaterial3D_xrdtr"), SubResource("StandardMaterial3D_ret7y"), SubResource("StandardMaterial3D_s5bog"), SubResource("StandardMaterial3D_ob12n"), SubResource("StandardMaterial3D_qjilg"), SubResource("StandardMaterial3D_micgd"), SubResource("StandardMaterial3D_2lsad"), SubResource("StandardMaterial3D_6iheq"), SubResource("StandardMaterial3D_xt4k4"), SubResource("StandardMaterial3D_yvylo"), SubResource("StandardMaterial3D_nbkq6"), SubResource("StandardMaterial3D_6pcfn"), SubResource("StandardMaterial3D_f7odc"), SubResource("StandardMaterial3D_dbls3"), SubResource("StandardMaterial3D_sl3wa"), SubResource("ShaderMaterial_tultj"), SubResource("ShaderMaterial_a81hp"), SubResource("ShaderMaterial_mno7m"), SubResource("ShaderMaterial_w5h33"), SubResource("ShaderMaterial_7mtl1"), SubResource("ShaderMaterial_umlxj"), SubResource("ShaderMaterial_0f5sn"), SubResource("ShaderMaterial_0vqef"), SubResource("ShaderMaterial_g3mpm"), SubResource("ShaderMaterial_8n08j"), SubResource("ShaderMaterial_bocw1"), SubResource("ShaderMaterial_abrik"), SubResource("ShaderMaterial_iayxm"), SubResource("ShaderMaterial_p2muv"), SubResource("ShaderMaterial_ix0cy"), SubResource("ShaderMaterial_xlpcq"), SubResource("ShaderMaterial_ftjtg"), SubResource("ShaderMaterial_kdmav"), SubResource("ShaderMaterial_njxd8"), SubResource("ShaderMaterial_v6hb3"), SubResource("ShaderMaterial_i034c"), SubResource("ShaderMaterial_3mawi"), SubResource("ShaderMaterial_03rrf"), SubResource("ShaderMaterial_kjtlx"), SubResource("ShaderMaterial_1yir2"), SubResource("ShaderMaterial_dl6mv"), SubResource("ShaderMaterial_32b5h"), SubResource("ShaderMaterial_sy21w"), SubResource("ShaderMaterial_d551n"), SubResource("ShaderMaterial_0d33h"), SubResource("ShaderMaterial_1mmfp"), SubResource("ShaderMaterial_byl1w"), SubResource("ShaderMaterial_oes41"), SubResource("ShaderMaterial_jb6s1"), SubResource("ShaderMaterial_srhdn"), SubResource("ShaderMaterial_dtug4"), SubResource("ShaderMaterial_5cpin"), SubResource("ShaderMaterial_n6dac"), SubResource("ShaderMaterial_701be"), SubResource("ShaderMaterial_jrn3h"), SubResource("ShaderMaterial_6hsw0"), SubResource("ShaderMaterial_p0hrs"), SubResource("ShaderMaterial_6q540"), SubResource("ShaderMaterial_dpjyh"), SubResource("ShaderMaterial_wf0kg"), SubResource("ShaderMaterial_fefng"), SubResource("ShaderMaterial_rcqeo"), SubResource("ShaderMaterial_3p7by"), SubResource("ShaderMaterial_0jdx4"), SubResource("ShaderMaterial_uv4pc"), SubResource("ShaderMaterial_c7of4"), SubResource("ShaderMaterial_n8ymk"), SubResource("ShaderMaterial_rh4we"), SubResource("ShaderMaterial_mlodn"), SubResource("ShaderMaterial_bjh2j"), SubResource("ShaderMaterial_o2ajl"), SubResource("ShaderMaterial_cmp37"), SubResource("ShaderMaterial_lq1sj"), SubResource("ShaderMaterial_nn3tr"), SubResource("ShaderMaterial_s258n"), SubResource("ShaderMaterial_k6jj1")]
+metadata/materials = [SubResource("StandardMaterial3D_2d7w4"), SubResource("StandardMaterial3D_k4y70"), SubResource("StandardMaterial3D_488uc"), SubResource("StandardMaterial3D_v3jv6"), SubResource("StandardMaterial3D_qd6ii"), SubResource("StandardMaterial3D_q7jsq"), SubResource("StandardMaterial3D_ma1lj"), SubResource("StandardMaterial3D_2mqp0"), SubResource("StandardMaterial3D_ldiye"), SubResource("StandardMaterial3D_lhlxd"), SubResource("StandardMaterial3D_xhluq"), SubResource("StandardMaterial3D_37vam"), SubResource("StandardMaterial3D_svdyj"), SubResource("StandardMaterial3D_4psi7"), SubResource("StandardMaterial3D_826mm"), SubResource("StandardMaterial3D_aujdd"), SubResource("StandardMaterial3D_mhv5m"), SubResource("StandardMaterial3D_ta630"), SubResource("StandardMaterial3D_83iss"), SubResource("StandardMaterial3D_hrvgj"), SubResource("StandardMaterial3D_oono5"), SubResource("StandardMaterial3D_seppb"), SubResource("StandardMaterial3D_x13lk"), SubResource("StandardMaterial3D_yoa6w"), SubResource("StandardMaterial3D_xrdtr"), SubResource("StandardMaterial3D_ret7y"), SubResource("StandardMaterial3D_s5bog"), SubResource("StandardMaterial3D_ob12n"), SubResource("StandardMaterial3D_qjilg"), SubResource("StandardMaterial3D_micgd"), SubResource("StandardMaterial3D_2lsad"), SubResource("StandardMaterial3D_6iheq"), SubResource("StandardMaterial3D_xt4k4"), SubResource("StandardMaterial3D_yvylo"), SubResource("StandardMaterial3D_nbkq6"), SubResource("StandardMaterial3D_6pcfn"), SubResource("StandardMaterial3D_f7odc"), SubResource("StandardMaterial3D_dbls3"), SubResource("StandardMaterial3D_sl3wa"), SubResource("StandardMaterial3D_tultj"), SubResource("StandardMaterial3D_a81hp"), SubResource("StandardMaterial3D_mno7m"), SubResource("StandardMaterial3D_w5h33"), SubResource("StandardMaterial3D_7mtl1"), SubResource("StandardMaterial3D_umlxj"), SubResource("StandardMaterial3D_0f5sn"), SubResource("StandardMaterial3D_0vqef"), SubResource("StandardMaterial3D_g3mpm"), SubResource("StandardMaterial3D_8n08j"), SubResource("StandardMaterial3D_bocw1"), SubResource("StandardMaterial3D_abrik"), SubResource("StandardMaterial3D_iayxm"), SubResource("StandardMaterial3D_p2muv"), SubResource("StandardMaterial3D_ix0cy"), SubResource("StandardMaterial3D_xlpcq"), SubResource("StandardMaterial3D_ftjtg"), SubResource("StandardMaterial3D_kdmav"), SubResource("StandardMaterial3D_njxd8"), SubResource("StandardMaterial3D_v6hb3"), SubResource("StandardMaterial3D_i034c"), SubResource("StandardMaterial3D_3mawi"), SubResource("StandardMaterial3D_03rrf"), SubResource("StandardMaterial3D_kjtlx"), SubResource("StandardMaterial3D_1yir2"), SubResource("StandardMaterial3D_dl6mv"), SubResource("StandardMaterial3D_32b5h"), SubResource("StandardMaterial3D_sy21w"), SubResource("StandardMaterial3D_d551n"), SubResource("StandardMaterial3D_0d33h"), SubResource("StandardMaterial3D_1mmfp"), SubResource("StandardMaterial3D_byl1w"), SubResource("StandardMaterial3D_oes41"), SubResource("StandardMaterial3D_jb6s1"), SubResource("StandardMaterial3D_srhdn"), SubResource("StandardMaterial3D_dtug4"), SubResource("StandardMaterial3D_5cpin"), SubResource("StandardMaterial3D_n6dac"), SubResource("StandardMaterial3D_701be"), SubResource("StandardMaterial3D_jrn3h"), SubResource("StandardMaterial3D_6hsw0"), SubResource("StandardMaterial3D_p0hrs"), SubResource("StandardMaterial3D_6q540"), SubResource("StandardMaterial3D_dpjyh"), SubResource("StandardMaterial3D_wf0kg"), SubResource("StandardMaterial3D_fefng"), SubResource("StandardMaterial3D_rcqeo"), SubResource("StandardMaterial3D_3p7by"), SubResource("StandardMaterial3D_0jdx4"), SubResource("StandardMaterial3D_uv4pc"), SubResource("StandardMaterial3D_c7of4"), SubResource("StandardMaterial3D_n8ymk"), SubResource("StandardMaterial3D_rh4we"), SubResource("StandardMaterial3D_mlodn"), SubResource("StandardMaterial3D_bjh2j"), SubResource("StandardMaterial3D_o2ajl"), SubResource("StandardMaterial3D_cmp37"), SubResource("StandardMaterial3D_lq1sj"), SubResource("StandardMaterial3D_nn3tr"), SubResource("StandardMaterial3D_s258n"), SubResource("StandardMaterial3D_k6jj1"), SubResource("StandardMaterial3D_liu3f"), SubResource("StandardMaterial3D_1cs23"), SubResource("StandardMaterial3D_fepo4"), SubResource("StandardMaterial3D_de0q8"), SubResource("StandardMaterial3D_o66l5"), SubResource("StandardMaterial3D_a1kdp"), SubResource("StandardMaterial3D_n23fp"), SubResource("StandardMaterial3D_cv45o"), SubResource("StandardMaterial3D_rj7sh"), SubResource("StandardMaterial3D_1fd5a"), SubResource("StandardMaterial3D_8ikq3"), SubResource("StandardMaterial3D_2ic3w"), SubResource("StandardMaterial3D_hgpsx"), SubResource("StandardMaterial3D_pb0r3"), SubResource("StandardMaterial3D_miyq2"), SubResource("StandardMaterial3D_g7umi"), SubResource("StandardMaterial3D_gacgg"), SubResource("StandardMaterial3D_xo0sk"), SubResource("StandardMaterial3D_lfmu6"), SubResource("StandardMaterial3D_vhfh8"), SubResource("StandardMaterial3D_8u3fq"), SubResource("StandardMaterial3D_1omr1"), SubResource("StandardMaterial3D_lnm1g"), SubResource("StandardMaterial3D_igfpj"), SubResource("StandardMaterial3D_x6yr2"), SubResource("StandardMaterial3D_brqem"), SubResource("StandardMaterial3D_y6l0y"), SubResource("StandardMaterial3D_tlag0"), SubResource("StandardMaterial3D_5ifef"), SubResource("StandardMaterial3D_2f0b6"), SubResource("StandardMaterial3D_03a1h"), SubResource("ShaderMaterial_xhd2v"), SubResource("ShaderMaterial_4cd3d"), SubResource("ShaderMaterial_58h8x"), SubResource("ShaderMaterial_mjnrk"), SubResource("ShaderMaterial_vt85q"), SubResource("ShaderMaterial_i86oh"), SubResource("ShaderMaterial_58h38"), SubResource("ShaderMaterial_b5tkf"), SubResource("ShaderMaterial_edhxl"), SubResource("ShaderMaterial_wy1kg"), SubResource("ShaderMaterial_8siej"), SubResource("ShaderMaterial_sekem"), SubResource("ShaderMaterial_v2o5c"), SubResource("ShaderMaterial_fky2f"), SubResource("ShaderMaterial_68r22"), SubResource("ShaderMaterial_wpjvb"), SubResource("ShaderMaterial_p37o5"), SubResource("ShaderMaterial_v0seo"), SubResource("ShaderMaterial_3y6wp"), SubResource("ShaderMaterial_77ftt"), SubResource("ShaderMaterial_x4qr8"), SubResource("ShaderMaterial_8h3q4"), SubResource("ShaderMaterial_p7cd5"), SubResource("ShaderMaterial_q0oli"), SubResource("ShaderMaterial_higif"), SubResource("ShaderMaterial_gugia"), SubResource("ShaderMaterial_ho3ty"), SubResource("ShaderMaterial_gogwg"), SubResource("ShaderMaterial_mybbj"), SubResource("ShaderMaterial_jhh88"), SubResource("ShaderMaterial_oo7x4"), SubResource("ShaderMaterial_i31tr"), SubResource("ShaderMaterial_oweps"), SubResource("ShaderMaterial_au7ii"), SubResource("ShaderMaterial_amgj8"), SubResource("ShaderMaterial_xejms"), SubResource("ShaderMaterial_owxfi"), SubResource("ShaderMaterial_hcymn"), SubResource("ShaderMaterial_15obd"), SubResource("ShaderMaterial_cj44f"), SubResource("ShaderMaterial_a5xwa"), SubResource("ShaderMaterial_n7ifj"), SubResource("ShaderMaterial_q5c4c"), SubResource("ShaderMaterial_vppht"), SubResource("ShaderMaterial_ln5nj"), SubResource("ShaderMaterial_stphq"), SubResource("ShaderMaterial_5jkbp"), SubResource("ShaderMaterial_5x2bh"), SubResource("ShaderMaterial_lp0a8"), SubResource("ShaderMaterial_pqv2k"), SubResource("ShaderMaterial_2w338"), SubResource("ShaderMaterial_6etwe"), SubResource("ShaderMaterial_5vd3v"), SubResource("ShaderMaterial_cgg2v"), SubResource("ShaderMaterial_34n2l"), SubResource("ShaderMaterial_7nuqx"), SubResource("ShaderMaterial_8cnv2"), SubResource("ShaderMaterial_oqlwi"), SubResource("ShaderMaterial_hohb4"), SubResource("ShaderMaterial_g4g7h"), SubResource("ShaderMaterial_rurdg")]

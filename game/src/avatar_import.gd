@@ -90,7 +90,7 @@ func _import_post_parse(s: GLTFState) -> Error:
 		s.set_additional_data(&"avatar_refused", "blend shapes over %d vertices, past %d" % [blended, MAX_BLEND_VERTICES])
 	for m in s.get_materials():
 		if m is BaseMaterial3D:
-			_plain(m)
+			_in_garden(m)
 	return OK
 
 
@@ -166,22 +166,27 @@ static func compact(mesh: ImporterMesh, skin: Skin) -> Array:
 	return [out, kept]
 
 
-## A material MToon does not draw stands in the garden's light, lit once a vertex: an unlit surface would glow at night.
-static func _plain(m: BaseMaterial3D) -> void:
+## A material MToon does not draw stands in the garden's light: an unlit surface would glow at night.
+static func _in_garden(m: BaseMaterial3D) -> void:
 	if m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 		m.roughness = 1.0
 		m.metallic = 0.0
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	m.normal_enabled = false
-	m.normal_texture = null
-	m.emission_enabled = false
-	m.emission_texture = null
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED if m.cull_mode == BaseMaterial3D.CULL_DISABLED else BaseMaterial3D.CULL_BACK
 	if m.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS]:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 	elif m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+
+
+## A file's cheaper way (Avatar.Way.plain): lit once a vertex, without normal maps or emission, which on a Quest 2 took
+## 0.6, 0.39 and 0.21 ms off one avatar in view (docs/multiplayer.md, "Measurements").
+static func plain(m: BaseMaterial3D) -> void:
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	m.normal_enabled = false
+	m.normal_texture = null
+	m.emission_enabled = false
+	m.emission_texture = null
 
 
 ## Every image's size from its header, zero for one outside the file's own binary chunk.

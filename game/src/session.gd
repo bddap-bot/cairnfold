@@ -292,7 +292,7 @@ func _process(delta: float) -> void:
 		_files = quality.files()
 		for id: int in _wearing:
 			if _wearing[id] != "":
-				_dress(id, _scenes[_wearing[id]], _wearing[id], _admits(_wearing[id]))
+				_dress(id, _scenes[_wearing[id]], _wearing[id], _way(_wearing[id]))
 	var faces: Array[Vector3] = []
 	for a: Avatar in avatars.values():
 		if a.visible:
@@ -517,7 +517,7 @@ func _appear(look: int, tint: Color) -> void:
 	if avatars.has(id):
 		return
 	_looks[id] = [posmod(look, Avatar.BUILT_IN.size()), tint.clamp()]
-	_dress(id, Avatar.built_in(look), "", true)
+	_dress(id, Avatar.built_in(look), "", null)
 	var taken: Array = _dishes.values().reduce(func(all: Array, pair: Array) -> Array: return all + pair, [])
 	var pair: Array[Dish] = []
 	for dish in dishes:
@@ -572,10 +572,10 @@ func _read_waiting() -> void:
 		_waiting.erase(id)
 		if bytes.is_empty():
 			_wearing[id] = ""
-			_dress(id, Avatar.built_in(_looks[id][0]), "", true)
+			_dress(id, Avatar.built_in(_looks[id][0]), "", null)
 			_prune()
 		else:
-			_read(bytes, "", _worn_by_peer.bind(id), id)
+			_read(bytes, "", _worn_by_peer.bind(id), id, Avatar.texture_budget(), 0, false, true)
 
 
 func _worn_by_peer(key: String, _bytes: PackedByteArray, scene: Avatar.Worn, id: int) -> void:
@@ -587,32 +587,35 @@ func _worn_by_peer(key: String, _bytes: PackedByteArray, scene: Avatar.Worn, id:
 	print("session: player %d wears %s" % [id, key])
 	_wearing[id] = key
 	_scenes.get_or_add(key, scene)
-	_dress(id, _scenes[key], key, _admits(key))
+	_dress(id, _scenes[key], key, _way(key))
 	_prune()
 
 
-## Players in file `key` stand in built-in bodies, its price past the headroom (People.refused).
+## Players drawn the way `key` stand in built-in bodies, its price past the headroom (People.refused), until a cheaper
+## way is priced.
 func refuse(key: String) -> void:
 	for id: int in avatars.keys():
 		var a: Avatar = avatars[id]
-		if a.source == key and not a.stand_in and _scenes.has(key):
-			_dress(id, _scenes[key], key, false)
+		if a.way != null and a.way.key == key and _scenes.has(a.source):
+			_dress(id, _scenes[a.source], a.source, null)
 
 
-## Players standing in for their files are drawn in them where the headroom now lets them in (People.reopened).
+## Players are drawn a dearer way of their files where the headroom now lets one in (People.reopened).
 func reoffer() -> void:
 	for id: int in avatars.keys():
 		var a: Avatar = avatars[id]
-		if a.stand_in and _scenes.has(a.source) and _admits(a.source):
-			_dress(id, _scenes[a.source], a.source, true)
+		if _scenes.has(a.source):
+			var way := quality.dearer(a, _scenes[a.source])
+			if way != null:
+				_dress(id, _scenes[a.source], a.source, way)
 
 
-func _admits(key: String) -> bool:
-	return quality == null or quality.admit(key, _scenes[key])
+func _way(key: String) -> Avatar.Way:
+	return quality.way(key, _scenes[key]) if quality != null else Avatar.ways(_scenes[key], key)[0]
 
 
-func _dress(id: int, scene: Avatar.Worn, key: String, whole: bool) -> void:
-	var a := Avatar.drawn(scene, _looks[id][1], key, whole, _looks[id][0])
+func _dress(id: int, scene: Avatar.Worn, key: String, way: Avatar.Way) -> void:
+	var a := Avatar.drawn(scene, _looks[id][1], key, way, _looks[id][0])
 	a.evaluator.set_builtin("IsLocal", 0.0)
 	a.ground = func(p: Vector3) -> float: return rig.floor_under.call(p)
 	var old: Avatar = avatars.get(id)
@@ -676,10 +679,16 @@ func _look_in_folder() -> void:
 	var task := WorkerThreadPool.add_task(func() -> void:
 		Avatar.trace_import("list")
 		for f in DirAccess.get_files_at(directory):
-			if f.get_extension().to_lower() in Avatar.FILES:
+			if f.get_extension().to_lower() in Avatar.FILES and not Avatar.is_fallback(f):
 				var path := directory.path_join(f)
+				var back := Avatar.fallback_of(path)
 				Avatar.trace_import("stat")
-				found[f] = [FileAccess.get_modified_time(path), FileAccess.get_size(path)])
+				var when := FileAccess.get_modified_time(path)
+				var size := FileAccess.get_size(path)
+				if back != "":
+					when = maxi(when, FileAccess.get_modified_time(back))
+					size += FileAccess.get_size(back)
+				found[f] = [when, size])
 	_jobs.append({"task": task, "peer": 0, "done": _scanned.bind(directory, found)})
 
 
@@ -771,20 +780,21 @@ func put_on(scene: Avatar.Worn, key: String, bytes: PackedByteArray, look: int, 
 
 
 ## On a worker thread; `done(hash, bytes, scene)` follows on this one, `scene` null unless it read as an avatar.
-## `peer` is whose file it is, 0 for this player's own or a picker fetch.
-func _read(bytes: PackedByteArray, path: String, done: Callable, peer := 0, budget := Avatar.texture_budget(), figure_size := 0, player := false) -> void:
+## `peer` is whose file it is, 0 for this player's own or a picker fetch; `fallback` reads the creator's fallback a file
+## carries, as for a figure drawn for someone else.
+func _read(bytes: PackedByteArray, path: String, done: Callable, peer := 0, budget := Avatar.texture_budget(), figure_size := 0, player := false, fallback := false) -> void:
 	var out := {}
 	var task := WorkerThreadPool.add_task(func() -> void:
 		var b := Avatar.file_bytes(path) if path != "" else bytes
-		var scene := Avatar.read(b, Avatar.available_memory(), budget) if not b.is_empty() else null
+		var scene := Avatar.read(b, Avatar.available_memory(), budget, fallback) if not b.is_empty() else null
 		if player and scene != null and not scene.prepare_player():
 			scene = null
-		# A refused full read may still wear the cached figure. Verify its bytes on this worker.
+		# A refused full read may still wear the cached figure. Verify its bytes on this worker, ungated: its figure read them.
 		if b.is_empty() and figure_size > 0:
 			Avatar.trace_import("read figure")
-			var file := FileAccess.open(path, FileAccess.READ)
-			if file != null and file.get_length() == figure_size:
-				b = file.get_buffer(figure_size)
+			b = Avatar.file_bytes(path, 1 << 62)
+			if len(b) != figure_size:
+				b = PackedByteArray()
 		out.merge({"key": sha256(b), "bytes": b, "scene": scene}))
 	_jobs.append({"task": task, "peer": peer, "done": func() -> void: done.call(out.key, out.bytes, out.scene)})
 

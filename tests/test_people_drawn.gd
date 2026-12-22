@@ -8,7 +8,7 @@ func _run() -> void:
 	session._looks[7] = [1, Color.GREEN]
 	session._wearing[7] = "file"
 	session._scenes["file"] = file
-	session._dress(7, file, "file", true)
+	session._dress(7, file, "file", Avatar.ways(file, "file")[0])
 	var eyes := Transform3D(Basis.IDENTITY, Vector3(1, 1.5, 2))
 	(session.avatars[7] as Avatar).pose(eyes, eyes.translated(Vector3(-0.3, -0.5, -0.2)), eyes.translated(Vector3(0.3, -0.5, -0.2)))
 	await frames(2)
@@ -26,4 +26,12 @@ func _run() -> void:
 	session.refuse("other")
 	session.reoffer()
 	check(not (session.avatars[7] as Avatar).stand_in and (session.avatars[7] as Avatar).eyes.origin.is_equal_approx(eyes.origin), "offered again where the headroom lets it in, it is drawn whole where it stood")
+	session._dress(7, file, "file", Avatar.ways(file, "file")[1])
+	session.refuse("file")
+	check((session.avatars[7] as Avatar).way.key == "file#plain", "a figure drawn plain stands while only its whole way is refused")
+	session.refuse("file#plain")
+	check((session.avatars[7] as Avatar).stand_in, "and stands in once its plain way is")
+	session._dress(7, file, "file", Avatar.ways(file, "file")[1])
+	session.reoffer()
+	check((session.avatars[7] as Avatar).way.key == "file", "a figure drawn plain is drawn whole where the headroom lets that in")
 	finish()

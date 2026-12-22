@@ -34,6 +34,7 @@ func _run() -> void:
 		_pose_puts_the_eyes_on_the_head(model, "fixture")
 		_arms_join_shoulders_to_hands(model, "fixture")
 		await _skin_bends_as(model, "fixture", fixture, BEND_TOLERANCE["fixture"])
+		_a_plain_way_draws_cheaper(model)
 	_a_model_lacking_a_field_it_must_carry_is_refused_naming_it(fixture)
 	_the_bespoke_fixture_takes_each_nearest_port()
 	await _particles_draw_where_they_emit(fixture)
@@ -43,7 +44,8 @@ func _run() -> void:
 	_both_versions_stand_alike()
 	_unweighted_children_keep_humanoid_bones()
 	_a_mesh_of_more_surfaces_than_drawn_is_refused()
-	_materials_draw_plain()
+	_materials_stand_in_the_garden()
+	_a_creators_fallback_travels_with_its_file()
 	_blended_mtoon_mixes_in_linear_light()
 	_read_skins_bind_only_weighed_bones()
 	_hidden_avatars_pause()
@@ -99,11 +101,11 @@ func _a_colour_averages_the_triangles_base_colours() -> void:
 
 func _a_file_the_headset_does_not_draw_stands_in_a_built_in() -> void:
 	var sample := Avatar.read(FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm")))
-	var whole := Avatar.drawn(sample, Color.RED, "file", true, 1)
+	var whole := Avatar.drawn(sample, Color.RED, "file", Avatar.ways(sample, "file")[0], 1)
 	check(whole.worn == sample and whole.tint == Color.RED and whole.source == "file", "a file the headset draws stands as itself")
-	var stand_in := Avatar.drawn(sample, Color.RED, "file", false, 1)
+	var stand_in := Avatar.drawn(sample, Color.RED, "file", null, 1)
 	check(not whole.stand_in and stand_in.stand_in and stand_in.worn == Avatar.built_in(1) and stand_in.tint == sample.colour and stand_in.source == "file", "a file it does not draw stands as built-in 1 in the file's colour")
-	var built_in := Avatar.drawn(Avatar.built_in(2), Color.RED, "", false, 1)
+	var built_in := Avatar.drawn(Avatar.built_in(2), Color.RED, "", null, 1)
 	check(built_in.worn == Avatar.built_in(2) and built_in.tint == Color.RED, "a built-in stands as itself whatever the headset draws")
 	for a: Avatar in [whole, stand_in, built_in]:
 		a.free()
@@ -544,21 +546,90 @@ func _a_mesh_of_more_surfaces_than_drawn_is_refused() -> void:
 			check(why == "", "a mesh of as many materials as the renderer draws is read: %s" % why)
 
 
-## Materials MToon does not draw are lit once a vertex in the garden's light; what sees through is cut out or blended
-## without writing depth.
-func _materials_draw_plain() -> void:
+## Materials MToon does not draw are lit in the garden's light; what sees through is cut out or blended without writing
+## depth.
+func _materials_stand_in_the_garden() -> void:
 	var kinds := {BaseMaterial3D.TRANSPARENCY_DISABLED: BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.TRANSPARENCY_ALPHA: BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS: BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR: BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR, BaseMaterial3D.TRANSPARENCY_ALPHA_HASH: BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR}
 	for from: int in kinds:
 		var m := StandardMaterial3D.new()
 		m.transparency = from
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
-		AvatarImport._plain(m)
+		AvatarImport._in_garden(m)
 		check(m.transparency == kinds[from] and (m.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or m.depth_draw_mode == BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY), "a material of transparency %d draws as %d, a blended one writing no depth" % [from, m.transparency])
 	var unlit := StandardMaterial3D.new()
 	unlit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	unlit.metallic = 1.0
-	AvatarImport._plain(unlit)
-	check(unlit.shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX and unlit.roughness == 1.0 and unlit.metallic == 0.0, "an unlit material is lit, matte, so it does not glow at night")
+	AvatarImport._in_garden(unlit)
+	check(unlit.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL and unlit.roughness == 1.0 and unlit.metallic == 0.0, "an unlit material is lit, matte, so it does not glow at night")
+
+
+## Whole, a file's glTF-drawn materials keep their light a pixel, normal maps and emission, and its meshes shadow the
+## garden; plain, they lose all four, on that figure alone.
+func _a_plain_way_draws_cheaper(worn: Avatar.Worn) -> void:
+	var ways := Avatar.ways(worn, "file")
+	var plain := Avatar.drawn(worn, Color.WHITE, "file", ways[1])
+	var whole := Avatar.drawn(worn, Color.WHITE, "file", ways[0])
+	var seen := [[], []]
+	for i in 2:
+		for mi: MeshInstance3D in ([plain, whole][i] as Avatar).find_children("*", "MeshInstance3D", true, false):
+			seen[i].append(mi.cast_shadow)
+			for s in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(s)
+				if m is BaseMaterial3D:
+					seen[i].append(m.shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX and not m.normal_enabled and m.normal_texture == null and not m.emission_enabled and m.emission_texture == null)
+	check(seen[0].has(true) and not seen[0].has(false) and not seen[0].has(GeometryInstance3D.SHADOW_CASTING_SETTING_ON), "plain, every glTF-drawn material is lit once a vertex without normal maps or emission, and nothing casts a shadow: %s" % [seen[0]])
+	check(not seen[1].has(true) and seen[1].has(GeometryInstance3D.SHADOW_CASTING_SETTING_ON), "whole, the same file's materials are its own and its meshes shadow the garden: %s" % [seen[1]])
+	plain.free()
+	whole.free()
+	var shared := StandardMaterial3D.new()
+	var mesh := BoxMesh.new()
+	mesh.material = shared
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	var a := Avatar.new()
+	a._dress(mi, Color.WHITE, ways[1])
+	var own := mi.get_surface_override_material(0) as BaseMaterial3D
+	check(shared.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL and own != null and own != shared and own.shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX, "a material its mesh shares is drawn plain through a copy of the figure's own")
+	mi.free()
+	a.free()
+
+
+## A creator's fallback beside a file travels appended to it, is read with it for others' figures and shares its texture
+## memory, and stands for it where the file itself is not read.
+func _a_creators_fallback_travels_with_its_file() -> void:
+	var dir := ProjectSettings.globalize_path("user://fallback-test")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var file := FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm"))
+	var back := FileAccess.get_file_as_bytes(avatar_file("godette-0.x.vrm"))
+	for named: Array in [["a.vrm", file], ["a.fallback.vrm", back]]:
+		var f := FileAccess.open(dir.path_join(named[0]), FileAccess.WRITE)
+		f.store_buffer(named[1])
+		f.close()
+	var bytes := Avatar.file_bytes(dir.path_join("a.vrm"))
+	check(bytes == file + back and Avatar.split(bytes) == [file, back], "a file's bytes carry its fallback appended, split again by the file's own length")
+	check(Avatar.split(file) == [file], "a file without one splits as itself")
+	var own := Avatar.read(bytes)
+	check(own != null and own.fallback == null, "a player's own file is read without its fallback")
+	var model := FileAccess.get_file_as_bytes(Avatar.FIXTURE)
+	check(Avatar.read(model + back) != null, "a model file is read with a fallback appended")
+	var apart := Avatar.read(bytes, Avatar.available_memory(), Avatar.texture_budget(), true)
+	check(apart != null and apart.part == "" and apart.fallback != null and apart.fallback.part == Avatar.FALLBACK, "another player's is read with it")
+	var both := Avatar.read(bytes, Avatar.available_memory(), apart.texture_bytes + apart.fallback.texture_bytes, true)
+	check(both.texture_bytes == apart.texture_bytes and both.fallback.texture_bytes == apart.fallback.texture_bytes, "a share holding both holds both whole: %d and %d" % [both.texture_bytes, both.fallback.texture_bytes])
+	var tight := Avatar.read(bytes, Avatar.available_memory(), apart.texture_bytes, true)
+	var figure := Avatar.read(back, Avatar.available_memory(), Avatar.FIGURE_TEXTURE_BYTES)
+	check(tight.texture_bytes == apart.texture_bytes and tight.fallback.texture_bytes == figure.texture_bytes, "the file keeps the texture share it would have alone, its fallback with none left a figure's: %d and %d of %d" % [tight.texture_bytes, tight.fallback.texture_bytes, figure.texture_bytes])
+	var heavy := _padded(file, Avatar.FLOOR_BYTES)
+	var lone := Avatar.read(heavy + back, 0, Avatar.texture_budget(), true)
+	check(lone != null and lone.part == Avatar.FALLBACK and lone.fallback == null, "the size floor covers file and fallback together, and where the file is past what memory reads its fallback is read alone and stands for it")
+	check(Avatar.read(heavy, 0) != null, "the same file alone is read at the floor")
+	var broken := file.duplicate()
+	broken[20] = 0x78
+	var alone := Avatar.read(broken + back, Avatar.available_memory(), Avatar.texture_budget(), true)
+	check(alone != null and alone.part == Avatar.FALLBACK and Avatar.ways(alone, "k")[0].key == "k" + Avatar.FALLBACK, "where the file does not read its fallback stands for it, priced as the fallback")
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(f))
+	DirAccess.remove_absolute(dir)
 
 
 ## The scene buffer holds the square root of linear light (scripts/engine.patch), so blended MToon fits UniVRM's linear mix.
@@ -621,12 +692,12 @@ func _within_limits(worn: Avatar.Worn, what: String, json: Dictionary) -> void:
 				var m: BaseMaterial3D = drawn
 				if m.albedo_texture != null:
 					textures[m.albedo_texture] = true
-				plain += 1 if m.shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX and m.texture_filter == filters.get(m.resource_name) and not m.normal_enabled and not m.emission_enabled and m.cull_mode == (BaseMaterial3D.CULL_DISABLED if both_sides.get(m.resource_name, false) else BaseMaterial3D.CULL_BACK) and m.transparency in [BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR, BaseMaterial3D.TRANSPARENCY_ALPHA] else 0
+				plain += 1 if m.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL and m.texture_filter == filters.get(m.resource_name) and m.cull_mode == (BaseMaterial3D.CULL_DISABLED if both_sides.get(m.resource_name, false) else BaseMaterial3D.CULL_BACK) and m.transparency in [BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR, BaseMaterial3D.TRANSPARENCY_ALPHA] else 0
 				materials += 1
 			triangles += mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX].size() / 3
 	check(triangles == authored, "%s keeps every triangle its file has (%d of %d)" % [what, triangles, authored])
 	check((mtoon_slots > 0) == path_has_mtoon(json) and mtoon == mtoon_slots and outlined == outline_slots, "%s draws each MToon slot as MToon (%d of %d), outlined where its file outlines it (%d of %d)" % [what, mtoon, mtoon_slots, outlined, outline_slots])
-	check(plain == materials, "%s draws its other materials' colour alone, sampled as its file's sampler says, lit once a vertex, both sides only where its file says, cut out or blended where see-through (%d of %d)" % [what, plain, materials])
+	check(plain == materials, "%s draws its other materials' colour alone, sampled as its file's sampler says, lit a pixel, both sides only where its file says, cut out or blended where see-through (%d of %d)" % [what, plain, materials])
 	check(not textures.is_empty(), "%s keeps its textures" % what)
 	for tex: Texture2D in textures:
 		check(tex.get_image().has_mipmaps(), "%s keeps its textures mipmapped (%dx%d)" % [what, tex.get_width(), tex.get_height()])

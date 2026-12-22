@@ -49,6 +49,7 @@ func _initialize() -> void:
 	_a_pinned_step_holds_the_density_map()
 	_a_file_is_priced_by_what_its_frames_measure()
 	_a_file_past_the_headroom_off_the_view_is_never_drawn_in_it()
+	_a_file_is_drawn_the_dearest_way_its_headroom_takes()
 	_a_file_is_drawn_off_the_view_while_its_figure_stands_in()
 	_dear_frames_refuse_a_file_without_the_median()
 	finish()
@@ -734,7 +735,58 @@ func _a_file_is_priced_by_what_its_frames_measure() -> void:
 		p.measure(8.0)
 	check(_let_in(p, "new", line), "and then is measured: %s" % p.why)
 	var q := Quality.new(Callable(), null, null)
-	check(q.files() and q.admit("file", null), "with nothing pacing the picture nothing is priced and every file is drawn whole")
+	check(q.files() and q.way("file", Avatar.Worn.new()).key == "file", "with nothing pacing the picture nothing is priced and every file is drawn whole")
+	q.free()
+
+
+func _a_file_is_drawn_the_dearest_way_its_headroom_takes() -> void:
+	var q := Quality.new(Callable(), null, null)
+	q.budget_ms = 1000.0 / 72.0
+	var room := q.budget_ms * Quality.Governor.LINE - 8.0
+	for i in Quality.People.FRAMES:
+		q.people.measure(8.0)
+	var worn := Avatar.Worn.new()
+	worn.fallback = Avatar.Worn.new()
+	worn.fallback.part = Avatar.FALLBACK
+	check(Avatar.ways(worn, "k").map(func(w: Avatar.Way) -> String: return w.key) == ["k", "k#plain", "k.fallback", "k.fallback#plain"], "a file's ways run from whole to its creator's fallback, plain")
+	q.people._costs = {"k": room + 1.0, "k#plain": room - 1.0}
+	var way := q.way("k", worn)
+	check(way != null and way.key == "k#plain" and way.plain and way.worn == worn, "a file whole past the headroom is drawn plain where that is within it: %s" % q.people.why)
+	var refused_ways: Array[String] = []
+	q.people.refused.connect(func(key: String) -> void: refused_ways.append(key))
+	var settle := func() -> void:
+		for i in Quality.People.FRAMES:
+			q.people.measure(8.0)
+	settle.call()
+	q.people._costs = {"k": room + 1.0, "k#plain": room + 0.5, "k.fallback": room - 1.0}
+	way = q.way("k", worn)
+	check(way != null and way.worn == worn.fallback and not way.plain, "and as its creator's fallback where only that is: %s" % q.people.why)
+	var a := Avatar.new()
+	a.source = "k"
+	a.way = way
+	settle.call()
+	q.people._costs = {"k": 2.0 * room, "k#plain": 2.0 * room - 0.5, "k.fallback": room - 1.0}
+	check(q.dearer(a, worn) == null, "a figure is offered only the ways dearer than the one it is drawn: %s" % q.people.why)
+	q.people._costs["k#plain"] = room - 0.5
+	way = q.dearer(a, worn)
+	check(way != null and way.key == "k#plain", "and is drawn the dearer way once the headroom takes it: %s" % q.people.why)
+	a.free()
+	settle.call()
+	q.people._costs = {"w": room + 0.5}
+	check(not q.people.admit("w", q.budget_ms * Quality.Governor.LINE) and q.people.admit("w", q.budget_ms * Quality.Governor.LINE, 1.0), "a way within the headroom only with the price of what it replaces freed is let in in its place")
+	check(is_equal_approx(q.people._headroom(q.budget_ms * Quality.Governor.LINE), 0.5), "and takes only what it costs over that: %.3f" % q.people._headroom(q.budget_ms * Quality.Governor.LINE))
+	settle.call()
+	q.people._costs = {}
+	check(not q.people.admit("n", q.budget_ms * Quality.Governor.LINE, 1.0) and q.people.trial.room == room + 1.0, "unpriced, it is measured off the view against the headroom with that freed: %s" % q.people.why)
+	q.people.trial.rung = Quality.People.RUNGS.size()
+	q.people.trial.seen = room + 0.5
+	check(not q.people.admit("n", q.budget_ms * Quality.Governor.LINE) and q.people.trial != null and not q.people.trial.shown and refused_ways.is_empty(), "a figure freeing less than the one it was priced for, past its headroom, leaves it to that one unrefused: %s" % q.people.why)
+	check(q.people.admit("n", q.budget_ms * Quality.Governor.LINE, 1.0) and is_equal_approx(q.people.trial.before, 8.0 - 1.0) and is_equal_approx(q.people.trial.limit, 8.0 + room), "then measured in view over the frames less what it replaces, held to the frame the headroom allows: %s" % q.people.why)
+	q.people.abandon("done")
+	settle.call()
+	q.people._costs = {}
+	check(q.way("u", worn) == null and q.people.trial.key == "u", "an unpriced file is measured whole first, its figure standing in: %s" % q.people.why)
+	check(q.way("v", worn) == null, "no other way is let in while it is: %s" % q.people.why)
 	q.free()
 
 
@@ -801,7 +853,7 @@ func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
 			now[0] += int(1e6 / 72.0)
 			q.frame(8.0 + 0.001 * (i % 2), DT)
 	run.call(int((Quality.WARMUP_S + 1.0) * 72))
-	check(not q.admit("file", Avatar.built_in(0)) and q.people.trial != null and q.people.trial.off_view(), "an unmeasured file stands in while it is drawn off the view: %s" % q.people.why)
+	check(not q.admit(Avatar.Way.new("file", Avatar.built_in(0), false)) and q.people.trial != null and q.people.trial.off_view(), "an unmeasured file stands in while it is drawn off the view: %s" % q.people.why)
 	run.call(Quality.People.FRAMES)
 	check(q.people.trial != null and q.people.trial.off_view(), "with no figure of it drawn whole in view its measuring goes on: %s" % q.people.why)
 	check(q._off_view != null and q._off_view.size == Vector2i(Vector2(800, 600) * q.view.scaling_3d_scale * Quality.People.RUNGS[0]), "drawn at its first rung's share of the eye's width: %s" % [q._off_view.size if q._off_view != null else null])

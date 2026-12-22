@@ -124,8 +124,9 @@ var people := People.new()
 ## The figure whose file People measures, and the step and density map it is measured under.
 var _watched: Avatar
 var _watched_under := []
-## The file People measures off the view, drawn alone in a world of its own, and the GPU time last read of it.
-var _off_scene: Avatar.Worn
+## The way of drawing a file People measures off the view, drawn alone in a world of its own, and the GPU time last read
+## of it.
+var _off_way: Avatar.Way
 var _off_view: SubViewport
 var _off_ms := 0.0
 var _said := ""
@@ -268,7 +269,7 @@ func files() -> bool:
 ## Starts the measuring of figure `a`'s file where People.admit has just let it in to be measured, at the step and
 ## density map it is measured under.
 func watch(a: Avatar) -> void:
-	if people.trial != null and a.source == people.trial.key and not a.stand_in and not is_instance_valid(_watched):
+	if people.trial != null and a.way != null and a.way.key == people.trial.key and not is_instance_valid(_watched):
 		_watched = a
 		_watched_under = [step(), map.on]
 
@@ -296,18 +297,39 @@ func _whole_in_view(a: Avatar) -> bool:
 	return true
 
 
-## Whether the file `key`, read as `scene`, is drawn whole (People.admit); unpaced, nothing is priced, and a built-in is
-## always itself.
-func admit(key: String, scene: Avatar.Worn) -> bool:
+## The dearest of the first `upto` ways of drawing file `key`, read as `worn`, that the headroom lets in (`admit`) in place
+## of a figure costing `freed`; null for a built-in, `key` "", and for a file no way of which is let in.
+func way(key: String, worn: Avatar.Worn, upto := 4, freed := 0.0) -> Avatar.Way:
 	if key == "":
-		return true
+		return null
+	var ways := Avatar.ways(worn, key)
+	for i in mini(upto, ways.size()):
+		if admit(ways[i], freed):
+			return ways[i]
+	return null
+
+
+## A way dearer than figure `a` is drawn of its file, read as `worn`, that the headroom now lets in, or null. The figure
+## is drawn the new way where it stands, so the price of its way now is freed where it stands in view, and so in the
+## frames the headroom is read from.
+func dearer(a: Avatar, worn: Avatar.Worn) -> Avatar.Way:
+	if a.way == null:
+		return way(a.source, worn)
+	var at := Avatar.ways(worn, a.source).find_custom(func(w: Avatar.Way) -> bool: return w.key == a.way.key)
+	if at < 0:
+		return null
+	return way(a.source, worn, at, people.cost(a.way.key) if view != null and _whole_in_view(a) else 0.0)
+
+
+## Whether a file may be drawn `way` (People.admit) in place of a figure costing `freed`; unpaced, nothing is priced.
+func admit(way: Avatar.Way, freed := 0.0) -> bool:
 	if budget_ms == 0.0 or not files():
 		return files()
 	var was := people.trial
-	var whole := people.admit(key, budget_ms * Governor.LINE)
+	var whole := people.admit(way.key, budget_ms * Governor.LINE, freed)
 	if people.trial != was and people.trial != null:
-		_off_scene = scene
-	var said := "quality: a file drawn %s, %s" % ["whole" if whole else "as a built-in body", people.why]
+		_off_way = way
+	var said := "quality: %s %s, %s" % [Avatar.said(way), "let in" if whole else "held out", people.why]
 	if said != _said:
 		print(said)
 		_said = said
@@ -346,7 +368,7 @@ func frame(ms: float, delta: float) -> void:
 		if _off_view != null and (people.trial == null or not people.trial.off_view()):
 			_off_view.queue_free()
 			_off_view = null
-			_off_scene = null
+			_off_way = null
 		_warm += delta
 		if _unfoveated_frames == 0:
 			_primed += 1
@@ -395,14 +417,14 @@ func _draw_off_view(trial: People.Trial) -> void:
 		_off_view = SubViewport.new()
 		_off_view.own_world_3d = true
 		_off_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		var a := Avatar.drawn(_off_scene, Color.WHITE, trial.key, true)
+		var a := Avatar.drawn(_off_way.worn, Color.WHITE, trial.key, _off_way)
 		_off_view.add_child(a)
 		a.stand()
 		a.evaluate(0.0)
 		a.set_process(false)
 		if _look != null:
 			var sun: DirectionalLight3D = _look.sun.duplicate(0)
-			sun.shadow_enabled = false
+			sun.shadow_enabled = sun.shadow_enabled and not _off_way.plain
 			_off_view.add_child(sun)
 		var camera := Camera3D.new()
 		var fov := view.get_camera_3d().fov if view.get_camera_3d() != null else camera.fov
@@ -488,8 +510,9 @@ class People:
 		var settle := Map.SETTLE_FRAMES
 		var frames := PackedFloat32Array()
 		var waited := 0
-		## The headroom as it was let in to be drawn off the view.
+		## The headroom as it was let in to be drawn off the view, and the price of the figure it was to replace within it.
 		var room: float
+		var freed: float
 		## Its GPU time at the eyes' width off the view, which the headroom must still hold when it is drawn in view.
 		var seen := 0.0
 		## Readings in a row off the view past DEAR times the headroom. Drawn alone, a reading there holds no spike of the
@@ -502,9 +525,10 @@ class People:
 		func off_view() -> bool:
 			return rung < RUNGS.size()
 
-		func _init(file: String, headroom: float) -> void:
+		func _init(file: String, headroom: float, replaced: float) -> void:
 			key = file
 			room = headroom
+			freed = replaced
 
 	var why := ""
 	var trial: Trial
@@ -548,10 +572,14 @@ class People:
 			_let_in[i].y += 1.0
 		_let_in = _let_in.filter(func(l: Vector2) -> bool: return l.y < SHOWN_FRAMES)
 
-	func admit(key: String, line_ms: float) -> bool:
+	## `freed`: the price of what the file would be drawn in place of, which the frames measured already hold.
+	func admit(key: String, line_ms: float, freed := 0.0) -> bool:
 		var frame := Quality.median(_ms)
-		var room := _headroom(line_ms)
+		var room := _headroom(line_ms) + freed
 		if trial != null and trial.key == key and not trial.off_view() and not trial.shown:
+			if freed < trial.freed and trial.seen > room:
+				why = "held for the figure whose price its headroom counted, %.2f ms" % trial.freed
+				return false
 			if trial.seen > room:
 				why = "a file past the headroom left by the time it was offered, %.2f ms off the view of %.2f ms" % [trial.seen, room]
 				_floors[key] = trial.seen
@@ -559,7 +587,7 @@ class People:
 				return false
 			why = "to be measured in view, %.2f ms of headroom" % room
 			trial.before = line_ms - room
-			trial.limit = frame + room
+			trial.limit = frame + room - freed
 			trial.shown = true
 			trial.waited = 0
 			return true
@@ -575,14 +603,18 @@ class People:
 				why = "unmeasured, %.2f ms of headroom, the GPU at %.2f ms of a %.2f ms line, %.2f ms off the view" % [room, frame, line_ms, floor_ms]
 				return false
 			why = "to be measured off the view, %.2f ms of headroom" % room
-			trial = Trial.new(key, room)
+			trial = Trial.new(key, room, freed)
 			return false
 		var cost: float = _costs[key]
 		why = "%.2f ms measured of %.2f ms headroom, the GPU at %.2f ms of a %.2f ms line" % [cost, room, frame, line_ms]
 		if cost > room:
 			return false
-		_let_in.append(Vector2(cost, 0.0))
+		_let_in.append(Vector2(cost - freed, 0.0))
 		return true
+
+	## What file `key` was measured to cost, 0 unmeasured.
+	func cost(key: String) -> float:
+		return _costs.get(key, 0.0)
 
 	## Ends the measuring of a file unpriced, its figure standing in for it until it is offered again, after as many offers
 	## as it sat out last time, doubled, so a file that cannot be measured leaves the measuring to others.

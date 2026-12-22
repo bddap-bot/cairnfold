@@ -533,8 +533,8 @@ density, and no build the player can make may bring the frame rate down.
   run by `scripts/export.sh` in an editor with a RenderingDevice): a Quest 2 with its data cleared sat 52 s on its
   first frame, 34 s baked. The baker compiles only shaders it meets in exported materials, and the game makes its
   materials in code, so `game/shaders.tres` holds one of each kind a booted game makes, every `.gdshader` among them,
-  and the plain avatar materials `AvatarImport._plain` makes of each glTF culling and transparency, under each
-  texture filter `RenderState.texture_filter` gives (`scripts/shaders.sh` rewrites it; `tests/test_shaders.gd` fails
+  and the avatar materials of each glTF culling and transparency, whole with and without normal maps and emission and
+  plain (`AvatarImport.plain`), under each texture filter `RenderState.texture_filter` gives (`scripts/shaders.sh` rewrites it; `tests/test_shaders.gd` fails
   when it falls behind): with it a cleared Quest 2
   reaches its first scripted step in 17.6 to 20.0 s rather than 31.2 to 33.2 s. What a cleared headset still compiles is its driver's pipelines, which no export can ship:
   the first easel 11 s, the first house 7 s, once per install; an update keeps them. The style wheel's miniatures are
@@ -2774,26 +2774,36 @@ by GPU utilisation (https://developers.meta.com/horizon/documentation/unity/dyna
 Directive (verbatim): "I do want cairnfold to be performant, so do optimize it, but an inefficient mesh isn't cairnfolds concern. And editing the mesh on import is not reasonably part of our importers scope."
 
 A player's own avatar file keeps every triangle, bone and blend shape its author made, so one can cost a headset more
-than it has. Each file is priced by what its own frames measure (`Quality.watch`, `Quality.People`). A file not yet
-priced first stands as the built-in avatar while a copy of it is drawn alone off the view, in a world of its own, framed
+than it has. Each other player's file is drawn the dearest of its ways the headset's measured headroom takes
+(`Avatar.ways`, `Quality.way`): as its creator made it, its glTF-drawn materials lit a pixel with their normal maps and
+emission and its meshes casting shadows; then plain, those materials lit once a vertex without normal maps or emission
+(`AvatarImport.plain`; on a Quest 2 one VRM 3.6 m off cost 0.39 ms more with normal maps and 0.21 ms more with
+emission, and three across the meadow 0.6 ms more lit a pixel, docs/multiplayer.md "A player's own avatar") and casting
+no shadow; then the lighter avatar its creator made for the purpose (`Avatar.FALLBACK`, read with the file), the
+same two ways; and last the built-in avatar in the file's colour. No device or platform picks a way: one headset draws a
+file whole and another its fallback because their frames measured so. Each way is priced by what its own frames
+measure (`Quality.watch`, `Quality.People`), dearest first, a cheaper way priced only once the dearer is past the
+headroom, and a figure drawn a cheaper way is offered the dearer ones again each time the headroom is measured afresh.
+A way not yet priced first stands as the built-in avatar while a copy of it is drawn alone off the view, in a world of its own, framed
 from its eyes to its hips as near as the eye's field holds, at an eighth, a quarter, half and all of the width that
 covers as many of its pixels as the eyes do together (`Quality._draw_off_view`, `People.probe`). Its cost only grows
 with the width, so a width past the headroom refuses it before the view draws it, and a file is tried again only once
 the headroom passes what it took. A narrow width saves only the file's work a pixel; its work a vertex is paid at every
 width, so two readings in a row past three times the headroom refuse it without waiting for the median: off the view the
-file is drawn alone, so no spike of the garden's reads as its cost. A file within the headroom at the full width, and
+file is drawn alone, so no spike of the garden's reads as its cost. Its sun casts a shadow there where the view's does and the way
+casts one. A file within the headroom at the full width, and
 still within it when its figures are offered again, is drawn whole while the headroom under the governor's line is held
 for it, one file at a time; its cost a figure is the median GPU time of twelve frames running with the figure in view
 from its eyes to its hips and nothing skipped for a pipeline still compiling, after four for the GPU's timer to show it,
 less the median of the frames before it was let in with what files let in just before it take. A file whose cost the
-headroom does not hold stands as a built-in avatar in that file's colour at once. Every window of frames after the
+headroom does not hold stands as a built-in avatar in that file's colour at once, until a cheaper way is priced. Every window of frames after the
 headroom is measured afresh, each figure standing in for a file is offered again, and a priced file is let in at its
 cost, against the headroom less what files let in too lately for the frames to show take. A measuring left unfinished
 (the figure gone, not in view long enough within ten windows, or the step or density map changed under it) leaves its
 file unpriced, sitting out twice as many offers each time, so the others are measured meanwhile. Neither a file's
 triangles nor the primitives it draws track that cost on a Quest 2, where a file's GPU time a primitive differs from the
-garden's several times over. The price is the GPU's alone. A file past its price stands as the built-in avatar
-(`Avatar.drawn`), as VRChat draws an avatar past a Quest's limits as a fallback. The headroom is the step's own, so a
+garden's several times over. The price is the GPU's alone. A file no way of which the headroom takes stands as the
+built-in avatar (`Avatar.drawn`), as VRChat draws an avatar past a Quest's limits as a fallback. The headroom is the step's own, so a
 file that would fit only with the garden cut is not let in. The ladder's last rung (`Step.files` false) draws every
 other player's own file that way; built-in avatars and the wearer's own body are drawn as they are. The colour is the
 file's base colours averaged by primitive, each its material's factor times its base colour image's mean over the texels

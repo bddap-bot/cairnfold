@@ -33,6 +33,8 @@ const MAX_IMAGE_SIDE := 16383
 ## The widest image the Quest 2 decoded behind MEMORY_FLOOR. A wider one is whole in memory before it shrinks, so its
 ## RGBA bytes are charged to the read beside the file's (Avatar.admits; docs/multiplayer.md, "Limits").
 const UNGATED_DECODE_PIXELS := 4096 * 4096
+## A creator's fallback for `name.glb` or `name.vrm` is `name.fallback.glb` or `name.fallback.vrm` beside it.
+const FALLBACK := ".fallback"
 ## A model faces +Z.
 const FACING := Basis(Vector3.UP, PI)
 ## Without a descriptor's view position, the eyes sit this far above the head bone.
@@ -132,6 +134,12 @@ class Leg extends Limb:
 class Worn:
 	## AvatarScene.pack's.
 	var packed: Dictionary
+	## The lighter avatar its creator made for a headset that cannot draw this one, read with it (`split`); null for none.
+	var fallback: Worn
+	## Appended to the file's key to name this read's ways (`ways`): "" for the file, `FALLBACK` for its fallback.
+	var part := ""
+	## Its images' bytes as held, mipmaps included, which a fallback takes from the file's share of texture memory.
+	var texture_bytes := 0
 	## A stand-in body's (AvatarImport.colour).
 	var colour := Color.WHITE
 	## Each humanoid part the body moves (lowerCamel of Unity's HumanBodyBones) to its model node, all on one skeleton.
@@ -159,9 +167,24 @@ class Worn:
 				instance.root.free()
 
 
+## One way of drawing a player's file, People pricing each by its key (`ways`).
+class Way:
+	var key: String
+	var worn: Worn
+	## Lit once a vertex, without normal maps or emission (AvatarImport.plain), and casting no shadow.
+	var plain: bool
+
+	func _init(named: String, read: Worn, cheap: bool) -> void:
+		key = named
+		worn = read
+		plain = cheap
+
+
 ## A built-in's path, or the hash of a player's own file.
 var source := ""
 var worn: Worn
+## How a player's file is drawn; null for a built-in, a stand-in or the player's own body.
+var way: Way
 var tint: Color
 var eye_height := 0.0
 var eyes := Transform3D.IDENTITY
@@ -269,18 +292,42 @@ static func trace_import(operation: String) -> void:
 		on_import.call(operation)
 
 
+## The file at `path` with its creator's fallback beside it appended (`split`), as it travels: both or neither, so the
+## pair has one key.
 static func file_bytes(path: String, available := available_memory()) -> PackedByteArray:
 	trace_import("read")
-	var f := FileAccess.open(path, FileAccess.READ)
-	var length := f.get_length() if f != null else 0
-	var why := unread(f, length, available)
-	var bytes := f.get_buffer(length) if why == "" else PackedByteArray()
+	var files := [FileAccess.open(path, FileAccess.READ)]
+	var back := fallback_of(path)
+	if back != "":
+		files.append(FileAccess.open(back, FileAccess.READ))
+	var length := 0
+	for f: FileAccess in files:
+		length += f.get_length() if f != null else 0
+	var why := ""
+	for f: FileAccess in files:
+		why = unread(f, length, available) if why == "" else why
+	var bytes := PackedByteArray()
+	for f: FileAccess in files:
+		if why == "":
+			bytes.append_array(f.get_buffer(f.get_length()))
 	if why == "" and bytes.size() != length:
-		why = "it gave %d of its %d bytes: %s" % [bytes.size(), length, error_string(f.get_error())]
-		bytes = PackedByteArray()
+		why = "it gave %d of its %d bytes" % [bytes.size(), length]
 	if why != "":
 		print("avatar: unread: %s: %s" % [path, why])
+		return PackedByteArray()
 	return bytes
+
+
+static func fallback_of(path: String) -> String:
+	for extension in FILES:
+		var back := path.get_basename() + FALLBACK + "." + extension
+		if FileAccess.file_exists(back):
+			return back
+	return ""
+
+
+static func is_fallback(file: String) -> bool:
+	return file.get_basename().ends_with(FALLBACK)
 
 
 static func unread(f: FileAccess, length: int, available: int) -> String:
@@ -367,17 +414,63 @@ static func scale_down(img: Image, shrink: int) -> void:
 		img.resize(maxi(1, img.get_width() / shrink), maxi(1, img.get_height() / shrink), Image.INTERPOLATE_LANCZOS)
 
 
-## A file the headset cannot afford (Quality.admit) shows as a built-in body in its colour, as VRChat does.
-static func drawn(look: Worn, tint: Color, from: String, whole: bool, body := 0) -> Avatar:
-	var a := open(look, tint, from) if whole or from == "" else open(built_in(body), look.colour, from)
-	a.stand_in = not (whole or from == "")
+## The ways of drawing file `key` read as `look`, dearest first: as its creator made it, then plain, then its creator's
+## fallback the same two ways. Each costs a headset what its own frames measure (Quality.admit).
+static func ways(look: Worn, key: String) -> Array[Way]:
+	var out: Array[Way] = []
+	for w: Worn in [look, look.fallback]:
+		if w != null:
+			out.append(Way.new(key + w.part, w, false))
+			out.append(Way.new(key + w.part + "#plain", w, true))
+	return out
+
+
+static func said(way: Way) -> String:
+	if way == null:
+		return "as a built-in body"
+	return ("its creator's fallback" if way.worn.part == FALLBACK else "the file") + (" plain" if way.plain else " whole")
+
+
+## A player's file drawn `way`; with none, a file the headset cannot afford in any way (Quality.admit) shows as a
+## built-in body in its colour, as VRChat does. A built-in, `from` "", is drawn as it is.
+static func drawn(look: Worn, tint: Color, from: String, way: Way, body := 0) -> Avatar:
+	if from == "":
+		return open(look, tint)
+	var a := open(way.worn, tint, from, way) if way != null else open(built_in(body), look.colour, from)
+	a.stand_in = way == null
 	return a
 
 
+## A file's bytes and its creator's fallback's (`FALLBACK`) appended, as one key travels: each a glTF binary, whose
+## header holds its length.
+static func split(bytes: PackedByteArray) -> Array[PackedByteArray]:
+	var length := bytes.decode_u32(8) if bytes.size() >= 12 and bytes.slice(0, 4).get_string_from_ascii() == "glTF" else 0
+	if length >= 12 and length < bytes.size():
+		return [bytes.slice(0, length), bytes.slice(length)]
+	return [bytes]
+
+
 ## Tens to hundreds of milliseconds, so a player's file is read on a worker thread: a model file, or a VRM through the
-## core's importer.
-static func read(bytes: PackedByteArray, available := available_memory(), budget := texture_budget()) -> Worn:
-	var heavy := weight(bytes.size())
+## core's importer. With `fallback`, a fallback appended to it is read after it, with the memory and texture share the
+## file leaves, though never less than a figure's (FIGURE_TEXTURE_BYTES); the size floor covers the two together. Where
+## the file itself is not read, its fallback is read alone and stands for it.
+static func read(bytes: PackedByteArray, available := available_memory(), budget := texture_budget(), fallback := false) -> Worn:
+	var parts := split(bytes)
+	var look := _read(parts[0], available, budget, weight((bytes if fallback else parts[0]).size()))
+	if parts.size() == 1 or not fallback:
+		return look
+	var left := available - (look.texture_bytes + parts[0].size() if look != null else 0)
+	var back := _read(parts[1], left, maxi(budget - (look.texture_bytes if look != null else 0), FIGURE_TEXTURE_BYTES), weight(bytes.size() if look != null else parts[1].size()))
+	if back != null:
+		back.part = FALLBACK
+	if look == null:
+		return back
+	look.fallback = back
+	return look
+
+
+## `heavy`: the weight (`weight`) the read is gated at.
+static func _read(bytes: PackedByteArray, available: int, budget: int, heavy: float) -> Worn:
 	var held := [0]
 	# Called again once the images are measured, before any decodes: the read then holds their wide bytes too.
 	var hold := func(wide: int) -> bool:
@@ -417,7 +510,8 @@ static func _look_of(bytes: PackedByteArray, hold: Callable, budget: int) -> Wor
 	var wide := wide_bytes(images)
 	if wide > 0 and not hold.call(wide):
 		return null
-	var shrink := shrink_for(AvatarImport.pixels(images) * 4 * 4 / 3, budget)
+	var held := AvatarImport.pixels(images) * 4 * 4 / 3
+	var shrink := shrink_for(held, budget)
 	var decoded := [0]
 	# Each image decoded must be the one measured in its place, or the memory held would be another file's.
 	var fits := func(size: Vector2i) -> bool:
@@ -432,6 +526,7 @@ static func _look_of(bytes: PackedByteArray, hold: Callable, budget: int) -> Wor
 		return null
 	var look := Worn.new()
 	look.packed = packed
+	look.texture_bytes = held / (shrink * shrink)
 	look.colour = AvatarImport.colour(state)
 	var json: Dictionary = packed.json
 	var hips: Variant = json.get("humanoid", {}).get("bones", {}).get("Hips")
@@ -452,10 +547,11 @@ static func _look_of(bytes: PackedByteArray, hold: Callable, budget: int) -> Wor
 	return look
 
 
-static func open(look: Worn, tint: Color, from := "") -> Avatar:
+static func open(look: Worn, tint: Color, from := "", way: Way = null) -> Avatar:
 	var a := Avatar.new()
 	a.source = from
 	a.worn = look
+	a.way = way
 	a.tint = tint
 	var instance: Dictionary = look.prepared.pop_back() if not look.prepared.is_empty() else AvatarScene.instance(look.packed)
 	a._model = instance.root
@@ -562,7 +658,7 @@ static func open(look: Worn, tint: Color, from := "") -> Avatar:
 		a.gait = Gait.new(a._legs[0].upper_length + a._legs[0].lower_length, a._hips.rest.origin.y)
 	for j: Joint in a._joints.values():
 		a._find_base(j, placed)
-	a._dress(a._model, tint)
+	a._dress(a._model, tint, way)
 	PhotoStyle.carve(a._model)
 	if not packed.json.get("menu", {}).get("controls", []).is_empty():
 		a.menu = AvatarMenu.new(packed.json, a.evaluator, packed.textures)
@@ -741,12 +837,14 @@ func swaying() -> Array[MeshInstance3D]:
 	return out
 
 
-## No shadows: a shadow pass would double avatars' draw calls.
-func _dress(n: Node, tint: Color) -> void:
+## Only the meshes of a player's file drawn whole cast a shadow (Way): the shadow pass draws them again, which its price
+## then holds. The model records no renderer's own shadow setting, and particles cast none.
+func _dress(n: Node, tint: Color, way: Way) -> void:
+	var plain := way != null and way.plain
 	if n is VisualInstance3D:
 		(n as VisualInstance3D).layers = Quality.PEOPLE_LAYER
 	if n is GeometryInstance3D:
-		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if way != null and not plain and n is MeshInstance3D else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if n is MeshInstance3D:
 		var mi: MeshInstance3D = n
 		for i in mi.mesh.get_surface_count():
@@ -756,8 +854,14 @@ func _dress(n: Node, tint: Color) -> void:
 				t.albedo_color = tint
 				_tints.append(t)
 				mi.set_surface_override_material(i, t)
+			elif plain and m is BaseMaterial3D:
+				# The instance's own materials are its renderers' overrides, which the core restyles in place.
+				if mi.get_surface_override_material(i) != m:
+					m = m.duplicate()
+					mi.set_surface_override_material(i, m)
+				AvatarImport.plain(m)
 	for c in n.get_children():
-		_dress(c, tint)
+		_dress(c, tint, way)
 
 
 ## In this node's space, hands as Hand.body, `toward` in the eyes' frame; every player solves the rest alike from the

@@ -230,7 +230,10 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   read needs memory by its file's size and every figure read holds some. Dropping a file in puts it on within a few
   seconds, mid-session included; removing the one worn brings the built-in avatar back.
   The inventory wheel's avatars branch holds the built-in figures and a slot per file,
-  in file-name order. Each slot's figure holds its textures in at most 4 MiB, mipmaps included
+  in file-name order. A creator's lighter avatar for headsets that cannot draw theirs whole goes beside it as
+  `name.fallback.glb` or `name.fallback.vrm` (`Avatar.FALLBACK`): it travels with the file and is drawn in its place
+  where the headroom takes it and not the file ("People past the headset" in design.md), and is no slot of its own.
+  Each slot's figure holds its textures in at most 4 MiB, mipmaps included
   (`Avatar.FIGURE_TEXTURE_BYTES`), and only the file worn is read whole, so a file in the folder costs
   its figure's meshes, not its textures. A slot chosen whose file the memory then available does not read whole is worn as its
   figure.
@@ -267,10 +270,12 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   whenever it changes. It travels on its own ENet channel, so build commands never
   wait behind it. A receiver reads it on a worker thread, so a file that takes a
   second or two to read costs no frame, and shows your built-in avatar until then.
-  Players wearing the same file share one read. A file is dropped if it is over the
+  Players wearing the same file share one read. A creator's fallback travels appended to the file, each a glTF binary
+  whose header gives its length (`Avatar.split`); a receiver reads the fallback first and the file within the texture
+  memory the fallback leaves of the player's share, and where the file is not read its fallback stands for it. A file is dropped if it is over the
   size limit or does not read as an avatar with hips, a head and both hands on one skeleton.
 - **Limits.** `Avatar.read` reads every file the same way, the player's own before
-  it is sent: every device reads one within 100 MiB whose images are no wider than a 4096 px square, and a device with the memory reads a
+  it is sent: every device reads one within 100 MiB, its creator's fallback included, whose images are no wider than a 4096 px square, and a device with the memory reads a
   heavier one (below), so players whose devices read a file see the same avatar, and the rest see its player as a
   built-in. A file is refused with more than 256 images or one wider than `Avatar.MAX_IMAGE_SIDE` (16383 px, the
   widest WebP image), a mesh of more materials than Godot's renderer draws of one mesh (256), or blend shapes over
@@ -324,11 +329,11 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
 - **Materials.** Avatar Workshop's scene builder draws each of the model's material records (`AvatarScene.instance`):
   MToon by `mtoon.gd`, lilToon and Poiyomi lit from their saved shading by `toon.gd`, every other shader as its glTF
   material with the alpha mode, culling and blend order the record saved (`render_state.gd`), a material that bends a
-  plug through `sps.gd`, and each particle system as a multimesh. The glTF materials are made plain as they are read
-  (`AvatarImport._plain`): lit once a vertex rather than once a pixel, blended without writing depth where the file
-  blends them, normal maps and emission dropped; each texture is sampled as its file's sampler and import ask
-  (`RenderState.texture_filter`). Unlit surfaces are lit like the
-  rest of the garden, so an avatar darkens at dusk instead of glowing.
+  plug through `sps.gd`, and each particle system as a multimesh. The glTF materials stand in the garden as they are read
+  (`AvatarImport._in_garden`): an unlit one lit like the rest of the garden, so an avatar darkens at dusk instead of
+  glowing, and one blended without writing depth where the file blends them; each texture is sampled as its file's
+  sampler and import ask (`RenderState.texture_filter`). They keep their normal maps and emission, lit a pixel, where
+  the headroom takes the file whole, and lose them in its plain way ("People past the headset" in design.md).
 - **AudioLink.** While an avatar with a material that reads AudioLink (`AvatarModel.audio_link`) is in the scene, it
   is in the `audio_link_readers` group and `AudioLink` (`game/src/audio_link.gd`) keeps AudioLink's texture of
   everything the game plays in the global shader uniform `audio_link`: an `AudioEffectCapture` last on the master
@@ -691,7 +696,7 @@ and each took off:
 | All five | 1.68 of 1.94 |
 
 The VRM then read as rigid parts with plain materials, and lighting each pixel was the
-largest share left, 0.6 ms of the three across the meadow, so avatars are lit once a vertex.
+largest share left, 0.6 ms of the three across the meadow, so a file's plain way lights it once a vertex.
 Quest 2, quality step 6, median GPU milliseconds of three runs of each phase, before avatars
 were skinned again (see "Skinned bodies" for skinning's cost now):
 

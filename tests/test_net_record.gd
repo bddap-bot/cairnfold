@@ -77,7 +77,8 @@ func _initialize() -> void:
 	params.append({"name": "AFK", "default": {"bool": false}})
 	for key in ["VRMode", "TrackingType"]:
 		params.append({"name": key, "default": {"int": 0}})
-	session._dress(0, Avatar.read(Glb.pack(doc, Glb.bin(bytes))), "peer", true)
+	var worn := Avatar.read(Glb.pack(doc, Glb.bin(bytes)))
+	session._dress(0, worn, "peer", Avatar.ways(worn, "peer")[0])
 	var peer: Avatar = session.avatars[0]
 	var curls := PackedFloat32Array()
 	curls.resize(10)

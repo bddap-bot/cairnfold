@@ -1482,7 +1482,7 @@ func _figures(s: Dictionary) -> void:
 		if path and (s.get("apart", false) or i == 0):
 			var result := {}
 			var bytes := Avatar.bespoke() if bespoke else PackedByteArray()
-			main.session._read(bytes, "" if bespoke else (path if path.is_absolute_path() else Main.player_path(path)), func(_hash: String, _bytes: PackedByteArray, loaded: Avatar.Worn) -> void: result.scene = loaded)
+			main.session._read(bytes, "" if bespoke else (path if path.is_absolute_path() else Main.player_path(path)), func(_hash: String, _bytes: PackedByteArray, loaded: Avatar.Worn) -> void: result.scene = loaded, 0, Avatar.texture_budget(), 0, false, true)
 			while not result.has("scene"):
 				await get_tree().process_frame
 			scene = result.scene
@@ -1494,30 +1494,32 @@ func _figures(s: Dictionary) -> void:
 		var foot := main.world.terrain.ground(at[0], at[1])
 		# Read after the file is: the step may start drawing files while it reads, and figures stood then are priced once.
 		_files = main.quality.files()
-		_stood.append(_stand(i, Transform3D(Basis.looking_at(Vector3(-foot.x, 0, -foot.z)), foot), main.quality.admit(_figure_path, scene)))
+		_stood.append(_stand(i, Transform3D(Basis.looking_at(Vector3(-foot.x, 0, -foot.z)), foot), main.quality.way(_figure_path, scene)))
 
 
 func _refuse(key: String) -> void:
 	for i in _stood.size():
-		if _stood[i].source == key and not _stood[i].stand_in:
-			_restand(i, false)
+		if _stood[i].way != null and _stood[i].way.key == key:
+			_restand(i, null)
 
 
 func _reoffer() -> void:
 	for i in _stood.size():
-		if _stood[i].stand_in and _stood[i].source != "" and main.quality.admit(_stood[i].source, _figures_read[i]):
-			_restand(i, true)
+		if _stood[i].source != "":
+			var way := main.quality.dearer(_stood[i], _figures_read[i])
+			if way != null:
+				_restand(i, way)
 
 
-func _restand(i: int, whole: bool) -> void:
+func _restand(i: int, way: Avatar.Way) -> void:
 	var was := _stood[i]
-	_stood[i] = _stand(i, was.transform, whole)
+	_stood[i] = _stand(i, was.transform, way)
 	was.queue_free()
-	print("driver: figure %d stood again %s" % [i, "whole" if whole else "as a built-in body"])
+	print("driver: figure %d stood again %s" % [i, Avatar.said(way)])
 
 
-func _stand(i: int, at: Transform3D, whole: bool) -> Avatar:
-	var a := Avatar.drawn(_figures_read[i], Color.WHITE, _figure_path, whole)
+func _stand(i: int, at: Transform3D, way: Avatar.Way) -> Avatar:
+	var a := Avatar.drawn(_figures_read[i], Color.WHITE, _figure_path, way)
 	a.transform = at
 	if _posing:
 		a.ground = func(w: Vector3) -> float: return main.rig.floor_under.call(w)
@@ -1539,7 +1541,7 @@ func _process(_delta: float) -> void:
 		_posed_frames = 0
 		for i in _stood.size():
 			var was := _stood[i]
-			_stood[i] = _stand(i, was.transform, main.quality.admit(_figure_path, _figures_read[i]))
+			_stood[i] = _stand(i, was.transform, main.quality.way(_figure_path, _figures_read[i]))
 			was.queue_free()
 	if _still:
 		return
