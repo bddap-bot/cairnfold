@@ -148,7 +148,8 @@ void fragment() {
 		LIGHT_VERTEX += (VIEW_MATRIX * vec4(sun_toward * lift, 0.0)).xyz;
 	}
 #ifdef GIVEN_PER_VERTEX
-	vec4 bounce = given;
+	// MSAA shades at the pixel's centre, which can lie outside the triangle, extrapolating a per-vertex share out of [0, 1].
+	vec4 bounce = vec4(given.rgb, clamp(given.a, 0.0, 1.0));
 #else
 	vec4 bounce = texture(bounce_volume, bounce_at);
 #endif

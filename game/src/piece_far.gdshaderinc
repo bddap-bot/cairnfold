@@ -51,5 +51,6 @@ void fragment() {
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.25;
 	EMISSION = ALBEDO * given.rgb;
-	TAKE_ROOM(given.a);
+	// Extrapolated past the triangle by MSAA, as in stone.gdshaderinc.
+	TAKE_ROOM(clamp(given.a, 0.0, 1.0));
 }

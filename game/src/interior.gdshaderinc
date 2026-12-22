@@ -44,8 +44,7 @@ varying flat int room_row;
 varying float room_in;
 
 #define ROOM_HERE room_row = room_row_at(world_pos); room_in = room_in_at(room_row, world_pos, world_nrm)
-// MSAA shades at the pixel's centre, which can lie outside the triangle, extrapolating a per-vertex share out of [0, 1].
-#define TAKE_ROOM(sky) float sun_share = interior_light(world_pos, world_nrm, room_row, room_in); float sky_share = clamp(sky, 0.0, 1.0); vec2 room_ao = interior_ao(sun_share, sky_share); AO = room_ao.x; AO_LIGHT_AFFECT = room_ao.y; EMISSION += ALBEDO * interior_ambient(sun_share, sky_share, world_nrm)
+#define TAKE_ROOM(sky) float sun_share = interior_light(world_pos, world_nrm, room_row, room_in); vec2 room_ao = interior_ao(sun_share, sky); AO = room_ao.x; AO_LIGHT_AFFECT = room_ao.y; EMISSION += ALBEDO * interior_ambient(sun_share, sky, world_nrm)
 
 int room_row_at(vec3 p) {
 	// The ladder's last rungs skip the rooms, lighting indoors as outside: among packed houses it saved the Quest 2 0.2 to 0.6 ms a view.
