@@ -271,8 +271,9 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   wait behind it. A receiver reads it on a worker thread, so a file that takes a
   second or two to read costs no frame, and shows your built-in avatar until then.
   Players wearing the same file share one read. A creator's fallback travels appended to the file, each a glTF binary
-  whose header gives its length (`Avatar.split`); a receiver reads the fallback first and the file within the texture
-  memory the fallback leaves of the player's share, and where the file is not read its fallback stands for it. A file is dropped if it is over the
+  whose header gives its length (`Avatar.split`); a receiver reads the file first, within the player's share of
+  texture memory, then the fallback within what the file leaves of it, though never less than a wheel figure's
+  (`Avatar.FIGURE_TEXTURE_BYTES`), and where the file is not read its fallback stands for it. A file is dropped if it is over the
   size limit or does not read as an avatar with hips, a head and both hands on one skeleton.
 - **Limits.** `Avatar.read` reads every file the same way, the player's own before
   it is sent: every device reads one within 100 MiB, its creator's fallback included, whose images are no wider than a 4096 px square, and a device with the memory reads a
