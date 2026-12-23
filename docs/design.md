@@ -2784,7 +2784,7 @@ same two ways; and last the built-in avatar in the file's colour. No device or p
 file whole and another its fallback because their frames measured so. Each way is priced by what its own frames
 measure (`Quality.watch`, `Quality.People`), dearest first, a cheaper way priced only once the dearer is past the
 headroom, and a figure drawn a cheaper way is offered the dearer ones again each time the headroom is measured afresh.
-A file is held out until its figure is built, on a worker thread, since building one can take seconds.
+Building a figure can take seconds, so it is done on a worker thread (`Worn.ready`) and a built-in avatar stands until it is.
 A way not yet priced first stands as the built-in avatar while a copy of it is drawn alone off the view, in a world of its own, framed
 from its eyes to its hips as near as the eye's field holds, at an eighth, a quarter, half and all of the width that
 covers as many of its pixels as the eyes do together (`Quality._draw_off_view`, `People.probe`). What that view takes

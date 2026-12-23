@@ -87,6 +87,8 @@ var worn := PackedByteArray()
 var worn_key := ""
 ## What this player wears as put on (`put_on`), which `Quality.own_way` chooses how to draw; its key "" for a built-in.
 var _own: Avatar.Worn
+## The read whose figures this player's body waits on (`_once_built`); null for none.
+var _own_building: Avatar.Worn
 var _own_key := ""
 ## By file hash: this player's own and those nearby gardens' beacons name.
 var previews := {}
@@ -292,6 +294,9 @@ func _process(delta: float) -> void:
 		_since_folder = 0.0
 		_look_in_folder()
 	_finish_jobs()
+	Avatar.Worn.reap()
+	if _own_building != null and _own_building.ready(2):
+		_redraw_own()
 	if quality != null and quality.files() != _files:
 		_files = quality.files()
 		_redraw_own()
@@ -791,17 +796,28 @@ func put_on(scene: Avatar.Worn, key: String, bytes: PackedByteArray, look: int, 
 	_own_key = key if scene != null else ""
 	var way: Avatar.Way = null
 	if quality != null:
-		way = quality.own_way(_own, _own_key, rig.body)
+		way = _once_built(quality.own_way(_own, _own_key, rig.body))
 	elif _own_key != "":
 		way = Avatar.ways(_own, _own_key, true)[0]
 	rig.wear(Avatar.drawn(_own, colour, _own_key, way, avatar), _own.eye_height())
 
 
+## `way` once the body's figure and the teleport preview's are built. Null until then, a built-in body standing in, but for a
+## body already priced, which stays.
+func _once_built(way: Avatar.Way) -> Avatar.Way:
+	_own_building = way.worn if way != null and not quality.built(way.worn, 2) else null
+	return way if _own_building == null else null
+
+
 func _redraw_own() -> void:
-	if _own_key != "" and not quality.built(_own):
-		return
+	var now := rig.body.way.key if rig.body.way != null else ""
 	var way := quality.own_way(_own, _own_key, rig.body)
-	if _own_key != "" and (way.key if way != null else "") != (rig.body.way.key if rig.body.way != null else ""):
+	_own_building = null
+	if way != null and way.key != now:
+		way = _once_built(way)
+		if way == null and quality.people.cost(now) != Vector2.ZERO:
+			return
+	if _own_key != "" and (way.key if way != null else "") != now:
 		print("session: this player's avatar drawn %s" % Avatar.said(way))
 		rig.redraw(Avatar.drawn(_own, colour, _own_key, way, avatar))
 

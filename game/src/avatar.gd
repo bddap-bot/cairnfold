@@ -210,9 +210,25 @@ class Worn:
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_PREDELETE:
 			if _building >= 0:
-				_collect()
+				_orphans.append([_building, _built])
+				if Wall.quitting:
+					Worn.reap(true)
 			for instance in prepared:
 				instance.root.free()
+
+	## [task, what it builds] of reads let go while a figure was being built.
+	static var _orphans: Array[Array] = []
+
+	static func reap(all := false) -> void:
+		var left: Array[Array] = []
+		for o in _orphans:
+			if all or WorkerThreadPool.is_task_completed(o[0]):
+				WorkerThreadPool.wait_for_task_completion(o[0])
+				for instance: Dictionary in o[1]:
+					instance.root.free()
+			else:
+				left.append(o)
+		_orphans = left
 
 
 ## One way of drawing a player's file, People pricing each by its key (`ways`).

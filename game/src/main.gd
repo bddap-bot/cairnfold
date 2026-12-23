@@ -568,6 +568,7 @@ static func quit(tree: SceneTree, code := 0) -> void:
 	print("main: quitting")
 	Wall.quitting = true
 	Wall.reap(true)
+	Avatar.Worn.reap(true)
 	if not tree.root.is_inside_tree():
 		await tree.process_frame
 	await tree.root.get_node("AudioLifetime").finish(code)

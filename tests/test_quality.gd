@@ -52,6 +52,7 @@ func _initialize() -> void:
 	_a_file_is_drawn_the_dearest_way_its_headroom_takes()
 	_a_file_is_drawn_off_the_view_while_its_figure_stands_in()
 	_dear_frames_refuse_a_file_without_the_median()
+	_a_read_let_go_while_its_figure_is_built_leaves_none()
 	_a_file_is_held_to_the_main_threads_headroom_too()
 	_a_wearers_own_file_is_priced_as_they_see_it()
 	_the_headroom_leaves_out_what_is_drawn_off_the_view()
@@ -856,12 +857,16 @@ func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
 			now[0] += int(1e6 / 72.0)
 			q.frame(8.0 + 0.001 * (i % 2), DT)
 	run.call(int((Quality.WARMUP_S + 1.0) * 72))
-	var file := Avatar.Way.new("file", Avatar.built_in(0), false)
-	check(not q.admit(file) and q.people.trial == null, "a file whose figure is not built is held out, never built between frames: %s" % q.people.why)
-	while not file.worn.ready(2):
+	var read := Avatar.Worn.new()
+	for of in ["packed", "humanoid", "view"]:
+		read.set(of, Avatar.built_in(0).get(of))
+	check(not q.admit(Avatar.Way.new("file", read, false)) and q.people.trial != null and q.people.trial.off_view(), "an unmeasured file stands in while it is drawn off the view: %s" % q.people.why)
+	run.call(1)
+	check(q._off_view == null and read.prepared.is_empty(), "nothing is drawn off the view, nor built between frames, until its figures are built")
+	while not read.ready(2):
 		OS.delay_msec(1)
-	check(not q.admit(file) and q.people.trial != null and q.people.trial.off_view(), "an unmeasured file stands in while it is drawn off the view: %s" % q.people.why)
 	run.call(Quality.People.FRAMES)
+	check(read.prepared.size() == 1, "one figure is drawn off the view and one kept for in it")
 	check(q.people.trial != null and q.people.trial.off_view(), "with no figure of it drawn whole in view its measuring goes on: %s" % q.people.why)
 	check(q._off_view != null and q._off_view.size == Vector2i(Vector2(800, 600) * q.view.scaling_3d_scale * Quality.People.RUNGS[0]), "drawn at its first rung's share of the eye's width: %s" % [q._off_view.size if q._off_view != null else null])
 	check(not q._off_avatar.visible, "a view not yet timed empty is drawn empty first")
@@ -888,6 +893,17 @@ func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
 	q.view.free()
 	q.free()
 	flora.free()
+
+
+func _a_read_let_go_while_its_figure_is_built_leaves_none() -> void:
+	var read := Avatar.Worn.new()
+	read.packed = Avatar.built_in(0).packed
+	read.ready()
+	read = null
+	check(Avatar.Worn._orphans.size() == 1, "the task outlives the read")
+	var built: Array = Avatar.Worn._orphans[0][1]
+	Avatar.Worn.reap(true)
+	check(Avatar.Worn._orphans.is_empty() and built.size() == 1 and not is_instance_valid(built[0].root), "and what it built is freed once it ends")
 
 
 func _dear_frames_refuse_a_file_without_the_median() -> void:

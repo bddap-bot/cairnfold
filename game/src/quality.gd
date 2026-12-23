@@ -307,14 +307,15 @@ func _whole_in_view(a: Avatar) -> bool:
 
 
 ## The dearest of the first `upto` ways of drawing file `key`, read as `worn`, that the headroom lets in (`admit`) in place
-## of a figure costing `freed`; null for a built-in, `key` "", and for a file no way of which is let in.
+## of a figure costing `freed`; null for a built-in, `key` "", for a file no way of which is let in, and until its figure is
+## built.
 func way(key: String, worn: Avatar.Worn, upto := 4, freed := Vector2.ZERO) -> Avatar.Way:
 	if key == "":
 		return null
 	var ways := Avatar.ways(worn, key)
 	for i in mini(upto, ways.size()):
 		if admit(ways[i], freed):
-			return ways[i]
+			return ways[i] if built(ways[i].worn) else null
 	return null
 
 
@@ -352,23 +353,15 @@ func own_way(worn: Avatar.Worn, key: String, now: Avatar = null) -> Avatar.Way:
 	return out
 
 
-## Whether every figure `worn` may next be drawn as is built, or is not wanted yet; unpaced, one is built as it is drawn.
-func built(worn: Avatar.Worn) -> bool:
-	if budget_ms == 0.0 or not files():
-		return true
-	var whole := worn.ready()
-	return (worn.fallback == null or worn.fallback.ready()) and whole
+## Whether `count` figures of `worn` can be drawn without holding up a frame; unpaced, one is built as it is drawn.
+func built(worn: Avatar.Worn, count := 1) -> bool:
+	return budget_ms == 0.0 or worn.ready(count)
 
 
-## Whether a file may be drawn `way` (People.admit) in place of a figure costing `freed`, once its figure is built;
-## unpaced, nothing is priced.
+## Whether a file may be drawn `way` (People.admit) in place of a figure costing `freed`; unpaced, nothing is priced.
 func admit(way: Avatar.Way, freed := Vector2.ZERO) -> bool:
 	if budget_ms == 0.0 or not files():
 		return files()
-	# One not yet priced is drawn off the view and then in it.
-	if not way.worn.ready(1 if people.trial != null or people.judged(way.key) else 2):
-		people.why = "held out, its figure being built"
-		return false
 	var was := people.trial
 	var whole := people.admit(way.key, budget_ms * Governor.LINE, freed, way.own)
 	if people.trial != was and people.trial != null:
@@ -466,6 +459,9 @@ func frame(ms: float, delta: float, work := 0.0) -> void:
 ## own as they see it looking down, and gives People the time of the frame before.
 func _draw_off_view(trial: People.Trial) -> void:
 	if _off_view == null:
+		# Another player's is offered once when this is done, so the figure that stands in view is built by then too.
+		if not built(_off_way.worn, 1 if _off_way.own else 2):
+			return
 		_off_view = SubViewport.new()
 		_off_view.own_world_3d = true
 		_off_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
