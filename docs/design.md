@@ -2807,9 +2807,9 @@ triangles nor the primitives it draws track that cost on a Quest 2, where a file
 garden's several times over.
 
 A price has two parts, the GPU's milliseconds and the main thread's, each held to its own headroom under the same line,
-since a file can fit one and not the other. Off the view the main thread's part is the figure's own evaluation and its
+since a file can fit one and not the other; the main thread's line is the lower, as nothing the ladder cuts frees it (`People.MAIN`). Off the view the main thread's part is the figure's own evaluation and its
 view's draw; in view, what the main thread's time on a CPU, which holds no wait for the display or the GPU, takes over the
-frames before, and never under what it took off the view. A figure not in view long enough within ten windows takes its price off it. Only the GPU's part refuses a file on two dear readings, since a first evaluation is dear.
+frames before, and never under what it took off the view. A figure not in view long enough within ten windows takes its GPU price off it. Only the GPU's part refuses a file on two dear readings, since a first evaluation is dear.
 
 The wearer's own file is worn whole the moment it is put on and priced while it is, off the view as they see it looking
 down at it, since it never stands whole in their view. Past the headroom it is drawn the next way, and their GPU price is

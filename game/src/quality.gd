@@ -583,6 +583,9 @@ class People:
 	## work a vertex is paid at every width, and twelve frames of a file far over the line are seconds of dropped frames.
 	const DEAR := 3.0
 	const DEAR_FRAMES := 2
+	## The main thread's line, of the GPU's. No step down frees the main thread, and one frame a wait held up has only its
+	## slack to catch up in: on a Steam Frame, eight players at 0.75 of the period took up to a second.
+	const MAIN := 0.875
 
 	## A file let in to be measured, by Map's settle and trial at each rung off the view and then in it: `limit` is the
 	## time its frames in view may take, the line less what files let in still take, and `before` the median it adds
@@ -701,7 +704,7 @@ class People:
 				_price(trial.seen)
 				return true
 			why = "to be measured in view, a headroom of %s" % said(room)
-			trial.before = Vector2(line_ms - kept_ms, line_ms) - room
+			trial.before = _line(line_ms) - room
 			trial.limit = frame + room - freed
 			trial.shown = true
 			trial.waited = 0
@@ -800,8 +803,11 @@ class People:
 		refused.emit(_end())
 		return why
 
+	func _line(line_ms: float) -> Vector2:
+		return Vector2(line_ms - kept_ms, line_ms * MAIN)
+
 	func _headroom(line_ms: float) -> Vector2:
-		var room := Vector2(line_ms - kept_ms, line_ms) - median(_ms)
+		var room := _line(line_ms) - median(_ms)
 		for l in _let_in:
 			room -= l[0]
 		return room
@@ -817,8 +823,14 @@ class People:
 	func _try(ms: Vector2, in_view: bool) -> void:
 		trial.waited += 1
 		if trial.waited > PATIENCE:
-			why = "a file priced off the view, its figure not in it in %d frames, at %s" % [PATIENCE, said(trial.seen)]
-			_price(trial.seen)
+			# It takes the main thread's time wherever it stands.
+			var since := median(_ms).y
+			var apart := Vector2(trial.seen.x, maxf(trial.seen.y, since - trial.before.y))
+			var within := since <= trial.limit.y
+			why = "a file priced off the view, its figure not in it in %d frames, at %s" % [PATIENCE, said(apart)]
+			var file := _price(apart)
+			if not within:
+				refused.emit(file)
 			return
 		if not in_view:
 			trial.settle = Map.SETTLE_FRAMES

@@ -983,7 +983,18 @@ func _a_file_is_held_to_the_main_threads_headroom_too() -> void:
 	p.admit("turned", line)
 	for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
 		p.measure(Vector2(1.0, 3.0), true)
-	check(p.cost("turned") == Vector2(0.0, 0.5), "one measured as the view turns to less is still priced at the main thread's time it took off it: %s" % p.why)
+	check(p.trial == null and p.cost("turned") == Vector2(0.0, 0.5), "one measured as the view turns to less is still priced at the main thread's time it took off it: %s" % p.why)
+	for behind: Array in [["light", 5.0, 0], ["heavy", 9.8, 1]]:
+		settle.call(4.0)
+		p.admit(behind[0], line)
+		for i in Quality.People.RUNGS.size() * (Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES):
+			p.probe(Vector2(0.1, 0.5), true)
+		_clean(p)
+		p.admit(behind[0], line)
+		refused.clear()
+		for i in Quality.People.PATIENCE + 1:
+			p.measure(Vector2(2.0, behind[1]))
+		check(p.trial == null and p.cost(behind[0]).is_equal_approx(Vector2(0.1, behind[1] - 4.0)) and refused.size() == behind[2], "one that stays out of view is priced at the main thread's time it takes there, and refused past the line: %s" % p.why)
 	settle.call(9.0)
 	check(not p.admit("busy", line), "a second figure of it waits for the main thread: %s" % p.why)
 	check(p.admit("busy", line, Vector2(0.0, 5.0)), "unless it takes the place of one that frees as much: %s" % p.why)
@@ -1032,7 +1043,7 @@ func _a_wearers_own_file_is_priced_as_they_see_it() -> void:
 	var other := Avatar.new()
 	check(q.own_way(worn, "mine", other).key == "mine#own", "and one already priced is put on as it was priced all the same: %s" % q.people.why)
 	other.free()
-	check(is_equal_approx(q.people._headroom(line).y, line - 4.0 - 2.0), "its main thread's time out of the headroom until the frames hold it")
+	check(is_equal_approx(q.people._headroom(line).y, line * Quality.People.MAIN - 4.0 - 2.0), "its main thread's time out of the headroom until the frames hold it")
 	q.people.trial.shown = true
 	q.own_way(null, "", a)
 	check(q.people.trial == null, "and a body changed under a file measured in view ends its measuring: %s" % q.people.why)
