@@ -152,6 +152,8 @@ var frame_ms := 0.0
 var fresh := false
 var _viewport_ms := 0.0
 var _xr: OpenXRInterface
+## The main thread's time on a CPU as the last frame counted it (Metrics.thread_ns).
+var _ran := PackedInt64Array()
 var _flora: Flora
 var _masonry: Masonry
 var _look: Look
@@ -378,11 +380,15 @@ func admit(way: Avatar.Way, freed := Vector2.ZERO) -> bool:
 
 func _process(delta: float) -> void:
 	var rid := view.get_viewport_rid()
-	var split := Metrics.main_split(Performance.get_frame_times())
-	# A flat screen's draw phase holds the wait for its refresh, so what the engine times of it stands for it: the scene's
-	# setup and the view's own. An XR view's wait is a phase of its own.
-	var draw: float = split.draw if _xr != null else RenderingServer.get_frame_setup_time_cpu() + RenderingServer.viewport_get_measured_render_time_cpu(rid)
-	var work: float = split.physics + split.scripts + split.sync + draw
+	var ran := Metrics.thread_ns() if budget_ms > 0.0 else PackedInt64Array()
+	var work := 0.0
+	if not ran.is_empty() and not _ran.is_empty():
+		work = (ran[0] - _ran[0]) / 1e6
+	else:
+		# The draw phase holds the waits for the refresh and the GPU, so what the engine times of it stands for it.
+		var split := Metrics.main_split(Performance.get_frame_times())
+		work = split.physics + split.scripts + split.sync + RenderingServer.get_frame_setup_time_cpu() + RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	_ran = ran
 	frame(RenderingServer.viewport_get_measured_render_time_gpu(rid), delta, work)
 
 

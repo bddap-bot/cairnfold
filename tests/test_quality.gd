@@ -55,6 +55,7 @@ func _initialize() -> void:
 	_a_read_let_go_while_its_figure_is_built_leaves_none()
 	_a_file_is_held_to_the_main_threads_headroom_too()
 	_a_wearers_own_file_is_priced_as_they_see_it()
+	_the_main_threads_time_holds_no_wait()
 	_the_headroom_leaves_out_what_is_drawn_off_the_view()
 	finish()
 
@@ -986,6 +987,13 @@ func _a_file_is_held_to_the_main_threads_headroom_too() -> void:
 	settle.call(9.0)
 	check(not p.admit("busy", line), "a second figure of it waits for the main thread: %s" % p.why)
 	check(p.admit("busy", line, Vector2(0.0, 5.0)), "unless it takes the place of one that frees as much: %s" % p.why)
+
+
+func _the_main_threads_time_holds_no_wait() -> void:
+	var from := Metrics.thread_ns()
+	OS.delay_msec(100)
+	var to := Metrics.thread_ns()
+	check(from.is_empty() or (to[0] - from[0]) / 1e6 < 50.0, "a wait is none of the time priced")
 
 
 func _a_wearers_own_file_is_priced_as_they_see_it() -> void:

@@ -373,14 +373,18 @@ static func tally(into: Dictionary, tag: String, ms: float, late: bool, cpu_ms: 
 		t.gpu_frames += 1
 
 
-## [on a CPU, runnable but waiting for one, and where the kernel reports it any task stalled on memory], or [] where
-## the kernel does not say.
-static func _sched_ns() -> PackedInt64Array:
+## This thread's nanoseconds [on a CPU, runnable but waiting for one], or [] where the kernel does not say.
+static func thread_ns() -> PackedInt64Array:
 	var f := FileAccess.open("/proc/thread-self/schedstat", FileAccess.READ)
 	var parts := f.get_line().split(" ", false) if f != null else PackedStringArray()
-	if parts.size() < 2:
-		return PackedInt64Array()
-	var out := PackedInt64Array([int(parts[0]), int(parts[1])])
+	return PackedInt64Array([int(parts[0]), int(parts[1])]) if parts.size() >= 2 else PackedInt64Array()
+
+
+## `thread_ns`, and where the kernel reports it any task stalled on memory.
+static func _sched_ns() -> PackedInt64Array:
+	var out := thread_ns()
+	if out.is_empty():
+		return out
 	var pressure := FileAccess.open("/proc/pressure/memory", FileAccess.READ)
 	var some := pressure.get_line() if pressure != null else ""
 	if some.begins_with("some ") and "total=" in some:
