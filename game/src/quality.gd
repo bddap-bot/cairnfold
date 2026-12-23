@@ -369,7 +369,7 @@ func admit(way: Avatar.Way, freed := Vector2.ZERO) -> bool:
 		return files()
 	var was := people.trial
 	var whole := people.admit(way.key, budget_ms * Governor.LINE, freed, way.own)
-	if people.trial != was and people.trial != null:
+	if people.trial != was and people.trial != null and people.trial.off_view():
 		_off_way = way
 	var said := "quality: %s %s, %s" % [Avatar.said(way), "let in" if whole else "held out", people.why]
 	if said != _said:
@@ -546,6 +546,7 @@ func less_empty(ms: Vector2, under: Array) -> Variant:
 ## Once per step, so a measurement that sets a knob itself (Driver's `antialias`) keeps it while the step holds.
 func _apply(at: Step, n: int) -> void:
 	_applied = n
+	people._timed.clear()
 	view.msaa_3d = at.msaa
 	if _look != null:
 		_look.env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if at.reflections else Environment.REFLECTION_SOURCE_DISABLED
@@ -638,6 +639,10 @@ class People:
 	var _waits := {}
 	## By key, the time a file refused off the view took there, which the headroom must pass for it to be tried again.
 	var _floors := {}
+	## By key, what a file took at the eyes' width off the view at this step, so it is tried again in view alone. Near the
+	## line the headroom wobbles by more than some files cost, and drawing one off the view at each wobble held a Steam
+	## Frame at half its rate.
+	var _timed := {}
 
 	func measured() -> bool:
 		return _ms.size() == FRAMES
@@ -716,12 +721,16 @@ class People:
 			if (_waits.get(key, Vector2i.ZERO) as Vector2i).x > 0:
 				why = "unmeasured, waiting %d offers after its last measuring was left" % _waits[key].x
 				return false
-			var least: Vector2 = _floors.get(key, Vector2.ZERO)
+			var least: Vector2 = _timed.get(key, _floors.get(key, Vector2.ZERO))
 			if room.x <= least.x or room.y <= least.y and not (own and least == Vector2.ZERO):
 				why = "unmeasured, a headroom of %s, the frame at %s of a %.2f ms line, %s off the view" % [said(room), said(frame), line_ms, said(least)]
 				return false
-			why = "to be measured off the view, a headroom of %s" % said(room)
 			trial = Trial.new(key, room, freed)
+			if _timed.has(key):
+				trial.rung = RUNGS.size()
+				trial.seen = least
+				return admit(key, line_ms, freed, own)
+			why = "to be measured off the view, a headroom of %s" % said(room)
 			return false
 		var cost: Vector2 = _costs[key]
 		why = "%s measured of a headroom of %s, the frame at %s of a %.2f ms line" % [said(cost), said(room), said(frame), line_ms]
@@ -739,6 +748,9 @@ class People:
 
 	## Gives back the headroom file `key` was just let in to, not being drawn yet.
 	func hold_back(key: String) -> void:
+		if trial != null and trial.shown and trial.key == key:
+			trial = null
+			return
 		var at := _let_in.rfind_custom(func(l: Array) -> bool: return l[1] == 0 and l[2] == key)
 		if at >= 0:
 			_let_in.remove_at(at)
@@ -785,6 +797,8 @@ class People:
 		var cost := median(trial.frames)
 		trial.frames.clear()
 		trial.settle = Map.SETTLE_FRAMES
+		if trial.rung == RUNGS.size() - 1:
+			_timed[trial.key] = cost
 		if not fits(cost, trial.room):
 			return _past_off_view(cost, width)
 		why = "a file within the headroom off the view, %s at %.3f of the eyes' width, a headroom of %s" % [said(cost), width, said(trial.room)]

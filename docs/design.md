@@ -2790,7 +2790,8 @@ from its eyes to its hips as near as the eye's field holds, at an eighth, a quar
 covers as many of its pixels as the eyes do together (`Quality._draw_off_view`, `People.probe`). What that view takes
 with nothing in it, timed once at each size it is drawn (`Quality.less_empty`), is no part of the price. The cost only grows
 with the width, so a width past the headroom refuses it before the view draws it, and a file is tried again only once
-the headroom passes what it took. A narrow width saves only the file's work a pixel; its work a vertex is paid at every
+the headroom passes what it took. One timed at every width keeps that time until
+the ladder steps, and is measured in view alone once the headroom holds it. A narrow width saves only the file's work a pixel; its work a vertex is paid at every
 width, so two readings in a row past three times the headroom refuse it without waiting for the median: off the view the
 file is drawn alone, so no spike of the garden's reads as its cost. Its sun casts a shadow there where the view's does and the way
 casts one. A file within the headroom at the full width, and
