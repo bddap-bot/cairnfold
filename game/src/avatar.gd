@@ -259,9 +259,9 @@ var hands: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var curls := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 ## Per hand: [bone, rest rotation, curl axis in bone space, closed angle, finger, node].
 var _fingers: Array = [[], []]
-## Every finger's bone and model node, both hands, posed from the skeleton each frame.
-var _finger_bones_at := PackedInt32Array()
-var _finger_nodes := PackedInt32Array()
+## The finger and eye bones the game turns, each [model node, local pose], set again before every frame: the skeleton
+## holds the core's last output, and its rounding compounds when read back.
+var _turned := {}
 var palms: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var look := Vector3.FORWARD
 var torso := NAN
@@ -318,7 +318,7 @@ var _eyes: Array = []
 var _gaze := Vector2.ZERO
 var _blink_time := 0.0
 var _tracked_hands := 0
-## Since the last `pose`: each joint it placed, true where its `at` holds the placement, false where its bone does.
+## The joints the last `pose` placed, as a set.
 var _placed := {}
 ## The skeleton's frame in the model's, and where the core's root sits in it (AvatarEvaluator.space): the model's
 ## top node above the hips, which the core holds at the root, fixed or, a bone the game places, where it places it.
@@ -733,8 +733,7 @@ static func open(look: Worn, tint: Color, from := "", way: Way = null) -> Avatar
 	for s in 2:
 		a._fingers[s] = a._finger_bones(["left", "right"][s])
 		for b: Array in a._fingers[s]:
-			a._finger_bones_at.append(b[0])
-			a._finger_nodes.append(b[5])
+			a._turn(b[0], b[5], b[1])
 	if a._legs.size() == 2:
 		a.gait = Gait.new(a._legs[0].upper_length + a._legs[0].lower_length, a._hips.rest.origin.y)
 	for j: Joint in a._joints.values():
@@ -790,7 +789,12 @@ func curl(by: PackedFloat32Array, tracked := 3) -> void:
 		evaluator.set_builtin(key, gesture)
 		evaluator.set_builtin(key + "Weight", by[s * 5 + 1] if gesture == 1 else float(gesture != 0))
 		for b: Array in _fingers[s]:
-			_skeleton.set_bone_pose_rotation(b[0], (b[1] as Quaternion) * Quaternion(b[2], b[3] * by[s * 5 + b[4]]))
+			_turn(b[0], b[5], (b[1] as Quaternion) * Quaternion(b[2], b[3] * by[s * 5 + b[4]]))
+
+
+func _turn(bone_at: int, node: int, to: Quaternion) -> void:
+	var rest := _skeleton.get_bone_rest(bone_at)
+	_turned[bone_at] = [node, Transform3D(Basis(to).scaled_local(rest.basis.get_scale()), rest.origin)]
 
 
 func tracking(hands_mask: int, vr: bool, away: bool) -> void:
@@ -1093,7 +1097,7 @@ func folded(side: int) -> bool:
 
 ## An arm too short still puts its hand on the controller, where held things are; the forearm's skin stretches after it.
 func _bend(limb: Limb, to: Vector3, pole: Vector3) -> Vector3:
-	var root := _get_joint(limb.upper).origin
+	var root := _frame_of(limb.upper) * _skeleton.get_bone_rest(limb.upper.bone).origin
 	var a := limb.upper_length
 	var b := limb.lower_length
 	var reach := to - root
@@ -1195,8 +1199,7 @@ func _look() -> void:
 		var h := clampf(absf(yaw) / maxf(side.get_angle(), 1e-3), 0.0, 1.0)
 		var v := clampf(absf(pitch) / maxf(tilt.get_angle(), 1e-3), 0.0, 1.0)
 		var j: Joint = e[0]
-		_skeleton.set_bone_pose_rotation(j.bone, straight * Quaternion.IDENTITY.slerp(side, h) * Quaternion.IDENTITY.slerp(tilt, v))
-		_placed[j] = false
+		_turn(j.bone, j.node, straight * Quaternion.IDENTITY.slerp(side, h) * Quaternion.IDENTITY.slerp(tilt, v))
 	_gaze.x = clampf(-yaw / (limits.x if limits.x > 0.001 else Gaze.GLANCE), -1.0, 1.0)
 	_gaze.y = clampf(pitch / (limits.y if limits.y > 0.001 else Gaze.GLANCE), -1.0, 1.0)
 
@@ -1226,7 +1229,7 @@ func catch_up() -> void:
 		evaluate(0.0)
 
 
-## The joints the game placed since the last `pose`, from where it placed them, and the fingers, into the core's frame.
+## The joints the game placed since the last `pose`, from where it placed them, the fingers and the eyes, into the core's frame.
 func evaluate(delta: float) -> void:
 	var start := Time.get_ticks_usec()
 	_blink_time = fmod(_blink_time + delta, 4.0)
@@ -1238,17 +1241,16 @@ func evaluate(delta: float) -> void:
 	var into := _root_frame.affine_inverse()
 	var nodes := PackedInt32Array()
 	var at: Array[Transform3D] = []
-	var bones := _finger_bones_at.duplicate()
-	var bone_nodes := _finger_nodes.duplicate()
 	for j: Joint in _placed:
-		if j.node < 0 or j == _root_joint:
-			continue
-		if _placed[j]:
+		if j.node >= 0 and j != _root_joint:
 			nodes.append(j.node)
 			at.append(into * j.at)
-		else:
-			bones.append(j.bone)
-			bone_nodes.append(j.node)
+	var bones := PackedInt32Array()
+	var bone_nodes := PackedInt32Array()
+	for b: int in _turned:
+		_skeleton.set_bone_pose(b, _turned[b][1])
+		bones.append(b)
+		bone_nodes.append(_turned[b][0])
 	evaluator.pose_all(nodes, at)
 	evaluator.pose_bones(_skeleton, into * _skeleton_frame, bones, bone_nodes)
 	var root := _parts((global_transform if is_inside_tree() else transform) * _root_frame)

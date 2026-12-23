@@ -23,6 +23,7 @@ func _run() -> void:
 			_pose_puts_the_eyes_on_the_head(worn, path)
 			_arms_join_shoulders_to_hands(worn, path)
 			_fingers_curl_into_the_palm(worn, path)
+			_joints_hold_their_size(path, Avatar.open(worn, Color.WHITE))
 			_headless_leaves_the_eyes_clear(worn, path)
 			await _skin_bends_as(worn, path, bytes, BEND_TOLERANCE[path.get_slice("-", 0)])
 	for i in Avatar.BUILT_IN.size():
@@ -931,6 +932,28 @@ func _fingers_curl_into_the_palm(worn: Avatar.Worn, what: String) -> void:
 	a.evaluate(1.0 / 60.0)
 	for tip: String in tips:
 		check((at.call(tip) as Vector3).is_equal_approx(tips[tip]), "%s: the %s straightens with its curl undone" % [what, tip])
+	a.free()
+
+
+## A minute and more of frames leaves each finger, eye and limb root the size and place its file gives it.
+func _joints_hold_their_size(what: String, a: Avatar) -> void:
+	root.add_child(a)
+	var eyes := Transform3D(Basis.IDENTITY, Vector3(0, a.eye_height, 0))
+	var half := PackedFloat32Array()
+	half.resize(10)
+	half.fill(0.5)
+	a.curl(half)
+	for n in 5000:
+		var sway := 0.1 * sin(n / 30.0)
+		a.pose(eyes, eyes * Avatar.AT_SIDES[0].translated(Vector3(0, sway, -0.3)), eyes * Avatar.AT_SIDES[1].translated(Vector3(0, -sway, -0.3)))
+		a.evaluate(1.0 / 60.0)
+	var sk := a._skeleton
+	var turned := a._joints.keys().filter(func(j: String) -> bool: return ["Distal", "Intermediate", "Proximal", "Eye", "UpperArm", "UpperLeg"].any(j.ends_with))
+	check(turned.any(func(j: String) -> bool: return j.ends_with("Distal")), "%s has fingers" % what)
+	for j: String in turned:
+		var b: int = a._joints[j].bone
+		var rest := sk.get_bone_rest(b)
+		check(sk.get_bone_pose_scale(b).distance_to(rest.basis.get_scale()) < 1e-4 and sk.get_bone_pose_position(b).distance_to(rest.origin) < 1e-4, "%s: the %s holds its size and place: %s at %s, %s at %s in its file" % [what, j, sk.get_bone_pose_scale(b), sk.get_bone_pose_position(b), rest.basis.get_scale(), rest.origin])
 	a.free()
 
 
