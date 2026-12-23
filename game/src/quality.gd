@@ -315,7 +315,10 @@ func way(key: String, worn: Avatar.Worn, upto := 4, freed := Vector2.ZERO) -> Av
 	var ways := Avatar.ways(worn, key)
 	for i in mini(upto, ways.size()):
 		if admit(ways[i], freed):
-			return ways[i] if built(ways[i].worn) else null
+			if built(ways[i].worn):
+				return ways[i]
+			people.hold_back(ways[i].key)
+			return null
 	return null
 
 
@@ -376,9 +379,10 @@ func admit(way: Avatar.Way, freed := Vector2.ZERO) -> bool:
 func _process(delta: float) -> void:
 	var rid := view.get_viewport_rid()
 	var split := Metrics.main_split(Performance.get_frame_times())
-	# The draw phase holds the waits for the refresh and the GPU, so what the engine times of it stands for it: the scene's
-	# setup and the view's own.
-	var work: float = split.physics + split.scripts + split.sync + RenderingServer.get_frame_setup_time_cpu() + RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	# A flat screen's draw phase holds the wait for its refresh, so what the engine times of it stands for it: the scene's
+	# setup and the view's own. An XR view's wait is a phase of its own.
+	var draw: float = split.draw if _xr != null else RenderingServer.get_frame_setup_time_cpu() + RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	var work: float = split.physics + split.scripts + split.sync + draw
 	frame(RenderingServer.viewport_get_measured_render_time_gpu(rid), delta, work)
 
 
@@ -461,6 +465,7 @@ func _draw_off_view(trial: People.Trial) -> void:
 	if _off_view == null:
 		# Another player's is offered once when this is done, so the figure that stands in view is built by then too.
 		if not built(_off_way.worn, 1 if _off_way.own else 2):
+			trial.waited = 0
 			return
 		_off_view = SubViewport.new()
 		_off_view.own_world_3d = true
@@ -613,7 +618,7 @@ class People:
 	var kept_ms := 0.0
 	var trial: Trial
 	var _ms := PackedVector2Array()
-	## [a file's cost, the frames measured since it was let in].
+	## [a file's cost, the frames measured since it was let in, its key].
 	var _let_in: Array[Array] = []
 	## Each file's measured cost a figure, in milliseconds, by key.
 	var _costs := {}
@@ -646,6 +651,8 @@ class People:
 	func measure(ms: Vector2, in_view := false) -> void:
 		if _stale > 0:
 			_stale -= 1
+			if _stale == 0 and trial != null:
+				reopened.emit()
 		elif trial == null:
 			_idle += 1
 			if _idle >= FRAMES:
@@ -673,7 +680,7 @@ class People:
 	func admit(key: String, line_ms: float, freed := Vector2.ZERO, own := false) -> bool:
 		var frame := median(_ms)
 		var room := _headroom(line_ms) + freed
-		if trial != null and trial.key == key and not trial.off_view() and not trial.shown:
+		if trial != null and trial.key == key and not trial.off_view() and not trial.shown and _stale == 0:
 			var fitted := fits(trial.seen, room)
 			if not fitted and not own and not fits(trial.freed, freed):
 				why = "held for the figure whose price its headroom counted, %s" % said(trial.freed)
@@ -711,15 +718,21 @@ class People:
 		why = "%s measured of a headroom of %s, the frame at %s of a %.2f ms line" % [said(cost), said(room), said(frame), line_ms]
 		if not fits(cost, room):
 			return false
-		_let_in.append([(cost - freed) * Vector2(float(not own), 1.0), 0])
+		_let_in.append([(cost - freed) * Vector2(float(not own), 1.0), 0, key])
 		return true
 
 	## Lets the wearer's own body, priced as file `key`, in where its price fits, whatever is being measured.
 	func admit_priced(key: String, line_ms: float, freed: Vector2) -> bool:
 		if not _costs.has(key) or not fits(_costs[key], _headroom(line_ms) + freed):
 			return false
-		_let_in.append([(_costs[key] - freed) * Vector2(0.0, 1.0), 0])
+		_let_in.append([(_costs[key] - freed) * Vector2(0.0, 1.0), 0, key])
 		return true
+
+	## Gives back the headroom file `key` was just let in to, not being drawn yet.
+	func hold_back(key: String) -> void:
+		var at := _let_in.rfind_custom(func(l: Array) -> bool: return l[1] == 0 and l[2] == key)
+		if at >= 0:
+			_let_in.remove_at(at)
 
 	## Whether file `key` is priced or was refused off the view.
 	func judged(key: String) -> bool:
@@ -769,9 +782,8 @@ class People:
 		trial.rung += 1
 		if not trial.off_view():
 			trial.seen = cost
-			var said := why
-			reopened.emit()
-			return said
+			# Drawing it held up the view's own frames, so its figures are offered once the window holds none from then.
+			_stale = FRAMES
 		return why
 
 	func _past_off_view(cost: Vector2, width: float) -> String:
@@ -811,7 +823,7 @@ class People:
 		if trial.frames.size() < Map.TRIAL_FRAMES:
 			return
 		var drawn := median(trial.frames)
-		var cost := (drawn - trial.before).max(Vector2.ZERO)
+		var cost := (drawn - trial.before).max(Vector2(0.0, trial.seen.y))
 		var fitted := fits(drawn, trial.limit)
 		why = "a file measured at %s of a headroom of %s, the frame at %s with it and %s before" % [said(cost), said(trial.limit - trial.before), said(drawn), said(trial.before)]
 		var key := _price(cost)

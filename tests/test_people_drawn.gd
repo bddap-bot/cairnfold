@@ -82,6 +82,7 @@ func _its_wearers_own_body_waits_for_its_figures(file: Avatar.Worn) -> void:
 	unbuilt.call()
 	main.session.refuse("mine#own")
 	check(main.rig.body.stand_in, "a refused body is gone at once, a built-in standing until the next way's figures are built")
+	check(q.people._let_in.is_empty(), "taking no headroom from others meanwhile")
 	await until(func() -> bool: return body.call() == "mine#plain#own", "the next way is drawn once they are")
 	q.people._floors = {}
 	q.people._costs["mine#own"] = Vector2(1.0, 1.0)

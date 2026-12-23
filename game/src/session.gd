@@ -806,6 +806,8 @@ func put_on(scene: Avatar.Worn, key: String, bytes: PackedByteArray, look: int, 
 ## body already priced, which stays.
 func _once_built(way: Avatar.Way) -> Avatar.Way:
 	_own_building = way.worn if way != null and not quality.built(way.worn, 2) else null
+	if _own_building != null:
+		quality.people.hold_back(way.key)
 	return way if _own_building == null else null
 
 

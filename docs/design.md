@@ -2794,7 +2794,7 @@ the headroom passes what it took. A narrow width saves only the file's work a pi
 width, so two readings in a row past three times the headroom refuse it without waiting for the median: off the view the
 file is drawn alone, so no spike of the garden's reads as its cost. Its sun casts a shadow there where the view's does and the way
 casts one. A file within the headroom at the full width, and
-still within it when its figures are offered again, is drawn whole while the headroom under the governor's line is held
+still within it when its figures are offered again, once a window holds no frame it was drawn beside, is drawn whole while the headroom under the governor's line is held
 for it, one file at a time; its cost a figure is the median time of twelve frames running with the figure in view
 from its eyes to its hips and nothing skipped for a pipeline still compiling, after four for the GPU's timer to show it,
 less the median of the frames before it was let in with what files let in just before it take. A file whose cost the
@@ -2808,8 +2808,8 @@ garden's several times over.
 
 A price has two parts, the GPU's milliseconds and the main thread's, each held to its own headroom under the same line,
 since a file can fit one and not the other. Off the view the main thread's part is the figure's own evaluation and its
-view's draw; in view, what the frame's physics, scripts, sync and the view's draw take over the frames before, the wait
-for the display left out. Only the GPU's part refuses a file on two dear readings, since a first evaluation is dear.
+view's draw; in view, what the frame's physics, scripts, sync and draw take over the frames before, the wait
+for the display left out, and never under what it took off the view. Only the GPU's part refuses a file on two dear readings, since a first evaluation is dear.
 
 The wearer's own file is worn whole the moment it is put on and priced while it is, off the view as they see it looking
 down at it, since it never stands whole in their view. Past the headroom it is drawn the next way, and their GPU price is
