@@ -856,7 +856,11 @@ func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
 			now[0] += int(1e6 / 72.0)
 			q.frame(8.0 + 0.001 * (i % 2), DT)
 	run.call(int((Quality.WARMUP_S + 1.0) * 72))
-	check(not q.admit(Avatar.Way.new("file", Avatar.built_in(0), false)) and q.people.trial != null and q.people.trial.off_view(), "an unmeasured file stands in while it is drawn off the view: %s" % q.people.why)
+	var file := Avatar.Way.new("file", Avatar.built_in(0), false)
+	check(not q.admit(file) and q.people.trial == null, "a file whose figure is not built is held out, never built between frames: %s" % q.people.why)
+	while not file.worn.ready(2):
+		OS.delay_msec(1)
+	check(not q.admit(file) and q.people.trial != null and q.people.trial.off_view(), "an unmeasured file stands in while it is drawn off the view: %s" % q.people.why)
 	run.call(Quality.People.FRAMES)
 	check(q.people.trial != null and q.people.trial.off_view(), "with no figure of it drawn whole in view its measuring goes on: %s" % q.people.why)
 	check(q._off_view != null and q._off_view.size == Vector2i(Vector2(800, 600) * q.view.scaling_3d_scale * Quality.People.RUNGS[0]), "drawn at its first rung's share of the eye's width: %s" % [q._off_view.size if q._off_view != null else null])

@@ -352,10 +352,23 @@ func own_way(worn: Avatar.Worn, key: String, now: Avatar = null) -> Avatar.Way:
 	return out
 
 
-## Whether a file may be drawn `way` (People.admit) in place of a figure costing `freed`; unpaced, nothing is priced.
+## Whether every figure `worn` may next be drawn as is built, or is not wanted yet; unpaced, one is built as it is drawn.
+func built(worn: Avatar.Worn) -> bool:
+	if budget_ms == 0.0 or not files():
+		return true
+	var whole := worn.ready()
+	return (worn.fallback == null or worn.fallback.ready()) and whole
+
+
+## Whether a file may be drawn `way` (People.admit) in place of a figure costing `freed`, once its figure is built;
+## unpaced, nothing is priced.
 func admit(way: Avatar.Way, freed := Vector2.ZERO) -> bool:
 	if budget_ms == 0.0 or not files():
 		return files()
+	# One not yet priced is drawn off the view and then in it.
+	if not way.worn.ready(1 if people.trial != null or people.judged(way.key) else 2):
+		people.why = "held out, its figure being built"
+		return false
 	var was := people.trial
 	var whole := people.admit(way.key, budget_ms * Governor.LINE, freed, way.own)
 	if people.trial != was and people.trial != null:
@@ -370,8 +383,9 @@ func admit(way: Avatar.Way, freed := Vector2.ZERO) -> bool:
 func _process(delta: float) -> void:
 	var rid := view.get_viewport_rid()
 	var split := Metrics.main_split(Performance.get_frame_times())
-	# The draw phase holds a flat screen's wait for its refresh, so the view's own render time stands for it.
-	var work: float = split.physics + split.scripts + split.sync + RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	# The draw phase holds the waits for the refresh and the GPU, so what the engine times of it stands for it: the scene's
+	# setup and the view's own.
+	var work: float = split.physics + split.scripts + split.sync + RenderingServer.get_frame_setup_time_cpu() + RenderingServer.viewport_get_measured_render_time_cpu(rid)
 	frame(RenderingServer.viewport_get_measured_render_time_gpu(rid), delta, work)
 
 

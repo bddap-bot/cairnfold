@@ -798,6 +798,8 @@ func put_on(scene: Avatar.Worn, key: String, bytes: PackedByteArray, look: int, 
 
 
 func _redraw_own() -> void:
+	if _own_key != "" and not quality.built(_own):
+		return
 	var way := quality.own_way(_own, _own_key, rig.body)
 	if _own_key != "" and (way.key if way != null else "") != (rig.body.way.key if rig.body.way != null else ""):
 		print("session: this player's avatar drawn %s" % Avatar.said(way))

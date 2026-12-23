@@ -159,8 +159,11 @@ class Worn:
 	var view: Variant
 	## Whether a material reads AudioLink (AvatarModel.audio_link); an avatar wearing it joins AudioLink.READERS.
 	var reads_audio_link := false
-	## Detached until the player and teleport preview take one each. A superseded read may use neither.
+	## Figures built off the main thread, detached until `open` takes them: the player and teleport preview take one each. A
+	## superseded read may use neither.
 	var prepared: Array[Dictionary] = []
+	var _building := -1
+	var _built: Array[Dictionary] = []
 
 	func prepare_player() -> bool:
 		for i in 2:
@@ -171,6 +174,26 @@ class Worn:
 				return false
 			prepared.append(instance)
 		return true
+
+	## Whether `count` figures of it are prepared. Building one takes up to seconds, so what is missing is started on a worker.
+	func ready(count := 1) -> bool:
+		if _building >= 0 and WorkerThreadPool.is_task_completed(_building):
+			_collect()
+		var missing := 0 if packed.is_empty() else count - prepared.size()
+		if missing > 0 and _building < 0:
+			# Named here, since a task holding this object would keep it from ever being let go.
+			var from := packed
+			var into := _built
+			_building = WorkerThreadPool.add_task(func() -> void:
+				for i in missing:
+					into.append(AvatarScene.instance(from)))
+		return missing <= 0
+
+	func _collect() -> void:
+		WorkerThreadPool.wait_for_task_completion(_building)
+		_building = -1
+		prepared.append_array(_built)
+		_built.clear()
 
 	## Where its eyes are at rest, in an instance of it whose top node is `root`.
 	func eyes_at(root: Node3D) -> Vector3:
@@ -186,6 +209,8 @@ class Worn:
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_PREDELETE:
+			if _building >= 0:
+				_collect()
 			for instance in prepared:
 				instance.root.free()
 
