@@ -2801,7 +2801,7 @@ less the median of the frames before it was let in with what files let in just b
 headroom does not hold stands as a built-in avatar in that file's colour at once, until a cheaper way is priced. Every window of frames after the
 headroom is measured afresh, each figure standing in for a file is offered again, and a priced file is let in at its
 cost, against the headroom less what files let in too lately for the frames to show take. A measuring left unfinished
-(the figure gone, not in view long enough within ten windows, or the step or density map changed under it) leaves its
+(the figure gone, or the step or density map changed under it) leaves its
 file unpriced, sitting out twice as many offers each time, so the others are measured meanwhile. Neither a file's
 triangles nor the primitives it draws track that cost on a Quest 2, where a file's GPU time a primitive differs from the
 garden's several times over.
@@ -2809,7 +2809,7 @@ garden's several times over.
 A price has two parts, the GPU's milliseconds and the main thread's, each held to its own headroom under the same line,
 since a file can fit one and not the other. Off the view the main thread's part is the figure's own evaluation and its
 view's draw; in view, what the frame's physics, scripts, sync and draw take over the frames before, the wait
-for the display left out, and never under what it took off the view. Only the GPU's part refuses a file on two dear readings, since a first evaluation is dear.
+for the display left out, and never under what it took off the view. A figure not in view long enough within ten windows takes its price off it. Only the GPU's part refuses a file on two dear readings, since a first evaluation is dear.
 
 The wearer's own file is worn whole the moment it is put on and priced while it is, off the view as they see it looking
 down at it, since it never stands whole in their view. Past the headroom it is drawn the next way, and their GPU price is

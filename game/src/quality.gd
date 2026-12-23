@@ -569,7 +569,7 @@ class People:
 	const FRAMES := 36
 	## A file let in counts against the headroom until the median of the frames holds it.
 	const SHOWN_FRAMES := FRAMES / 2 + 1
-	## A measurement unfinished after this many frames ends unpriced, since its figure may never stand in view.
+	## A measurement unfinished after this many frames ends, since its figure may never stand in view.
 	const PATIENCE := FRAMES * 10
 	## Shares of the eyes' width the file is drawn at off the view, in turn: each four times the pixels of the one before.
 	const RUNGS: PackedFloat32Array = [0.125, 0.25, 0.5, 1.0]
@@ -784,6 +784,7 @@ class People:
 			trial.seen = cost
 			# Drawing it held up the view's own frames, so its figures are offered once the window holds none from then.
 			_stale = FRAMES
+			trial.waited = 0
 		return why
 
 	func _past_off_view(cost: Vector2, width: float) -> String:
@@ -810,7 +811,8 @@ class People:
 	func _try(ms: Vector2, in_view: bool) -> void:
 		trial.waited += 1
 		if trial.waited > PATIENCE:
-			abandon("its figure not in view in %d frames" % PATIENCE)
+			why = "a file priced off the view, its figure not in it in %d frames, at %s" % [PATIENCE, said(trial.seen)]
+			_price(trial.seen)
 			return
 		if not in_view:
 			trial.settle = Map.SETTLE_FRAMES
