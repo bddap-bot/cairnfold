@@ -894,6 +894,15 @@ func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
 			q.people.probe(Vector2(0.1, 0.0), true)
 	run.call(1)
 	check(q._off_view == null, "once it passes every rung nothing is drawn off the view")
+	check(q.people._timed.has("file"), "the time it took there is kept")
+	q._applied = -1
+	run.call(1)
+	check(q.people._timed.has("file"), "over the same step applied again, as when the density map turns")
+	q.people.abandon("")
+	check(q.people.judged("file"), "one timed and left counts as judged, so its wearer is not drawn in it past the headroom")
+	q.pin = Quality.START + 1
+	run.call(1)
+	check(not q.people._timed.has("file"), "and is dropped as the ladder steps")
 	var small := [Vector2i(100, 75), Viewport.MSAA_4X, true]
 	var wide := [Vector2i(800, 600), Viewport.MSAA_4X, true]
 	for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:

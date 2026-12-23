@@ -172,6 +172,8 @@ var _primed := 0
 var _priming := PackedInt32Array()
 ## -1 to apply the view knobs again.
 var _applied := -1
+## The step the files' times off the view were taken at. A density map turned on or off applies the step again.
+var _timed_at := -1
 var _settled := false
 
 
@@ -546,7 +548,9 @@ func less_empty(ms: Vector2, under: Array) -> Variant:
 ## Once per step, so a measurement that sets a knob itself (Driver's `antialias`) keeps it while the step holds.
 func _apply(at: Step, n: int) -> void:
 	_applied = n
-	people._timed.clear()
+	if n != _timed_at:
+		people._timed.clear()
+		_timed_at = n
 	view.msaa_3d = at.msaa
 	if _look != null:
 		_look.env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if at.reflections else Environment.REFLECTION_SOURCE_DISABLED
@@ -774,6 +778,8 @@ class People:
 	func abandon(reason: String) -> void:
 		var wait: Vector2i = _waits.get(trial.key, Vector2i(0, 1))
 		_waits[trial.key] = Vector2i(wait.y, wait.y * 2)
+		if _timed.has(trial.key):
+			_floors[trial.key] = _timed[trial.key]
 		why = "a file left unmeasured, %s" % reason
 		refused.emit(_end())
 
