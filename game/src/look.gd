@@ -4,6 +4,7 @@ extends Node
 ## Each sky change restarts its radiance update, the ambient light's source, which takes frames: while turned the sky
 ## changes this often so each finishes, and the light and discs, which follow every frame, stay out of it.
 const SKY_EVERY := 0.2
+const RenderState = preload("res://addons/avatar_workshop/render_state.gd")
 const DISC_DISTANCE := 2400.0
 ## Degrees from each disc's centre: `span` its quad's half-width, `radius` its radius.
 const SUN_DISC := {"span": 6.5, "radius": 1.8}
@@ -184,8 +185,16 @@ func set_time(t: float) -> void:
 	RenderingServer.global_shader_parameter_set(&"sky_horizon", linear(l.horizon))
 	RenderingServer.global_shader_parameter_set(&"sky_haze", linear(l.fog))
 	RenderingServer.global_shader_parameter_set(&"sky_ambient", l.ambient)
+	light_avatars()
 	bounce.set_sun(toward, l.sun * l.energy)
 	interior.to_light = toward
+
+
+## Gives avatars' toon materials the sky's mean, the one ambient light they draw by.
+func light_avatars() -> void:
+	var l := Daylight.light(time)
+	RenderState.declare_ambient()
+	RenderingServer.global_shader_parameter_set(RenderState.AMBIENT_UNIFORM, (linear(l.horizon) + linear(l.zenith)) * 0.5 * l.ambient)
 
 
 ## A colour as shaders that light themselves read it, as a source_color uniform would take it.

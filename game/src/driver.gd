@@ -1532,9 +1532,15 @@ func _reference(s: Dictionary) -> void:
 	# These draws are the bench's own: the ladder would step the garden down for them.
 	var pinned := main.quality.pin
 	main.quality.pin = main.quality.step()
+	Avatar.AvatarScene.RenderState.set_ambient(lit.environment)
+	# The recording's Unity had no AudioLink; a material reads one texel as a world without it.
+	var silence := ImageTexture.create_from_image(Image.create_empty(1, 1, false, Image.FORMAT_RF))
+	RenderingServer.global_shader_parameter_set(AudioLink.UNIFORM, silence)
 	for w in ways:
 		if w == ways[0] or afforded != null and w.key == afforded.key:
 			await _draw_reference(s, renders, spec, lit, w)
+	RenderingServer.global_shader_parameter_set(AudioLink.UNIFORM, main.audio_link.texture)
+	main.look.light_avatars()
 	main.quality.pin = pinned
 
 
@@ -2739,8 +2745,8 @@ func _stair_field(_s: Dictionary) -> void:
 	assert(false, "stair field did not fill the budget")
 
 
-## Four eaters, the largest visiting band, built a second before the phase opens: all four in one frame is a late
-## frame no visiting band makes, since animals come one at a time.
+## Four eaters, built a second before the phase opens: all four in one frame is a late frame no visiting band makes,
+## since animals come one at a time.
 func _neck_cost(s: Dictionary) -> void:
 	var animals: Array[Beast] = []
 	var dishes: Array[Dish] = []

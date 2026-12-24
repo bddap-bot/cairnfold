@@ -18,6 +18,7 @@ var water: Water
 var water_tool: WaterTool
 var wildlife: Wildlife
 var look: Look
+var audio_link: AudioLink
 var sky_tool: SkyTool
 var weather_tool: WeatherTool
 var palette_tool: PaletteTool
@@ -182,7 +183,8 @@ func _ready() -> void:
 	add_child(Warmup.new([ToolModels.prepare_styles, easels.warm, PondWater.prepare]))
 	add_child(sound)
 	add_child(Underwater.new(water, look, rig))
-	add_child(AudioLink.new())
+	audio_link = AudioLink.new()
+	add_child(audio_link)
 	rig.floor_under = func(p: Vector3) -> float: return maxf(maxf(tool.floor_under(p), world.stairs.floor_under(p)), boulders.floor_under(p))
 	rig.solid_hit = func(origin: Vector3, dir: Vector3, reach: float) -> Dictionary:
 		var hits := world.pick(origin, dir, {World.Kind.BUILDING_PAST_ARCHES: reach, World.Kind.FLOOR: reach, World.Kind.PLANT: reach, World.Kind.STAIRS: reach, World.Kind.BOULDER: reach})
@@ -310,7 +312,7 @@ func record(into: PlayLog) -> void:
 	world.hear("look", [session.worn, session.avatar, session.colour])
 
 
-## Stamped by scripts/package.sh.
+## Stamped by scripts/stage.sh.
 static func revision() -> String:
 	if ResourceLoader.exists("res://revision.tres"):
 		return str(load("res://revision.tres").get_meta("revision", "development"))

@@ -19,5 +19,5 @@ class AvatarAddonPin(unittest.TestCase):
         tracked = subprocess.run(["git", "ls-files"], cwd=addon, capture_output=True, text=True, check=True).stdout.split()
         self.assertEqual({*pin["files"], "source.json"}, {name for name in tracked if not name.endswith(".import")})
         notices = (root / "LICENSE-avatar-workshop").read_text()
-        for name in ("LICENSE-MIT", "LICENSE-APACHE", "LICENSE-three-vrm", "LICENSE-UniVRM", "LICENSE-AudioLink", "LICENSE-Poiyomi", "LICENSE-lilToon"):
+        for name in (name for name in pin["files"] if name.startswith("LICENSE-")):
             self.assertIn((addon / name).read_text(), notices)

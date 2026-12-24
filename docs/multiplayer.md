@@ -48,7 +48,7 @@ out on another thread first (`Refill`), and the commands after it wait behind it
   grows them whole first, so every machine still fills its pools in command order.
   A command runs from tens of bytes to a few kilobytes and is sent once per
   gesture, so networking costs no frame time.
-  Openings are one packed list of `(arc length, click height, door style)`: a low
+  Openings are one packed list of `(arc length, click height, style, size)`: a low
   click is a door, a higher click a window, and the archway is a door style.
   They share placement, removal, undo and the fitting count limit.
 - **Derived things are derived everywhere.** How builds meet (what of one lies inside another, how
@@ -76,10 +76,9 @@ out on another thread first (`Refill`), and the commands after it wait behind it
 The garden is data (`World.state`), so the host can describe it as a short list of
 commands that rebuild it from an empty meadow:
 - the ground, if it was ever shaped, and each pond's level
-- each path and wall
+- each build (`Commands.PUTS`)
 - each plant group, in the order it was planted, with the plants since hidden
-- each material whose swatch, or the season, was changed
-- the sky, if it was turned
+- the season, the sky and the weather, each if it was changed
 
 A joiner clears its own garden, applies that snapshot, and then applies the log from the
 snapshot's sequence number on. ENet delivers reliable messages in order, so nothing
@@ -90,8 +89,8 @@ Either swap (`World.swap`) waits in the command queue until the player's view ha
 and sets the player down on open ground at the spawn point, or the nearest open ground to it, before the view fades
 in: nobody sees the jump or the frame the rebuild holds, and nobody arrives inside a build.
 
-The same snapshot keeps your garden between sessions: the host writes it to disk after every frame in which
-a command changed its garden, and loads it at start. A player visiting writes nothing, so a visit never
+The same snapshot keeps your garden between sessions: the host writes it to disk after a
+command changes its garden, at most once every `World.KEEP_EVERY` seconds, and loads it at start. A player visiting writes nothing, so a visit never
 overwrites their own garden.
 
 ## Undo and redo: your own steps, never someone else's
@@ -114,7 +113,7 @@ another player's later work. A player alone sees plain single-player history, si
 nobody else ever builds on their steps.
 
 The host tracks, for each thing in the garden, which player last changed it and at which
-sequence number. A thing is a wall, a path, a plant group, an 8 m patch of ground, an
+sequence number. A thing is a build, a pond, a plant group, an 8 m patch of ground, an
 8 m patch of the meadow's own plants, or the season. A step is still yours if every other player's last
 change to everything it touched came before it. A wipe touches everything: anyone's later change stands on it, it stands on
 every earlier step of the others, and a wipe dropped from your undo takes your older steps with it, since
@@ -221,7 +220,7 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   body motion prefers human-made recordings to invented poses. A flat-screen player waves
   with CMU mocap trial 141_16 (see `LICENSE-CMU`); its recorded hands travel
   through the same Session poses as tracked VR hands.
-- **Your own avatars.** Every `.vrm` in the game's `avatars` folder that reads as an
+- **Your own avatars.** Every `.vrm` or `.glb` in the game's `avatars` folder that reads as an
   avatar within the limits is yours to wear
   (`~/.local/share/godot/app_userdata/Cairnfold/avatars` on Linux and the Frame,
   `%APPDATA%\Godot\app_userdata\Cairnfold\avatars` on Windows). The game creates
@@ -270,7 +269,7 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   whenever it changes. It travels on its own ENet channel, so build commands never
   wait behind it. A receiver reads it on a worker thread, so a file that takes a
   second or two to read costs no frame, and shows your built-in avatar until then.
-  Players wearing the same file share one read. A creator's fallback travels appended to the file, each a glTF binary
+  Players wearing the same file share one scene. A creator's fallback travels appended to the file, each a glTF binary
   whose header gives its length (`Avatar.split`); a receiver reads the file first, within the player's share of
   texture memory, then the fallback within what the file leaves of it, though never less than a wheel figure's
   (`Avatar.FIGURE_TEXTURE_BYTES`), and where the file is not read its fallback stands for it. A file is dropped if it is over the
@@ -344,7 +343,7 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   bus, after every other effect, feeds the newest samples, resampled to 48 kHz, to Avatar Workshop's
   `AvatarAudioLink`, stepped once a frame on a worker and uploaded as a 128 × 32 `FORMAT_RF` texture in AudioLink's
   layout. A frame whose step is still running skips it and owes its seconds to the next. With no such avatar
-  nothing is captured or stepped. No material draws its terms yet.
+  nothing is captured or stepped.
 
 ### PhysBones and gripping
 
@@ -409,14 +408,14 @@ its velocity and the seed of its spread, from which each game throws the same ha
 
 Every host announces itself on the local network once a second: a UDP broadcast on ports
 7469–7472 carrying its game port (7480 and up), a random key, its built-in avatar, its colour,
-and the hash of the player's own VRM if they wear one. Anyone who connects over TCP to the
+and the hash of the player's own avatar file if they wear one. Anyone who connects over TCP to the
 game's port number gets that file (its length, then its bytes), the same file every player who
 joins gets anyway, so the wheel shows it before anyone joins: a game hearing a hash it lacks
 fetches the file, at most two at a time, reads it on a worker thread like a joined player's,
 and keeps it only if its hash is the one the beacon named.
 Hold the inventory wheel and reach on into its hand mirror or gate: either becomes the
-style tool's dial (design.md, "Avatar choice"). The mirror's dial holds the built-in
-figures and the loaded VRMs; letting go on one wears it and updates every peer. The gate's
+style tool's dial. The mirror's dial holds the built-in
+figures and the loaded files; letting go on one wears it and updates every peer. The gate's
 holds your own cairn and the nearby hosts in their avatars, with names and Steam pictures
 where available, all on one ring; letting go on a host joins it, on the cairn while
 visiting goes home. Changing tools or teleporting closes the dial and joins nothing.
@@ -481,16 +480,16 @@ two through eight supported):
    a custom VRM 1.0 avatar.
 2. Both build walls, houses, plants, paths, ground and a pond, and exercise deletion,
    undo, redo and edits to each other's builds.
-3. The pair samples ten seconds of settled co-op before any late joiner starts.
+3. The pair samples settled co-op before any late joiner starts.
 4. N-2 players join late with custom VRM 0.x/1.0 files. Each builds and undoes its own
    wall, in command order. Every player waits for all avatars to load before another
-   ten-second sample of the same settled garden.
+   sample of the same settled garden.
 5. Every player records its garden and all remote avatar hashes. Nobody leaves until
    every view and cost sample exists; the visitor then goes home and records its own
    garden. A script error, a player losing the garden it visits, a failed check, or a
    stretch in which no player takes a step while together they spend `QUIET_CPU`
-   CPU-seconds fails the run. There are no retries and no wall-clock limit: a loaded
-   machine only makes the run slower.
+   CPU-seconds fails the run. There are no retries, and only quitting has a wall-clock limit
+   (`EXIT_HANG`): a loaded machine makes the rest slower.
 
 The JSON gestures in `demo/coop-host.json` and `demo/coop-join.json` supply the initial
 building sequence through their first digest. `scripts/coop.py` supplies the N-player
@@ -518,7 +517,7 @@ covers its controls, its hands' pose and that none of its controls sends an edit
 
 Each remote player costs one avatar pose a frame, as their avatar follows their latest pose
 packet, and on the host the relaying of their packets; networking otherwise adds only reading
-sockets and sending one pose packet every other frame. Each remote player adds about seven
+sockets and sending one pose packet every `Session.POSE_EVERY` seconds. Each remote player adds about seven
 small draw calls and a few hundred triangles. On a Quest 2, eight figures posed every frame in the meadow (`demo/avatar-cost.json`
 under `scripts/bench.sh OUT --android`, its figures step timing each figure's pose on the main thread) cost, per avatar
 pose, 179.3 µs for a built-in avatar standing and 174.8 µs lying and sitting in turn, a pose change every 1.2 s with
@@ -731,7 +730,8 @@ its clips can show, hide and recolour. The game gives the core the avatar's root
 addon draws the particles; the wearer's eyes see their own avatar's particles but those its head emits. The scene buffer
 holds the square root of linear light (`scripts/engine.patch`), so `project.godot` sets
 `avatar_workshop/rendering/square_root_scene_buffer` and blended materials fit UniVRM's linear mix instead of mixing
-square roots. Avatar selection, networking, tracked poses, the fallback materials' lighting and quality policy stay in
+square roots. `Look` gives the toon materials the sky's mean as their ambient light, which they cap and layer with the
+sun's. Avatar selection, networking, tracked poses, the fallback materials' lighting and quality policy stay in
 the game.
 
 `game/addons/avatar_workshop/source.json` pins the upstream commit and its archive's SHA256, from which
@@ -742,4 +742,4 @@ three-vrm and UniVRM notices they carry, the AudioLink notice of the core's Audi
 texts and the fixture `unity-synthetic.glb`, which holds every PhysBone, constraint, contact and menu control kind.
 To update, copy every file of the new commit's `addons/avatar_workshop` the scene builder reaches, update the commit
 and hashes, then run `scripts/test.sh`; its pin check rejects local edits to upstream files. Make runtime changes
-upstream first. All five licence texts ship beside the runtime.
+upstream first. Its licence texts ship beside the runtime.

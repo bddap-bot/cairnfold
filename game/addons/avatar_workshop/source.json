@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/bddap-bot/avatar-workshop",
-  "commit": "54b1632cab2dfed1dfaa56e094017ba04e890baf",
-  "archive_sha256": "e8d7b04e42eab63b34869667cecc4fe5d9be8e432f556f40d2201473137f8fd3",
+  "commit": "f87070c46ab1c5c3ba9237031ce3c5b626777f26",
+  "archive_sha256": "d2897f108bae18f442278e78e95cd9e08d647c9f2b2e6a7dae3669939940876f",
   "license": "MIT OR Apache-2.0",
   "files": {
     "LICENSE-AudioLink": {
@@ -26,11 +26,19 @@
     },
     "avatar_scene.gd": {
       "source": "addons/avatar_workshop/avatar_scene.gd",
-      "sha256": "0790f7ff9ea3ee893f0a859adf7e5acadd1aff0890571a372b2170e02481638e"
+      "sha256": "9dacb1e8a25dc3753b0b0e5ccda72d8712010e744f95f0074391f6034b296162"
     },
     "avatar_scene.gd.uid": {
       "source": "addons/avatar_workshop/avatar_scene.gd.uid",
       "sha256": "0d945f7fe1b5585f3fc9de89a555825052d710ec7a94ec55010a9f2267526016"
+    },
+    "liltoon.gdshaderinc": {
+      "source": "addons/avatar_workshop/liltoon.gdshaderinc",
+      "sha256": "9a08ece80178b8fbde53a5a9a9623765d287a1ffbfb92b5e130790d472794927"
+    },
+    "liltoon.gdshaderinc.uid": {
+      "source": "addons/avatar_workshop/liltoon.gdshaderinc.uid",
+      "sha256": "a43b037ff122bcd77668b42354bbec2bea4830d66451357f26c73f4785633297"
     },
     "mtoon.gd": {
       "source": "addons/avatar_workshop/mtoon.gd",
@@ -66,7 +74,7 @@
     },
     "render_state.gd": {
       "source": "addons/avatar_workshop/render_state.gd",
-      "sha256": "930c90d8469e4dd8a8ddc763d9a2ba53db1c662bf730aaa1d7213d19c2e34a0a"
+      "sha256": "903362e8956bc22c7814e2c7600df8254dc618ad2dd2df46e7a518e5929cd82e"
     },
     "render_state.gd.uid": {
       "source": "addons/avatar_workshop/render_state.gd.uid",
@@ -106,7 +114,7 @@
     },
     "toon.gd": {
       "source": "addons/avatar_workshop/toon.gd",
-      "sha256": "744daad3e43212b14f69118abb00f894600b367bb9306723b87674e5e5aba615"
+      "sha256": "62cf4a8a6323703b843016371e7fca2772b528e511be396f4a430c71bf675640"
     },
     "toon.gd.uid": {
       "source": "addons/avatar_workshop/toon.gd.uid",
@@ -114,7 +122,7 @@
     },
     "toon.gdshaderinc": {
       "source": "addons/avatar_workshop/toon.gdshaderinc",
-      "sha256": "e332efe5e8244c206cac6e6681d69a471679043452a6c05e8b3f30e2cab6a0fe"
+      "sha256": "8d1bdf52d684d7317a5e12c4eb37b391ea7b2fc9d7b951b4197f8a93c6bfaaa0"
     },
     "toon.gdshaderinc.uid": {
       "source": "addons/avatar_workshop/toon.gdshaderinc.uid",
@@ -163,6 +171,10 @@
     "LICENSE-lilToon": {
       "source": "addons/avatar_workshop/LICENSE-lilToon",
       "sha256": "7ca2e241979e77241d90ce5c122dc2f5128881ed5af3538eb9aa1e61f35d2660"
+    },
+    "LICENSE-hash-without-sine": {
+      "source": "addons/avatar_workshop/LICENSE-hash-without-sine",
+      "sha256": "06c8272531fcc03d78cde7db6517fb9205d7506c2460ba2f7ef38a89a21b2029"
     },
     "reference.gd": {
       "source": "addons/avatar_workshop/reference.gd",
