@@ -6,6 +6,8 @@ extends RefCounted
 ## Every headset is held to the weakest: the Quest 2.
 const REFRESH_HZ := 72.0
 const FLAT_HZ := 60.0
+## The longest frame from the first avatar's arrival on.
+const ARRIVAL_MS := 100.0
 ## Per eye, in pixels: the glass's aspect, a pixel about a Quest 2 pixel from a step away.
 const MIRROR_VIEW := Vector2i(448, 672)
 ## Fixed so raising terrain cannot multiply a path's geometry.
@@ -85,7 +87,7 @@ static func line_ms() -> float:
 
 
 static func info() -> Dictionary:
-	return {"refresh_hz": REFRESH_HZ, "gpu_ms": line_ms(), "flat_hz": FLAT_HZ}
+	return {"refresh_hz": REFRESH_HZ, "gpu_ms": line_ms(), "flat_hz": FLAT_HZ, "arrival_ms": ARRIVAL_MS}
 
 
 static func cell(p: Vector3) -> Vector2i:

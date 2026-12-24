@@ -13,12 +13,21 @@ const FILES: Array[String] = ["glb", "vrm"]
 const FIXTURE := "res://addons/avatar_workshop/unity-synthetic.glb"
 ## The quality key of `bespoke()`, apart from the fixture's own.
 const BESPOKE := FIXTURE + "#bespoke"
-## A Quest 2 read held up to 19.5 bytes a file byte, the low-memory killer taking background apps but never the game.
-## Decoded pixels cost time, not memory, so they set no floor (docs/multiplayer.md, "Limits").
+## Two Quest 2 reads of a 94 MiB file ran with the low-memory killer taking background apps but never the game.
+## The pixels decoded in all cost time, not memory, so they set no floor (docs/multiplayer.md, "Limits").
 const FLOOR_BYTES := 100 << 20
 ## Past the core's catch-up limit, a quarter second, so its PhysBones start afresh where the body stands.
 const RESTART_S := 1.0
-const READ_BYTES_PER_BYTE := 20
+## What a read holds at its peak for each byte or count its header gives (`needs`), fitted over the reference corpus as
+## scripts/read_peaks.py measures it (docs/multiplayer.md, "Limits").
+const READ_BASE := 170 << 20
+const READ_PER_BYTE := 3.0
+const READ_PER_JSON_BYTE := 42.0
+const READ_PER_TEXTURE_BYTE := 2.65
+const READ_PER_WIDEST_PIXEL := 27.0
+const READ_PER_VERTEX := 150.0
+const READ_PER_BLENDED_VERTEX := 40.0
+## What a read leaves available.
 const READ_LOW := 512 << 20
 ## What a Quest 2's game and seven heavy avatars need besides textures: it leaves each the 8.4 million texels seven ran
 ## at, not the twice that which ran out of memory (docs/multiplayer.md, "Limits").
@@ -26,22 +35,20 @@ const MEMORY_FLOOR := 1700 << 20
 ## The most a wheel figure's textures hold, mipmaps included: the dial draws it a few centimetres tall, and every file
 ## in the folder holds one.
 const FIGURE_TEXTURE_BYTES := 4 << 20
-## Every device reads this many images and blend shapes over this many vertices in all; what a file holds past them is
-## charged to its read beside its bytes (Avatar.admits), since a small file can name far more of either than its bytes
-## weigh. An image takes a GPU allocation's 64 KiB however small; a blended vertex the renderer's 20 bytes and the
-## parsed positions' and normals' 24.
+## The floors beside FLOOR_BYTES (`within_floors`): the widest image a Quest 2 decoded behind MEMORY_FLOOR, and no fewer
+## JSON bytes and vertices than any corpus avatar of FLOOR_BYTES holds.
+const FLOOR_JSON_BYTES := 16 << 20
 const FLOOR_IMAGES := 256
+const FLOOR_IMAGE_PIXELS := 4096 * 4096
+const FLOOR_VERTICES := 1000000
+const FLOOR_BLENDED_VERTICES := 12000000
+## A GPU allocation, however small the image.
 const IMAGE_BYTES := 64 << 10
-const FLOOR_BLEND_VERTICES := 4000000
-const BLEND_VERTEX_BYTES := 44
 ## The pixels a file may have decoded in all, on any device: a blank 4096 px square is 16 KB of file and a seventh of a
 ## second of a worker's time, so without it a small file of them holds the reader for hours.
 const MAX_DECODE_PIXELS := 256 * 4096 * 4096
 ## WebP's widest, within a GPU texture's 16384 px; the memory budget, not this, sets the side each is held at.
 const MAX_IMAGE_SIDE := 16383
-## The widest image the Quest 2 decoded behind MEMORY_FLOOR. A wider one is whole in memory before it shrinks, so its
-## RGBA bytes are charged to the read beside the file's (Avatar.admits; docs/multiplayer.md, "Limits").
-const UNGATED_DECODE_PIXELS := 4096 * 4096
 ## A creator's fallback for `name.glb` or `name.vrm` is `name.fallback.glb` or `name.fallback.vrm` beside it.
 const FALLBACK := ".fallback"
 ## Every figure standing for someone but the wearer.
@@ -351,12 +358,6 @@ static func built_in(i: int) -> Worn:
 	return _built_in[path]
 
 
-static func _too_heavy(size: int, room: int, wide := 0) -> String:
-	if wide > 0:
-		return "%.1f MB with %.0f MB of images and blend shapes past the floors needs %.0f MB, %.0f MB is available" % [size / 1048576.0, wide / 1048576.0, memory_to_read(weight(size), wide) / 1048576.0, room / 1048576.0]
-	return "%.1f MB is past what %.0f MB of memory reads" % [size / 1048576.0, room / 1048576.0]
-
-
 static func trace_import(operation: String) -> void:
 	if on_import.is_valid():
 		on_import.call(operation)
@@ -405,38 +406,37 @@ static func unread(f: FileAccess, length: int, available: int) -> String:
 		return "it did not open: %s" % error_string(FileAccess.get_open_error())
 	if length == 0:
 		return "it is empty"
-	if not admits(weight(length), 0, available - _reading):
-		return _too_heavy(length, available - _reading)
+	if length > max_bytes(available - _reading):
+		return "%.1f MB is past the %.1f MB the memory reads" % [length / 1048576.0, max_bytes(available - _reading) / 1048576.0]
 	return ""
 
 
-static func reads(available: int) -> float:
-	return maxf(1.0, float(available - READ_LOW) / (READ_BYTES_PER_BYTE * FLOOR_BYTES))
+## The longest file any header lets this device read.
+static func max_bytes(available := available_memory()) -> int:
+	return maxi(FLOOR_BYTES, int((available - READ_LOW - READ_BASE) / READ_PER_BYTE))
 
 
-static func weight(size: int) -> float:
-	return float(size) / FLOOR_BYTES
+## What reading a file within `budget` bytes of textures holds at its peak.
+static func needs(header: AvatarImport.Header, budget: int) -> int:
+	var widest := 0
+	for size in header.images:
+		widest = maxi(widest, size.x * size.y)
+	var textures := whole_textures(header.images)
+	textures /= shrink_for(textures, budget) ** 2
+	var sum := READ_BASE + READ_PER_BYTE * header.file_bytes + READ_PER_JSON_BYTE * header.json_bytes
+	sum += READ_PER_TEXTURE_BYTE * (textures + IMAGE_BYTES * header.images.size()) + READ_PER_WIDEST_PIXEL * widest
+	sum += READ_PER_VERTEX * header.vertices + READ_PER_BLENDED_VERTEX * header.blended_vertices
+	return int(minf(sum, 1 << 60))
 
 
-static func max_bytes() -> int:
-	return int(reads(available_memory()) * FLOOR_BYTES)
+static func whole_textures(images: Array[Vector2i]) -> int:
+	return AvatarImport.pixels(images) * 4 * 4 / 3
 
 
-static func memory_to_read(weight: float, wide := 0) -> int:
-	return ceili(weight * READ_BYTES_PER_BYTE * FLOOR_BYTES) + wide + READ_LOW
-
-
-## On a Quest 2 with no check on wide images, reads decoding one 10496 px square fell from 0.84-0.91 GB available to
-## lows of 0.11-0.15 GB, and ones decoding a 12544 px square to 0-36 MB with frames of up to 1.3 s, the low-memory
-## killer taking the XR runtime in one of three runs.
-static func admits(weight: float, wide: int, room: int) -> bool:
-	return (wide == 0 and weight <= 1.0) or memory_to_read(weight, wide) <= room
-
-
-static func wide_bytes(sizes: Array[Vector2i]) -> int:
-	var wide: Array[Vector2i] = []
-	wide.assign(sizes.filter(func(size: Vector2i) -> bool: return size.x * size.y > UNGATED_DECODE_PIXELS))
-	return AvatarImport.pixels(wide) * 4
+## Every device reads a file within these, whatever memory it reports: a Quest 2 reports too little for files it reads.
+## `together`: the file's bytes and those of the fallback read beside it.
+static func within_floors(header: AvatarImport.Header, together: int) -> bool:
+	return maxi(together, header.file_bytes) <= FLOOR_BYTES and header.json_bytes <= FLOOR_JSON_BYTES and header.vertices <= FLOOR_VERTICES and header.blended_vertices <= FLOOR_BLENDED_VERTICES and header.images.size() <= FLOOR_IMAGES and not header.images.any(func(size: Vector2i) -> bool: return size.x * size.y > FLOOR_IMAGE_PIXELS)
 
 
 static func texture_budget() -> int:
@@ -532,11 +532,11 @@ static func split(bytes: PackedByteArray) -> Array[PackedByteArray]:
 ## the file itself is not read, its fallback is read alone and stands for it.
 static func read(bytes: PackedByteArray, available := available_memory(), budget := texture_budget(), fallback := false) -> Worn:
 	var parts := split(bytes)
-	var look := _read(parts[0], available, budget, weight((bytes if fallback else parts[0]).size()))
+	var look := _read(parts[0], available, budget, bytes.size() if fallback else parts[0].size())
 	if parts.size() == 1 or not fallback:
 		return look
 	var left := available - (look.texture_bytes + parts[0].size() if look != null else 0)
-	var back := _read(parts[1], left, maxi(budget - (look.texture_bytes if look != null else 0), FIGURE_TEXTURE_BYTES), weight(bytes.size() if look != null else parts[1].size()))
+	var back := _read(parts[1], left, maxi(budget - (look.texture_bytes if look != null else 0), FIGURE_TEXTURE_BYTES), bytes.size() if look != null else parts[1].size())
 	if back != null:
 		back.part = FALLBACK
 	if look == null:
@@ -545,22 +545,22 @@ static func read(bytes: PackedByteArray, available := available_memory(), budget
 	return look
 
 
-## `heavy`: the weight (`weight`) the read is gated at.
-static func _read(bytes: PackedByteArray, available: int, budget: int, heavy: float) -> Worn:
+static func _read(bytes: PackedByteArray, available: int, budget: int, together: int) -> Worn:
 	var held := [0]
-	# Called again once the images are measured, before any decodes: the read then holds their wide bytes too.
-	var hold := func(wide: int) -> bool:
+	var hold := func(header: AvatarImport.Header) -> bool:
+		var need := needs(header, budget)
 		_reading_lock.lock()
 		var room: int = available - _reading + held[0]
-		var admitted := admits(heavy, wide, room)
+		var admitted := within_floors(header, together) or need + READ_LOW <= room
 		if admitted:
-			_reading += memory_to_read(heavy, wide) - READ_LOW - held[0]
-			held[0] = memory_to_read(heavy, wide) - READ_LOW
+			_reading += need - held[0]
+			held[0] = need
 		_reading_lock.unlock()
 		if not admitted:
-			print("avatar: refused: " + _too_heavy(bytes.size(), room, wide))
+			print("avatar: refused: %.1f MB needs %.0f MB of memory to read, %.0f MB is available" % [bytes.size() / 1048576.0, (need + READ_LOW) / 1048576.0, room / 1048576.0])
 		return admitted
-	if not hold.call(0):
+	# Its lengths first, since parsing the JSON is itself most of a small file's read.
+	if not hold.call(AvatarImport.Header.new(bytes)):
 		return null
 	var start := Time.get_ticks_usec()
 	var look := _look_of(bytes, hold, budget)
@@ -574,31 +574,31 @@ static func _read(bytes: PackedByteArray, available: int, budget: int, heavy: fl
 
 static func _look_of(bytes: PackedByteArray, hold: Callable, budget: int) -> Worn:
 	trace_import("convert")
-	var model: Variant = AvatarModel.read(bytes)
-	if model is String:
-		print("avatar: refused: " + model)
+	var header := AvatarImport.header(bytes)
+	var images := header.images
+	if header.refused != "":
+		print("avatar: refused: " + header.refused)
 		return null
-	var glb: PackedByteArray = (model as AvatarModel).glb()
-	var images := AvatarImport.images(glb)
 	if images.any(func(size: Vector2i) -> bool: return maxi(size.x, size.y) > MAX_IMAGE_SIDE):
 		print("avatar: refused: an image wider than %d" % MAX_IMAGE_SIDE)
 		return null
 	if AvatarImport.pixels(images) > MAX_DECODE_PIXELS:
 		print("avatar: refused: %d Mpx of images, past %d" % [AvatarImport.pixels(images) / 1000000, MAX_DECODE_PIXELS / 1000000])
 		return null
-	var past := wide_bytes(images) + maxi(images.size() - FLOOR_IMAGES, 0) * IMAGE_BYTES
-	if past > 0 and not hold.call(past):
+	if not hold.call(header):
 		return null
-	var held := AvatarImport.pixels(images) * 4 * 4 / 3
+	var model: Variant = AvatarModel.read(bytes)
+	if model is String:
+		print("avatar: refused: " + model)
+		return null
+	var held := whole_textures(images)
 	var shrink := shrink_for(held, budget)
 	var decoded := [0]
 	# Each image decoded must be the one measured in its place, or the memory held would be another file's.
 	var fits := func(size: Vector2i) -> bool:
 		decoded[0] += 1
 		return decoded[0] <= images.size() and size == images[decoded[0] - 1]
-	var blends := func(vertices: int) -> bool:
-		return vertices <= FLOOR_BLEND_VERTICES or hold.call(past + (vertices - FLOOR_BLEND_VERTICES) * BLEND_VERTEX_BYTES)
-	var state := AvatarImport.state(fits, func(img: Image) -> void: scale_down(img, shrink), blends)
+	var state := AvatarImport.state(fits, func(img: Image) -> void: scale_down(img, shrink))
 	trace_import("pack")
 	var packed := AvatarScene.pack(model, state)
 	var why: String = packed.get("error", AvatarImport.refused(state))

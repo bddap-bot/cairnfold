@@ -170,8 +170,8 @@ func _process(delta: float) -> void:
 		tally(_by_activity, tag, elapsed * 1000.0, late, cpu_ms, gpu_ms)
 	if not _stalls.is_empty() and not _stalls[-1].has("main_after_ms"):
 		_stalls[-1].main_after_ms = rounded_split(split)
-	if elapsed * 1000.0 > STALL_MS and _stalls.size() < STALLS_A_SECOND:
-		_stalls.append({"ms": snappedf(elapsed * 1000.0, 0.1), "tags": tags, "main_ms": rounded_split(split),
+	if elapsed * 1000.0 > STALL_MS:
+		_keep_stall({"ms": snappedf(elapsed * 1000.0, 0.1), "tags": tags, "main_ms": rounded_split(split),
 			"compiled": [compiled.x - _compiled.x, compiled.y - _compiled.y], "notes": _notes.duplicate()})
 	_notes.clear()
 	_compiled = compiled
@@ -403,12 +403,19 @@ static func memory_mb() -> Dictionary:
 	var mb := {"textures": snappedf(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / MIB, 0.1),
 		"buffers": snappedf(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / MIB, 0.1),
 		"video": snappedf(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / MIB, 0.1)}
-	var status := FileAccess.open("/proc/self/status", FileAccess.READ)
-	if status != null:
-		for line in status.get_buffer(1 << 14).get_string_from_utf8().split("\n"):
-			if line.begins_with("VmRSS:"):
-				mb.resident = snappedf(line.to_int() / 1024.0, 0.1)
+	var resident := status_bytes("VmRSS")
+	if resident >= 0:
+		mb.resident = snappedf(resident / MIB, 0.1)
 	return mb
+
+
+## The figure Linux keeps of this process under `key`, or -1.
+static func status_bytes(key: String) -> int:
+	var status := FileAccess.open("/proc/self/status", FileAccess.READ)
+	for line in status.get_buffer(1 << 14).get_string_from_utf8().split("\n") if status != null else PackedStringArray():
+		if line.begins_with(key + ":"):
+			return line.to_int() * 1024
+	return -1
 
 
 static func _compilations() -> Vector2i:
@@ -603,6 +610,13 @@ static func main_split(times_s: Dictionary) -> Dictionary:
 
 static func main_work_ms(split: Dictionary) -> float:
 	return split.physics + split.scripts + split.sync + split.draw
+
+
+## The longest STALLS_A_SECOND a second, in their order.
+func _keep_stall(stall: Dictionary) -> void:
+	_stalls.append(stall)
+	if _stalls.size() > STALLS_A_SECOND:
+		_stalls.erase(_stalls.reduce(func(least: Dictionary, s: Dictionary) -> Dictionary: return s if s.ms < least.ms else least))
 
 
 static func rounded_split(split: Dictionary) -> Dictionary:

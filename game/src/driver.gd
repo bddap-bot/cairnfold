@@ -1485,12 +1485,7 @@ func _figures(s: Dictionary) -> void:
 	for i in s.spots.size():
 		var at: Array = s.spots[i]
 		if path and (s.get("apart", false) or i == 0):
-			var result := {}
-			var bytes := Avatar.bespoke() if bespoke else PackedByteArray()
-			main.session._read(bytes, "" if bespoke else (path if path.is_absolute_path() else Main.player_path(path)), func(_hash: String, _bytes: PackedByteArray, loaded: Avatar.Worn) -> void: result.scene = loaded, 0, Avatar.texture_budget(), 0, false, true)
-			while not result.has("scene"):
-				await get_tree().process_frame
-			scene = result.scene
+			scene = (await _file_read(Avatar.bespoke() if bespoke else PackedByteArray(), "" if bespoke else (path if path.is_absolute_path() else Main.player_path(path)), false)).scene
 			if scene == null:
 				print("figures: %s was not read as an avatar, so its figures stand as built-ins, as its player would" % path)
 				scene = Avatar.built_in(0)
@@ -2336,17 +2331,25 @@ static func daubs(n: int) -> Array:
 	return out
 
 
+## `bytes`, or the file at `path`, read as the game reads a player's, `own` as the wearer's.
+func _file_read(bytes: PackedByteArray, path: String, own: bool) -> Dictionary:
+	var out := {}
+	main.session._read(bytes, path, func(key: String, taken: PackedByteArray, scene: Avatar.Worn) -> void: out.merge({"key": key, "bytes": taken, "scene": scene}), 0, Avatar.texture_budget(), 0, own, true)
+	while out.is_empty():
+		await main.get_tree().process_frame
+	return out
+
+
 ## With `unread` "built-in", a file this device cannot read leaves its player in the built-in body, as the game does.
 func _wear(s: Dictionary) -> void:
-	var bytes := Avatar.file_bytes(s.file) if s.has("file") else PackedByteArray()
-	var scene := Avatar.read(bytes, Avatar.available_memory(), Avatar.texture_budget(), true) if not bytes.is_empty() else null
-	if s.has("file") and scene == null:
+	var read: Dictionary = await _file_read(PackedByteArray(), s.file, true) if s.has("file") else {"key": "", "bytes": PackedByteArray(), "scene": null}
+	if s.has("file") and read.scene == null:
 		if s.get("unread") == "built-in":
 			print("driver: %s was not read as an avatar, so its player stands as a built-in" % s.file)
 		else:
 			_fail("%s was not read as an avatar" % s.file)
 		return
-	main.session.put_on.call_deferred(scene, Session.sha256(bytes) if s.has("file") else "", bytes, int(s.get("avatar", 0)), Color(s.get("tint", "#d9824b")))
+	main.session.put_on.call_deferred(read.scene, read.key, read.bytes, int(s.get("avatar", 0)), Color(s.get("tint", "#d9824b")))
 	await _frames(2)
 
 

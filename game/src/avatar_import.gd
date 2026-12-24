@@ -6,13 +6,18 @@ extends GLTFDocumentExtension
 ## the game's own and passes untouched.
 
 const PNG := [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
+## A read holds this many indices in the bytes one vertex takes it.
+const INDICES_A_VERTEX := 16
+## A matrix of floats, glTF's largest element.
+const MOST_ELEMENT_BYTES := 64
+## An image's size stands within these, past a JPEG's profile and previews.
+const IMAGE_HEAD := 16 << 20
 static var _registered := false
 static var _lock := Mutex.new()
 
 
-## A state for AvatarScene.pack: `fits` answers an image's undecoded size, `image` may change each decoded one, `blends`
-## answers how many vertices its blend shapes move in all.
-static func state(fits: Callable, image: Callable, blends: Callable = func(_vertices: int) -> bool: return true) -> GLTFState:
+## A state for AvatarScene.pack: `fits` answers an image's undecoded size, `image` may change each decoded one.
+static func state(fits: Callable, image: Callable) -> GLTFState:
 	_lock.lock()
 	if not _registered:
 		# Ahead of Godot's own: skins compact before their meshes are converted, and images are measured before any
@@ -24,7 +29,6 @@ static func state(fits: Callable, image: Callable, blends: Callable = func(_vert
 	var s := GLTFState.new()
 	s.set_additional_data(&"avatar_fits", fits)
 	s.set_additional_data(&"avatar_image", image)
-	s.set_additional_data(&"avatar_blends", blends)
 	s.set_additional_data(&"avatar_refused", "")
 	s.set_additional_data(&"avatar_image_at", 0)
 	s.set_additional_data(&"avatar_means", [])
@@ -77,18 +81,13 @@ class Images extends GLTFDocumentExtension:
 func _import_post_parse(s: GLTFState) -> Error:
 	if not s.get_additional_data(&"avatar_fits") is Callable:
 		return OK
-	var blended := 0
 	for gm in s.get_meshes():
-		for i in gm.mesh.get_surface_count():
-			blended += gm.mesh.get_blend_shape_count() * (gm.mesh.get_surface_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		if gm.mesh.get_surface_count() > RenderingServer.MAX_MESH_SURFACES:
 			s.set_additional_data(&"avatar_refused", "a mesh of %d materials, past the %d one mesh draws" % [gm.mesh.get_surface_count(), RenderingServer.MAX_MESH_SURFACES])
 	var images: Variant = s.json.get("images", [])
 	var measured: int = s.get_additional_data(&"avatar_image_at")
 	if images is Array and measured < (images as Array).size() and refused(s) == "":
 		s.set_additional_data(&"avatar_refused", "image %d decoded where it was not measured" % measured)
-	if refused(s) == "" and not (s.get_additional_data(&"avatar_blends") as Callable).call(blended):
-		s.set_additional_data(&"avatar_refused", "blend shapes over %d vertices, past what the memory holds" % blended)
 	for m in s.get_materials():
 		if m is BaseMaterial3D:
 			_in_garden(m)
@@ -190,24 +189,92 @@ static func plain(m: BaseMaterial3D) -> void:
 	m.emission_texture = null
 
 
-## Every image's size from its header, zero for one outside the file's own binary chunk.
-static func images(glb: PackedByteArray) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	if glb.size() < 28:
+## What a file's header says its read will hold. Unparsed it knows its two lengths, and `header` fills the rest: every
+## image's size from that image's own header, zero for one with none or outside the file's binary chunk.
+class Header:
+	var file_bytes := 0
+	var json_bytes := 0
+	var images: Array[Vector2i] = []
+	var vertices := 0
+	var blended_vertices := 0
+	var refused := ""
+
+	func _init(glb: PackedByteArray) -> void:
+		file_bytes = glb.size()
+		json_bytes = mini(glb.decode_u32(12), file_bytes) if file_bytes >= 28 else 0
+
+
+static func header(glb: PackedByteArray) -> Header:
+	var out := Header.new(glb)
+	var json: Variant = JSON.parse_string(glb.slice(20, 20 + out.json_bytes).get_string_from_utf8()) if out.json_bytes > 0 else null
+	if not json is Dictionary:
 		return out
-	var json_size := glb.decode_u32(12)
-	var json: Variant = JSON.parse_string(glb.slice(20, 20 + json_size).get_string_from_utf8())
-	if not json is Dictionary or not json.get("images") is Array or not json.get("bufferViews") is Array:
+	var views := _list(json, "bufferViews")
+	for image: Variant in _list(json, "images"):
+		var view: Variant = _at(views, image.get("bufferView")) if image is Dictionary else null
+		var measured := Vector2i.ZERO
+		if view is Dictionary and _number(view.get("buffer", 0.0), -1, 1, -1) == 0:
+			var at := 28 + out.json_bytes + int(_number(view.get("byteOffset", 0), 0, glb.size(), 0))
+			measured = image_size(glb.slice(at, at + mini(IMAGE_HEAD, int(_number(view.get("byteLength", 0), 0, glb.size(), 0)))))
+		out.images.append(measured)
+	# A count past the file's bytes is no file's own, and would hold memory by itself.
+	var accessors := _list(json, "accessors")
+	var counts := accessors.map(func(a: Variant) -> int: return int(_number(a.get("count"), 0, out.file_bytes, -1)) if a is Dictionary else -1)
+	if -1 in counts:
+		out.refused = "accessor %d counts more than the file holds" % counts.find(-1)
 		return out
-	var views: Array = json.bufferViews
-	for image: Variant in json.images:
-		var view: Variant = image.get("bufferView") if image is Dictionary else null
-		var size := Vector2i.ZERO
-		if (view is float or view is int) and view >= 0 and view < views.size() and views[int(view)] is Dictionary and _number(views[int(view)].get("buffer", 0.0), -1, 1, -1) == 0:
-			var at := 28 + json_size + int(_number(views[int(view)].get("byteOffset", 0), 0, glb.size(), 0))
-			size = image_size(glb.slice(at, at + int(_number(views[int(view)].get("byteLength", 0), 0, glb.size(), 0))))
-		out.append(size)
+	for mesh: Variant in _list(json, "meshes"):
+		for prim: Variant in _list(mesh, "primitives"):
+			var attributes: Variant = prim.get("attributes") if prim is Dictionary else null
+			var longest := 0
+			for of: Variant in attributes.values() if attributes is Dictionary else []:
+				longest = maxi(longest, _counted(counts, of, out))
+			# Godot keeps the vertices a surface's indices name, and one corpus avatar's parts share accessors of far more.
+			var kept := longest
+			if prim is Dictionary and prim.has("indices"):
+				var indices := _counted(counts, prim.indices, out)
+				if out.refused == "" and str(accessors[int(prim.indices)].get("type")) != "SCALAR":
+					out.refused = "a mesh's indices are not scalars"
+				kept = mini(longest, indices)
+				longest = maxi(longest, indices / INDICES_A_VERTEX)
+			out.vertices += longest
+			for target: Variant in _list(prim, "targets"):
+				out.blended_vertices += kept
+				for of: Variant in target.values() if target is Dictionary else []:
+					if _counted(counts, of, out) > longest:
+						out.refused = "a blend shape moves more vertices than its surface has"
+			for of: Variant in (attributes.values() if attributes is Dictionary else []) + [prim.get("indices") if prim is Dictionary else null]:
+				out.file_bytes += _zeros(accessors, counts, views, of)
+	for skin: Variant in _list(json, "skins"):
+		out.file_bytes += _zeros(accessors, counts, views, skin.get("inverseBindMatrices") if skin is Dictionary else null)
+	for animation: Variant in _list(json, "animations"):
+		for sampler: Variant in _list(animation, "samplers"):
+			for of: String in ["input", "output"]:
+				out.file_bytes += _zeros(accessors, counts, views, sampler.get(of) if sampler is Dictionary else null)
 	return out
+
+
+## What Godot makes of accessor `i` where the file holds no bytes of it: zeros, at each use. A blend shape's sparse ones
+## weigh as its vertices.
+static func _zeros(accessors: Array, counts: Array, views: Array, i: Variant) -> int:
+	var a: Variant = _at(accessors, i)
+	return counts[int(i)] * MOST_ELEMENT_BYTES if a != null and _at(views, a.get("bufferView")) == null else 0
+
+
+static func _counted(counts: Array, accessor: Variant, header: Header) -> int:
+	var count: Variant = _at(counts, accessor)
+	if count == null:
+		header.refused = "a mesh names accessor %s of %d" % [accessor, counts.size()]
+	return count if count != null else 0
+
+
+static func _list(of: Variant, key: String) -> Array:
+	var list: Variant = of.get(key) if of is Dictionary else null
+	return list if list is Array else []
+
+
+static func _at(list: Array, i: Variant) -> Variant:
+	return list[int(i)] if (i is float or i is int) and i >= 0 and i < list.size() else null
 
 
 static func _number(x: Variant, low: float, high: float, otherwise: float) -> float:
@@ -223,7 +290,8 @@ static func pixels(sizes: Array[Vector2i]) -> int:
 
 static func image_size(d: PackedByteArray) -> Vector2i:
 	if d.size() >= 24 and Array(d.slice(0, 8)) == PNG and d.slice(12, 16).get_string_from_ascii() == "IHDR":
-		return Vector2i(_u16(d, 16) << 16 | _u16(d, 18), _u16(d, 20) << 16 | _u16(d, 22))
+		var size := Vector2i(_u16(d, 16) << 16 | _u16(d, 18), _u16(d, 20) << 16 | _u16(d, 22))
+		return size if mini(size.x, size.y) > 0 else Vector2i.ZERO
 	if d.size() >= 16 and d.slice(0, 4).get_string_from_ascii() == "RIFF" and d.slice(8, 12).get_string_from_ascii() == "WEBP":
 		match d.slice(12, 16).get_string_from_ascii():
 			"VP8L" when d.size() >= 25:
@@ -237,7 +305,9 @@ static func image_size(d: PackedByteArray) -> Vector2i:
 	if d.size() < 4 or d[0] != 0xFF or d[1] != 0xD8:
 		return Vector2i.ZERO
 	var i := 2
-	while i + 8 < d.size() and d[i] == 0xFF:
+	for segment in 1024:
+		if i + 8 >= d.size() or d[i] != 0xFF:
+			break
 		var marker := d[i + 1]
 		if marker == 0xFF:
 			i += 1

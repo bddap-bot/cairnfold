@@ -316,6 +316,27 @@ class BenchmarkRendering(unittest.TestCase):
             self.assertRegex(result.stdout, r"loading .* 17\.80 holds")
             self.assertEqual(json.loads((out / "record.json").read_text())["phases"]["stalled"]["longest_ms"], 184.6)
 
+    def test_a_crowd_holds_by_its_longest_frame_from_the_first_file_worn_to_the_last_phase(self):
+        def second(label, longest, stalls=()):
+            return {"t": 1.0, "label": label, "p50": 16.7, "p99": 17.0, "max": longest, "late": 0, "draws": 1, "prims": 1, "viewport_gpu_ms": 4.0,
+                    **({"stalls": [{"ms": ms, "main_ms": {"draw": ms}, "notes": [], "compiled": [0, 0]} for ms in stalls]} if stalls else {})}
+        before, after = [second("-", 5000.0, [5000.0])], [second("-", 400.0)]
+        for name, (arriving, between, longest) in {"held": (99.0, 60.0, 99.0), "past as they arrive": (300.0, 60.0, 300.0), "past between phases": (60.0, 101.0, 101.0)}.items():
+            with self.subTest(name), tempfile.TemporaryDirectory(dir=".") as folder:
+                out = Path(folder)
+                seconds = [*before, second("crowd/built-in", 17.0), *before, second("crowd/arriving", arriving, [arriving, 55.0]), second("crowd/facing", 17.0), second("crowd/facing", 17.0),
+                           second("-", between, [between]), second("crowd/away", 17.0), second("crowd/away", 17.0), *after]
+                (out / "metrics.json").write_text(json.dumps({"info": {"flat": True, "budget": {"gpu_ms": 11, "refresh_hz": 72, "flat_hz": 60, "arrival_ms": 100}}, "seconds": seconds}))
+                (out / "stress.json").write_text(json.dumps([{"op": "label", "name": "crowd/arriving", "arriving": True}]))
+                result = report(out, "pc")
+                self.assertEqual(result.returncode, int(longest > 100), result.stderr)
+                record = json.loads((out / "record.json").read_text())
+                self.assertEqual((record["arrival"]["seconds"], record["arrival"]["longest_ms"]), (6, longest))
+                self.assertEqual([s["ms"] for s in record["arrival"]["stalls"]], [longest] if longest > 100 else [])
+                self.assertEqual(list(record["phases"]), ["crowd/built-in", "crowd/facing", "crowd/away"])
+                (out / "stress.json").write_text(json.dumps([{"op": "label", "name": "crowd/coming", "arriving": True}]))
+                self.assertIn("no second of crowd/coming", report(out, "pc").stderr)
+
     def test_a_pc_phase_holds_by_its_longest_frame_and_keeps_how_each_avatar_was_drawn(self):
         drawn = [{"file": name, "own": False, "way": "the file whole", "core_ms": ms} for name, ms in (("a1", 0.3), ("/x/corpus-2.glb", 5.0))]
         second = {"label": "corpus/1", "p50": 16.7, "p99": 16.8, "late": 0, "draws": 1, "prims": 1, "viewport_gpu_ms": 4.0, "context": {"avatars": drawn}}
@@ -360,6 +381,7 @@ class BenchmarkRendering(unittest.TestCase):
                                                    capture_output=True, text=True)
             steps = json.loads(crowd("2").stdout)
             self.assertEqual([s.get("file", s.get("files")) for s in steps if s["op"] in ("wear", "others_wear")], ["corpus:corpus-2.glb", ["corpus:corpus-3.glb"]])
+            self.assertEqual(steps[next(i for i, s in enumerate(steps) if s["op"] == "wear") - 1], {"op": "label", "name": "crowd/arriving", "arriving": True})
             self.assertIn("village", [s["op"] for s in steps])
             self.assertNotEqual(crowd("4").returncode, 0)
 

@@ -17,9 +17,16 @@ PRICED_S = 90
 EYE, FACING, AWAY = [6, 1.65, 0], [26, 1.2, 0], [-14, 1.2, 0]
 
 
+def hold(name: str) -> list[dict]:
+    return [{"op": "label", "name": name}, {"op": "wait", "seconds": HOLD_S}, {"op": "label", "name": "-"}]
+
+
+def capture(name: str) -> dict:
+    return {"op": "capture", "name": name.replace("/", "-")}
+
+
 def phase(name: str) -> list[dict]:
-    return [{"op": "label", "name": name}, {"op": "wait", "seconds": HOLD_S}, {"op": "label", "name": "-"},
-            {"op": "capture", "name": name.replace("/", "-")}]
+    return [*hold(name), capture(name)]
 
 
 def alone(files: list[Path]) -> list[dict]:
@@ -40,8 +47,10 @@ def crowd(files: list[Path], players: int, garden: list[dict]) -> list[dict]:
     worn = [f"corpus:{f.name}" for f in sorted(files, key=lambda f: -f.stat().st_size)[:players]]
     built = garden[:next(i for i, s in enumerate(garden) if s["op"] == "view")]
     return [*built, {"op": "view", "ground": True, "eye": EYE, "at": FACING}, {"op": "wait", "seconds": SETTLE_S}, *phase("crowd/built-in"),
-            {"op": "wear", "file": worn[0], "unread": "built-in"}, {"op": "others_wear", "files": worn[1:]}, {"op": "wait", "seconds": PRICED_S}, *phase("crowd/facing"),
-            {"op": "view", "ground": True, "eye": EYE, "at": AWAY}, {"op": "wait", "seconds": SETTLE_S}, *phase("crowd/away"), {"op": "quit"}]
+            {"op": "label", "name": "crowd/arriving", "arriving": True}, {"op": "wear", "file": worn[0], "unread": "built-in"}, {"op": "others_wear", "files": worn[1:]}, {"op": "wait", "seconds": PRICED_S}, *hold("crowd/facing"),
+            {"op": "view", "ground": True, "eye": EYE, "at": AWAY}, {"op": "wait", "seconds": SETTLE_S}, *phase("crowd/away"),
+            # Taken last: every frame until the last phase ends is the game's own.
+            {"op": "view", "ground": True, "eye": EYE, "at": FACING}, {"op": "wait", "seconds": 2}, capture("crowd/facing"), {"op": "quit"}]
 
 
 def main() -> None:

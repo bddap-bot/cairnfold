@@ -53,6 +53,7 @@ func _run() -> void:
 	_a_folded_hand_reaches_the_skeleton()
 	check(Avatar.read("not a vrm".to_utf8_buffer()) == null, "a file that is not glTF reads as nothing")
 	_read_limits_follow_memory()
+	_a_read_is_weighed_by_its_header()
 	_unread_files_say_why()
 	_images_are_measured_before_decoding()
 	_textures_share_the_texel_limit()
@@ -136,13 +137,13 @@ func _images_are_measured_before_decoding() -> void:
 	check(Avatar.read(_with_images(bytes, [png.call(side, 1), jpg.call(1, side)])) != null, "images at the side limit are read")
 	check(Avatar.read(_with_images(bytes, [png.call(side + 1, 1)])) == null, "a PNG wider than the limit is refused")
 	check(Avatar.read(_with_images(bytes, [jpg.call(1, side + 1)])) == null, "a JPEG taller than the limit is refused")
-	check(Avatar.wide_bytes([Vector2i(4096, 4096), Vector2i(side, 1), Vector2i(4097, 4096), Vector2i(4096, 4097)]) == 2 * 4097 * 4096 * 4, "only images past a 4096 px square's pixels count, each by its RGBA bytes")
 	var wide_file := _with_images(bytes, [png.call(4097, 4096), png.call(4096, 4096)])
-	var needs := Avatar.memory_to_read(Avatar.weight(wide_file.size())) + 4097 * 4096 * 4
-	check(Avatar.read(wide_file, needs - 1) == null and Avatar._reading == 0, "a file decoding an image past a 4096 px square is refused, its hold released, where the memory available does not hold its read and that image's RGBA bytes")
-	check(Avatar.read(wide_file, needs) != null and Avatar._reading == 0, "the same file is read where the memory available holds both, and its hold is released")
+	var budget := Avatar.texture_budget()
+	var needs := _to_read(wide_file, budget)
+	check(Avatar.read(wide_file, needs - 1, budget) == null and Avatar._reading == 0, "a file decoding an image past a 4096 px square is refused, its hold released, where the memory available does not hold its read")
+	check(Avatar.read(wide_file, needs, budget) != null and Avatar._reading == 0, "the same file is read where the memory available holds it, and its hold is released")
 	Avatar._reading = 1
-	check(Avatar.read(wide_file, needs) == null, "memory a read under way holds is not counted available to a wide image")
+	check(Avatar.read(wide_file, needs, budget) == null, "memory a read under way holds is not counted available to a wide image")
 	Avatar._reading = 0
 	var cut: PackedByteArray = png.call(64, 64)
 	check(Avatar.read(_with_images(bytes, [cut.slice(0, cut.size() - 20)])) == null, "an image that does not decode is refused, not handed to other decoders")
@@ -151,7 +152,7 @@ func _images_are_measured_before_decoding() -> void:
 	# cwebp -exact -lossless -z 9 of one clear pixel: a lossless WebP states its size within its first 25 bytes.
 	var smallest := PackedByteArray([0x52, 0x49, 0x46, 0x46, 0x14, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4c, 0x08, 0, 0, 0, 0x2f, 0, 0, 0, 0x10, 0x88, 0x88, 0x08])
 	check(AvatarImport.image_size(smallest) == Vector2i(1, 1) and Avatar.read(_with_images(bytes, [smallest])) != null, "a lossless WebP shorter than any other header is measured and read: %s" % AvatarImport.image_size(smallest))
-	var measured := AvatarImport.images(_with_images(bytes, [png.call(64, 32), Image.create_empty(16, 8, false, Image.FORMAT_RGBA8).save_webp_to_buffer(), jpg.call(40, 20)]))
+	var measured := AvatarImport.header(_with_images(bytes, [png.call(64, 32), Image.create_empty(16, 8, false, Image.FORMAT_RGBA8).save_webp_to_buffer(), jpg.call(40, 20)])).images
 	check(measured == [Vector2i(64, 32), Vector2i(16, 8), Vector2i(40, 20)] and AvatarImport.pixels(measured) == 64 * 32 + 16 * 8 + 40 * 20, "an avatar's images are measured from their headers: %s" % [measured])
 	check(Avatar.read(_with_images(bytes, ["GIF89a".to_ascii_buffer() + cut])) == null, "an image that is neither PNG, JPEG nor WebP is refused")
 	var many := []
@@ -159,27 +160,121 @@ func _images_are_measured_before_decoding() -> void:
 		many.append(png.call(1, 1))
 	check(Avatar.read(_with_images(bytes, many), 0) != null, "a file with as many images as the floor is read with no memory to spare")
 	var more := _with_images(bytes, many + [png.call(1, 1), png.call(1, 1)])
-	var holds := Avatar.memory_to_read(Avatar.weight(more.size())) + 2 * Avatar.IMAGE_BYTES
-	check(Avatar.read(more, holds - 1) == null and Avatar._reading == 0, "a file with more images than the floor is refused where the memory available does not hold them")
-	check(Avatar.read(more, holds) != null and Avatar._reading == 0, "the same file is read where it does")
+	var holds := _to_read(more, budget)
+	check(Avatar.read(more, holds - 1, budget) == null and Avatar._reading == 0, "a file with more images than the floor is refused where the memory available does not hold them")
+	check(Avatar.read(more, holds, budget) != null and Avatar._reading == 0, "the same file is read where it does")
 	var full: PackedByteArray = png.call(4096, 4096)
 	check(Avatar.read(_with_images(bytes, Array(range(257)).map(func(_i: int) -> PackedByteArray: return full)), 1 << 40) == null, "blank images past the pixels a file may have decoded are refused with memory to spare, undecoded")
 	check(Avatar.read(_with_images(bytes, Array(range(13)).map(func(_i: int) -> PackedByteArray: return full)), 0) != null, "13 images of a 4096 px square, 218 Mpx, are read with no memory to spare: a file's pixels bound its read by none")
 
 
 func _read_limits_follow_memory() -> void:
-	check(Avatar.reads(0) == 1.0 and Avatar.reads(1660 << 20) == 1.0 and Avatar.reads(2432 << 20) == 1.0, "a device with a Quest 2's memory or less reads at the floors")
-	var heavy := 1.18
-	check(Avatar.reads(Avatar.memory_to_read(heavy)) >= heavy and Avatar.reads(Avatar.memory_to_read(heavy) - 1) < heavy, "a file past the floors is read exactly where the memory it needs is available")
+	check(Avatar.max_bytes(0) == Avatar.FLOOR_BYTES and Avatar.max_bytes(900 << 20) == Avatar.FLOOR_BYTES, "a device with little memory reads at the floor")
+	var longest_read := Avatar.max_bytes(8 << 30)
+	var longest := AvatarImport.Header.new(PackedByteArray())
+	longest.file_bytes = longest_read
+	var longer := AvatarImport.Header.new(PackedByteArray())
+	longer.file_bytes = longest_read + 2
+	check(Avatar.needs(longest, 0) + Avatar.READ_LOW <= 8 << 30 and Avatar.needs(longer, 0) + Avatar.READ_LOW > 8 << 30, "past the floor, the longest file fetched is the longest any header lets the memory read: %d" % longest_read)
 	var sample := FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm"))
 	check(Avatar.read(_padded(sample, Avatar.FLOOR_BYTES), 0) != null, "a file at the size floor is read with no memory to spare")
 	var past := _padded(sample, Avatar.FLOOR_BYTES + 4)
-	var needs := Avatar.memory_to_read(float(past.size()) / Avatar.FLOOR_BYTES)
-	check(Avatar.read(past, 0) == null, "a file past the size floor is refused with no memory to spare")
-	check(Avatar.read(past, needs) != null, "a file past the size floor is read where the memory it needs is available")
-	Avatar._reading = needs
-	check(Avatar.read(past, needs) == null, "memory a read under way holds is not counted available to another")
+	var budget := Avatar.texture_budget()
+	var needs := _to_read(past, budget)
+	check(Avatar.read(past, needs - 1, budget) == null and Avatar._reading == 0, "a file past the size floor is refused where the memory available does not hold its read")
+	check(Avatar.read(past, needs, budget) != null and Avatar._reading == 0, "the same file is read where it does")
+	var most := [0]
+	var stages := []
+	Avatar.on_import = func(stage: String) -> void:
+		most[0] = maxi(most[0], Avatar._reading)
+		stages.append(stage)
+	Avatar.read(past, needs, budget)
+	check(most[0] == needs - Avatar.READ_LOW, "a read under way holds what it needs: %d of %d" % [most[0], needs - Avatar.READ_LOW])
+	stages.clear()
+	Avatar.read(past, 0, budget)
+	check(stages.is_empty(), "a file its length alone refuses is not parsed: %s" % [stages])
+	Avatar.on_import = Callable()
+	Avatar._reading = 1
+	check(Avatar.read(past, needs, budget) == null, "memory a read under way holds is not counted available to another")
 	Avatar._reading = 0
+
+
+## Two reads of one size differ by what their headers name.
+func _a_read_is_weighed_by_its_header() -> void:
+	var bytes := FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm"))
+	var json := Glb.json(bytes)
+	var header := AvatarImport.header(bytes)
+	var vertices := 0
+	var blended := 0
+	for mesh: Dictionary in json.meshes:
+		for prim: Dictionary in mesh.primitives:
+			var count: int = json.accessors[int(prim.attributes.POSITION)].count
+			vertices += count
+			blended += count * (prim.get("targets", []) as Array).size()
+	check(header.file_bytes == bytes.size() and header.json_bytes == bytes.decode_u32(12) and header.images.size() == json.images.size(), "a header holds its file's bytes, its JSON's and its images")
+	check(vertices > 0 and blended > 0 and header.vertices == vertices and header.blended_vertices == blended, "and the vertices its meshes and blend shapes hold: %d, %d" % [header.vertices, header.blended_vertices])
+	var least := Avatar.needs(AvatarImport.Header.new(PackedByteArray()), 0)
+	var whole := 1 << 40
+	for more: Array in [["file_bytes", 1 << 20], ["json_bytes", 1 << 20], ["vertices", 100000], ["blended_vertices", 100000], ["images", [Vector2i(64, 64)] as Array[Vector2i]]]:
+		var h := AvatarImport.Header.new(PackedByteArray())
+		h.set(more[0], more[1])
+		check(Avatar.needs(h, whole) > least, "a header naming more %s needs more memory" % more[0])
+	var h := AvatarImport.Header.new(PackedByteArray())
+	h.images = [Vector2i(4096, 4096), Vector2i(4096, 4096)]
+	var halved := Avatar.needs(h, whole) - Avatar.needs(h, 16 << 20)
+	check(absf(halved - Avatar.READ_PER_TEXTURE_BYTE * Avatar.whole_textures(h.images) * 15 / 16) <= 2.0, "images shrunk to a quarter each way need a sixteenth of their textures: %d" % halved)
+	var small := AvatarImport.Header.new(PackedByteArray())
+	small.images = [Vector2i(2048, 4096), Vector2i(2048, 4096), Vector2i(2048, 4096), Vector2i(2048, 4096)]
+	check(Avatar.needs(h, whole) - Avatar.needs(small, whole) > int(Avatar.READ_PER_WIDEST_PIXEL) << 22, "of as many pixels, the wider image needs more")
+	small.images.resize(0)
+	small.images.resize(300)
+	check(Avatar.needs(small, whole) > least, "every image needs an allocation, however small")
+	for floors: Array in [["json_bytes", Avatar.FLOOR_JSON_BYTES], ["vertices", Avatar.FLOOR_VERTICES], ["blended_vertices", Avatar.FLOOR_BLENDED_VERTICES]]:
+		var at := AvatarImport.Header.new(PackedByteArray())
+		at.set(floors[0], floors[1])
+		var past := AvatarImport.Header.new(PackedByteArray())
+		past.set(floors[0], floors[1] + 1)
+		check(Avatar.within_floors(at, 0) and not Avatar.within_floors(past, 0), "every device reads a file up to its floor of %s, and no further" % floors[0])
+	# Sizes a Vector2i holds as negative would cancel the other images' pixels.
+	var png := Image.create_empty(1, 1, false, Image.FORMAT_L8).save_png_to_buffer()
+	png[16] = 0x80
+	png[19] = 0
+	check(AvatarImport.image_size(png) == Vector2i.ZERO, "a PNG of a negative width has no size")
+	# Two parts of one mesh share its corners and blend shapes, and Godot keeps of each only those its indices name.
+	var shared := {"accessors": [{"count": 40, "bufferView": 0}, {"count": 3, "bufferView": 0, "type": "SCALAR"}, {"count": 60, "bufferView": 0, "type": "SCALAR"}, {"count": 40}],
+		"bufferViews": [{"buffer": 0, "byteLength": 64}], "meshes": [{"primitives": [1, 2].map(func(i: int) -> Dictionary: return {"attributes": {"POSITION": 0}, "indices": i, "targets": [{"POSITION": 3}, {"POSITION": 0}]})}]}
+	var room := PackedByteArray()
+	room.resize(64)
+	var parts := AvatarImport.header(Glb.pack(shared, room))
+	check(parts.refused == "" and parts.blended_vertices == 2 * 3 + 2 * 40, "blend shapes shared by a mesh's parts weigh as no more vertices than each part has indices: %d" % parts.blended_vertices)
+	var stored := Glb.pack(shared, room).size()
+	check(parts.file_bytes == stored, "a blend shape's sparse accessor weighs as its vertices do")
+	shared.accessors.append({"count": 7, "bufferView": -1})
+	shared.skins = [{"inverseBindMatrices": 4}, {"inverseBindMatrices": 3}]
+	shared.animations = [{"samplers": [{"input": 4, "output": 0}, {"input": 0, "output": 4}, 5]}]
+	var unstored := Glb.pack(shared, room)
+	check(AvatarImport.header(unstored).file_bytes == unstored.size() + 64 * (3 * 7 + 40), "an accessor with no bytes in the file weighs at each other use as the zeros made of it")
+	for filler: int in [8, 2000]:
+		var jpeg := PackedByteArray([0xFF, 0xD8])
+		jpeg.resize(2 + filler)
+		for i in filler:
+			jpeg[2 + i] = 0xFF
+		jpeg.append_array([0xFF, 0xC0, 0, 17, 8, 0, 5, 0, 6, 3])
+		check(AvatarImport.image_size(jpeg) == (Vector2i(6, 5) if filler == 8 else Vector2i.ZERO), "a JPEG's size is read past %d bytes of filler only within a thousand segments" % filler)
+	shared.accessors[3].count = 41
+	check("more vertices than its surface" in AvatarImport.header(Glb.pack(shared, room)).refused, "a blend shape longer than its surface is refused")
+	shared.accessors[3].count = 40
+	for type: Variant in ["MAT4", 5]:
+		shared.accessors[1].type = type
+		check("not scalars" in AvatarImport.header(Glb.pack(shared, room)).refused, "indices of several numbers each would name more vertices than they count")
+	json.accessors[int(json.meshes[0].primitives[0].indices)].count = 1 << 30
+	var hollow := Glb.pack(json, Glb.bin(bytes))
+	check(Avatar.read(hollow, 1 << 50) == null and "counts more" in AvatarImport.header(hollow).refused, "a file whose indices outnumber its bytes is refused whatever the memory")
+	var indexed := AvatarImport.header(Glb.pack({"accessors": [{"count": 1}, {"count": 64, "type": "SCALAR"}], "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}]}, PackedByteArray([0, 0, 0, 0])))
+	check(indexed.refused == "" and indexed.vertices == 4, "many indices over few vertices weigh as vertices do: %d" % indexed.vertices)
+	for broken: Dictionary in [{"meshes": [{"primitives": [{"attributes": {"POSITION": -1}}]}], "accessors": [{"count": 1}]}, {"meshes": [null, {"primitives": [4, {}, {"attributes": {"POSITION": 9}}, {"attributes": {"POSITION": 0}, "targets": 1}]}], "accessors": [{"count": -5}], "images": [3, {"bufferView": -1}]}, {"meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}], "accessors": [{"count": 1e300}]}, {"meshes": [{"primitives": [{"attributes": {"POSITION": "0"}}]}], "accessors": [{"count": 1}]}]:
+		var b := AvatarImport.header(Glb.pack(broken, PackedByteArray([0, 0, 0, 0])))
+		check(b.refused != "" and b.vertices == 0 and b.blended_vertices == 0 and b.images.all(func(size: Vector2i) -> bool: return size == Vector2i.ZERO), "a header naming nonsense counts none of it")
 
 
 ## A file that is not read says what kept it, and only one weighed against the memory names a limit.
@@ -199,10 +294,15 @@ func _unread_files_say_why() -> void:
 	f.store_buffer(_padded(sample, Avatar.FLOOR_BYTES + 4))
 	f.close()
 	why = Avatar.unread(FileAccess.open(heavy, FileAccess.READ), Avatar.FLOOR_BYTES + 4, 0)
-	check("memory reads" in why and Avatar.file_bytes(heavy, 0).is_empty(), "a file past what the memory reads names that limit: %s" % why)
-	check(Avatar.file_bytes(heavy, Avatar.memory_to_read(float(Avatar.FLOOR_BYTES + 4) / Avatar.FLOOR_BYTES)).size() == Avatar.FLOOR_BYTES + 4, "the same file is read where the memory it needs is available")
+	check("the memory reads" in why and Avatar.file_bytes(heavy, 0).is_empty(), "a file past what the memory reads names that limit: %s" % why)
+	check(Avatar.file_bytes(heavy, Avatar.READ_LOW + Avatar.READ_BASE + ceili(Avatar.READ_PER_BYTE * (Avatar.FLOOR_BYTES + 5))).size() == Avatar.FLOOR_BYTES + 4, "the same file's bytes are taken where the memory its length needs is available")
 	DirAccess.remove_absolute(empty)
 	DirAccess.remove_absolute(heavy)
+
+
+## The least memory available that lets a file past the floors be read.
+func _to_read(bytes: PackedByteArray, budget: int) -> int:
+	return Avatar.needs(AvatarImport.header(bytes), budget) + Avatar.READ_LOW
 
 
 func _padded(bytes: PackedByteArray, size: int) -> PackedByteArray:
@@ -233,7 +333,7 @@ func _textures_share_the_texel_limit() -> void:
 ## A texture budget shrinks the images a read decodes, and the scene draws those, not the file's, mipmapped.
 func _textures_draw_at_their_shrink() -> void:
 	var model: AvatarModel = AvatarModel.read(FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm")))
-	var sizes := AvatarImport.images(model.glb())
+	var sizes := AvatarImport.header(model.glb()).images
 	var state := AvatarImport.state(func(_s: Vector2i) -> bool: return true, func(img: Image) -> void: Avatar.scale_down(img, 4))
 	var packed := Avatar.AvatarScene.pack(model, state)
 	var drawn: Array = (packed.textures as Array).map(func(t: Texture2D) -> Vector2i: return Vector2i(t.get_size()) if t else Vector2i.ZERO)
@@ -290,7 +390,7 @@ func _blend_shapes_are_bounded() -> void:
 	var prim: Dictionary = json.meshes[0].primitives[0]
 	var vertices: int = json.accessors[int(prim.attributes.POSITION)].count
 	var targets: Array = prim.targets
-	var times := Avatar.FLOOR_BLEND_VERTICES / (vertices * targets.size()) + 1
+	var times := Avatar.FLOOR_BLENDED_VERTICES / (vertices * targets.size()) + 1
 	var many := []
 	for i in times:
 		many.append_array(targets)
@@ -299,7 +399,8 @@ func _blend_shapes_are_bounded() -> void:
 	json.meshes[0].get("extras", {}).erase("targetNames")
 	var heavy := Glb.pack(json, Glb.bin(bytes))
 	check(Avatar.read(heavy, 0) == null and Avatar._reading == 0, "a file of %d blend shapes over %d vertices is refused with no memory to spare" % [many.size(), vertices])
-	check(Avatar.read(heavy, Avatar.memory_to_read(Avatar.weight(heavy.size())) + 4 * Avatar.FLOOR_BLEND_VERTICES * Avatar.BLEND_VERTEX_BYTES) != null and Avatar._reading == 0, "the same file is read where the memory available holds them")
+	var budget := Avatar.texture_budget()
+	check(Avatar.read(heavy, _to_read(heavy, budget), budget) != null and Avatar._reading == 0, "the same file is read where the memory available holds them")
 
 
 func _with_images(bytes: PackedByteArray, images: Array) -> PackedByteArray:

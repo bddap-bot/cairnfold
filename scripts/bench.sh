@@ -373,8 +373,9 @@ d = json.load(open(os.path.join(out, "metrics.json")))
 labels = {s["name"]: s for s in json.load(open(os.path.join(out, "stress.json"))) if s.get("op") == "label"}
 budget = d["info"]["budget"]
 phases = {}
+ARRIVING = next((name for name, step in labels.items() if step.get("arriving")), None)
 for s in d["seconds"]:
-    if s["label"] != "-":
+    if s["label"] not in ("-", ARRIVING):
         phases.setdefault(s["label"], []).append(s)
 if not phases:
     sys.exit("bench: the run measured no phase; see the game's log")
@@ -578,11 +579,25 @@ for name, secs in phases.items():
         summary[name]["view_off_m"] = off_view[name]
         row += f"  INVALID: head {off_view[name]:.2f} m off the scene's view"
     print(row)
+arrival = {}
+if ARRIVING:
+    since = next((i for i, s in enumerate(d["seconds"]) if s["label"] == ARRIVING), None)
+    if since is None:
+        sys.exit(f"bench: the run measured no second of {ARRIVING}; see the game's log")
+    until = max(i for i, s in enumerate(d["seconds"]) if s["label"] != "-")
+    secs = d["seconds"][since:until + 1]
+    longest = max(s["max"] for s in secs)
+    stalls = [{"at_s": round(s["t"] - secs[0]["t"], 1), **{k: st[k] for k in ("ms", "main_ms", "main_after_ms", "notes", "compiled") if k in st}}
+              for s in secs for st in s.get("stalls", []) if st["ms"] > budget["arrival_ms"]]
+    arrival = {"arrival": {"seconds": len(secs), "longest_ms": longest, "late": sum(s["late"] for s in secs), "stalls": stalls}}
+    print(f"{ARRIVING} to the last phase: {len(secs)} s, longest frame {longest:.1f} ms" + (" OVER" if longest > budget["arrival_ms"] else " holds"))
+    if longest > budget["arrival_ms"]:
+        over.append(ARRIVING)
 if not off_view:
     os.makedirs(os.path.dirname(record), exist_ok=True)
 for path in [os.path.join(out, "record.json")] + ([] if off_view else [record]):
     with open(path, "w") as f:
-        json.dump({"budget_gpu_ms": budget["gpu_ms"], **({"players": players} if players > 1 else {}), "phases": summary}, f, indent=1)
+        json.dump({"budget_gpu_ms": budget["gpu_ms"], **({"players": players} if players > 1 else {}), **arrival, "phases": summary}, f, indent=1)
 if over:
     print("over budget: " + ", ".join(over))
 if off_view:

@@ -200,6 +200,13 @@ func _a_stall_names_what_ran_in_it() -> void:
 	frame.call(13.9)
 	m._finish_row()
 	check(not m._seconds[-1].has("stalls"), "a second without one lists none")
+	for ms: float in [60.0, 70.0, 80.0, 90.0, 300.0, 55.0]:
+		frame.call(ms)
+	m._acc = 1.0
+	frame.call(13.9)
+	m._finish_row()
+	var kept: Array = m._seconds[-1].stalls.map(func(stall: Dictionary) -> int: return roundi(stall.ms / 10.0) * 10)
+	check(kept == [70, 80, 90, 300], "a second of many lists its longest, in order: %s" % [kept])
 	m.free()
 
 
