@@ -180,8 +180,8 @@ static func _in_garden(m: BaseMaterial3D) -> void:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 
 
-## A file's cheaper way (Avatar.Way.plain): lit once a vertex, without normal maps or emission, which on a Quest 2 took
-## 0.6, 0.39 and 0.21 ms off one avatar in view (docs/multiplayer.md, "Measurements").
+## A file's cheaper way (Avatar.Way.plain): lit once a vertex, without normal maps or emission
+## (docs/multiplayer.md, "Measurements").
 static func plain(m: BaseMaterial3D) -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	m.normal_enabled = false

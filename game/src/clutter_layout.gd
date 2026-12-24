@@ -10,14 +10,14 @@ const GATHERED := 16
 const MOST := 64
 ## How far a piece stands out from its wall, least and most, or past a path's edge at most.
 const OUT := Vector2(0.05, 3.0)
-## A path gathers a piece this far from its start, then one each EVERY metres, none within CLEAR of its end.
+## A path gathers a piece this far from its start, then one each PATH_EVERY metres, none within PATH_CLEAR of its end.
 const PATH_FIRST := 1.2
 const PATH_EVERY := 7.0
 const PATH_CLEAR := 1.5
 ## A plain wall gathers something at its foot about each WALL_EVERY metres, and a nest on its top each NEST_EVERY.
 const WALL_EVERY := 5.0
 const NEST_EVERY := 8.0
-## Pieces a house gathers stand at least this far apart along it.
+## A house's barrels and crates stand at least this far along it from what it gathered before them.
 const CLEAR := 1.1
 
 static var _shapes := {}

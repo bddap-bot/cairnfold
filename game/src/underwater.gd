@@ -6,7 +6,7 @@ extends MeshInstance3D
 const MOTES := 320
 const BUBBLE_EVERY := 8
 const SHAFTS := 30
-## Metres either way of the head motes fill; shafts stand over a box half again as wide.
+## Metres either way of the head that motes and shafts fill.
 const REACH := 3.0
 const MUFFLE_HZ := 650.0
 const MUFFLE_DB := -4.0

@@ -8,7 +8,6 @@ var context: Callable
 ## How far the head stands from where a scripted view put it, or null with no view to hold it to.
 var view_off: Callable
 var _view_off := -1.0
-## This frame's ACTIVITIES tags other than "moving", which `_tags` takes from the head.
 var activity: Callable
 var input: Callable
 var checks: Callable

@@ -1,7 +1,7 @@
 class_name Water
 extends Node3D
 
-## Shaders read the pond levels, so the bed turns to sand and drowned meadow plants go without touching an instance.
+## Shaders read the ponds' depth, so the bed turns to sand and drowned meadow plants go without touching an instance.
 
 const RIPPLE_MOVE := 0.07
 ## Metres over a plant's root that drown it, as water.gdshaderinc's `drowned` reads it.

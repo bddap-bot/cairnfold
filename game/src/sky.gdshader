@@ -22,7 +22,7 @@ vec3 star_field(vec3 d) {
 	return tint * lit * (1.0 - smoothstep(0.0, 0.32, length(fract(s) - at))) * (0.4 + 0.6 * fract(h * 7.0));
 }
 
-// Cells about a pixel and a half wide in the headset, so the dither stays on the sky, unaliased, as the head turns.
+// Cells fixed on the sky, so the dither stays there as the head turns.
 float grain(vec3 d) {
 	uvec3 v = uvec3(ivec3(floor(d * 900.0)) + 2048);
 	v = v * 1664525u + 1013904223u;

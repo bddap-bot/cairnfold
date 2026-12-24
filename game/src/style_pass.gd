@@ -30,7 +30,7 @@ var _copy: RID
 var _copy_size := Vector2i.ZERO
 var _copy_format := -1
 
-## Shared by every pass, so turning a dial compiles nothing: built with the first pass, freed with the last.
+## Shared by every pass, freed with the last.
 static var _users := 0
 static var _rd: RenderingDevice
 static var _shader: RID

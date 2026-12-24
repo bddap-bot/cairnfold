@@ -3,7 +3,7 @@ extends Node3D
 
 ## Settled pieces, one MultiMesh per kind per ground chunk, so a glade of walls costs a few draw calls per chunk. A near
 ## chunk draws near and far meshes, each only its side of the near distance (`piece_range`): whole near chunks cost the
-## Quest 2 most of its masonry time among houses ("What walls cost the Quest 2", docs/design.md).
+## Quest 2 most of its masonry time among houses ("Near masonry a piece at a time", docs/design.md).
 
 const FINE := 8.0
 const COARSE := 16.0
@@ -478,7 +478,7 @@ const BAKED_FORMAT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0
 
 ## [mesh arrays, bounds], each vertex carrying its piece's frame and custom data; empty when it holds no piece.
 ## Under fixed foveation each tile shades every instanced vertex in view, several times the unfoveated price; baked,
-## only what it holds ("Far masonry under the foveation map", docs/design.md). Reads only its arguments, so it runs on a
+## only what it holds ("Fixed foveation on the Quest 2", docs/design.md). Reads only its arguments, so it runs on a
 ## worker thread.
 static func bake(buf: PackedFloat32Array, kind: Kind) -> Array:
 	assert(kind.colors and kind.custom, "a baked piece carries its colour and custom data")

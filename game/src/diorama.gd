@@ -176,7 +176,7 @@ static func _disc(at: Vector3, radius: float) -> Transform3D:
 	return Transform3D(Basis.from_scale(Vector3(radius * 2.0, 0.08, radius * 2.0)), at + Vector3.UP * 0.04)
 
 
-## The miniature of `lay`, RADIUS across on a rim of `rim`, its ground at y 0.
+## The miniature of `lay`, RADIUS in radius on a rim of `rim`, its ground at y 0.
 static func build(lay: Dictionary, rim: Color) -> Node3D:
 	_ready_meshes()
 	var root := Node3D.new()

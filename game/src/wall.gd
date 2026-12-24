@@ -3,7 +3,7 @@ extends Node3D
 
 enum Part { STONE, MORTAR, STONE_SHADOW, TILE, TILE_SHADOW, COAT, IVY, TIMBER, FLOOR }
 const PAINTED: Array[Part] = [Part.STONE, Part.MORTAR, Part.TILE, Part.COAT, Part.TIMBER, Part.FLOOR]
-## Drawn whole only within the fit step's stone_near_m, and past it as a plain box (`kinds`).
+## Drawn whole only within the quality step's stone_near_m, and past it as a plain box (`kinds`).
 const FAR: Array[Part] = [Part.STONE, Part.MORTAR, Part.TILE, Part.TIMBER, Part.FLOOR]
 
 static var _kinds: Array[Masonry.Kind] = []

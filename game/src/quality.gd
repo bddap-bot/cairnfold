@@ -40,9 +40,10 @@ class Step:
 		share = drawn.share
 
 
-## Least loss per saving first, measured on the Quest 2 (docs/design.md "Which knobs matter"): reflections 0.7 to
-## 1.9 ms, fixed foveation 0.7 to 1.2 ms, 4x to 2x MSAA 1.5 to 2.7 ms; the swapchain's share is its pixels'. The sun's
-## soft shadow edges are nine compares for four, 7.0 of 34.0 ms on open meadow (docs/shadows.md).
+## Least loss per saving first, measured on the Quest 2 (docs/design.md "Which knobs matter" and "Anti-aliasing on the
+## Quest 2"): reflections 0.7 to 1.9 ms, fixed foveation 0.7 to 1.2 ms, 4x to 2x MSAA 1.5 to 2.7 ms; the swapchain's
+## share is its pixels'. The sun's soft shadow edges are nine compares for four, 7.0 of 34.0 ms on open meadow
+## (docs/shadows.md).
 const DRAWN := [
 	{"render_scale": 1.0, "msaa": Viewport.MSAA_4X, "reflections": true, "foveation": 0, "soft_shadows": true, "share": 0.37},
 	{"render_scale": 1.0, "msaa": Viewport.MSAA_4X, "reflections": false, "foveation": 0, "soft_shadows": false, "share": 0.17},

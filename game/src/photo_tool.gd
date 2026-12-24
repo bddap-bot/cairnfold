@@ -14,7 +14,7 @@ const PREVIEW_EVERY := 3
 const PHOTO_SIZE := Vector2i(3200, 2400)
 ## Columns and rows of the photo's tiles, each drawn on a frame of its own.
 const TILES := Vector2i(4, 3)
-## Pixels each tile draws past its edges and drops, so a style's strokes (PhotoStyle.STROKES) meet across them.
+## Pixels each tile draws past its edges and drops, so a style's strokes meet across them.
 const TILE_MARGIN := 24
 const PHOTO_MSAA := Viewport.MSAA_8X
 const PHOTO_SHADOWS := 8192

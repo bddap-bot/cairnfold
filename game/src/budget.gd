@@ -372,7 +372,7 @@ static func boulder(scale: float) -> float:
 	return clampf(scale * scale, BOULDER_LEAST, BOULDER_MOST_US / COSTS.boulder)
 
 
-## A cart as metres of wall: about what its 13 boards and wheels cost as stone. Its track's rails are a few long boxes
+## A cart as metres of wall: about what its boards and wheels cost as stone. Its track's rails are a few long boxes
 ## a stairs, two a half metre on a bridge, measured with the train in the stress scene's `carts/ride`.
 const CART_M2 := 3.0
 

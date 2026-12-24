@@ -10,9 +10,9 @@ const TINTS := {Hand.Tool.MOSS: Color(0.4, 0.65, 0.15, 0.6), Hand.Tool.PATH: Col
 const RADIUS_PER_METRE := 0.15
 const MIN_RADIUS := 0.3
 const MAX_RADIUS := 3.0
-## Seconds, and a fraction of the brush radius moved: a held ground brush stamps again after either.
 const STAMP_CORE := 0.4
 const STAMP_VERGE := 0.8
+## Seconds, and a fraction of the brush radius moved: a held ground brush stamps again after either.
 const STAMP_EVERY := 0.1
 const STAMP_MOVE := 0.3
 

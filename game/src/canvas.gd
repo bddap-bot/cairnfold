@@ -17,7 +17,7 @@ const IMPASTO := 0.008
 const GRAIN := 0.00025
 const TOP := IMPASTO + GRAIN
 const PROBE := 64
-## Each two RGBA16F textures, 28 MB for the easel's: undo steps back this far without a replay.
+## Each two RGBA16F textures, 28 MB for the easel's: undo steps back one fewer without a replay.
 const CHECKPOINTS := 6
 
 static var _shader: RID

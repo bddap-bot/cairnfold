@@ -16,7 +16,7 @@
 # Records go to perf/RIG/SCENE/, committed with the tree they measured (records.sh).
 # A phase whose head stood further than OFF_VIEW_M from where the scene's view put it fails the run, records nothing
 # under perf/, and carries its view_off_m in OUT_DIR/record.json.
-# Env: CAIRNFOLD_SCENE=SCRIPT.json; on a Quest CAIRNFOLD_ARGS (game args, one per word), CAIRNFOLD_COLD=1 (a fresh
+# Env: CAIRNFOLD_SCENE=SCRIPT.json; on a Quest, Deck or PC CAIRNFOLD_ARGS (game args, one per word); on a Quest CAIRNFOLD_COLD=1 (a fresh
 # install: data cleared, saves kept, every unbaked shader compiled in the run) and CAIRNFOLD_REPLAY=CHUNK.jsonl (no budget,
 # no record; also on the Frame, with CAIRNFOLD_AVATARS=DIR, the avatars folder pulled off the recording device, where the
 # Frame's own lacks a file the record wears); CAIRNFOLD_PLAYERS=N adds N-1 headless

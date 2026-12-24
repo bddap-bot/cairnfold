@@ -1,6 +1,6 @@
 # Shadow rotation check
 
-Run `scripts/shadows.gd` on the Frame through Godot 4.5.1 with the game's Mobile
+Run `scripts/shadows.gd` on the Frame through Godot with the game's Mobile
 renderer and an active OpenXR session. An unworn
 headset must render rather than pause in standby; restore its runtime setting
 when finished. The normal game installation need not be replaced.
@@ -30,8 +30,8 @@ are errors.
 Set `CAIRNFOLD_SHADOW_BASELINE=1` to restore the previous two splits, 45 m reach,
 6 m near split and 0.8 fade start in the diagnostic only. This is the negative
 control: the same rendered check must fail. `CAIRNFOLD_SHADOW_SCENE=hill` captures
-the hillside; `CAIRNFOLD_SHADOW_SCENE=tree` captures a close canopy at the
-coarsest quality step. Those alternate views are for visual comparison, not the
+the hillside; `CAIRNFOLD_SHADOW_SCENE=tree` captures a close canopy at
+quality step 15. Those alternate views are for visual comparison, not the
 fixed-region checker.
 
 The readback deliberately stalls to collect pixels. These runs do **not** measure

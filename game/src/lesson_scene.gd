@@ -10,7 +10,7 @@ const REST := 0.7
 const FADE_S := 0.25
 ## The meadow's height under the eye: a diorama between the hands and the ground, so both share one frame.
 const GROUND := -0.95
-## Builds stand at K of a tool model's PROP-fold size.
+## Builds stand at PROP times a tool model's size.
 const K := 0.5
 const PROP := 14.0 * K
 ## Larger than life, so the ghost controllers' buttons read on a page.

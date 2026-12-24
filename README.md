@@ -5,7 +5,7 @@ and watch them grow courses of stone, crenellated tops and arches; teleport onto
 the grass to stand beside them, or into the air to float above your build.
 
 Runs standalone on the Steam Frame and on Meta Quest 2 and later (Godot 4.6, OpenXR). Its assets are generated
-by the code here or made for it, except a few CC0 recordings and models whose sources
+by the code here or made for it, except a few recordings and models whose sources
 [AGENTS.md](AGENTS.md) lists; see [docs/design.md](docs/design.md) for the full design and
 build order.
 

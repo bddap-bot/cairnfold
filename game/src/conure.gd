@@ -38,7 +38,7 @@ const FLY := Vector4(0, 0, 0, 1)
 const BLEND := 5.0
 const KIND := "conure"
 const SHADER := "res://src/conure.gdshader"
-## The body's long axis leans this far forward of upright when perched; the shader pitches it level to fly.
+## The body's long axis leans this far forward of upright when perched.
 const LEAN := deg_to_rad(35.0)
 const BODY := Vector3(0, 0.062, 0.012)
 const BILL_SIZE := Vector3(0.009, 0.0105, 0.0125)

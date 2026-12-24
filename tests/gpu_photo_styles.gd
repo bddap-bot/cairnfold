@@ -77,7 +77,7 @@ func _shot_in_style(tool: PhotoTool) -> void:
 	hand.tool = Hand.Tool.NONE
 
 
-## A photo is drawn by its own pass at its own size: the strokes scale with it.
+## A photo is drawn by its own pass at its own size.
 func _photos(tool: PhotoTool, at: Transform3D, plain: Dictionary) -> void:
 	var painted := _stats(await tool.render(at, PhotoTool.FOV, Quality.PHOTO_MASK, PhotoStyle.Kind.PAINTERLY))
 	main.rig.uncover()

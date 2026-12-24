@@ -5,11 +5,12 @@ controls and the build order.
 
 - Clean room: never use, inspect or derive anything from Tiny Glade's files.
   Public talks and store material may inform the feel; every asset is generated
-  here or authored for this project, with four exceptions, all CC0 and each listed with its page and author:
+  here or authored for this project, with five exceptions, all CC0 but the CMU motion and each listed with its source:
   - the animal calls, recordings of real animals, and the grass a snake rustles, in `game/audio/animals/sources.json`;
   - the pencil scratch, in `game/audio/charcoal/source.json`;
   - the teleport sounds, a swish and a cloth rustle, in `game/audio/fx/sources.json`;
-  - the deer and fox models with their animations, in `game/animals/sources.json`.
+  - the deer and fox models with their animations, in `game/animals/sources.json`;
+  - the recorded human motion and poses, in `LICENSE-CMU` and `LICENSE-MakeHuman`.
 - Holding the headset's refresh rate at worst-case density is a hard, standing
   requirement: see "Frame budget" in the design document. Run `scripts/bench.sh OUT --android APK` on
   a Quest before landing anything that adds cost, add new pieces to
@@ -75,15 +76,17 @@ controls and the build order.
   Reasonable to put it in agents.md though." What that obliges:
   - The game collects no personal data and sends nothing to its makers or to any server they run: no
     accounts, analytics, advertising, crash reporting or telemetry upload in any build players get.
-  - Everything the game keeps (the garden, photos, the visitor name, avatar files, session records)
-    stays in its own folder on the device, and uninstalling deletes it all.
+  - Everything the game keeps (the garden, the visitor name, avatar files, session records) stays in its
+    own folder on the device, and uninstalling an APK deletes it; the photos an APK takes go to the shared
+    `Pictures/Cairnfold` and stay.
   - Session recording stays off unless a device is opted in (`record-sessions`), which only our own
     test headsets are; a record leaves a device only when a dev tool pulls it.
   - No record holds microphone audio unless a dev tool arms one acted take (`capture-performance`); the
     session that finds that arm spends it, and the game never sets it.
   - Other players get only what play needs, directly over the local network: the discovery beacon's
-    random key, avatar choice and colour, plus the visitor name once picked; during a visit, head and
-    hand poses, garden edits, the garden and the avatar file worn. Steam's friend presence is the one
+    random key, avatar choice and colour and the worn file's hash, plus the visitor name once picked; during a
+    visit, head, hand and finger poses, where the eyes look, the mouth's shapes and the voice's loudness, what the
+    hands hold and throw, garden edits, the garden and the avatar file worn. Steam's friend presence is the one
     path through a third party. A visit leaves the other players nothing but their own photos and, on
     an opted-in device, its session record.
 - Text and fixtures name nothing taken from a locally held avatar, in code, tests, recorded traces, docs,
