@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 	var facing := (-rig.head.global_basis.z).dot(-cart.global_basis.z)
 	if absf(facing) > 0.3:
 		_facing = signf(facing)
-	var expressing := rig.hands.any(func(h: Hand) -> bool: return h.expressions != null and not h.expressions.state.turning().is_empty())
+	var expressing := rig.hands.any(func(h: Hand) -> bool: return h.expressions != null and not h.expressions.turning().is_empty())
 	var moved := riding.track.ride(riding.middle, riding.pace, 0.0 if expressing else rig.right.stick().y * _facing, riding.carts.size(), delta)
 	riding.middle = moved.x
 	riding.pace = moved.y

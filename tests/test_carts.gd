@@ -340,8 +340,15 @@ func _set_and_ride() -> void:
 	var head := rig.head.global_position
 	check(Vector2(head.x - lead.x, head.z - lead.z).length() < 0.01, "the player stands in the middle of the cart")
 	check(absf(rig.global_position.y - lead.y - Carts.TUB.y) < 0.01, "on its floor")
-	var from := rig.global_position
 	Hand.injected_sticks["right_hand"] = Vector2(0, 1)
+	hand.expressions = AvatarMenu.new({}, null, [])
+	hand.expressions.opened = [{"type": "radial"}]
+	hand.set_process(false)
+	await frames(30)
+	check(train.pace == 0.0, "while an expression turns, the stick leaves the train standing: %.2f m/s" % train.pace)
+	hand.expressions = null
+	hand.set_process(true)
+	var from := rig.global_position
 	await frames(90)
 	Hand.injected_sticks.erase("right_hand")
 	var ahead := rig.global_position
