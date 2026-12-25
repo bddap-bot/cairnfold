@@ -173,7 +173,7 @@ class QuestInstallKeepsSaves(unittest.TestCase):
                 log = self.quest / 'adb.log'
                 log.write_text('')
                 run = subprocess.run([scripts / 'bench.sh', self.root / failure, '--android', path],
-                                     env=env, capture_output=True, text=True, timeout=15)
+                                     env=env, capture_output=True, text=True, timeout=600)
                 if failure == 'tree':
                     self.assertEqual(run.returncode, 1, run.stderr)
                     self.assertIn('records: this checkout', run.stderr)

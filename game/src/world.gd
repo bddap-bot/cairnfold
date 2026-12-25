@@ -95,7 +95,8 @@ var _scenery_units := {}
 var _scenery_hidden := {}
 var _meadow_digest := ""
 var _pending := {}
-## {cmd, by, run}, oldest first: all wait behind one whose water is worked off-thread, keeping every machine's order.
+## {cmd, by, run}, oldest first: all wait behind one whose water is worked off-thread, keeping every machine's order. A
+## wipe leaves its second half at the front, run in a frame `after` its own: both at once held a Steam Deck's frame.
 var _queue: Array[Dictionary] = []
 var _ahead_task := -1
 var play_log: PlayLog
@@ -259,6 +260,8 @@ func _enqueue(cmd: Dictionary, by: int, run: Callable) -> void:
 
 func _drain(block := false) -> void:
 	while not _queue.is_empty():
+		if not block and _queue[0].get("after", -1) >= Work.now():
+			return
 		if not block and _queue[0].get("swap", false) and not blackout.call():
 			return
 		if _ahead_task >= 0:
@@ -294,6 +297,11 @@ func _drain(block := false) -> void:
 
 func settle() -> void:
 	_drain(true)
+
+
+func _finish_wipe() -> void:
+	if not _queue.is_empty() and _queue[0].has("after"):
+		_queue.pop_front().run.call()
 
 
 func _refill_ahead(e: Dictionary) -> Refill:
@@ -710,6 +718,8 @@ func _commit(sent: Dictionary) -> void:
 
 ## A host's record holds what it ordered once its water was in, so the replay applies it at that frame.
 func replay_order(sent: Dictionary) -> void:
+	# The session ordered it, so there the wipe before it was whole.
+	_finish_wipe()
 	_queue.append({"cmd": sent, "by": -1, "recorded": true, "run": _apply_sent.bind(sent)})
 	_drain()
 
@@ -1070,17 +1080,12 @@ func _apply(cmd: Dictionary) -> Dictionary:
 			inverse = {"op": "garden", "cmds": snapshot().cmds}
 			# Kept in a later frame than the one that takes it all away.
 			_keep_wait = maxf(_keep_wait, 0.1)
-			var season := palette.season
-			var sun := time
-			var running := pace
-			var air := weather
-			_hushed(func() -> void:
-				_clear(true)
-				palette.season = season
-				palette.apply()
-				_show_sky(sun)
-				pace = running
-				_show_weather(air))
+			_hushed(_clear_data.bind(true))
+			_queue.push_front({"cmd": {}, "by": -1, "after": Work.now(), "run": func() -> void:
+				var start := Time.get_ticks_usec()
+				_clear_grown(true)
+				applied.emit(cmd)
+				Metrics.note("world: applying the rest of a wipe", (Time.get_ticks_usec() - start) / 1000.0)})
 		"batch":
 			var back := []
 			for c: Dictionary in cmd.cmds:
@@ -1123,7 +1128,8 @@ func _apply(cmd: Dictionary) -> Dictionary:
 			inverse = {"op": "batch", "cmds": [inverse, back]}
 	if mine and last:
 		_settle(cmd.token)
-	applied.emit(cmd)
+	if cmd.op != "wipe":
+		applied.emit(cmd)
 	if save_path != "" and multiplayer.is_server():
 		_keep_due = true
 	if play_log != null:
@@ -1438,7 +1444,19 @@ func _hushed(change: Callable) -> Variant:
 
 
 ## With `bare`, the meadow is left bare: its grass alone stands.
-func _clear(bare := false) -> void:
+func _clear(bare: bool) -> void:
+	_clear_data(bare)
+	_clear_grown(bare)
+	palette.season = Palette.SUMMER
+	palette.apply()
+	_show_sky(Daylight.DEFAULT)
+	pace = 0.0
+	_show_weather(Weather.CLEAR)
+
+
+## All a snapshot reads goes here, and the builds with it; what is drawn of the plants, water and ground stands until
+## `_clear_grown`.
+func _clear_data(bare: bool) -> void:
 	for h in holders:
 		h.call(&"clear")
 	for table: String in LAID:
@@ -1456,19 +1474,17 @@ func _clear(bare := false) -> void:
 	_cells_of.clear()
 	_near = Budget.Near.new()
 	_near_units = {}
+	sculpted = false
+	_grow_meadow(bare)
+
+
+func _clear_grown(bare: bool) -> void:
 	flora.reset(bare)
 	# After the paths and painted flowers, or each is laid or read again for water that leaves with it.
 	if water != null:
 		water.clear()
-	palette.season = Palette.SUMMER
-	palette.apply()
-	_show_sky(Daylight.DEFAULT)
-	pace = 0.0
-	_show_weather(Weather.CLEAR)
-	_grow_meadow(bare)
-	if sculpted:
+	if not terrain.first():
 		ground_grab.restore(Terrain.ALL, terrain.first_heights)
-		sculpted = false
 
 
 ## `cmds` to rebuild from a bare meadow, if they hide all its scenery as a wiped garden's do, without hiding it again;
@@ -1499,7 +1515,7 @@ func _rebuild(cmds: Array) -> int:
 	var applied := 0
 	for sent in cmds:
 		var cmd := Commands.clean(sent, state, true, terrain) if sent is Dictionary else {}
-		if cmd.is_empty():
+		if cmd.is_empty() or cmd.op == "wipe":
 			push_error("world: skipped a snapshot command this garden cannot apply")
 			continue
 		cmd.erase("token")
@@ -1509,6 +1525,7 @@ func _rebuild(cmds: Array) -> int:
 
 
 func digest() -> Dictionary:
+	_finish_wipe()
 	flora.grow_now()
 	for w: Wall in wall_tool.walls:
 		w.lay_now()

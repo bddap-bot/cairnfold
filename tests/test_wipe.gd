@@ -18,6 +18,7 @@ func _run() -> void:
 	await _a_bare_meadow_wipes_without_drawing_its_scenery()
 	_the_meadow_goes_bare_and_back_whole()
 	await _a_wipe_leaves_no_placed_thing_here_or_for_a_visitor()
+	await _a_wipe_is_taken_over_two_frames_and_what_follows_waits()
 	await _settled()
 	for f in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir.path_join(f))
@@ -102,7 +103,7 @@ func _a_wipe_empties_every_layer_and_undo_brings_it_all_back() -> void:
 	cover._whole = true
 	cover.flush(flora.grass)
 	check(cover.image.get_data() == flushed, "the grass's far cover is what a whole repaint draws")
-	check(flora.grass._grid == flora.grass._kept_grid and flora.flowers._grid == flora.flowers._kept_grid, "only the meadow's own plants are found near")
+	check(flora.grass._painted_grid.is_empty() and flora.flowers._painted_grid.is_empty(), "only the meadow's own plants are found near")
 	check(world.palette.season == season, "the garden keeps its season")
 	var wiped := _picture()
 	await play([{"op": "press", "button": "dpad_down"}])
@@ -117,15 +118,20 @@ func _a_wipe_empties_every_layer_and_undo_brings_it_all_back() -> void:
 	check(_picture() == wiped, "the wiped garden is kept and loads back bare")
 
 
+func _wipe(by: int) -> void:
+	world._order({"op": "wipe"}, by)
+	world.settle()
+
+
 func _a_visitor_wipes() -> void:
 	world._order({"op": "plant", "kind": "tree", "seed": 4, "at": main.world.terrain.ground(-8, 6)}, 1)
 	var seq := world.seq
-	world._order({"op": "wipe"}, 2)
+	_wipe(2)
 	check(world.seq == seq + 1 and world.state.groups.keys() == [0], "the host applies a visitor's wipe")
 
 
 func _a_wipe_someone_built_on_stays() -> void:
-	world._order({"op": "wipe"}, 1)
+	_wipe(1)
 	var wall := order_wall(2)
 	var seq := world.seq
 	world._order({"op": "undo"}, 1)
@@ -155,7 +161,7 @@ func _the_meadow_goes_bare_and_back_whole() -> void:
 	var shown := func() -> bool: return flora.groups[0].all(func(p: Flora.Plant) -> bool: return p.shown() and p.drawn)
 	var bare_now := func() -> bool: return flora.groups[0].all(func(p: Flora.Plant) -> bool: return p.shown() == (p.pool == flora.grass) and p.drawn == p.shown())
 	check(shown.call(), "the whole meadow stands")
-	_drawn_whole(flora, func() -> void: world._order({"op": "wipe"}, 1), "wiping it")
+	_drawn_whole(flora, func() -> void: _wipe(1), "wiping it")
 	check(bare_now.call() and world.state.groups[0].hidden.size() == flora.meadow_scenery.size(), "a wipe leaves only its grass")
 	var bare := world.snapshot()
 	var bare_picture := _picture()
@@ -169,7 +175,7 @@ func _the_meadow_goes_bare_and_back_whole() -> void:
 	_drawn_whole(flora, func() -> void: world.restore(full), "opening a whole meadow from a bare one")
 	check(shown.call() and _picture() == full_picture and world.units == full_units, "a whole meadow opens whole")
 	var tree: int = flora.meadow_trees[0]
-	world._order({"op": "wipe"}, 1)
+	_wipe(1)
 	world._order({"op": "show", "plants": {0: PackedInt32Array([tree])}, "on": true}, 1)
 	var kept_tree := world.snapshot()
 	var tree_picture := _picture()
@@ -183,19 +189,19 @@ func _the_meadow_goes_bare_and_back_whole() -> void:
 func _a_bare_meadow_wipes_without_drawing_its_scenery() -> void:
 	var flora: Flora = main.flora_tool.flora
 	var cover := flora.grass.cover
-	world._order({"op": "wipe"}, 1)
+	_wipe(1)
 	var hidden: Dictionary = world.state.groups[0].hidden.duplicate()
 	check(hidden.size() == flora.meadow_scenery.size() and not world.units.has("tree") and not world.units.has("bush"), "a wipe hides all the meadow's scenery and counts none of it")
 	var picture := _picture()
 	var units := world.units.duplicate()
-	_drawn_whole(flora, func() -> void: world._order({"op": "wipe"}, 1), "wiping a bare garden")
+	_drawn_whole(flora, func() -> void: _wipe(1), "wiping a bare garden")
 	check(not cover._whole, "and does not repaint all the grass's cover")
 	world._order({"op": "show", "plants": {0: PackedInt32Array([flora.meadow_trees[0]])}, "on": true}, 1)
 	await play([{"op": "paint", "tool": "grass", "points": [[4, -10], [8, -10]], "radius": 1.5, "seconds": 0.3}])
 	await _settled()
 	check(flora.grass.size() > flora.grass.kept and flora.groups[0][flora.meadow_trees[0]].shown(), "grass is painted and a meadow tree shown")
 	cover.flush(flora.grass)
-	world._order({"op": "wipe"}, 1)
+	_wipe(1)
 	check(_picture() == picture and world.units == units and world.state.groups[0].hidden == hidden, "a wipe after a meadow tree is shown and grass painted leaves the bare meadow as it was")
 	cover.flush(flora.grass)
 	var flushed := cover.image.get_data()
@@ -231,7 +237,7 @@ func _nothing_placed_remains(who: String) -> void:
 
 func _a_wipe_leaves_no_placed_thing_here_or_for_a_visitor() -> void:
 	await _place_everything()
-	world._order({"op": "wipe"}, 1)
+	_wipe(1)
 	await _nothing_placed_remains("the host")
 	await _place_everything()
 	var real := main.multiplayer.multiplayer_peer
@@ -243,3 +249,45 @@ func _a_wipe_leaves_no_placed_thing_here_or_for_a_visitor() -> void:
 	await _nothing_placed_remains("a visitor")
 	client.close()
 	main.multiplayer.multiplayer_peer = real
+
+
+## The builds go in the frame of the command, the plants, ponds and ground in the next, and the queue holds until then.
+func _a_wipe_is_taken_over_two_frames_and_what_follows_waits() -> void:
+	await _place_everything()
+	var flora: Flora = main.flora_tool.flora
+	var planted: int = world.state.groups.size()
+	var told: Array[String] = []
+	var tell := func(cmd: Dictionary) -> void: told.append(cmd.op)
+	world.applied.connect(tell)
+	await process_frame
+	var seq := world.seq
+	world.submit({"op": "wipe"})
+	check(world.seq == seq + 1 and main.tool.walls.is_empty() and world.state.walls.is_empty() and world.state.groups.keys() == [0], "the wipe's own frame takes the builds and empties the garden's lists")
+	check(flora.groups.size() == planted and not main.water.ponds.is_empty() and not world.terrain.first(), "and leaves the plants, the ponds and the ground")
+	check(not world.idle() and told.is_empty(), "so the garden is not idle, nor the wipe told as applied")
+	await process_frame
+	await process_frame
+	check(flora.groups.keys() == [0] and main.water.ponds.is_empty() and world.terrain.first() and world.idle() and told == ["wipe"], "the next frame takes them")
+	await _place_everything()
+	await process_frame
+	told.clear()
+	seq = world.seq
+	world.submit({"op": "wipe"})
+	world.submit({"op": "undo"})
+	check(world.seq == seq + 1 and flora.groups.size() == planted, "what is asked for after a wipe waits for its second frame")
+	await until(func() -> bool: return world.idle(), "the undo runs")
+	check(world.seq == seq + 2 and told[0] == "wipe" and told[-1] == "garden" and world.state.groups.size() == planted and world.sculpted, "and then brings the garden back")
+	world.submit({"op": "wipe"})
+	var wiped := world.snapshot()
+	check(not world.idle() and wiped.cmds.all(func(c: Dictionary) -> bool: return c.op in ["show", "season", "sky", "weather"]), "a snapshot between a wipe's frames holds nothing of what went: %s" % [wiped.cmds.map(func(c: Dictionary) -> String: return c.op)])
+	world.settle()
+	check(world.snapshot() == wiped, "nor does its second frame change it")
+	await _place_everything()
+	world.submit({"op": "wipe"})
+	world.replay_order({"op": "season", "index": Palette.SUMMER, "by": 1, "seq": world.seq + 1})
+	check(world.idle() and flora.groups.keys() == [0], "a recorded command is ordered in its own frame, once the wipe is whole")
+	await _place_everything()
+	world.submit({"op": "wipe"})
+	world.digest()
+	check(flora.groups.keys() == [0], "a digest reads the garden whole")
+	world.applied.disconnect(tell)

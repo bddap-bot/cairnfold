@@ -12,6 +12,7 @@ func _run() -> void:
 		{"op": "house", "at": [-4, -2], "size": [5, 4], "seconds": 0.5},
 	])
 	world.submit({"op": "wipe"})
+	world.settle()
 	world.submit({"op": "undo"})
 	var house: Wall = main.tool.walls[0]
 	check(house.laying() and house.roof.kind == RoofLayout.Kind.GABLE, "the house comes back roofed, its stones still being laid")

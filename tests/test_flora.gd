@@ -607,7 +607,6 @@ func _rock_holds_no_grass_or_flowers() -> void:
 	root.add_child(flora)
 	var rng := _rng(93)
 	var cells := Rect2i(Terrain.grid_point(10, 10), Vector2i(8, 8))
-	var area := Terrain.world_rect(cells)
 	var at := Terrain.grid_xz(cells.get_center())
 	var spot := Vector3(at.x, 0, at.y)
 	var was := terrain.read(cells)
@@ -619,21 +618,36 @@ func _rock_holds_no_grass_or_flowers() -> void:
 	var cover := flora.grass.cover
 	var t := Terrain.grid_point(spot.x, spot.z)
 	check(not grass.rock, "grass stands on the meadow")
-	terrain.write(cells, cliff)
+	var rock := terrain.write(cells, cliff)
 	check(terrain.rock_at(at.x, at.y), "ground rising 1.5 m a metre is rock, %.2f steep" % terrain.steep_at(at.x, at.y))
-	flora.reground(area, false)
-	check(not grass.rock, "a stroke still pulling is not read")
-	flora.reground(area, true)
+	flora.rerock(rock)
 	check(grass.rock, "ground pulled into a cliff takes the grass on it")
 	cover.flush(flora.grass)
 	check(cover.image.get_pixelv(t).a == 0.0, "far off too")
 	var flower := flora.add_flower(spot, rng)
 	check(flower.rock, "a flower painted on rock does not stand")
-	terrain.write(cells, was)
-	flora.reground(area, true)
+	flora.rerock(terrain.write(cells, was))
 	check(not grass.rock and not flower.rock, "both come back as the ground is laid gentle again")
 	cover.flush(flora.grass)
 	check(cover.image.get_pixelv(t).a == 1.0, "and the far grass with them")
+	check(not terrain.write(cells, was).has_area(), "gentle ground written gentle turned nowhere")
+	var edge := was.duplicate()
+	for j in cells.size.y:
+		edge[j * cells.size.x + cells.size.x - 1] += 6.0
+	var held := terrain.write(cells, edge)
+	var around := Terrain.world_rect(cells).grow(Terrain.STEP * 3.0)
+	var missed := 0
+	for j in 200:
+		for i in 200:
+			var q := around.position + around.size * Vector2(i, j) / 200.0
+			missed += int(terrain.rock_at(q.x, q.y) and not held.has_point(q))
+	check(missed == 0, "all the rock round a cliff's edge is in the ground returned")
+	flora.rerock(terrain.write(cells, was))
+	terrain.install()
+	flora.rerock(terrain.write(cells, cliff))
+	check(grass.rock, "a cliff takes the grass again")
+	flora.rerock(terrain.write(Terrain.ALL, terrain.first_heights))
+	check(not grass.rock, "the first ground laid whole brings it back")
 	flora.queue_free()
 
 

@@ -182,7 +182,9 @@ func _settle_due() -> void:
 
 ## The garden's side of a ground edit, from any player.
 func restore(cells: Rect2i, values: PackedFloat32Array) -> void:
-	world.terrain.write(cells, values)
+	var rock := world.terrain.write(cells, values)
+	if world.flora != null:
+		world.flora.rerock(rock)
 	var area := Terrain.world_rect(cells)
 	if _due.has_area():
 		area = area.merge(_due)

@@ -1676,3 +1676,126 @@
  #if defined(__x86_64) || defined(__x86_64__)
  	int cpuinfo[4];
  	__cpuid(cpuinfo, 0x01);
+--- a/core/io/logger.cpp
++++ b/core/io/logger.cpp
+@@ -177,6 +177,46 @@
+ 	strip_ansi_regex->detach_from_objectdb(); // Note: This RegEx instance will exist longer than ObjectDB, therefore can't be registered in ObjectDB.
+ 	strip_ansi_regex->compile("\u001b\\[((?:\\d|;)*)([a-zA-Z])");
+ #endif // MODULE_REGEX_ENABLED
++
++	writer.start(_write_as_queued, this);
++}
++
++RotatedFileLogger::~RotatedFileLogger() {
++	quitting.set();
++	queued_semaphore.post();
++	writer.wait_to_finish();
++	_write_queued();
++}
++
++void RotatedFileLogger::_write_as_queued(void *p_logger) {
++	RotatedFileLogger *logger = static_cast<RotatedFileLogger *>(p_logger);
++	while (!logger->quitting.is_set()) {
++		logger->queued_semaphore.wait();
++		logger->_write_queued();
++	}
++}
++
++void RotatedFileLogger::_write_queued() {
++	MutexLock file_lock(file_mutex);
++	Vector<String> lines;
++	{
++		MutexLock queued_lock(queued_mutex);
++		SWAP(lines, queued);
++	}
++	if (lines.is_empty()) {
++		return;
++	}
++	for (const String &line : lines) {
++#ifdef MODULE_REGEX_ENABLED
++		// Strip ANSI escape codes (such as those inserted by `print_rich()`)
++		// before writing to file, as text editors cannot display those
++		// correctly.
++		file->store_string(strip_ansi_regex->sub(line, "", true));
++#else
++		file->store_string(line);
++#endif // MODULE_REGEX_ENABLED
++	}
++	file->flush();
+ }
+ 
+ void RotatedFileLogger::logv(const char *p_format, va_list p_list, bool p_err) {
+@@ -197,23 +237,19 @@
+ 		}
+ 		va_end(list_copy);
+ 
+-#ifdef MODULE_REGEX_ENABLED
+-		// Strip ANSI escape codes (such as those inserted by `print_rich()`)
+-		// before writing to file, as text editors cannot display those
+-		// correctly.
+-		file->store_string(strip_ansi_regex->sub(String::utf8(buf), "", true));
+-#else
+-		file->store_buffer((uint8_t *)buf, len);
+-#endif // MODULE_REGEX_ENABLED
++		{
++			MutexLock queued_lock(queued_mutex);
++			queued.push_back(String::utf8(buf));
++		}
+ 
+ 		if (len >= static_buf_size) {
+ 			Memory::free_static(buf);
+ 		}
+ 
+-		if (p_err || _flush_stdout_on_print) {
+-			// Don't always flush when printing stdout to avoid performance
+-			// issues when `print()` is spammed in release builds.
+-			file->flush();
++		if (p_err) {
++			_write_queued();
++		} else {
++			queued_semaphore.post();
+ 		}
+ 	}
+ }
+--- a/core/io/logger.h
++++ b/core/io/logger.h
+@@ -31,7 +31,11 @@
+ #pragma once
+ 
+ #include "core/object/ref_counted.h"
++#include "core/os/mutex.h"
++#include "core/os/semaphore.h"
++#include "core/os/thread.h"
+ #include "core/string/ustring.h"
++#include "core/templates/safe_refcount.h"
+ #include "core/templates/vector.h"
+ 
+ #include <cstdarg>
+@@ -113,6 +117,18 @@
+ 	int max_files;
+ 
+ 	Ref<FileAccess> file;
++	Mutex file_mutex;
++
++	// Prints reach the file on a thread of their own: a write that meets the filesystem committing its journal waits for
++	// the disk, 20 to 35 ms on a Steam Deck. An error is in the file before `logv` returns, since a crash may follow it.
++	Vector<String> queued;
++	Mutex queued_mutex;
++	Semaphore queued_semaphore;
++	SafeFlag quitting;
++	Thread writer;
++
++	static void _write_as_queued(void *p_logger);
++	void _write_queued();
+ 
+ 	void clear_old_backups();
+ 	void rotate_file();
+@@ -123,6 +139,8 @@
+ 	explicit RotatedFileLogger(const String &p_base_path, int p_max_files = 10);
+ 
+ 	virtual void logv(const char *p_format, va_list p_list, bool p_err) override _PRINTF_FORMAT_ATTRIBUTE_2_0;
++
++	virtual ~RotatedFileLogger();
+ };
+ 
+ class CompositeLogger : public Logger {

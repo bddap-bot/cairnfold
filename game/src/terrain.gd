@@ -399,7 +399,8 @@ func first() -> bool:
 	return _heights == first_heights
 
 
-func write(cells: Rect2i, values: PackedFloat32Array) -> void:
+## Returns all the ground it can have turned to rock or from it.
+func write(cells: Rect2i, values: PackedFloat32Array) -> Rect2:
 	if cells == ALL and values == first_heights and not _first.is_empty():
 		_heights = first_heights.duplicate()
 		_steep = _first.steep.duplicate()
@@ -408,7 +409,7 @@ func write(cells: Rect2i, values: PackedFloat32Array) -> void:
 		_image.copy_from(_first.image)
 		_texture.update(_image)
 		_sync_water(ALL)
-		return
+		return world_rect(ALL)
 	var n := 0
 	for j in range(cells.position.y, cells.end.y):
 		for i in range(cells.position.x, cells.end.x):
@@ -419,7 +420,8 @@ func write(cells: Rect2i, values: PackedFloat32Array) -> void:
 	_raise_tops(cells)
 	heights_revision += 1
 	_fit()
-	_sync(cells)
+	var rock := _sync(cells)
+	return world_rect(rock) if rock.has_area() else Rect2()
 
 
 ## Per grid point: red the half-float height, blue its rounding residue, green and alpha the normal's x and z. Only
@@ -479,23 +481,28 @@ func _normal(i: int, j: int) -> Vector3:
 	return Vector3(-dx, 2.0 * STEP, -dz).normalized()
 
 
-func _sync(cells: Rect2i) -> void:
+## Returns the grid points that were or are steep as rock.
+func _sync(cells: Rect2i) -> Rect2i:
 	var shown := _image != null
 	# A normal reads its neighbours' heights, so it changes a step past the edit too.
 	var around := cells.grow(1).intersection(ALL)
+	var rock := Rect2i()
 	for j in range(around.position.y, around.end.y):
 		for i in range(around.position.x, around.end.x):
 			var n := _normal(i, j)
+			if maxf(_steep[j * VERTS + i], 1.0 - n.y) >= ROCK.x:
+				var point := Rect2i(i, j, 1, 1)
+				rock = rock.merge(point) if rock.has_area() else point
 			_steep[j * VERTS + i] = 1.0 - n.y
 			if shown:
 				var h := _heights[j * VERTS + i]
 				_half.encode_half(0, h)
 				var hi := _half.decode_half(0)
 				_image.set_pixel(i, j, Color(hi, n.x, h - hi, n.z))
-	if not shown:
-		return
-	_texture.update(_image)
-	_sync_water(cells)
+	if shown:
+		_texture.update(_image)
+		_sync_water(cells)
+	return rock
 
 
 func _sync_water(cells: Rect2i) -> void:

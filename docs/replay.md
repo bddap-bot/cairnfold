@@ -28,7 +28,7 @@ perches `Budget.PERCH_FRAMES` after, a command's water
 the replay's paused first one. Work spread over frames is metered by counts: a committed stroke grows
 `Budget.GROW_PLANTS` plants a frame, the ground wears `Budget.GROUND_WEAR_ROWS` marks or rows of a laid path a frame,
 the builds the garden reshaped lay again `Budget.RELAYS` a frame and butterflies look over `Budget.BUTTERFLY_SCAN`
-flowers a frame. Only drawing takes its workers' results as they finish and keeps time budgets
+flowers a frame. A wipe takes the builds in its frame and the plants, water and ground in the next. Only drawing takes its workers' results as they finish and keeps time budgets
 (`Budget.MASONRY_FLUSH_US`, `Budget.PARTICLE_BIRTHS_US`). tests/test_replay_timing.gd records a session, metered as a
 game is, whose pond fills, whose walls go up and are laid again, whose trees and flowers grow and whose path wears the
 ground while threads spin beside the game and every command finds the worker pool held for a second; ducks and then

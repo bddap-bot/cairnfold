@@ -288,6 +288,7 @@ func _set_and_ride() -> void:
 	var hand: Hand = rig.right
 	var carts: Carts = world.stairs.carts
 	world.submit({"op": "wipe"})
+	world.settle()
 	var g := world.terrain.ground(20, 20)
 	for d: Dictionary in _course().values():
 		world.submit(d.merged({"op": "stairs", "a": d.a + g, "b": d.b + g}, true))
@@ -329,6 +330,7 @@ func _set_and_ride() -> void:
 	check(train.carts.size() == 3, "redo couples it again")
 	var snap := world.snapshot()
 	world.submit({"op": "wipe"})
+	world.settle()
 	world.restore(snap)
 	world.stairs._process(10.0)
 	carts.lay_now()
@@ -398,6 +400,7 @@ func _set_and_ride() -> void:
 	check(carts.trains.is_empty() and carts.get_child_count() == 0 or carts.get_children().all(func(c: Node) -> bool: return c.is_queued_for_deletion()), "taking the flight takes its train and rails")
 	hand.tool = Hand.Tool.WALLS
 	world.submit({"op": "wipe"})
+	world.settle()
 
 
 ## Two trains whose stairs a landing later joins ride as one, which getting off sets on the stairs it stopped on.
@@ -406,6 +409,7 @@ func _joined_trains() -> void:
 	var carts: Carts = world.stairs.carts
 	var rig: Rig = main.rig
 	world.submit({"op": "wipe"})
+	world.settle()
 	var g := world.terrain.ground(-20, 20)
 	g.y += 0.5
 	var west := _stairs(g, g + Vector3(-6, 0, 0)).merged({"carts": 4, "train_at": 0.5}, true)
@@ -435,6 +439,7 @@ func _joined_trains() -> void:
 	check(held[ids[1]].carts == CartTrack.MOST and held[ids[0]].carts == 0 and absf(held[ids[1]].train_at - 0.4) < 0.01, "getting off sets the whole train on the stairs it stopped on: %s" % [[held[ids[0]].carts, held[ids[1]].carts, held[ids[2]].carts]])
 	check(held[ids[2]].carts == 0 and carts.trains.size() == 1 and carts.trains.values()[0].carts.size() == CartTrack.MOST, "and no other stairs on the track holds carts")
 	world.submit({"op": "wipe"})
+	world.settle()
 
 
 ## Stairs laid past one end of a track can turn it to run the other way; the rider rides on in their cart, the same way.
@@ -443,6 +448,7 @@ func _flipped_mid_ride() -> void:
 	var carts: Carts = world.stairs.carts
 	var rig: Rig = main.rig
 	world.submit({"op": "wipe"})
+	world.settle()
 	var g := world.terrain.ground(-20, -20) + Vector3.UP * 0.5
 	world.submit({"op": "stairs"}.merged(_stairs(g + Vector3(-6, 0, 0), g).merged({"carts": 3, "train_at": 0.5}, true)))
 	world.submit({"op": "stairs"}.merged(_stairs(g + Vector3(-12, 0, 0), g + Vector3(-6, 0, 0))))
@@ -472,6 +478,7 @@ func _flipped_mid_ride() -> void:
 	rig.teleport(world.terrain.ground(-20, -30), 0.0)
 	await until(func() -> bool: return carts.riding == null, "and off")
 	world.submit({"op": "wipe"})
+	world.settle()
 
 
 func _demo() -> void:

@@ -382,7 +382,7 @@ func _exit_tree() -> void:
 ## A stand-in let go as its wall leaves may outlive the glade.
 func _let_go_stones() -> void:
 	if is_instance_valid(masonry):
-		masonry.place(get_instance_id(), Masonry.nothing(masonry.kinds.size()), false)
+		masonry.remove(get_instance_id(), false)
 		masonry.tell(get_instance_id(), [])
 	if is_instance_valid(_stand_in):
 		_stand_in.queue_free()

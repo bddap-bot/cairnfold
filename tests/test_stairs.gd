@@ -119,6 +119,7 @@ func _run() -> void:
 	world.redo()
 	check(world.state.stairs.size() == 1, "redo restores stairs")
 	world.submit({"op": "wipe"})
+	world.settle()
 	check(world.state.stairs.is_empty(), "wipe removes stairs")
 	world.restore(snap)
 	check(world.state.stairs.size() == 1, "snapshot restores stairs")
@@ -184,6 +185,7 @@ func _painted_and_styled(main: Node) -> void:
 	var hand: Hand = main.rig.right
 	var stone := Palette.Element.STONE
 	world.submit({"op": "wipe"})
+	world.settle()
 	var a := world.terrain.ground(10, 0)
 	world.submit({"op": "stairs", "a": a, "b": a + Vector3(0, 2, -4), "width": 1.2, "sag": 0.0, "rail": "stone", "seed": 5, "paint": Palette.plain(), "on": PackedInt32Array(), "carts": 0, "train_at": 0.0})
 	world.stairs._process(10.0)
@@ -225,6 +227,7 @@ func _painted_and_styled(main: Node) -> void:
 	check(world.state.stairs[id].rail == "wood", "redo restyles again")
 	var snap := world.snapshot()
 	world.submit({"op": "wipe"})
+	world.settle()
 	world.restore(snap)
 	world.stairs._process(10.0)
 	var kept: Dictionary = world.state.stairs.get(id, {})

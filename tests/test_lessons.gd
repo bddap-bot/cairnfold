@@ -51,6 +51,7 @@ func _fresh() -> void:
 	Hand.injected_sticks.clear()
 	Hand.injected_joints.clear()
 	main.world.submit({"op": "wipe"})
+	main.world.settle()
 	main.rig.place(Vector3(0, main.world.terrain.height_at(0, 4), 4), 0.0)
 	main.rig.rotation = Vector3.ZERO
 	main.look.set_time(Daylight.DEFAULT)

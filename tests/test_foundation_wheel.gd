@@ -54,6 +54,7 @@ func _a_fence_over_a_pond_offers_what_it_takes() -> void:
 	check(refused.is_empty(), "every foundation the wheel offers a fence is one the fence takes: refused %s of %s" % [refused, aimed.options])
 	_offers_what_it_takes(fence, "a fence")
 	main.world.submit({"op": "wipe"})
+	main.world.settle()
 	await frames(4)
 
 
@@ -79,6 +80,7 @@ func _every_wall_offers_what_it_takes() -> void:
 	check(main.tool.foundation == previous, "closing without a selection keeps the tool foundation")
 	check(not picker.wheels.has(hand) and main.world.state.walls[wall.id].foundation == WallLayout.Foundation.PILLARS, "closing without turning leaves the saved foundation alone")
 	main.world.submit({"op": "wipe"})
+	main.world.settle()
 	await frames(4)
 
 

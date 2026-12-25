@@ -93,13 +93,12 @@ class Pool:
 	var _kept_anchors := PackedVector3Array()
 	## Kept slots whose plant stands on rock, or off it, unlike where it was kept.
 	var _off_kept := {}
-	var _kept_grid := {}
-	## Squares of `_grid` painted into since they were as kept.
-	var _painted_squares := {}
 	var _centres := PackedVector2Array()
 	var _cell_layers := PackedInt32Array()
 	var indexed := false
+	## Slots by the grid square their plant stands in, the kept plants' and the painted ones', so painted ones go at once.
 	var _grid := {}
+	var _painted_grid := {}
 	var soil := false
 	var water_plants_further := false
 	## How far its plants are drawn past their mesh, in the heights their transforms scale it to: a bare trunk's boughs.
@@ -261,15 +260,14 @@ class Pool:
 		return Vector2i(floori(at.x / GRID), floori(at.z / GRID))
 
 	func in_square(at: Vector2i) -> Array:
-		return _grid.get(at, [])
+		var standing: Array = _grid.get(at, [])
+		return standing + _painted_grid[at] if _painted_grid.has(at) else standing
 
 	func _index(i: int, at: Vector3) -> void:
-		var here := square(at)
-		_painted_squares[here] = true
-		_grid.get_or_add(here, []).append(i)
+		(_grid if i < kept else _painted_grid).get_or_add(square(at), []).append(i)
 
 	func _unindex(i: int) -> void:
-		_grid[square(plants[i].anchor)].erase(i)
+		(_grid if i < kept else _painted_grid)[square(plants[i].anchor)].erase(i)
 
 	func near(p: Vector3, radius: float) -> Array[Plant]:
 		var out: Array[Plant] = []
@@ -278,7 +276,7 @@ class Pool:
 		var hi := square(p + Vector3(radius, 0, radius))
 		for j in range(lo.y, hi.y + 1):
 			for i in range(lo.x, hi.x + 1):
-				for slot: int in _grid.get(Vector2i(i, j), []):
+				for slot: int in in_square(Vector2i(i, j)):
 					var q := anchors[slot]
 					if (q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z) < r2:
 						out.append(plants[slot])
@@ -329,8 +327,8 @@ class Pool:
 		for i in kept:
 			_kept_rock[i] = int(plants[i].rock)
 		_kept_anchors = anchors.slice(0, kept)
-		_kept_grid = _grid.duplicate(true)
-		_painted_squares = {}
+		_grid = _painted_grid
+		_painted_grid = {}
 		capacity -= kept
 		_count = 0
 		_patch_of.fill(null)
@@ -403,13 +401,7 @@ class Pool:
 			fresh.resize(end - kept)
 			fresh.fill(_stamp)
 			stamps = stamps.slice(0, kept) + fresh + stamps.slice(end)
-			if indexed:
-				for at: Vector2i in _painted_squares:
-					if _kept_grid.has(at):
-						_grid[at] = _kept_grid[at].duplicate()
-					else:
-						_grid.erase(at)
-				_painted_squares = {}
+			_painted_grid = {}
 		if cover != null:
 			cover.restore_kept()
 			for slot: int in _off_kept:
@@ -421,7 +413,6 @@ class Pool:
 			p.mmi.visible = false
 			if p.few != null:
 				p.few.visible_instance_count = 0
-		_patch_of.fill(null)
 		_count = 0
 		if far != null:
 			far.visible_instance_count = kept
@@ -524,7 +515,7 @@ class Pool:
 	## On the ground as first laid, kept plants stand as kept but for `_off_kept`: visiting all 22000 kept clumps after a
 	## wipe held a Steam Deck's frame.
 	func reground(area: Rect2) -> void:
-		if not soil:
+		if not soil or not area.has_area():
 			return
 		var slots: Array = range(size())
 		if terrain.first():
@@ -535,7 +526,7 @@ class Pool:
 			var hi := square(Vector3(area.end.x, 0, area.end.y))
 			for j in range(lo.y, hi.y + 1):
 				for i in range(lo.x, hi.x + 1):
-					slots.append_array(_grid.get(Vector2i(i, j), []))
+					slots.append_array(in_square(Vector2i(i, j)))
 		for slot: int in slots:
 			var p := plants[slot]
 			if p == null or not area.has_point(Vector2(p.anchor.x, p.anchor.z)):
@@ -993,10 +984,13 @@ func approach(step: Quality.Step, delta: float) -> bool:
 func reground(area: Rect2, settled: bool) -> void:
 	if not settled:
 		return
-	area = area.grow(Terrain.STEP * 2.0)
+	flowers.rewet(area.grow(Terrain.STEP * 2.0))
+
+
+## `area` is all the ground that may have turned to rock or from it: a sculpt reaches thousands of plants, few of them.
+func rerock(area: Rect2) -> void:
 	for pool in [grass, flowers, ghost_grass, ghost_flowers]:
 		pool.reground(area)
-	flowers.rewet(area)
 
 
 func rewet(area: Rect2) -> void:

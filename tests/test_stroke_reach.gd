@@ -47,6 +47,7 @@ func _a_last_move_past_the_longest_wall_stops_there() -> void:
 	check(drawn[0].size() == 1 and drawn[0][0] <= Commands.MAX_LENGTH and drawn[0][0] > Commands.MAX_LENGTH - STEP, "a stroke whose last move jumps %.0f m past the longest wall stands as the longest wall: %s" % [PAST, drawn[0]])
 	check(drawn[1] <= 1, "the hand held there lays it once: %d cues" % drawn[1])
 	main.world.submit({"op": "wipe"})
+	main.world.settle()
 	await frames(4)
 
 
@@ -62,4 +63,5 @@ func _a_join_along_an_arcade_stops_there() -> void:
 	var drawn := await _draw(end, _path_at(end + STEP))
 	check(not drawn[0].is_empty() and drawn[0].all(func(l: float) -> bool: return l <= Commands.MAX_LENGTH), "a stroke that meets a wall leading an arcade stands no longer than a wall may be: %s" % [drawn[0]])
 	main.world.submit({"op": "wipe"})
+	main.world.settle()
 	await frames(4)

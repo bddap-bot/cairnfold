@@ -245,15 +245,19 @@ func tell(owner: int, flat: Array[PackedFloat32Array]) -> void:
 	placed.emit(owner, buffers, strides)
 
 
-func remove(owner: int) -> void:
-	place(owner, nothing(kinds.size()))
-
-
-static func nothing(n: int) -> Array[Dictionary]:
-	var none: Array[Dictionary] = []
-	none.resize(n)
-	none.fill({})
-	return none
+func remove(owner: int, announce := true) -> void:
+	var occluders := false
+	for key: Vector3i in _owners.get(owner, []):
+		var c: Chunk = _chunks[key]
+		_counts[key.z] -= c.parts[owner].size() / kinds[key.z].stride()
+		c.parts.erase(owner)
+		_dirty[key] = true
+		occluders = occluders or kinds[key.z].occludes
+	_owners.erase(owner)
+	if not _dirty.is_empty():
+		set_process(true)
+	if occluders and announce:
+		tell(owner, [])
 
 
 static func radius(cell: float) -> float:

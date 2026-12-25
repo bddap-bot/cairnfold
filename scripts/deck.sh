@@ -23,31 +23,35 @@ read -ra deck <<< "${CAIRNFOLD_DECK:?deck: CAIRNFOLD_DECK runs a bash command on
 on() { "${deck[@]}" "$1"; }
 # shellcheck disable=SC2016 # expanded on the Deck
 dir='$HOME/cairnfold-bench'
+# In memory, as a game writing its log or metrics to disk waits 20 to 40 ms whenever the filesystem commits its journal.
+log=/dev/shm/cairnfold-bench
 
 install() {
-  on "set -e; rm -rf $dir/cairnfold $dir/log; mkdir -p $dir/log; tar -xz -C $dir; cat $dir/cairnfold/REVISION" < "$1"
+  on "set -e; rm -rf $dir/cairnfold $log; mkdir -p $dir $log; tar -xz -C $dir; cat $dir/cairnfold/REVISION" < "$1"
   # shellcheck disable=SC2016 # expanded on the Deck
   on "cat > $dir/launch.sh; chmod +x $dir/launch.sh" <<< '#!/bin/bash
+log='"$log"'
+mkdir -p "$log"
 cd "$(dirname "$0")/cairnfold" || exit 1
 mapfile -t args < ../launch.args
 status=0
-./cairnfold "${args[@]}" > ../log/godot.log 2>&1 &
-echo $! > ../log/pid
+./cairnfold "${args[@]}" > "$log/godot.log" 2>&1 &
+echo $! > "$log/pid"
 wait $! || status=$?
-rm ../log/pid
-echo "$status" > ../log/status'
+rm "$log/pid"
+echo "$status" > "$log/status"'
 }
 
-put() { on "cat > $dir/log/$(printf %q "$2")" < "$1"; }
-log() { on "echo $dir/log" < /dev/null; }
-pull() { mkdir -p "$1"; on "tar -c -C $dir/log ." < /dev/null | tar -x -C "$1"; }
-stop() { on "[ ! -f $dir/log/pid ] || kill \$(cat $dir/log/pid)" < /dev/null; }
+put() { on "mkdir -p $log; cat > $log/$(printf %q "$2")" < "$1"; }
+log() { echo "$log"; }
+pull() { mkdir -p "$1"; on "tar -c -C $log ." < /dev/null | tar -x -C "$1"; }
+stop() { on "[ ! -f $log/pid ] || kill \$(cat $log/pid)" < /dev/null; }
 address() { on "ip -4 -o addr show wlan0 | awk '{print \$4}' | cut -d/ -f1" < /dev/null; }
 
 run() {
   local limit=$1 target game started=
   shift
-  printf '%s\n' -- "$@" | on "rm -f $dir/log/status $dir/log/pid; cat > $dir/launch.args"
+  printf '%s\n' -- "$@" | on "mkdir -p $log; rm -f $log/status $log/pid; cat > $dir/launch.args"
   # A shortcut's game id, as Steam derives it from the shortcut's quoted target and its name.
   target=$(on "echo $dir/launch.sh" < /dev/null)
   game=$(python3 -c 'import sys, zlib; print((zlib.crc32(sys.argv[1].encode()) | 0x80000000) << 32 | 0x02000000)' "\"$target\"Cairnfold")
@@ -60,13 +64,13 @@ run() {
       nohup ~/.local/share/Steam/steam.sh steam://rungameid/'"$game"' > /dev/null 2>&1 &' < /dev/null
     for _ in $(seq 30); do
       sleep 2
-      on "[ -f $dir/log/pid ] || [ -f $dir/log/status ]" < /dev/null && { started=1; break; }
+      on "[ -f $log/pid ] || [ -f $log/status ]" < /dev/null && { started=1; break; }
     done
     [ -z "$started" ] || break
   done
   [ -n "$started" ] || { echo "deck: Steam did not start the Cairnfold shortcut" >&2; return 1; }
   SECONDS=0
-  until on "[ -f $dir/log/status ]" < /dev/null; do
+  until on "[ -f $log/status ]" < /dev/null; do
     if [ "$SECONDS" -ge "$limit" ]; then
       stop || true
       echo "deck: the game was still running after $limit s" >&2
@@ -74,7 +78,7 @@ run() {
     fi
     sleep 5
   done
-  return "$(on "cat $dir/log/status" < /dev/null)"
+  return "$(on "cat $log/status" < /dev/null)"
 }
 
 join() {
@@ -119,7 +123,7 @@ case ${1:-} in
   install) install "$2" ;;
   put) put "$2" "$3" ;;
   log) log ;;
-  cat) on "cat $dir/log/$(printf %q "$2") 2> /dev/null || true" < /dev/null ;;
+  cat) on "cat $log/$(printf %q "$2") 2> /dev/null || true" < /dev/null ;;
   run) shift; run "$@" ;;
   pull) pull "$2" ;;
   address) address ;;

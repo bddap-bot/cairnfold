@@ -6,6 +6,9 @@ var layouts := {}
 ## The style last turned to on this machine.
 var rail := "stone"
 var _growing := {}
+## Taken layouts, freed FREES a frame: a wiped garden's 78 at once took a Steam Deck 2 ms.
+const FREES := 20
+var _to_free: Array[StairLayout] = []
 var world: World
 var carts := Carts.new(self)
 
@@ -26,12 +29,14 @@ func put(id: int, data: Dictionary) -> void:
 	carts.lay_later()
 
 func take(id: int) -> void:
+	_to_free.append(layouts[id])
 	layouts.erase(id)
 	_stop_growing(id)
 	masonry.remove(Masonry.build_owner(id))
 	carts.lay_later()
 
 func _process(delta: float) -> void:
+	_to_free = _to_free.slice(FREES)
 	for id: int in _growing.keys():
 		var growth: Dictionary = _growing[id]
 		var layout: StairLayout = layouts[id]
