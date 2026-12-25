@@ -62,7 +62,8 @@ lets a game redistribute "along with the Licensee Software in object code form" 
 The same agreement licenses the rest of the SDK, its headers included, only to "use and
 locally reproduce", so this repository holds neither: the build fetches GodotSteam's release
 at the version and hash pinned in `scripts/pins.sh`, and `game/addons/godotsteam/` is
-ignored by git. Packages built without `steam`, and every Quest APK, carry no Steam code at all. The agreement's
+ignored by git. On Linux the build edits GodotSteam's library (`scripts/weaken_unique.py`) so that the
+libstdc++ bundled in it cannot crash SteamVR's; `steam_api` ships unmodified. Packages built without `steam`, and every Quest APK, carry no Steam code at all. The agreement's
 §5 ("No Exclusivity") leaves the game free to ship the same code elsewhere; Steamworks'
 [key rules](https://partner.steamgames.com/doc/features/keys) govern Steam keys sold
 elsewhere, not builds.

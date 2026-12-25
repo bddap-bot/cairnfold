@@ -17,4 +17,5 @@ for t in $(printf '%s\n' linux-x64 "$target" | sort -u); do cp -r "$("$root/scri
 printf '[gd_resource type="Resource" format=3]\n[resource]\nmetadata/revision = "%s"\n' "$(git -C "$root" rev-parse HEAD)" > "$stage/game/revision.tres"
 if [ -n "$steam" ]; then
   unzip -q "$(fetch "${godotsteam[@]}")" addons/godotsteam/godotsteam.gdextension "addons/godotsteam/$steam_dir/*" -d "$stage/game"
+  find "$stage/game/addons/godotsteam/$steam_dir" -name 'libgodotsteam*.so' -exec "$root/scripts/weaken_unique.py" {} +
 fi
