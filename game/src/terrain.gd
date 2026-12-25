@@ -20,7 +20,7 @@ const ROOM := AABB(Vector3(-SIZE * 0.5 - BANK, -RELIEF - 30.0, -SIZE * 0.5 - BAN
 const ROCK := Vector2(0.36, 0.48)
 
 var _heights := base_heights()
-var _first_heights := _heights.duplicate()
+var first_heights := _heights.duplicate()
 ## The first ground's steepness, block tops and texture, once shown: laying all of it again point by point held a Steam
 ## Deck's frame on a wipe.
 var _first := {}
@@ -395,12 +395,12 @@ func read(cells: Rect2i) -> PackedFloat32Array:
 
 ## Whether the ground lies as it was first laid.
 func first() -> bool:
-	return _heights == _first_heights
+	return _heights == first_heights
 
 
 func write(cells: Rect2i, values: PackedFloat32Array) -> void:
-	if cells == ALL and values == _first_heights and not _first.is_empty():
-		_heights = _first_heights.duplicate()
+	if cells == ALL and values == first_heights and not _first.is_empty():
+		_heights = first_heights.duplicate()
 		_steep = _first.steep.duplicate()
 		_tops = _first.tops.duplicate()
 		heights_revision += 1

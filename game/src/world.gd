@@ -1461,7 +1461,7 @@ func _clear(bare := false) -> void:
 	_show_weather(Weather.CLEAR)
 	_grow_meadow(bare)
 	if sculpted:
-		ground_grab.restore(Terrain.ALL, Terrain.base_heights())
+		ground_grab.restore(Terrain.ALL, terrain.first_heights)
 		sculpted = false
 
 
