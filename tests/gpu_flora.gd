@@ -57,6 +57,7 @@ func _kept_plants_bake_whole_as_plant_by_plant() -> void:
 	for k in 40:
 		flora.add_flower(Vector3(rng.randf_range(-30, 30), 0, rng.randf_range(-30, 30)), rng)
 	pool.keep()
+	pool.ready_hidden()
 	var buffers := func() -> Array: return pool._baked.keys().map(func(m: MultiMesh) -> PackedFloat32Array: return m.buffer)
 	var shown: Array = buffers.call()
 	for i in pool.kept:

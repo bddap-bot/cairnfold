@@ -102,7 +102,7 @@ func _a_wipe_empties_every_layer_and_undo_brings_it_all_back() -> void:
 	cover._whole = true
 	cover.flush(flora.grass)
 	check(cover.image.get_data() == flushed, "the grass's far cover is what a whole repaint draws")
-	check(flora.grass.near(Vector3.ZERO, 200.0).size() == flora.grass.kept, "only the meadow's own clumps are found near")
+	check(flora.grass._grid == flora.grass._kept_grid and flora.flowers._grid == flora.flowers._kept_grid, "only the meadow's own plants are found near")
 	check(world.palette.season == season, "the garden keeps its season")
 	var wiped := _picture()
 	await play([{"op": "press", "button": "dpad_down"}])

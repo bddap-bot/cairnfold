@@ -207,8 +207,12 @@ func light(walls: Array, extra := PackedVector3Array(), extra_lights := PackedCo
 		_rooms = Rooms.new(rooms)
 		var moved := _moved(was, _shells, shells)
 		moved.append_array(_moved(_rooms, shells, _shells))
+		var old := [_shells, was]
+		was = null
 		_shells = shells
 		rooms_changed.emit(_rooms, moved)
+		# Once those told have let go of the old rooms too.
+		Wall.discard(old)
 		_dirty = true
 	if flames != _flames or lights != _lights:
 		_flames = flames

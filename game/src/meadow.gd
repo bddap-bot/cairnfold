@@ -3,6 +3,8 @@ extends Node3D
 
 ## Every meadow grows from this seed, so a garden is its build commands.
 const SEED := 5
+## Chunks a frame that go back to plain ground, which may wait, as the full shader draws bare ground the same.
+const DRIES := 2
 const GRASS_CLUMPS := 22000
 const GRASS_RADIUS := 36.0
 const FLOWERS := 3200
@@ -36,6 +38,14 @@ class Chunk:
 	## Per Terrain.LODS level: [plain mesh, full mesh].
 	var meshes: Array[Array] = []
 	var level := 0
+
+	func dries(tiles: PackedByteArray) -> bool:
+		if tiles == marked or meshes.is_empty():
+			return false
+		for t in tiles.size():
+			if tiles[t] > marked[t]:
+				return false
+		return true
 
 	func show(tiles: PackedByteArray) -> void:
 		if tiles == marked and not meshes.is_empty():
@@ -119,6 +129,7 @@ func _tile() -> void:
 	var marked := _wet.duplicate()
 	for t in marked.size():
 		marked[t] |= marks.stone_tiles[t]
+	var dried := 0
 	for n in _chunks.size():
 		var ci := n % Terrain.CHUNKS
 		var cj := n / Terrain.CHUNKS
@@ -126,6 +137,11 @@ func _tile() -> void:
 		for b in Terrain.CHUNK_TILES:
 			var row := (cj * Terrain.CHUNK_TILES + b) * Terrain.TILES + ci * Terrain.CHUNK_TILES
 			tiles.append_array(marked.slice(row, row + Terrain.CHUNK_TILES))
+		if _chunks[n].dries(tiles):
+			dried += 1
+			if dried > DRIES:
+				_stone_seen = -1
+				continue
 		_chunks[n].show(tiles)
 
 

@@ -599,7 +599,7 @@ static func removal(state: Dictionary, target: Dictionary) -> Dictionary:
 			return {}
 		list.remove_at(at)
 		return {"op": "reshape", "of": "paths", "id": target.path, "data": {"clutter": list}}
-	if not is_instance_valid(target.wall):
+	if not is_instance_valid(target.wall) or target.wall.gone:
 		return {}
 	var w: Wall = target.wall
 	if not state.walls.has(w.id):

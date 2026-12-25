@@ -175,7 +175,7 @@ func hold(who: Object, origin: Vector3, dir: Vector3) -> Dictionary:
 	if cut.is_empty():
 		return {}
 	if cut.has("single"):
-		return cut.single if cut.single.has("decoration") or cut.single.has("path") or is_instance_valid(cut.single.wall) else {}
+		return cut.single if cut.single.has("decoration") or cut.single.has("path") or is_instance_valid(cut.single.wall) and not cut.single.wall.gone else {}
 	var was: Array = cut.ray
 	var aimed := aim(origin, dir, cut.plants.merged(cut.nodes))
 	var far := Vector3(aimed.get("point", origin + dir))

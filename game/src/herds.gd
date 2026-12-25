@@ -49,7 +49,7 @@ func empty_pastures() -> Array:
 
 func tick(delta: float) -> void:
 	for i in range(pastures.size() - 1, -1, -1):
-		if not is_instance_valid(pastures[i]):
+		if not is_instance_valid(pastures[i]) or pastures[i].gone:
 			pastures.remove_at(i)
 	super(delta)
 
@@ -197,7 +197,7 @@ func _lie(a: Node3D) -> void:
 
 
 func _grazing(f: Flock) -> bool:
-	return is_instance_valid(f.fence) and pastures.has(f.fence)
+	return is_instance_valid(f.fence) and not f.fence.gone and pastures.has(f.fence)
 
 
 func _anywhere(b: Band) -> Vector3:

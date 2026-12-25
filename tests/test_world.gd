@@ -375,7 +375,7 @@ func _undo_restores_exact_values() -> void:
 
 func _ghosts_go_when_their_command_settles() -> void:
 	var tool: WallTool = main.tool
-	var ghosts := func() -> int: return main.get_node("Builds").get_children().filter(func(n: Node) -> bool: return n is Wall and not n.is_queued_for_deletion()).size()
+	var ghosts := func() -> int: return main.get_node("Builds").get_children().filter(func(n: Node) -> bool: return n is Wall and not n.gone and not n.is_queued_for_deletion()).size()
 	var before: int = ghosts.call()
 	await play([{"op": "wall", "points": [[-40, 20], [-35, 20]], "seconds": 0.2}])
 	await until(func() -> bool: return ghosts.call() == before + 1, "a drawn wall leaves one wall standing, not its ghost as well (%d more)" % (ghosts.call() - before))

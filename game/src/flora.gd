@@ -68,6 +68,8 @@ class Pool:
 	## Bumped on every change to `anchors` or a plant's transform; readers cache against it.
 	var anchored := 0
 	var plants: Array[Plant] = []
+	## By slot, `Plant.drawn`.
+	var drawn_at := PackedByteArray()
 	var _parent: Node3D
 	var terrain: Terrain
 	var _shadows: bool
@@ -85,12 +87,15 @@ class Pool:
 	var _sparse_cells: Array[MultiMeshInstance3D] = []
 	var _sparse_cell_of: Array[MultiMesh] = []
 	var _index_in_sparse := PackedInt32Array()
-	## Each kept MultiMesh's buffer with every kept plant shown as kept, then, once `bake_kept` has hidden them, hidden.
+	## Each kept MultiMesh's buffer with every kept plant shown as kept, then, once `ready_hidden`, hidden.
 	var _baked := {}
 	var _kept_rock := PackedByteArray()
+	var _kept_anchors := PackedVector3Array()
 	## Kept slots whose plant stands on rock, or off it, unlike where it was kept.
 	var _off_kept := {}
 	var _kept_grid := {}
+	## Squares of `_grid` painted into since they were as kept.
+	var _painted_squares := {}
 	var _centres := PackedVector2Array()
 	var _cell_layers := PackedInt32Array()
 	var indexed := false
@@ -112,6 +117,7 @@ class Pool:
 		stamps.resize(slots)
 		anchors.resize(slots)
 		plants.resize(slots)
+		drawn_at.resize(slots)
 		_colors.resize(slots)
 		_customs.resize(slots)
 		_xforms.resize(slots)
@@ -154,10 +160,11 @@ class Pool:
 		stamps[i] = _stamp
 		anchors[i] = anchor
 		anchored += 1
+		drawn_at[i] = 1
 		plants[i] = Plant.new(self, i, xform, anchor)
 		plants[i].rock = rock
 		if indexed:
-			_grid.get_or_add(square(anchor), []).append(i)
+			_index(i, anchor)
 		if cover != null:
 			cover.looks[i] = FloraCover.look(color, custom)
 			cover.touch(anchor)
@@ -256,6 +263,11 @@ class Pool:
 	func in_square(at: Vector2i) -> Array:
 		return _grid.get(at, [])
 
+	func _index(i: int, at: Vector3) -> void:
+		var here := square(at)
+		_painted_squares[here] = true
+		_grid.get_or_add(here, []).append(i)
+
 	func _unindex(i: int) -> void:
 		_grid[square(plants[i].anchor)].erase(i)
 
@@ -316,7 +328,9 @@ class Pool:
 		_kept_rock.resize(kept)
 		for i in kept:
 			_kept_rock[i] = int(plants[i].rock)
+		_kept_anchors = anchors.slice(0, kept)
 		_kept_grid = _grid.duplicate(true)
+		_painted_squares = {}
 		capacity -= kept
 		_count = 0
 		_patch_of.fill(null)
@@ -353,6 +367,10 @@ class Pool:
 				out[at + k] = 0.0
 		return out
 
+	func ready_hidden() -> void:
+		for m: MultiMesh in _baked:
+			_baked[m].append(_hidden(_baked[m][0]))
+
 	func _bake(slots: Array, drawn: Mesh) -> MultiMesh:
 		var m := MultiMesh.new()
 		setup(m, drawn, slots.size())
@@ -386,7 +404,12 @@ class Pool:
 			fresh.fill(_stamp)
 			stamps = stamps.slice(0, kept) + fresh + stamps.slice(end)
 			if indexed:
-				_grid = _kept_grid.duplicate(true)
+				for at: Vector2i in _painted_squares:
+					if _kept_grid.has(at):
+						_grid[at] = _kept_grid[at].duplicate()
+					else:
+						_grid.erase(at)
+				_painted_squares = {}
 		if cover != null:
 			cover.restore_kept()
 			for slot: int in _off_kept:
@@ -416,15 +439,19 @@ class Pool:
 	## Steam Deck's frame for 110 to 165 ms. The kept plants must stand as they were kept, as `Flora.reset` leaves them.
 	func bake_kept(on: bool) -> void:
 		for m: MultiMesh in _baked:
-			var baked: Array = _baked[m]
-			if not on and baked.size() == 1:
-				baked.append(_hidden(baked[0]))
-			m.buffer = baked[0 if on else 1]
-		for i in kept:
-			var p := plants[i]
-			p.drawn = on
-			p.rock = _kept_rock[i] == 1
-			anchors[i] = p.anchor if on else GONE
+			m.buffer = _baked[m][0 if on else 1]
+		var drawn_now := PackedByteArray()
+		drawn_now.resize(kept)
+		drawn_now.fill(int(on))
+		drawn_at = drawn_now + drawn_at.slice(kept)
+		var at := _kept_anchors
+		if not on:
+			at = PackedVector3Array()
+			at.resize(kept)
+			at.fill(GONE)
+		anchors = at + anchors.slice(kept)
+		for slot: int in _off_kept:
+			plants[slot].rock = _kept_rock[slot] == 1
 		_off_kept.clear()
 		anchored += 1
 		draws += 1
@@ -475,7 +502,7 @@ class Pool:
 			anchors[p.slot] = p.anchor
 		anchored += 1
 		if indexed:
-			_grid.get_or_add(square(p.anchor), []).append(p.slot)
+			_index(p.slot, p.anchor)
 		set_custom(p.slot, Color(custom.r, custom.g, p.anchor.x, p.anchor.z))
 		if p.drawn:
 			place(p.slot, p.xform)
@@ -664,6 +691,8 @@ class Solid:
 	var species := -1
 	var scale := 1.0
 	var moss := false
+	## The meadow's own, standing as `Flora.keep` found it.
+	var as_kept := false
 	## Radians about its foot from how it grew.
 	var turn := 0.0
 	var home: Vector3
@@ -692,7 +721,11 @@ class Plant:
 	## 0 is the meadow's own, else the build command that grew it.
 	var group := -1
 	var index := -1
-	var drawn := true
+	var drawn: bool:
+		get:
+			return pool.drawn_at[slot] == 1
+		set(on):
+			pool.drawn_at[slot] = int(on)
 	var rock := false
 
 	func _init(p: Pool, i: int, x: Transform3D, a: Vector3) -> void:
@@ -742,6 +775,7 @@ var _bare := false
 var _shaded := -1
 var _solids := {}
 var _kept_solids := {}
+var _kept_solid_cells := {}
 ## The meadow never changes once kept, so which of its plants are which is found then, not on every wipe.
 var meadow_trees := PackedInt32Array()
 var meadow_bushes := PackedInt32Array()
@@ -1076,6 +1110,7 @@ func _spin(solid: Solid, by: float) -> void:
 
 ## A carried tree moves every frame: with `synced`, only its own shade is fitted again, not every crown's.
 func _refit(key: Vector2i, solid: Solid, synced: bool) -> void:
+	solid.as_kept = false
 	solid.fit()
 	_index(key, solid)
 	changes += 1
@@ -1131,8 +1166,13 @@ func keep(scattered := 0) -> void:
 	for p: Pool in _pools():
 		meadow.append_array(p.plants.slice(0, p.size()))
 		p.keep()
+		if p != grass:
+			p.ready_hidden()
 	_name(0, meadow)
 	_kept_solids = _solids.duplicate()
+	_kept_solid_cells = _solid_cells.duplicate(true)
+	for solid: Solid in _solids.values():
+		solid.as_kept = true
 	meadow_trees = _meadow_where(func(p: Plant) -> bool: return p.pool == trunks)
 	meadow_bushes = _meadow_where(func(p: Plant) -> bool: return p.pool == bushes)
 	meadow_scenery = _meadow_where(func(p: Plant) -> bool: return p.pool != grass)
@@ -1182,6 +1222,7 @@ func set_moss(trunk: Plant, on: bool) -> void:
 	if species_of(trunk) < 0:
 		return
 	_solids[_key_of(trunk)].moss = on
+	_solids[_key_of(trunk)].as_kept = false
 	trunks.set_custom(trunk.slot, Color(1.0 if on else 0.0, 0, trunk.anchor.x, trunk.anchor.z))
 
 
@@ -1302,17 +1343,17 @@ func reset(grass_only := false) -> void:
 		p.reset()
 	grass.show_kept()
 	groups = {0: groups[0]}
-	for i in meadow_trees:
-		set_moss(groups[0][i], false)
 	_solids = _kept_solids.duplicate()
-	_solid_cells.clear()
-	for key: Vector2i in _solids:
-		var solid: Solid = _solids[key]
+	for solid: Solid in _solids.values():
+		if solid.as_kept:
+			continue
+		solid.moss = false
 		move(solid.parts[0], solid.home)
 		turn_to(solid.parts[0], 0.0)
 		if solid.species > FloraLayout.Species.OAK or solid.scale != 1.0:
 			set_look(solid.parts[0], FloraLayout.Species.OAK, 1.0)
-		_index(key, solid)
+		solid.as_kept = true
+	_solid_cells = _kept_solid_cells.duplicate(true)
 	for p: Pool in _pools():
 		if p != grass:
 			p.bake_kept(not grass_only)

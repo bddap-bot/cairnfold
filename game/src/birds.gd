@@ -122,7 +122,7 @@ class WallSite extends Site:
 		wall = w
 
 	func standing() -> bool:
-		return is_instance_valid(wall) and not wall.is_queued_for_deletion()
+		return is_instance_valid(wall) and not wall.gone
 
 	func points() -> PackedVector3Array:
 		return wall.perches() if standing() else PackedVector3Array()

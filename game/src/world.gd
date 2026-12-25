@@ -474,7 +474,8 @@ func attach(walls: WallTool, plants: Flora, ways: Paths, ground: GroundGrab, pon
 	for view in [ways, stands, rocks]:
 		if view != null:
 			view.world = self
-	holders.assign([walls, ponds].filter(func(h: Node) -> bool: return h != null))
+	if walls != null:
+		holders.append(walls)
 	if flora != null and flora.groups.has(0):
 		_grow_meadow()
 
@@ -1067,6 +1068,8 @@ func _apply(cmd: Dictionary) -> Dictionary:
 			_show_weather(cmd)
 		"wipe":
 			inverse = {"op": "garden", "cmds": snapshot().cmds}
+			# Kept in a later frame than the one that takes it all away.
+			_keep_wait = maxf(_keep_wait, 0.1)
 			var season := palette.season
 			var sun := time
 			var running := pace
@@ -1454,6 +1457,9 @@ func _clear(bare := false) -> void:
 	_near = Budget.Near.new()
 	_near_units = {}
 	flora.reset(bare)
+	# After the paths and painted flowers, or each is laid or read again for water that leaves with it.
+	if water != null:
+		water.clear()
 	palette.season = Palette.SUMMER
 	palette.apply()
 	_show_sky(Daylight.DEFAULT)

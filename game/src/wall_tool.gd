@@ -96,6 +96,12 @@ var held_at := {}
 var _held_was := {}
 var _riders := {}
 var _holders: Array[Mason] = []
+## Taken walls, whose picture leaves UNDRAWS a frame before they are freed FREES a frame: a wiped village's 63 at once
+## took a Steam Deck 5 ms to undraw and 17 ms to free.
+const UNDRAWS := 10
+const FREES := 6
+var _to_undraw: Array[Wall] = []
+var _to_free: Array[Wall] = []
 var _pair := Pair.WALLS
 var _hold_start := {}
 var _hold_from: Array[Transform3D] = []
@@ -166,6 +172,7 @@ func busy(hand: Hand = null) -> bool:
 
 func _process(delta: float) -> void:
 	Wall.reap()
+	_clear_taken()
 	walls_by_cell()
 	_let_go_handed()
 	for m in masons:
@@ -1608,7 +1615,7 @@ func _preview_crossings() -> void:
 
 func walls_by_cell() -> Dictionary:
 	for w in _walls_at_from.keys():
-		if not is_instance_valid(w) or w.is_queued_for_deletion():
+		if not is_instance_valid(w) or w.gone:
 			_unindex(w)
 	for w in walls:
 		var grid := w.layout.segment_cells()
@@ -1725,6 +1732,16 @@ func put(id: int, handed: bool) -> void:
 	_sound(Cues.Act.WALL_SETTLE, _top(w), _handing_hand if handed else null)
 
 
+func _clear_taken() -> void:
+	for w in _to_free.slice(0, FREES):
+		w.queue_free()
+	_to_free = _to_free.slice(FREES)
+	for w in _to_undraw.slice(0, UNDRAWS):
+		w.undraw()
+		_to_free.append(w)
+	_to_undraw = _to_undraw.slice(UNDRAWS)
+
+
 func _let_go_handed() -> void:
 	for w in _handing:
 		w.queue_free()
@@ -1732,24 +1749,32 @@ func _let_go_handed() -> void:
 
 
 func clear() -> void:
-	for w in walls.duplicate():
-		take(w.id)
+	var all := walls.duplicate()
+	# Emptied first: none is laid again for a neighbour that leaves with it.
+	walls.clear()
+	for w: Wall in all:
+		_part_with(w)
 
 
 func take(id: int) -> void:
-	_path_openings.erase(id)
 	var w := find(id)
+	walls.erase(w)
+	_stir(w, w.massing)
+	_part_with(w)
+
+
+func _part_with(w: Wall) -> void:
+	_path_openings.erase(w.id)
 	_previewed.erase(w)
 	if w == held:
 		held = null
 		_holders.clear()
 		_riders.clear()
 	_riders.erase(w)
-	_settling.erase(id)
+	_settling.erase(w.id)
 	_sound(Cues.Act.WALL_CRUMBLE, _top(w))
-	walls.erase(w)
-	_stir(w, w.massing)
-	w.queue_free()
+	w.gone = true
+	_to_undraw.append(w)
 
 
 ## A held wall catches up when let go. Laid in its turn (`Wall.due`), so a house with a storey lays over frames.

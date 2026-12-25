@@ -363,8 +363,24 @@ func _ivy_growing() -> bool:
 	return _ivy_task >= 0 or (not _ivy_times.is_empty() and ivy_age <= _ivy_times[-1])
 
 
-## A stand-in let go as its wall leaves may outlive the glade.
+## Taken from the garden, though its picture leaves and it is freed over the frames after (WallTool).
+var gone := false:
+	set(on):
+		gone = on
+		set_process(not on)
+
+
+func undraw() -> void:
+	hide()
+	_let_go_stones()
+
+
 func _exit_tree() -> void:
+	_let_go_stones()
+
+
+## A stand-in let go as its wall leaves may outlive the glade.
+func _let_go_stones() -> void:
 	if is_instance_valid(masonry):
 		masonry.place(get_instance_id(), Masonry.nothing(masonry.kinds.size()), false)
 		masonry.tell(get_instance_id(), [])
@@ -385,6 +401,11 @@ func _notification(what: int) -> void:
 
 static var _orphans := PackedInt32Array()
 static var quitting := false
+
+
+## Lets go of `stuff` on a worker: the last hold on 63 houses' lays took a Steam Deck's main thread 31 ms to free.
+static func discard(stuff: Array) -> void:
+	_orphans.append(WorkerThreadPool.add_task(stuff.clear))
 
 
 static func reap(all := false) -> void:

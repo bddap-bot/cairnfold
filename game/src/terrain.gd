@@ -38,6 +38,7 @@ var _tops := _block_tops()
 const NO_WATER := -100.0
 ## Per grid point, the pond surface (Water); NO_WATER where none reaches.
 var _water := _no_water()
+var _dry := _no_water()
 ## Below the -0.5 the terrain shader smooths from, so a shore's bank fades out before the next grid point.
 const DRY := -0.6
 var _water_image: Image
@@ -498,7 +499,7 @@ func _sync(cells: Rect2i) -> void:
 
 
 func _sync_water(cells: Rect2i) -> void:
-	if _water_image == null:
+	if _water_image == null or _water == _dry:
 		return
 	var wet := false
 	for j in range(cells.position.y, cells.end.y):
@@ -590,6 +591,8 @@ static func part_mesh(parts: Array, keep := PackedByteArray()) -> ArrayMesh:
 func wet_tiles() -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(TILES * TILES)
+	if _water == _dry:
+		return out
 	for k in _water.size():
 		if _water[k] == NO_WATER:
 			continue
