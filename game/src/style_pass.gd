@@ -4,13 +4,13 @@ extends CompositorEffect
 ## Draws a photo style over a camera's finished view, before tonemapping: the view through `tone`, its strokes laid
 ## first where `reach` is above zero: daubs of paint on a grid fixed to the picture where the camera draws one view, or
 ## Kuwahara's flat patches where it draws the eyes' two, since a grid fixed to each eye's screen would float apart from
-## what both eyes see. The mobile renderer gives effects no storage images, so the view is drawn into a copy and back.
+## what both eyes see. The mobile renderer gives effects no storage images, so it draws through a copy.
 
-## The strokes a pass lays, each drawn by a pipeline of its own (photo_style.glsl's STROKES).
-enum Strokes { NONE, KUWAHARA, DAUBS }
+## What a draw does, each by a pipeline of its own (photo_style.glsl's DRAW).
+enum Draw { COPY, BOXES, TONE, KUWAHARA, DAUBS }
 
-## Steps along a quadrant's side; it takes one sample more than this, whatever the reach.
-const STEPS := 3
+## Texels of the view between the centres of neighbouring Kuwahara boxes.
+const BOX_SPACING := 2
 ## Kuwahara's shortest reach, which binds over the eyes at the ladder's lowest render sizes.
 const STROKE_TEXELS := 8.0
 ## A daub's width: on the camera's screen, about two and a half of its texels to an eye pixel, four eye pixels.
@@ -25,7 +25,7 @@ var lift := 0.0
 ## Where this view's top left corner lies in its picture, in texels: a photo's tiles lay one picture's daubs.
 var origin := Vector2.ZERO
 
-## Its own, sized to its camera's view.
+## Its own: its camera's view, or over the eyes Kuwahara's boxes.
 var _copy: RID
 var _copy_size := Vector2i.ZERO
 var _copy_format := -1
@@ -35,7 +35,7 @@ static var _users := 0
 static var _rd: RenderingDevice
 static var _shader: RID
 static var _sampler: RID
-## [framebuffer format, Strokes] -> pipeline.
+## [framebuffer format, Draw] -> pipeline.
 static var _pipelines := {}
 
 
@@ -82,7 +82,7 @@ static func _free(copy: RID, last: bool) -> void:
 			_rd.free_rid(rid)
 
 
-## Lets go of its copy of the view while its camera draws plain.
+## Lets go of its copy while its camera draws plain.
 func rest() -> void:
 	var copy := _copy
 	_copy = RID()
@@ -103,16 +103,20 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	for row in 3:
 		var v: Vector3 = tone[row]
 		styled.append_array([v.x, v.y, v.z, 0.0])
-	var strokes := Strokes.NONE if reach <= 0.0 else Strokes.DAUBS if buffers.get_view_count() == 1 else Strokes.KUWAHARA
+	var drawn := Draw.TONE if reach <= 0.0 else Draw.DAUBS if buffers.get_view_count() == 1 else Draw.KUWAHARA
+	var boxed := drawn == Draw.KUWAHARA
 	var texels := maxf(reach * size.y, STROKE_TEXELS)
-	styled.append_array([texels / size.x, texels / size.y, float(STEPS), lift])
+	styled.append_array([texels / size.x, texels / size.y, lift, 0.0])
 	styled.append_array([DAUB_TEXELS, origin.x, origin.y, 0.0])
-	var copied := PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+	var push := styled.to_byte_array()
 	for view in buffers.get_view_count():
 		var colour := buffers.get_color_layer(view)
-		_keep_copy(size, _rd.texture_get_format(colour).format)
-		_draw(colour, _copy, styled.to_byte_array(), strokes)
-		_draw(_copy, colour, copied.to_byte_array(), Strokes.NONE)
+		if boxed:
+			_keep_copy((size + Vector2i.ONE * (BOX_SPACING - 1)) / BOX_SPACING, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT)
+		else:
+			_keep_copy(size, _rd.texture_get_format(colour).format)
+		_draw(colour, _copy, push, Draw.BOXES if boxed else Draw.COPY)
+		_draw(_copy, colour, push, drawn)
 
 
 func _keep_copy(size: Vector2i, format: int) -> void:
@@ -130,16 +134,16 @@ func _keep_copy(size: Vector2i, format: int) -> void:
 	_copy_format = format
 
 
-func _draw(from: RID, to: RID, push: PackedByteArray, strokes: Strokes) -> void:
+func _draw(from: RID, to: RID, push: PackedByteArray, draw: Draw) -> void:
 	var fb := FramebufferCacheRD.get_cache_multipass([to], [], 1)
 	var format := _rd.framebuffer_get_format(fb)
-	var key := [format, strokes]
+	var key := [format, draw]
 	if not _pipelines.has(key):
 		var blend := RDPipelineColorBlendState.new()
 		blend.attachments = [RDPipelineColorBlendStateAttachment.new()]
 		var constant := RDPipelineSpecializationConstant.new()
 		constant.constant_id = 0
-		constant.value = strokes
+		constant.value = draw
 		_pipelines[key] = _rd.render_pipeline_create(_shader, format, RenderingDevice.INVALID_FORMAT_ID, RenderingDevice.RENDER_PRIMITIVE_TRIANGLES,
 			RDPipelineRasterizationState.new(), RDPipelineMultisampleState.new(), RDPipelineDepthStencilState.new(), blend, 0, 0, [constant])
 	var u := RDUniform.new()

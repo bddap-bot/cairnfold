@@ -5776,10 +5776,12 @@ selfie included, and videos draw through the one style, and a photo records it (
 
 A pass (`StylePass`, `photo_style.glsl`) is a `CompositorEffect` on the camera that draws the view, run after its
 transparent objects and before tonemapping, so water, smoke and fog take the style with the rest. The mobile renderer
-gives effects no storage images, so it draws the view into a copy and back, two full-screen triangles; the scene's
+gives effects no storage images, so it draws through a copy, two full-screen triangles; the scene's
 colour is held as the square root of its light (`scripts/engine.patch`), which the pass squares to work on light and
-roots again. A pixel looks through the 4×4 cells of daubs nearest it, four samples each, and Kuwahara's quadrants are
-each sampled on a fixed 4×4 grid, so either costs a pixel the same on a photo as on the screen. A photo's tiles each
+roots again. A pixel looks through the 4×4 cells of daubs nearest it, four samples each, so a photo costs a pixel what
+the screen does. Kuwahara's quadrants are boxes that neighbouring pixels share, so over the eyes the copy is half the
+view's size a side and each of its texels holds the mean light and the unevenness of the box centred there, from a 4×4
+grid of samples; the draw back reads the four boxes around a pixel, 8 reads a pixel in all. A photo's tiles each
 tell the pass where they lie in the picture (`StylePass.origin`), so they lay one grid of daubs. Daubs are a pipeline
 of their own (a specialization constant), so the eyes' pass carries none of their registers. Every pass shares one shader and its pipelines, and each camera keeps one pass,
 turned to whichever style it draws; a camera drawing plain has no compositor and
