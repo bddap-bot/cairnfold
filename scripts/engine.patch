@@ -1972,7 +1972,41 @@
  
 --- a/servers/rendering/renderer_rd/forward_mobile/scene_shader_forward_mobile.cpp
 +++ b/servers/rendering/renderer_rd/forward_mobile/scene_shader_forward_mobile.cpp
-@@ -507,6 +507,14 @@ bool SceneShaderForwardMobile::ShaderData::is_valid() const {
+@@ -40,6 +40,9 @@ using namespace RendererSceneRenderImplementation;
+ /* ShaderData */
+ 
+ void SceneShaderForwardMobile::ShaderData::set_code(const String &p_code) {
++	// A pipeline still compiling reads the version that this call frees or marks dirty.
++	pipeline_hash_map.clear_pipelines();
++
+ 	//compile
+ 
+ 	code = p_code;
+@@ -165,8 +168,12 @@ void SceneShaderForwardMobile::ShaderData::set_code(const String &p_code) {
+ 
+ 	actions.uniforms = &uniforms;
+ 
+-	MutexLock lock(SceneShaderForwardMobile::singleton_mutex);
+-	Error err = SceneShaderForwardMobile::singleton->compiler.compile(RS::SHADER_SPATIAL, code, &actions, path, gen_code);
++	Error err;
++	{
++		// Not singleton_mutex, which every frame takes: a loader compiling here would hold the frame up.
++		MutexLock lock(SceneShaderForwardMobile::singleton->compiler_mutex);
++		err = SceneShaderForwardMobile::singleton->compiler.compile(RS::SHADER_SPATIAL, code, &actions, path, gen_code);
++	}
+ 
+ 	if (err != OK) {
+ 		if (version.is_valid()) {
+@@ -238,8 +245,6 @@ void SceneShaderForwardMobile::ShaderData::set_code(const String &p_code) {
+ 	ubo_offsets = gen_code.uniform_offsets;
+ 	texture_uniforms = gen_code.texture_uniforms;
+ 
+-	pipeline_hash_map.clear_pipelines();
+-
+ 	// If any form of Alpha Antialiasing is enabled, set the blend mode to alpha to coverage.
+ 	if (alpha_antialiasing_mode != ALPHA_ANTIALIASING_OFF) {
+ 		blend_mode = BLEND_MODE_ALPHA_TO_COVERAGE;
+@@ -507,6 +512,14 @@ bool SceneShaderForwardMobile::ShaderData::is_valid() const {
  	}
  }
  
@@ -1987,7 +2021,7 @@
  SceneShaderForwardMobile::ShaderData::ShaderData() :
  		shader_list_element(this) {
  	pipeline_hash_map.set_creation_object_and_function(this, &ShaderData::_create_pipeline);
-@@ -548,6 +556,10 @@ bool SceneShaderForwardMobile::MaterialData::update_parameters(const HashMap<Str
+@@ -548,6 +561,10 @@ bool SceneShaderForwardMobile::MaterialData::update_parameters(const HashMap<Str
  	}
  }
  
@@ -2016,8 +2050,11 @@
  		virtual ~MaterialData();
  	};
  
-@@ -347,6 +349,8 @@ public:
+@@ -345,8 +347,11 @@ public:
+ 
+ 	SceneForwardMobileShaderRD shader;
  	ShaderCompiler compiler;
++	Mutex compiler_mutex;
  	bool use_fp16 = false;
  	bool emulate_point_size = false;
 +	// Drawing nothing for a surface whose shader or ubershader pipeline is still compiling keeps the frame on time; the surface appears once it lands.
@@ -2027,16 +2064,99 @@
  	RID default_material;
 --- a/servers/rendering/renderer_rd/shader_rd.cpp
 +++ b/servers/rendering/renderer_rd/shader_rd.cpp
-@@ -552,7 +552,7 @@ void ShaderRD::_compile_version_start(Version *p_version, int p_group) {
+@@ -314,6 +314,29 @@ void ShaderRD::_compile_variant(uint32_t p_variant, CompileData p_data) {
+ 	}
+ }
+ 
++bool ShaderRD::_is_group_compiled(const Version *p_version, int p_group) const {
++	for (int variant_id : group_to_variant_map[p_group]) {
++		if (variants_enabled[variant_id] && p_version->variants[variant_id].is_null()) {
++			return false;
++		}
++	}
++	return true;
++}
++
++void ShaderRD::_compile_and_cache_variant(uint32_t p_variant, CompileData p_data) {
++	_compile_variant(p_variant, p_data);
++	if (p_data.variants_left->decrement() > 0) {
++		return;
++	}
++	memdelete(p_data.variants_left);
++#if ENABLE_SHADER_CACHE
++	// Here, as the thread that collects the compile may be drawing a frame.
++	if (shader_cache_user_dir_valid && _is_group_compiled(p_data.version, p_data.group)) {
++		_save_to_cache(p_data.version, p_data.group);
++	}
++#endif
++}
++
+ Vector<String> ShaderRD::version_build_variant_stage_sources(RID p_version, int p_variant) {
+ 	Version *version = version_owner.get_or_null(p_version);
+ 	ERR_FAIL_NULL_V(version, Vector<String>());
+@@ -512,11 +535,15 @@ void ShaderRD::_save_to_cache(Version *p_version, int p_group) {
+ 	ERR_FAIL_COND(!shader_cache_user_dir_valid);
+ 	String api_safe_name = String(RD::get_singleton()->get_device_api_name()).validate_filename().to_lower();
+ 	const String &path = _get_cache_file_path(p_version, p_group, api_safe_name, true);
+-	Ref<FileAccess> f = FileAccess::open(path, FileAccess::WRITE);
++	// Versions of the same code share the file, and another thread may read or write it now.
++	const String temporary = path + "." + itos(Thread::get_caller_id());
++	Ref<FileAccess> f = FileAccess::open(temporary, FileAccess::WRITE);
+ 	ERR_FAIL_COND(f.is_null());
+ 
+ 	PackedByteArray shader_cache_bytes = ShaderRD::save_shader_cache_bytes(group_to_variant_map[p_group], p_version->variant_data);
+ 	f->store_buffer(shader_cache_bytes);
++	f->close();
++	DirAccess::rename_absolute(temporary, path);
+ }
+ 
+ void ShaderRD::_allocate_placeholders(Version *p_version, int p_group) {
+@@ -551,8 +578,9 @@ void ShaderRD::_compile_version_start(Version *p_version, int p_group) {
+ 	CompileData compile_data;
  	compile_data.version = p_version;
  	compile_data.group = p_group;
++	compile_data.variants_left = memnew(SafeNumeric<uint32_t>(group_to_variant_map[p_group].size()));
  
 -	WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_template_group_task(this, &ShaderRD::_compile_variant, compile_data, group_to_variant_map[p_group].size(), -1, true, SNAME("ShaderCompilation"));
-+	WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_template_group_task(this, &ShaderRD::_compile_variant, compile_data, group_to_variant_map[p_group].size(), -1, !compile_low_priority, SNAME("ShaderCompilation"));
++	WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_template_group_task(this, &ShaderRD::_compile_and_cache_variant, compile_data, group_to_variant_map[p_group].size(), -1, !compile_low_priority, SNAME("ShaderCompilation"));
  	p_version->group_compilation_tasks.write[p_group] = group_task;
  }
  
-@@ -704,6 +704,44 @@ bool ShaderRD::version_is_valid(RID p_version) {
+@@ -564,20 +592,7 @@ void ShaderRD::_compile_version_end(Version *p_version, int p_group) {
+ 	WorkerThreadPool::get_singleton()->wait_for_group_task_completion(group_task);
+ 	p_version->group_compilation_tasks.write[p_group] = 0;
+ 
+-	bool all_valid = true;
+-
+-	for (uint32_t i = 0; i < group_to_variant_map[p_group].size(); i++) {
+-		int variant_id = group_to_variant_map[p_group][i];
+-		if (!variants_enabled[variant_id]) {
+-			continue; // Disabled.
+-		}
+-		if (p_version->variants[variant_id].is_null()) {
+-			all_valid = false;
+-			break;
+-		}
+-	}
+-
+-	if (!all_valid) {
++	if (!_is_group_compiled(p_version, p_group)) {
+ 		// Clear versions if they exist.
+ 		for (int i = 0; i < variant_defines.size(); i++) {
+ 			if (!variants_enabled[i] || !group_enabled[variant_defines[i].group]) {
+@@ -592,11 +607,6 @@ void ShaderRD::_compile_version_end(Version *p_version, int p_group) {
+ 		p_version->variant_data.clear();
+ 		return;
+ 	}
+-#if ENABLE_SHADER_CACHE
+-	else if (shader_cache_user_dir_valid) {
+-		_save_to_cache(p_version, p_group);
+-	}
+-#endif
+ 
+ 	p_version->valid = true;
+ }
+@@ -704,6 +714,44 @@ bool ShaderRD::version_is_valid(RID p_version) {
  	return version->valid;
  }
  
@@ -2081,7 +2201,7 @@
  bool ShaderRD::version_free(RID p_version) {
  	if (version_owner.owns(p_version)) {
  		{
-@@ -717,11 +755,22 @@ bool ShaderRD::version_free(RID p_version) {
+@@ -717,11 +765,22 @@ bool ShaderRD::version_free(RID p_version) {
  			shader_versions_embedded_set.erase({ this, p_version });
  		}
  
@@ -2109,7 +2229,7 @@
  	} else {
  		return false;
  	}
-@@ -1051,6 +1100,11 @@ bool ShaderRD::shader_cache_save_compressed_zstd = true;
+@@ -1051,6 +1110,11 @@ bool ShaderRD::shader_cache_save_compressed_zstd = true;
  bool ShaderRD::shader_cache_save_debug = true;
  
  ShaderRD::~ShaderRD() {
@@ -2123,7 +2243,21 @@
  		ERR_PRINT(itos(remaining.size()) + " shaders of type " + name + " were never freed");
 --- a/servers/rendering/renderer_rd/shader_rd.h
 +++ b/servers/rendering/renderer_rd/shader_rd.h
-@@ -100,10 +100,13 @@ private:
+@@ -89,10 +89,13 @@ private:
+ 	struct CompileData {
+ 		Version *version;
+ 		int group = 0;
++		SafeNumeric<uint32_t> *variants_left = nullptr;
+ 	};
+ 
+ 	// Vector will have the size of SHADER_STAGE_MAX and unused stages will have empty strings.
+ 	void _compile_variant(uint32_t p_variant, CompileData p_data);
++	void _compile_and_cache_variant(uint32_t p_variant, CompileData p_data);
++	bool _is_group_compiled(const Version *p_version, int p_group) const;
+ 
+ 	void _initialize_version(Version *p_version);
+ 	void _clear_version(Version *p_version);
+@@ -100,10 +103,13 @@ private:
  	void _compile_version_end(Version *p_version, int p_group);
  	void _compile_ensure_finished(Version *p_version);
  	void _allocate_placeholders(Version *p_version, int p_group);
@@ -2137,7 +2271,7 @@
  
  	struct StageTemplate {
  		struct Chunk {
-@@ -171,6 +174,9 @@ protected:
+@@ -171,6 +177,9 @@ protected:
  	void setup(const char *p_vertex_code, const char *p_fragment_code, const char *p_compute_code, const char *p_name);
  
  public:
@@ -2147,7 +2281,7 @@
  	RID version_create(bool p_embedded = true);
  
  	void version_set_code(RID p_version, const HashMap<String, String> &p_code, const String &p_uniforms, const String &p_vertex_globals, const String &p_fragment_globals, const Vector<String> &p_custom_defines);
-@@ -209,6 +215,7 @@ public:
+@@ -209,6 +218,7 @@ public:
  	}
  
  	bool version_is_valid(RID p_version);
