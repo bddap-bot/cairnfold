@@ -261,14 +261,15 @@ func _a_photo_is_of_a_canvas_filling_its_frame_face_on() -> void:
 
 func _a_photo_is_drawn_in_tiles_that_make_up_its_frame() -> void:
 	var size := PhotoTool.PHOTO_SIZE
+	const step := 40
 	var seen := {}
 	var overlaps := 0
 	for rect in PhotoTool.tiles():
-		for y in range(rect.position.y, rect.end.y, 50):
-			for x in range(rect.position.x, rect.end.x, 50):
+		for y in range(rect.position.y, rect.end.y, step):
+			for x in range(rect.position.x, rect.end.x, step):
 				overlaps += int(seen.has(Vector2i(x, y)))
 				seen[Vector2i(x, y)] = true
-	check(overlaps == 0 and seen.size() == (size.x / 50) * (size.y / 50), "the tiles cover the photo once: %d of %d points, %d twice" % [seen.size(), (size.x / 50) * (size.y / 50), overlaps])
+	check(overlaps == 0 and seen.size() == (size.x / step) * (size.y / step), "the tiles cover the photo once: %d of %d points, %d twice" % [seen.size(), (size.x / step) * (size.y / step), overlaps])
 	var at := Transform3D(Basis(Vector3.UP, 0.4) * Basis(Vector3.RIGHT, -0.2), Vector3(1, 1.6, 2))
 	var whole := _lens_view(size, at)
 	var tile := _lens_view(PhotoTool.tiles()[0].grow(PhotoTool.TILE_MARGIN).size, at)

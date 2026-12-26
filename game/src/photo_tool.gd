@@ -13,7 +13,7 @@ const PREVIEW_SIZE := Vector2i(256, 192)
 const PREVIEW_EVERY := 3
 const PHOTO_SIZE := Vector2i(3200, 2400)
 ## Columns and rows of the photo's tiles, each drawn on a frame of its own.
-const TILES := Vector2i(4, 3)
+const TILES := Vector2i(5, 4)
 ## Pixels each tile draws past its edges and drops, so a style's strokes meet across them.
 const TILE_MARGIN := 24
 const PHOTO_MSAA := Viewport.MSAA_8X
@@ -96,7 +96,8 @@ func _init(player: Rig) -> void:
 
 ## Godot draws a frame whose pipelines are still compiling without the photo sun's shadows, so a session's first photo
 ## came out shadowless (docs/shadows.md): a photo's and a canvas's flat view are drawn at load to compile them. That
-## draw also makes the photo's shadow atlas, which the engine keeps (docs/design.md, "Photos").
+## draw also makes the photo's shadow atlas, which the engine keeps, and the tiles' view is made and kept: either made at
+## the shutter holds a frame (docs/design.md, "Photos").
 func _ready() -> void:
 	if RenderingServer.get_rendering_device() == null:
 		return
@@ -107,6 +108,9 @@ func _ready() -> void:
 	add_child(flat)
 	_shadows(PHOTO_SHADOWS)
 	await _draw_complete(vp, true)
+	_photo = _photo_view(tiles()[0].grow(TILE_MARGIN).size)
+	_aim(_photo, rig.head.global_transform, FOV, Quality.PHOTO_MASK)
+	await _draw_complete(_photo, true)
 	_shadows()
 	_busy = false
 	vp.queue_free()
@@ -195,9 +199,6 @@ func _process(delta: float) -> void:
 	if _shot != null and not _busy and not rig.covered() and _shots.values().all(func(left: float) -> bool: return left == 0.0):
 		_shot.queue_free()
 		_shot = null
-		if _photo != null:
-			_photo.queue_free()
-			_photo = null
 	_frame = (_frame + 1) % PREVIEW_EVERY
 	var drawing: Hand = null
 	if _frame == 0 and not held.is_empty():
@@ -683,8 +684,6 @@ func render(at: Transform3D, fov: float, mask: int, kind := PhotoStyle.Kind.PLAI
 		_shot.queue_free()
 	_shot = warm
 	var keep := tiles()
-	if _photo == null:
-		_photo = _photo_view(keep[0].grow(TILE_MARGIN).size)
 	_shadows(PHOTO_SHADOWS)
 	# The garden stands still while the tiles are drawn, shaders' TIME included, so its grass and animals meet across
 	# their seams; the black hides the pause.

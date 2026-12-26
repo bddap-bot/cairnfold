@@ -5688,7 +5688,9 @@ stays as the shot the camera's screen shows). The sun's atlas grows to
 (`scripts/engine.patch`): making the photo's on the Steam Frame held the render thread 16 to 26 ms, a missed refresh
 under the cover that sent the runtime to every other refresh for a second after it lifted. The photo's atlas is made at
 load instead, as the photo's pipelines are compiled (`PhotoTool._ready`), and stays: 128 MiB at 8192 texels a side and
-16 bits, beside the eyes' 32 MiB. The photo is drawn in
+16 bits, beside the eyes' 32 MiB. The tiles' view is made then and stays too: made at the shutter 22 minutes into a
+session, with a Steam Deck's video memory full and its free memory in small pieces, it held one frame 91 ms, and three
+tiles after it 28 ms each. The photo is drawn in
 `PhotoTool.TILES` tiles, one a frame, each a view of its part of the frame (`PhotoTool.frame_tile`) and
 `PhotoTool.TILE_MARGIN` pixels past it, dropped, so a style's strokes meet across the seams; each tile's read is issued
 before the next is drawn, and the garden stands still meanwhile (`Engine.time_scale` 0, which holds shaders' `TIME`
@@ -5811,8 +5813,8 @@ encoder's pace, and platform video encoders, which Godot does not reach from a s
 Godot 4.6 keeps every MSAA sample of a view in memory (its own TODO in `render_scene_buffers_rd.cpp`; no transient
 attachments), about 8 bytes a sample. A photo drawn whole at 3200x2400 and 8x took 515 MB more on a Quest 2, and with
 546 MB available after the stress scene's pricing gardens the system killed a dozen apps to free it, the game stalled
-1.1 s and the headset's shell drew in its place (#110). A tile's view, 848x848 at 8x, takes about 46 MB beside
-the sun's `PhotoTool.PHOTO_SHADOWS` atlas, so a photo always draws at 8x.
+1.1 s and the headset's shell drew in its place (#110). A tile's view, 688x648 at 8x, takes 57 MB on a Steam Deck beside
+the sun's `PhotoTool.PHOTO_SHADOWS` atlas, both kept from load, so a photo always draws at 8x.
 
 
 ## Mirror
