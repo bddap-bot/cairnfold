@@ -190,6 +190,8 @@ func _process(delta: float) -> void:
 			build_stroke(m)
 			break
 	for m in masons:
+		_release(m)
+	for m in masons:
 		_handle(m)
 	_place_input()
 	_hold_build()
@@ -205,7 +207,7 @@ func _process(delta: float) -> void:
 		_preview(m)
 
 
-func _handle(m: Mason) -> void:
+func _release(m: Mason) -> void:
 	if rig.aim_hand == m.hand:
 		_let_go(m)
 		return
@@ -213,11 +215,16 @@ func _handle(m: Mason) -> void:
 		end_stroke(m)
 	if m.hand.buttons.released("grab") and m.growing != null:
 		end_grow(m)
-	if not m.hand.tracked():
+
+
+func _handle(m: Mason) -> void:
+	if rig.aim_hand == m.hand or not m.hand.tracked():
 		return
-	# What it takes next may be the wall it just drew, or stand on it.
-	if m.to_build() and (m.hand.buttons.pressed("tool") or m.hand.buttons.pressed("grab")):
-		build_stroke(m)
+	# What it takes may stand on a wall just let go, or carry it.
+	if m.hand.buttons.pressed("tool") or m.hand.buttons.pressed("grab"):
+		for o in masons:
+			if o.to_build():
+				build_stroke(o)
 	var hand := m.hand.global_transform
 	var origin := hand.origin
 	var dir := -hand.basis.z
@@ -319,9 +326,6 @@ func _add_wall(w: Wall) -> Wall:
 
 
 func begin_stroke(m: Mason, p: Vector3, on := -1) -> void:
-	for o in masons:
-		if o.to_build():
-			build_stroke(o)
 	m.stroke = Stroke.new()
 	m.stroke.points = [p]
 	if on >= 0:
@@ -391,7 +395,6 @@ func end_stroke(m: Mason) -> void:
 	m.stroke.let_go = Engine.get_process_frames()
 
 
-## Builds the stroke let go, waiting for no frame.
 func build_stroke(m: Mason) -> void:
 	var built_walls := m.stroke.walls
 	m.stroke = null

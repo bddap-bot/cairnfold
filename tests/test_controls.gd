@@ -76,7 +76,9 @@ func _run() -> void:
 	await _round_a_tower(rig, walls)
 	await _resize_a_built_house(rig, walls)
 	await _a_loop_stays_a_wall(walls)
-	await _a_house_gripped_takes_the_wall_just_let_go_on_it(rig, walls)
+	for drawn: StringName in [&"left_hand", &"right_hand"]:
+		await _a_house_gripped_takes_the_wall_just_let_go_on_it(rig, walls, drawn)
+	await _strokes_let_go_together_are_built_in_frames_of_their_own(walls)
 
 	finish()
 
@@ -504,31 +506,50 @@ func _a_loop_stays_a_wall(walls: Array[Wall]) -> void:
 		check(walls[-1].roof == null and not walls[-1].layout.closed, "and it stays a freestanding wall, roofless")
 
 
-func _a_house_gripped_takes_the_wall_just_let_go_on_it(rig: Rig, walls: Array[Wall]) -> void:
+func _a_house_gripped_takes_the_wall_just_let_go_on_it(rig: Rig, walls: Array[Wall], drawer: StringName) -> void:
 	await play([{"op": "bare"}, {"op": "place", "x": 0, "z": 8}, {"op": "house", "at": [0, 0], "size": [6, 4], "seconds": 0.3}, {"op": "roof", "index": 0, "pitch": 0}])
 	await laid()
-	await play([{"op": "pick", "hand": "right", "tool": "walls"}])
+	await play([{"op": "pick", "hand": "right", "tool": "walls"}, {"op": "pick", "hand": "left", "tool": "walls"}])
 	var tool: WallTool = main.tool
 	var house := walls[0]
 	var trackers := _track_hands()
 	var hold := _holder(rig, trackers)
 	var above := Vector3(0.2, 3.5, -0.5)
 	var deck := func(x: float) -> Vector3: return Vector3(x, house.roof.height_at(x, 0.0), 0.0)
-	hold.call(&"right_hand", above, deck.call(-1.5))
+	hold.call(&"right_hand", above, main.world.terrain.ground(2.7, 2.0) + Vector3.UP * 0.6)
+	hold.call(drawer, above, deck.call(-1.5))
 	await frames(2)
-	trackers[&"right_hand"].set_input(&"trigger_click", true)
+	trackers[drawer].set_input(&"trigger_click", true)
 	for i in 31:
-		hold.call(&"right_hand", above, deck.call(-1.5 + 0.1 * i))
+		hold.call(drawer, above, deck.call(-1.5 + 0.1 * i))
 		await frames(1)
-	hold.call(&"right_hand", above, main.world.terrain.ground(0.0, 2.0) + Vector3.UP * 1.2)
-	trackers[&"right_hand"].set_input(&"trigger_click", false)
+	hold.call(&"right_hand", above, main.world.terrain.ground(2.7, 2.0) + Vector3.UP * 0.6)
+	trackers[drawer].set_input(&"trigger_click", false)
 	trackers[&"right_hand"].set_input(&"grip_click", true)
 	await frames(2)
-	check(walls.size() == 2 and tool.held == house, "a grip in the frame a wall is let go takes the house: %d walls, holding %s" % [walls.size(), tool.held])
+	check(walls.size() == 2 and tool.held == house, "a grip in the frame the %s lets a wall go takes the house: %d walls, holding %s" % [drawer, walls.size(), tool.held])
 	check(walls.size() == 2 and tool._riders.has(walls[1]), "and the wall just drawn on it rides along: %s" % [tool._riders])
 	trackers[&"right_hand"].set_input(&"grip_click", false)
 	await frames(4)
 	check(tool.held == null and not tool.busy(), "until it is let go")
+
+
+func _strokes_let_go_together_are_built_in_frames_of_their_own(walls: Array[Wall]) -> void:
+	await play([{"op": "bare"}])
+	var tool: WallTool = main.tool
+	for hand: Hand in [main.rig.right, main.rig.left]:
+		hand.tool = Hand.Tool.WALLS
+		var m := tool.mason(hand)
+		var x := -6.0 if hand == main.rig.left else 6.0
+		tool.begin_stroke(m, main.world.terrain.ground(x, 0.0))
+		tool.extend_stroke(m, main.world.terrain.ground(x, 4.0))
+	for hand: Hand in [main.rig.right, main.rig.left]:
+		tool.end_stroke(tool.mason(hand))
+	var counts: Array[int] = []
+	for i in 4:
+		await frames(1)
+		counts.append(walls.size())
+	check(counts.has(1) and counts[-1] == 2, "two walls let go together are built one a frame: %s" % [counts])
 
 
 func _painted(flora: Flora, at: Vector3) -> Array:

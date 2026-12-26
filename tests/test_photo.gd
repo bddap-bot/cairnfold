@@ -39,7 +39,7 @@ func _the_screen_shows_the_lens_while_a_hand_holds_the_camera() -> void:
 	var tool := PhotoTool.new(rig)
 	root.add_child(tool)
 	await process_frame
-	check(tool.holders().is_empty() and tool._previews.is_empty() and tool._photo == null, "no view is rendered for a camera nobody holds")
+	check(tool.holders().is_empty() and tool._previews.is_empty(), "no view is rendered for a camera nobody holds")
 	check(_dark(rig.right) and _dark(rig.left), "an unheld camera's screen is dark")
 	rig.right.tool = Hand.Tool.CAMERA
 	var drawn := 0

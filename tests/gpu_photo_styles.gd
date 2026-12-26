@@ -85,6 +85,7 @@ func _photos(tool: PhotoTool, at: Transform3D, plain: Dictionary) -> void:
 	main.rig.uncover()
 	var carved := _stats(await tool.render(at, PhotoTool.FOV, Quality.PHOTO_MASK, PhotoStyle.Kind.SCULPTURE))
 	main.rig.uncover()
+	check(PhotoStyle._carving.is_empty(), "a sculpture photo taken, nothing carves on")
 	print("photo: plain edges %.4f saturation %.3f, painterly edges %.4f, sculpture saturation %.3f" % [whole.edges, whole.saturation, painted.edges, carved.saturation])
 	check(painted.size == PhotoTool.PHOTO_SIZE and painted.saturation > whole.saturation, "a painterly photo is drawn in its style at %s: saturation %.3f over plain's %.3f" % [painted.size, painted.saturation, whole.saturation])
 	check(carved.saturation < whole.saturation * 0.35, "a sculpture photo is white: saturation %.3f against plain's %.3f" % [carved.saturation, whole.saturation])

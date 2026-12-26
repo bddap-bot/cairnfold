@@ -70,7 +70,8 @@ run() {
   done
   [ -n "$started" ] || { echo "deck: Steam did not start the Cairnfold shortcut" >&2; return 1; }
   SECONDS=0
-  until on "[ -f $log/status ]" < /dev/null; do
+  # Waited for on the Deck, a minute a command: each one started there runs beside the game it measures.
+  until on "for _ in \$(seq 60); do [ ! -f $log/status ] || exit 0; sleep 1; done; exit 1" < /dev/null; do
     if [ "$SECONDS" -ge "$limit" ]; then
       stop || true
       echo "deck: the game was still running after $limit s" >&2

@@ -13,7 +13,7 @@ const PREVIEW_SIZE := Vector2i(256, 192)
 const PREVIEW_EVERY := 3
 const PHOTO_SIZE := Vector2i(3200, 2400)
 ## Columns and rows of the photo's tiles, each drawn on a frame of its own.
-const TILES := Vector2i(5, 4)
+const TILES := Vector2i(5, 6)
 ## Pixels each tile draws past its edges and drops, so a style's strokes meet across them.
 const TILE_MARGIN := 24
 const PHOTO_MSAA := Viewport.MSAA_8X
@@ -709,6 +709,8 @@ func render(at: Transform3D, fov: float, mask: int, kind := PhotoStyle.Kind.PLAI
 		rd.texture_get_data_async(tex, 0, func(data: PackedByteArray) -> void:
 			landed[k] = data
 			reading[0] -= 1)
+	# Idle, it carves nothing (PhotoStyle.carve).
+	_aim(_photo, at, fov, mask)
 	# A replay paces the engine itself (Replayer) and may have moved on meanwhile.
 	if Engine.time_scale == 0.0:
 		Engine.time_scale = pace

@@ -5813,8 +5813,8 @@ encoder's pace, and platform video encoders, which Godot does not reach from a s
 Godot 4.6 keeps every MSAA sample of a view in memory (its own TODO in `render_scene_buffers_rd.cpp`; no transient
 attachments), about 8 bytes a sample. A photo drawn whole at 3200x2400 and 8x took 515 MB more on a Quest 2, and with
 546 MB available after the stress scene's pricing gardens the system killed a dozen apps to free it, the game stalled
-1.1 s and the headset's shell drew in its place (#110). A tile's view, 688x648 at 8x, takes 57 MB on a Steam Deck beside
-the sun's `PhotoTool.PHOTO_SHADOWS` atlas, both kept from load, so a photo always draws at 8x.
+1.1 s and the headset's shell drew in its place (#110). A tile's view, 688x448 at 8x, and the sun's
+`PhotoTool.PHOTO_SHADOWS` atlas are both kept from load, so a photo always draws at 8x.
 
 
 ## Mirror
