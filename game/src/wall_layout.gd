@@ -437,6 +437,7 @@ func build(ground: Callable, water := Callable(), revision := 0) -> void:
 
 const BOX: Array[Vector3] = [Vector3(-0.5, -0.5, -0.5), Vector3(0.5, -0.5, -0.5), Vector3(-0.5, 0.5, -0.5), Vector3(0.5, 0.5, -0.5),
 	Vector3(-0.5, -0.5, 0.5), Vector3(0.5, -0.5, 0.5), Vector3(-0.5, 0.5, 0.5), Vector3(0.5, 0.5, 0.5)]
+const UNIT := AABB(Vector3.ONE * -0.5, Vector3.ONE)
 const FIT_CLEAR := 0.005
 const MIN_FIT := 0.06
 const DECK_PIECES := ["deck", "plank", "board", "mortar"]
@@ -1537,7 +1538,10 @@ func clutter_frame(v: Vector4, ground: Callable) -> Variant:
 		var kept := _fitted(st, gable) if gable != null and not gable.flat() else st
 		if not kept.is_empty():
 			near.append(kept.xform)
-	var off := func(by: float) -> float: return _off_stones(placed.call(hung.call(by)), near, out)
+	var boxes: Array[AABB] = []
+	for st in near:
+		boxes.append(st * UNIT)
+	var off := func(by: float) -> float: return _off_stones(placed.call(hung.call(by)), near, boxes, out)
 	# Each step out brings a sloped roof's underside lower, and the nest with it: past other stones, or clear of the one
 	# that pushed it, back toward the wall.
 	var clashed := 0.0
@@ -1548,7 +1552,7 @@ func clutter_frame(v: Vector4, ground: Callable) -> Variant:
 			break
 		clashed = clear
 		clear += step
-	for i in 6:
+	for i in 6 if clear > 0.0 else 0:
 		var mid := (clashed + clear) * 0.5
 		if off.call(mid) > 0.0:
 			clashed = mid
@@ -1558,18 +1562,20 @@ func clutter_frame(v: Vector4, ground: Callable) -> Variant:
 	return _hung[v]
 
 
-static func _off_stones(parts: Array[Transform3D], near: Array[Transform3D], out: Vector3) -> float:
+static func _off_stones(parts: Array[Transform3D], near: Array[Transform3D], boxes: Array[AABB], out: Vector3) -> float:
+	var part_boxes: Array[AABB] = []
+	var whole := parts[0] * UNIT
+	for part in parts:
+		part_boxes.append(part * UNIT)
+		whole = whole.merge(part_boxes[-1])
 	var off := 0.0
-	for st in near:
-		var reach := _reach(st)
-		for part in parts:
-			if part.origin.distance_to(st.origin) < reach + _reach(part):
-				off = maxf(off, _clear_along(part, st, out))
+	for i in near.size():
+		if not whole.intersects(boxes[i]):
+			continue
+		for j in parts.size():
+			if part_boxes[j].intersects(boxes[i]):
+				off = maxf(off, _clear_along(parts[j], near[i], out))
 	return off
-
-
-static func _reach(x: Transform3D) -> float:
-	return (x.basis.x.abs() + x.basis.y.abs() + x.basis.z.abs()).length() * 0.5
 
 
 static func _clear_along(a: Transform3D, b: Transform3D, dir: Vector3) -> float:
@@ -1584,29 +1590,27 @@ static func _clear_along(a: Transform3D, b: Transform3D, dir: Vector3) -> float:
 	for axis in axes:
 		if axis.length_squared() < 1e-10:
 			continue
-		var lo := Vector2(INF, INF)
-		var hi := Vector2(-INF, -INF)
-		for c in BOX:
-			var pa := (a * c).dot(axis)
-			var pb := (b * c).dot(axis)
-			lo = Vector2(minf(lo.x, pa), minf(lo.y, pb))
-			hi = Vector2(maxf(hi.x, pa), maxf(hi.y, pb))
-		if hi.x <= lo.y or hi.y <= lo.x:
+		var ahead := (b.origin - a.origin).dot(axis)
+		var reach := (absf(a.basis.x.dot(axis)) + absf(a.basis.y.dot(axis)) + absf(a.basis.z.dot(axis)) + absf(b.basis.x.dot(axis)) + absf(b.basis.y.dot(axis)) + absf(b.basis.z.dot(axis))) * 0.5
+		if absf(ahead) >= reach:
 			return 0.0
 		var along := axis.dot(dir)
 		if absf(along) > 1e-6 * axis.length():
-			least = minf(least, (hi.y - lo.x) / along if along > 0.0 else (lo.y - hi.x) / along)
+			least = minf(least, (ahead + (reach if along > 0.0 else -reach)) / along)
 	return least
 
 
 ## Against the roof's underside, as `fit_under` cuts the stones, or the walls' top where no roof is seated.
 func _under_roof(parts: Array[Transform3D]) -> float:
-	var rise_by := INF
+	var corners := PackedVector3Array()
 	for part in parts:
-		for c in BOX:
-			var p: Vector3 = part * c
-			rise_by = minf(rise_by, (gable.height_at(p.x, p.z) if gable != null else roof_base()) - p.y)
-	return rise_by
+		corners.append_array(part * PackedVector3Array(BOX))
+	if gable != null:
+		return gable.least_over(corners)
+	var top := -INF
+	for p in corners:
+		top = maxf(top, p.y)
+	return roof_base() - top
 
 
 func roof_base() -> float:

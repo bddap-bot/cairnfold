@@ -193,8 +193,21 @@ func rise(u: float) -> float:
 
 
 func height_at(x: float, z: float) -> float:
+	return _height_at(x, z, frame(), half_span())
+
+
+## The least height of the roof over any of `points`, below 0 where one is through it.
+func least_over(points: PackedVector3Array) -> float:
 	var f := frame()
-	var d := Vector3(x, 0.0, z) - Vector3(f.mid.x, 0.0, f.mid.z)
+	var half := half_span()
+	var least := INF
+	for p in points:
+		least = minf(least, _height_at(p.x, p.z, f, half) - p.y)
+	return least
+
+
+func _height_at(x: float, z: float, f: Dictionary, half: float) -> float:
+	var d := Vector3(x - f.mid.x, 0.0, z - f.mid.z)
 	var out := d.length() if kind == Kind.CONE else absf(d.dot(f.across))
 	if flat():
 		var reach := deck_reach()
@@ -203,7 +216,7 @@ func height_at(x: float, z: float) -> float:
 		if kind == Kind.GABLE:
 			along = maxf(0.0, 1.0 - pow(d.dot(f.along) / deck_length(), 2.0))
 		return base + curve * reach * 0.25 * across * along
-	return base + rise(1.0 - out / half_span())
+	return base + rise(1.0 - out / half)
 
 
 func over(x: float, z: float) -> bool:
