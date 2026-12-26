@@ -298,12 +298,11 @@ class BenchmarkRendering(unittest.TestCase):
 
 
     def test_a_deck_phase_holds_by_its_longest_frame_past_its_first_second(self):
-        def second(frames, p99, stalls=()):
-            return {"p50": 16.7, "p99": p99, "late": 0, "draws": 100, "prims": 1000, "frames": frames, "gpu_ms": 6.0 * frames,
-                    **({"stalls": [{"ms": ms, "notes": [], "compiled": [1, 1]} for ms in stalls]} if stalls else {})}
+        def second(frames, longest):
+            return {"p50": 16.7, "p99": min(longest, 24.3), "max": longest, "late": 0, "draws": 100, "prims": 1000, "frames": frames, "gpu_ms": 6.0 * frames}
         phases = {"counted": [second(60, 17.0), second(59, 19.4), second(61, 18.0)],
-                  "stalled": [second(60, 17.0), second(52, 17.7, [184.6]), second(60, 17.9)],
-                  "loading": [second(40, 30.0, [218.6]), second(60, 17.5), second(61, 17.8)]}
+                  "dropped": [second(60, 17.0), second(59, 45.1), second(60, 17.9)],
+                  "loading": [second(40, 218.6), second(60, 17.5), second(61, 17.8)]}
         with tempfile.TemporaryDirectory(dir=".") as folder:
             out = Path(folder)
             (out / "metrics.json").write_text(json.dumps({"info": {"flat": True, "budget": {"gpu_ms": 11.1, "refresh_hz": 72, "flat_hz": 60}},
@@ -312,9 +311,9 @@ class BenchmarkRendering(unittest.TestCase):
             result = report(out, "deck")
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertRegex(result.stdout, r"counted .* 19\.40 holds")
-            self.assertRegex(result.stdout, r"stalled .* 184\.60 OVER")
+            self.assertRegex(result.stdout, r"dropped .* 45\.10 OVER")
             self.assertRegex(result.stdout, r"loading .* 17\.80 holds")
-            self.assertEqual(json.loads((out / "record.json").read_text())["phases"]["stalled"]["longest_ms"], 184.6)
+            self.assertEqual(json.loads((out / "record.json").read_text())["phases"]["dropped"]["longest_ms"], 45.1)
 
     def test_a_crowd_holds_by_its_longest_frame_from_the_first_file_worn_to_the_last_phase(self):
         def second(label, longest, stalls=()):
@@ -339,19 +338,19 @@ class BenchmarkRendering(unittest.TestCase):
 
     def test_a_pc_phase_holds_by_its_longest_frame_and_keeps_how_each_avatar_was_drawn(self):
         drawn = [{"file": name, "own": False, "way": "the file whole", "core_ms": ms} for name, ms in (("a1", 0.3), ("/x/corpus-2.glb", 5.0))]
-        second = {"label": "corpus/1", "p50": 16.7, "p99": 16.8, "late": 0, "draws": 1, "prims": 1, "viewport_gpu_ms": 4.0, "context": {"avatars": drawn}}
-        for p99, code in [(16.8, 0), (33.4, 1)]:
-            with self.subTest(p99=p99), tempfile.TemporaryDirectory(dir=".") as folder:
+        second = {"label": "corpus/1", "p50": 16.7, "p99": 16.8, "max": 16.8, "late": 0, "draws": 1, "prims": 1, "viewport_gpu_ms": 4.0, "context": {"avatars": drawn}}
+        for longest, code in [(16.8, 0), (33.4, 1)]:
+            with self.subTest(longest=longest), tempfile.TemporaryDirectory(dir=".") as folder:
                 out = Path(folder)
                 (out / "metrics.json").write_text(json.dumps({"info": {"flat": True, "budget": {"gpu_ms": 11, "refresh_hz": 72, "flat_hz": 60}},
-                                                              "seconds": [second, {**second, "context": {"avatars": drawn[::-1]}}, {**second, "p99": p99}]}))
+                                                              "seconds": [second, {**second, "context": {"avatars": drawn[::-1]}}, {**second, "max": longest}]}))
                 (out / "corpus.sha256").write_text("a1  corpus-1.glb\n")
                 (out / "stress.json").write_text("[]")
                 result = report(out, "pc")
                 self.assertEqual(result.returncode, code, result.stderr)
                 phase = json.loads((out / "record.json").read_text())["phases"]["corpus/1"]
                 self.assertEqual(([(a["file"], a["core_ms"]) for a in phase["avatars"]], phase["gpu_ms"], phase["longest_ms"]),
-                                 ([("corpus-1.glb", 0.3), ("corpus-2.glb", 5.0)], 4.0, p99))
+                                 ([("corpus-1.glb", 0.3), ("corpus-2.glb", 5.0)], 4.0, longest))
 
     def test_the_corpus_scene_stands_each_file_alone_in_number_order(self):
         with tempfile.TemporaryDirectory(dir=".") as folder:

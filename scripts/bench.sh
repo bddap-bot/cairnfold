@@ -559,7 +559,7 @@ for name, secs in phases.items():
     if device in ("deck", "pc"):
         # A second's frame count swings by one with where the second falls against the display's refresh, so a phase
         # holds by its longest frame: none may miss the refresh after the one it was due for.
-        longest = max([s["p99"] for s in secs] + [st["ms"] for s in secs for st in s.get("stalls", [])])
+        longest = max(s["max"] for s in secs)
         summary[name]["longest_ms"] = longest
         if not gpu.get(name):
             row += f" {'-':>7}"
