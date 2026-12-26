@@ -1125,10 +1125,8 @@ func _apply(cmd: Dictionary) -> Dictionary:
 			_keep_wait = maxf(_keep_wait, 0.1)
 			_clear_data(true)
 			_put_first([_part_of(func() -> void:
-				var start := Time.get_ticks_usec()
 				_clear_grown(true)
-				applied.emit(cmd)
-				Metrics.note("world: applying the rest of a wipe", (Time.get_ticks_usec() - start) / 1000.0))])
+				applied.emit(cmd))])
 		"batch":
 			var back := []
 			for c: Dictionary in cmd.cmds:
@@ -1445,22 +1443,25 @@ func restore(snap: Dictionary) -> int:
 
 ## `done` is told how many of its commands applied.
 func _restore(snap: Dictionary, done: Callable) -> void:
+	var start := Time.get_ticks_usec()
 	palette.season = Palette.SUMMER
 	palette.apply()
 	_show_sky(Daylight.DEFAULT)
 	pace = 0.0
 	_show_weather(Weather.CLEAR)
+	# Before `_rebuild`, which shows the ground: the ground's image goes to the GPU once.
+	marks.clear()
 	_rebuild(snap.cmds, func(applied: int) -> void:
 		seq = snap.seq
 		loaded.emit()
 		done.call(applied))
-	marks.clear()
 	flora.clear_ghosts()
 	stacks.clear()
 	touched.clear()
 	for t in _sent.keys():
 		_settle(t)
 	restored.emit()
+	Metrics.note("world: taking a garden away for another", (Time.get_ticks_usec() - start) / 1000.0)
 
 
 func _floor_mark(id: int) -> void:
@@ -1512,12 +1513,14 @@ func _clear_data(bare: bool) -> void:
 
 
 func _clear_grown(bare: bool) -> void:
+	var start := Time.get_ticks_usec()
 	flora.reset(bare)
 	# After the paths and painted flowers, or each is laid or read again for water that leaves with it.
 	if water != null:
 		water.clear()
 	if not terrain.first():
 		ground_grab.restore(Terrain.ALL, terrain.first_heights)
+	Metrics.note("world: taking what grew away", (Time.get_ticks_usec() - start) / 1000.0)
 
 
 ## `cmds` to rebuild from a bare meadow, if they hide all its scenery as a wiped garden's do, without hiding it again;
@@ -1555,14 +1558,14 @@ func _rebuild(cmds: Array, done: Callable) -> void:
 	var few := []
 	for sent: Variant in (on_bare if bare else cmds):
 		var cmd: Dictionary = sent if sent is Dictionary else {}
-		var alone: bool = cmd.get("op") in ["heights", "ponds", "show", "wall"]
+		var alone: bool = cmd.get("op") in ["heights", "ponds", "show", "wall", "path"]
 		if not few.is_empty() and (alone or few.size() == Budget.REBUILDS):
 			parts.append(_part_of(_lay_few.bind(few, refused)))
 			few = []
 		match cmd.get("op"):
 			"show":
 				parts.append(_part_of(_once_grown.bind(_lay_kept.bind(cmd, refused))))
-			"ponds", "wall":
+			"ponds", "wall", "path":
 				parts.append(_part_of(_lay_kept.bind(cmd, refused)))
 			"heights":
 				parts.append(_part_of(_lay_kept.bind(cmd, refused), cmd))

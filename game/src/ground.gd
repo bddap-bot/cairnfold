@@ -186,7 +186,7 @@ func clear() -> void:
 	_ids.clear()
 	_held.clear()
 	_areas.clear()
-	rewear()
+	rewear_due()
 
 
 func rewear() -> void:

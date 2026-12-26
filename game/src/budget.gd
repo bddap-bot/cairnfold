@@ -36,8 +36,8 @@ const BUTTERFLY_SCAN := 50
 const GROUND_WEAR_ROWS := 4
 ## About 1.5 ms a frame on the Steam Frame.
 const GROW_PLANTS := 12
-## What one frame lays of a garden put back whole (World._rebuild): one of these, or a wall, up to 6.5 ms
-## on a Steam Deck.
+## What one frame lays of a garden put back whole (World._rebuild): one of these, or one
+## wall or path, up to 6.5 ms on a Steam Deck.
 const REBUILDS := 4
 const REPONDS := 2
 const REGROW_PLANTS := 60
