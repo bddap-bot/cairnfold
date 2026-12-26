@@ -296,6 +296,7 @@ func _a_wall_drawn_under_one_moves_it() -> void:
 		var q := p + across * lerpf(-3.0, 3.0, i / 40.0)
 		g.walls.extend_stroke(m, g.world.terrain.ground(q.x, q.z))
 	g.walls.end_stroke(m)
+	g.walls.build_stroke(m)
 	check(not g.wildlife.standable(deer.position), "a wall is drawn under a grazing deer")
 	_run(g, 1.0 + Wildlife.LOOK_EVERY)
 	check(deer.state == Grazers.State.WALK or deer.state == Grazers.State.LEAVE, "it walks off within a second, %s" % Grazers.State.keys()[deer.state])

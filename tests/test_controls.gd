@@ -495,6 +495,8 @@ func _a_loop_stays_a_wall(walls: Array[Wall]) -> void:
 		await frames(1)
 		tool.extend_stroke(m, ring[-1])
 	tool.end_stroke(m)
+	tool._process(0.0)
+	check(walls.size() == before and tool.busy(), "a stroke let go is built in a later frame than its last plan, its hand busy until then")
 	await frames(4)
 	check(walls.size() == before + 1, "a loop drawn and held closed builds one wall: %d" % (walls.size() - before))
 	if walls.size() == before + 1:

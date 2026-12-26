@@ -51,6 +51,7 @@ func _release_keeps_the_arch_over_a_bush() -> void:
 	var preview := m.stroke.walls.size()
 	var before := tool.walls.size()
 	tool.end_stroke(m)
+	tool.build_stroke(m)
 	var kept := tool.walls.slice(before)
 	check(kept.size() == preview, "release leaves the preview's walls")
 	check(kept[0].layout.points[0].distance_to(endpoints[0]) < 0.001 and kept[0].layout.points[-1].distance_to(endpoints[1]) < 0.001, "smoothing preserves the drawn endpoints")

@@ -60,6 +60,13 @@ class Mason:
 	var lift_start := 0.0
 	var lift_at := Vector3.ZERO
 
+	func drawing() -> bool:
+		return stroke != null and stroke.let_go < 0
+
+
+	func to_build() -> bool:
+		return stroke != null and stroke.let_go >= 0
+
 
 class Stroke:
 	var points: Array[Vector3] = []
@@ -69,6 +76,9 @@ class Stroke:
 	var on := PackedInt32Array()
 	## NAN on the ground.
 	var level := NAN
+	## The frame it was let go in, -1 while drawn. It is built the frame after: a long wall's last plan and its building
+	## in one held a Steam Deck's frame 31 ms.
+	var let_go := -1
 
 
 var rig: Rig
@@ -176,7 +186,12 @@ func _process(delta: float) -> void:
 	walls_by_cell()
 	_let_go_handed()
 	for m in masons:
-		_handle(m)
+		if m.to_build() and m.stroke.let_go < Engine.get_process_frames():
+			build_stroke(m)
+			break
+	for m in masons:
+		if not m.to_build():
+			_handle(m)
 	_place_input()
 	_hold_build()
 	# At the end of the frame, after the walls, so a carried build is placed for the stones it laid this frame.
@@ -261,7 +276,7 @@ func grip_hits(from: Vector3, dir: Vector3, reach: float) -> Dictionary:
 
 func _preview(m: Mason) -> void:
 	var change := {}
-	if m.stroke != null:
+	if m.drawing():
 		change = world.change_of({"op": "wall", "walls": m.stroke.walls.map(func(w: Wall) -> Dictionary: return w.data())})
 	elif m.growing != null and m.sizing.current.call() and not m.sizing.command.call().is_empty():
 		change = world.change_of(m.sizing.command.call())
@@ -280,7 +295,7 @@ func _let_go(m: Mason) -> void:
 
 func _flush() -> void:
 	for m in masons:
-		if m.stroke != null:
+		if m.drawing():
 			_plan(m.stroke)
 			for w in m.stroke.walls:
 				w.rebuild(false)
@@ -302,6 +317,9 @@ func _add_wall(w: Wall) -> Wall:
 
 
 func begin_stroke(m: Mason, p: Vector3, on := -1) -> void:
+	for o in masons:
+		if o.to_build():
+			build_stroke(o)
 	m.stroke = Stroke.new()
 	m.stroke.points = [p]
 	if on >= 0:
@@ -368,6 +386,11 @@ func _plan(st: Stroke, commit := false) -> void:
 
 func end_stroke(m: Mason) -> void:
 	_plan(m.stroke, true)
+	m.stroke.let_go = Engine.get_process_frames()
+
+
+## Builds the stroke let go, waiting for no frame.
+func build_stroke(m: Mason) -> void:
 	var built_walls := m.stroke.walls
 	m.stroke = null
 	if not built_walls.is_empty():

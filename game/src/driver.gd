@@ -460,6 +460,8 @@ func _stroke(s: Dictionary, held: Hand.Tool) -> void:
 			shot[0] = false
 			await main.capture(s.capture))
 	tool.end_stroke(m)
+	while m.stroke != null:
+		await get_tree().process_frame
 
 
 func _house(s: Dictionary) -> void:
@@ -1017,6 +1019,7 @@ func _stress(s: Dictionary) -> void:
 			tool.extend_stroke(m, main.world.terrain.ground(row[i].x, row[i].y))
 		var before := tool.walls.size()
 		tool.end_stroke(m)
+		tool.build_stroke(m)
 		for w in tool.walls.slice(before):
 			main.world.submit({"op": "reshape", "of": "walls", "id": w.id, "data": {"height": float(s.height)}})
 			w.ivy_age = INF

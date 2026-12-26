@@ -255,6 +255,7 @@ static func stroke_wall(tool: WallTool, a: Vector3, b: Vector3, samples := 30) -
 		var p := a.lerp(b, i / float(samples))
 		tool.extend_stroke(m, terrain.ground(p.x, p.z))
 	tool.end_stroke(m)
+	tool.build_stroke(m)
 	return tool.walls[-1]
 
 
