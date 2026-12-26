@@ -1546,7 +1546,7 @@ func _reference(s: Dictionary) -> void:
 
 
 func _draw_reference(s: Dictionary, renders: Dictionary, spec: Dictionary, lit: Dictionary, way: Avatar.Way) -> void:
-	var a := Avatar.drawn(_figures_read[0], Color.WHITE, _figure_path, way)
+	var a := Avatar.open(way.worn, Color.WHITE, _figure_path, way, false)
 	var refused: String = a.evaluator.replay(s.recording)
 	if refused != "":
 		a.free()

@@ -89,7 +89,7 @@ const LADDER_LAYER := 1 << 16
 const FULL_LAYER := 1 << 17
 ## Only cameras and mirrors see the player's own avatar: their eyes would see its head from inside.
 const SELF_LAYER := 1 << 18
-## What only the eyes see: the player's own avatar without its head (Avatar.headless), a camera's style dial.
+## What only the eyes see: the player's own avatar without its head (Avatar.layer_for_wearer), a camera's style dial.
 const EYES_LAYER := 1 << 19
 ## The black that covers the eyes (Rig.cover), and all they draw while it holds.
 const COVER_LAYER := 1 << 15
@@ -283,9 +283,10 @@ func files() -> bool:
 ## Starts the measuring of figure `a`'s file where People.admit has just let it in to be measured, at the step and
 ## density map it is measured under.
 func watch(a: Avatar) -> void:
-	if people.trial != null and a.way != null and a.way.key == people.trial.key and not is_instance_valid(_watched):
+	if people.trial != null and a.way != null and a.way.key == people.trial.key and _watched == null:
 		_watched = a
 		_watched_under = [step(), map.on]
+		a.tree_exited.connect(func() -> void: _watched = null if _watched == a else _watched, CONNECT_ONE_SHOT)
 
 
 ## Whether the frame of `viewport` drew all it was given: a draw whose shader or pipeline is still compiling is
@@ -320,7 +321,7 @@ func way(key: String, worn: Avatar.Worn, upto := 4, freed := Vector2.ZERO) -> Av
 	var ways := Avatar.ways(worn, key)
 	for i in mini(upto, ways.size()):
 		if admit(ways[i], freed):
-			if built(ways[i].worn):
+			if built(ways[i]):
 				return ways[i]
 			people.hold_back(ways[i].key)
 			return null
@@ -361,9 +362,9 @@ func own_way(worn: Avatar.Worn, key: String, now: Avatar = null) -> Avatar.Way:
 	return out
 
 
-## Whether `count` figures of `worn` can be drawn without holding up a frame; unpaced, one is built as it is drawn.
-func built(worn: Avatar.Worn, count := 1) -> bool:
-	return budget_ms == 0.0 or worn.ready(count)
+## Whether `count` figures can be drawn `way` without holding up a frame; unpaced, one is built as it is drawn.
+func built(way: Avatar.Way, count := 1) -> bool:
+	return budget_ms == 0.0 or way.worn.ready(way, count)
 
 
 ## Whether a file may be drawn `way` (People.admit) in place of a figure costing `freed`; unpaced, nothing is priced.
@@ -410,11 +411,11 @@ func frame(ms: float, delta: float, work := 0.0) -> void:
 		budget_ms = _budget()
 		if _warm > WARMUP_S and not priming() and not covered.call():
 			var measuring := people.trial
-			if measuring != null and measuring.shown and not is_instance_valid(_watched):
+			if measuring != null and measuring.shown and _watched == null:
 				people.abandon("its figure gone")
 			elif measuring != null and measuring.shown and _watched_under != [step(), map.on]:
 				people.abandon("the step or the density map changed under it")
-			people.measure(Vector2(frame_ms, work - (_off_avatar.core_ms if _off_avatar != null and _off_avatar.visible else 0.0)), people.trial != null and is_instance_valid(_watched) and _whole_in_view(_watched) and nothing_skipped(view.get_viewport_rid()))
+			people.measure(Vector2(frame_ms, work - (_off_avatar.core_ms if _off_avatar != null and _off_avatar.visible else 0.0)), people.trial != null and _watched != null and _whole_in_view(_watched) and nothing_skipped(view.get_viewport_rid()))
 			if people.trial != null and people.trial.off_view():
 				_draw_off_view(people.trial)
 			elif measuring != null and measuring.shown and people.trial == null:
@@ -422,6 +423,7 @@ func frame(ms: float, delta: float, work := 0.0) -> void:
 			if measuring != null and people.trial == null:
 				_watched = null
 		if _off_view != null and (people.trial == null or not people.trial.off_view()):
+			_off_avatar.let_go()
 			_off_view.queue_free()
 			_off_view = null
 			_off_sun = null
@@ -473,7 +475,7 @@ func frame(ms: float, delta: float, work := 0.0) -> void:
 func _draw_off_view(trial: People.Trial) -> void:
 	if _off_view == null:
 		# Another player's is offered once when this is done, so the figure that stands in view is built by then too.
-		if not built(_off_way.worn, 1 if _off_way.own else 2):
+		if not built(_off_way, 1 if _off_way.own else 2):
 			trial.waited = 0
 			return
 		_off_view = SubViewport.new()
@@ -515,8 +517,9 @@ func _draw_off_view(trial: People.Trial) -> void:
 	var ms := RenderingServer.viewport_get_measured_render_time_gpu(rid)
 	if under != _off_under:
 		_off_under = under
-		_off_view.size = size
+		# Its samples first: sized first, it is allocated whole twice.
 		_off_view.msaa_3d = view.msaa_3d
+		_off_view.size = size
 		if _off_sun != null:
 			_off_sun.shadow_enabled = under[2]
 		_empty_frames.clear()

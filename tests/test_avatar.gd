@@ -631,7 +631,7 @@ func _built_in_reads_as_humanoid(i: int) -> void:
 			elif should or shown in a._tints:
 				wrong += 1
 	check(tinted > 0 and wrong == 0, "built-in %d takes the player's colour on its tint surfaces only (%d, %d wrong)" % [i, tinted, wrong])
-	check((a.worn.view as Vector3 - a._joints.head.rest.origin).is_equal_approx(Vector3(0, 0.12, 0.09)), "built-in %d carries its eye offset in the file: %s" % [i, a.worn.view])
+	check((a.worn.eye - a._joints.head.rest.origin).is_equal_approx(Vector3(0, 0.12, 0.09)), "built-in %d carries its eye offset in the file: %s" % [i, a.worn.eye])
 	check(a._eyes.size() == 2, "built-in %d looks by its eye bones" % i)
 	a.free()
 
@@ -696,7 +696,8 @@ func _a_plain_way_draws_cheaper(worn: Avatar.Worn) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	var a := Avatar.new()
-	a._dress(mi, Color.WHITE, ways[1])
+	a._kind = Avatar.Kind.PLAIN
+	a._dress(mi)
 	var own := mi.get_surface_override_material(0) as BaseMaterial3D
 	check(shared.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL and own != null and own != shared and own.shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX, "a material its mesh shares is drawn plain through a copy of the figure's own")
 	mi.free()
@@ -880,11 +881,22 @@ func _pose_puts_the_eyes_on_the_head(worn: Avatar.Worn, what: String) -> void:
 ## A vertex the head bones move wholly sits at the eyes; one they move in part, on the line from the eyes to where the
 ## other bones put it, so the eyes see only what the body places past the near clip.
 func _headless_leaves_the_eyes_clear(worn: Avatar.Worn, what: String) -> void:
-	var a := Avatar.open(worn, Color.WHITE)
+	var own := Avatar.Way.new("own", worn, false, true)
+	var first := (worn.packed.scene as PackedScene).instantiate()
+	var skinned := first.find_children("*", "MeshInstance3D", true, false).filter(func(mi: MeshInstance3D) -> bool: return mi.skin != null)
+	var spaces: Dictionary = worn.packed.spaces
+	worn.packed.spaces = {}
+	for mi: MeshInstance3D in skinned:
+		worn.packed.spaces[first.get_path_to(mi)] = Transform3D(Basis.IDENTITY, Vector3(1, 2, 3))
+	first.free()
+	while not worn.ready(own):
+		OS.delay_msec(1)
+	worn.packed.spaces = spaces
+	var a := Avatar.open(worn, Color.WHITE, "", own)
 	root.add_child(a)
 	var whole := a._model.find_children("*", "MeshInstance3D", true, false)
 	var swaying := a.swaying()
-	var seen := a.headless()
+	var seen := a.layer_for_wearer()
 	var eyes := Vector3(0, 1.6, 0)
 	a.pose(Transform3D(Basis.IDENTITY, eyes), Transform3D(Basis.IDENTITY, Vector3(-0.25, 1.2, -0.4)), Transform3D(Basis.IDENTITY, Vector3(0.25, 1.2, -0.4)))
 	a.evaluate(1.0 / 60.0)
@@ -901,6 +913,7 @@ func _headless_leaves_the_eyes_clear(worn: Avatar.Worn, what: String) -> void:
 	var off := 0.0
 	var reach := [INF, INF]
 	var meshes := whole.filter(func(mi: MeshInstance3D) -> bool: return mi.visible and mi.skin != null and mi not in swaying)
+	check(seen.size() == meshes.size() and seen.all(func(mi: MeshInstance3D) -> bool: return mi.get("instance_shader_parameters/root_space_y") == Vector4(0, 1, 0, 2)), "%s: the eyes' copies are placed by the model's root as its meshes are" % what)
 	for k in seen.size():
 		var mi: MeshInstance3D = meshes[k]
 		var p := _skinned(a, seen[k])[1]

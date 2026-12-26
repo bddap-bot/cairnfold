@@ -71,7 +71,7 @@ func _its_wearers_own_body_waits_for_its_figures(file: Avatar.Worn) -> void:
 	var body := func() -> String: return main.rig.body.way.key if main.rig.body.way != null else ""
 	var unbuilt := func() -> void:
 		for figure in file.prepared:
-			figure.root.free()
+			figure.free()
 		file.prepared.clear()
 	main.session.put_on(file, "mine", PackedByteArray(), 0, Color.WHITE)
 	q.budget_ms = 1000.0 / 72.0

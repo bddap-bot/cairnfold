@@ -2397,3 +2397,926 @@
  			}
  		} break;
  		case RUNLEVEL_EXIT_LANGUAGES: {
+--- a/core/object/worker_thread_pool.cpp
++++ b/core/object/worker_thread_pool.cpp
+@@ -181,6 +181,13 @@
+ #endif
+ }
+ 
++// With more to run than cores, the main thread runs first: a frame waited 45 ms for a core as avatars arrived.
++static const Thread::Settings worker_settings = []() {
++	Thread::Settings settings;
++	settings.priority = Thread::PRIORITY_LOW;
++	return settings;
++}();
++
+ void WorkerThreadPool::_thread_function(void *p_user) {
+ 	ThreadData *thread_data = (ThreadData *)p_user;
+ 	Thread::set_name(vformat("WorkerThread %d", thread_data->index));
+@@ -326,8 +333,22 @@
+ 	}
+ }
+ 
++// A low-priority task runs nothing while it waits, so another may use its share of the threads. Returns whether the
++// caller has it to take back.
++bool WorkerThreadPool::_lend_low_priority_share(const ThreadData *p_caller_pool_thread) {
++	MutexLock lock(task_mutex);
++	if (!p_caller_pool_thread->current_task || !p_caller_pool_thread->current_task->low_priority) {
++		return false;
++	}
++	low_priority_threads_used--;
++	if (_try_promote_low_priority_task()) {
++		_notify_threads(p_caller_pool_thread, 1, 0);
++	}
++	return true;
++}
++
+ bool WorkerThreadPool::_try_promote_low_priority_task() {
+-	if (low_priority_task_queue.first()) {
++	if (low_priority_task_queue.first() && low_priority_threads_used < max_low_priority_threads) {
+ 		Task *low_prio_task = low_priority_task_queue.first()->self();
+ 		low_priority_task_queue.remove(low_priority_task_queue.first());
+ 		task_queue.add_last(&low_prio_task->task_elem);
+@@ -369,7 +390,7 @@
+ 			threads.resize_initialized(thread_count + 1);
+ 			threads[thread_count].index = thread_count;
+ 			threads[thread_count].pool = this;
+-			threads[thread_count].thread.start(&WorkerThreadPool::_thread_function, &threads[thread_count]);
++			threads[thread_count].thread.start(&WorkerThreadPool::_thread_function, &threads[thread_count], worker_settings);
+ 			thread_ids.insert(threads[thread_count].thread.get_id(), thread_count);
+ 		}
+ 	}
+@@ -486,6 +507,8 @@
+ void WorkerThreadPool::_wait_collaboratively(ThreadData *p_caller_pool_thread, Task *p_task) {
+ 	// Keep processing tasks until the condition to stop waiting is met.
+ 
++	const bool lent = _lend_low_priority_share(p_caller_pool_thread);
++
+ 	while (true) {
+ 		Task *task_to_process = nullptr;
+ 		bool relock_unlockables = false;
+@@ -566,6 +589,11 @@
+ 			_process_task(task_to_process);
+ 		}
+ 	}
++
++	if (lent) {
++		MutexLock lock(task_mutex);
++		low_priority_threads_used++;
++	}
+ }
+ 
+ void WorkerThreadPool::_switch_runlevel(Runlevel p_runlevel) {
+@@ -835,7 +863,7 @@
+ 	for (uint32_t i = 0; i < threads.size(); i++) {
+ 		threads[i].index = i;
+ 		threads[i].pool = this;
+-		threads[i].thread.start(&WorkerThreadPool::_thread_function, &threads[i]);
++		threads[i].thread.start(&WorkerThreadPool::_thread_function, &threads[i], worker_settings);
+ 		thread_ids.insert(threads[i].thread.get_id(), i);
+ 	}
+ }
+--- a/core/object/worker_thread_pool.h
++++ b/core/object/worker_thread_pool.h
+@@ -181,6 +181,7 @@
+ 	void _post_tasks(Task **p_tasks, uint32_t p_count, bool p_high_priority, MutexLock<BinaryMutex> &p_lock, bool p_pump_task);
+ 	void _notify_threads(const ThreadData *p_current_thread_data, uint32_t p_process_count, uint32_t p_promote_count);
+ 
++	bool _lend_low_priority_share(const ThreadData *p_caller_pool_thread);
+ 	bool _try_promote_low_priority_task();
+ 
+ 	static WorkerThreadPool *singleton;
+--- a/doc/classes/BaseMaterial3D.xml
++++ b/doc/classes/BaseMaterial3D.xml
+@@ -31,6 +31,18 @@
+ 				Returns the [Texture2D] associated with the specified texture [param param].
+ 			</description>
+ 		</method>
++		<method name="hold_changes" qualifiers="static">
++			<return type="void" />
++			<description>
++				Keeps the shaders that this thread's changes to materials call for from being compiled by the main thread at the end of its frame. This thread compiles them in [method make_held_changes].
++			</description>
++		</method>
++		<method name="make_held_changes" qualifiers="static">
++			<return type="void" />
++			<description>
++				Compiles on this thread the shaders its changes since [method hold_changes] call for, and ends the hold; within another hold, that one compiles them.
++			</description>
++		</method>
+ 		<method name="set_feature">
+ 			<return type="void" />
+ 			<param index="0" name="feature" type="int" enum="BaseMaterial3D.Feature" />
+--- a/drivers/unix/thread_posix.cpp
++++ b/drivers/unix/thread_posix.cpp
+@@ -44,6 +44,10 @@
+ #include <pthread_np.h>
+ #endif
+ 
++#ifdef __linux__
++#include <sys/resource.h>
++#endif
++
+ static Error set_name(const String &p_name) {
+ #ifdef PTHREAD_NO_RENAME
+ 	return ERR_UNAVAILABLE;
+@@ -74,8 +78,17 @@
+ #endif // PTHREAD_NO_RENAME
+ }
+ 
++static void set_priority(Thread::Priority p_priority) {
++#ifdef __linux__
++	// Linux keeps a nice value for each thread, and lets anyone raise their own.
++	if (p_priority == Thread::PRIORITY_LOW) {
++		setpriority(PRIO_PROCESS, 0, 5);
++	}
++#endif
++}
++
+ void init_thread_posix() {
+-	Thread::_set_platform_functions({ .set_name = set_name });
++	Thread::_set_platform_functions({ .set_name = set_name, .set_priority = set_priority });
+ }
+ 
+ #endif // PLATFORM_THREAD_OVERRIDE && __APPLE__
+--- a/drivers/vulkan/rendering_device_driver_vulkan.cpp
++++ b/drivers/vulkan/rendering_device_driver_vulkan.cpp
+@@ -1320,6 +1320,8 @@
+ 	allocator_info.physicalDevice = physical_device;
+ 	allocator_info.device = vk_device;
+ 	allocator_info.instance = context_driver->instance_get();
++	// Frames wait while the driver backs a block: 0.1 s to 0.3 s for the default 256 MB as an avatar's textures arrive.
++	allocator_info.preferredLargeHeapBlockSize = 32 * 1024 * 1024;
+ 	const bool use_1_3_features = physical_device_properties.apiVersion >= VK_API_VERSION_1_3;
+ 	if (use_1_3_features) {
+ 		allocator_info.flags |= VMA_ALLOCATOR_CREATE_KHR_MAINTENANCE5_BIT;
+@@ -2111,7 +2113,7 @@
+ 		lazy_memory_requirements.usage = VMA_MEMORY_USAGE_GPU_LAZILY_ALLOCATED;
+ 		VkResult result = vmaFindMemoryTypeIndex(allocator, UINT32_MAX, &lazy_memory_requirements, &memory_type_index);
+ 		if (VK_SUCCESS == result) {
+-			alloc_create_info = lazy_memory_requirements;
++			alloc_create_info.preferredFlags = VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT | VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+ 			create_info.usage |= VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT;
+ 			// VUID-VkImageCreateInfo-usage-00963 :
+ 			// If usage includes VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT,
+@@ -3794,6 +3796,27 @@
+ 	VK_SHADER_STAGE_COMPUTE_BIT,
+ };
+ 
++static bool _decode_stage(const Ref<RenderingShaderContainer> &p_container, uint32_t p_stage, PackedByteArray &r_spirv) {
++	const RenderingShaderContainer::Shader &shader = p_container->shaders[p_stage];
++	PackedByteArray code = shader.code_compressed_bytes;
++	if (shader.code_decompressed_size > 0) {
++		PackedByteArray decompressed;
++		decompressed.resize(shader.code_decompressed_size);
++		if (!p_container->decompress_code(code.ptr(), code.size(), shader.code_compression_flags, decompressed.ptrw(), decompressed.size())) {
++			return false;
++		}
++		code = decompressed;
++	}
++
++	if (!(shader.code_compression_flags & RenderingShaderContainerVulkan::COMPRESSION_FLAG_SMOLV)) {
++		r_spirv = code;
++		return true;
++	}
++
++	r_spirv.resize(smolv::GetDecodedBufferSize(code.ptr(), code.size()));
++	return !r_spirv.is_empty() && smolv::Decode(code.ptr(), code.size(), r_spirv.ptrw(), r_spirv.size());
++}
++
+ RDD::ShaderID RenderingDeviceDriverVulkan::shader_create_from_container(const Ref<RenderingShaderContainer> &p_shader_container, const Vector<ImmutableSampler> &p_immutable_samplers) {
+ 	ShaderReflection shader_refl = p_shader_container->get_shader_reflection();
+ 	ShaderInfo shader_info;
+@@ -3884,11 +3907,13 @@
+ 	// Modules.
+ 	VkResult res;
+ 	String error_text;
+-	Vector<uint8_t> decompressed_code;
+ 	VkShaderModule vk_module;
+ 	PackedByteArray decoded_spirv;
+ 	const bool use_respv = RESPV_ENABLED && !shader_container_format.get_debug_info_enabled();
+-	const bool store_respv = use_respv && !shader_refl.specialization_constants.is_empty();
++	const bool specialized = use_respv && !shader_refl.specialization_constants.is_empty();
++	if (specialized && !shader_refl.is_compute) {
++		shader_info.held_code = p_shader_container;
++	}
+ 	const int64_t stage_count = shader_refl.stages_vector.size();
+ 	shader_info.vk_stages_create_info.reserve(stage_count);
+ 	shader_info.original_stage_size.reserve(stage_count);
+@@ -3897,54 +3922,31 @@
+ 	shader_info.spirv_stage_bytes.reserve(stage_count);
+ #endif
+ 
+-	if (store_respv) {
+-		shader_info.respv_stage_shaders.reserve(stage_count);
+-	}
+-
+ 	for (int i = 0; i < stage_count; i++) {
+-		const RenderingShaderContainer::Shader &shader = p_shader_container->shaders[i];
+-		bool requires_decompression = (shader.code_decompressed_size > 0);
+-		if (requires_decompression) {
+-			decompressed_code.resize(shader.code_decompressed_size);
+-			bool decompressed = p_shader_container->decompress_code(shader.code_compressed_bytes.ptr(), shader.code_compressed_bytes.size(), shader.code_compression_flags, decompressed_code.ptrw(), decompressed_code.size());
+-			if (!decompressed) {
+-				error_text = vformat("Failed to decompress code on shader stage %s.", String(SHADER_STAGE_NAMES[shader_refl.stages_vector[i]]));
+-				break;
+-			}
+-		}
++		VkPipelineShaderStageCreateInfo create_info = {};
++		create_info.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
++		create_info.stage = RD_STAGE_TO_VK_SHADER_STAGE_BITS[shader_refl.stages_vector[i]];
++		create_info.pName = "main";
+ 
+-		const uint8_t *smolv_input = requires_decompression ? decompressed_code.ptr() : shader.code_compressed_bytes.ptr();
+-		uint32_t smolv_input_size = requires_decompression ? decompressed_code.size() : shader.code_compressed_bytes.size();
+-		if (shader.code_compression_flags & RenderingShaderContainerVulkan::COMPRESSION_FLAG_SMOLV) {
+-			decoded_spirv.resize(smolv::GetDecodedBufferSize(smolv_input, smolv_input_size));
+-			if (decoded_spirv.is_empty()) {
+-				error_text = vformat("Malformed smolv input on shader stage %s.", String(SHADER_STAGE_NAMES[shader_refl.stages_vector[i]]));
+-				break;
+-			}
++		if (shader_info.held_code.is_valid() && !RECORD_PIPELINE_STATISTICS) {
++			shader_info.vk_stages_create_info.push_back(create_info);
++			continue;
++		}
+ 
+-			if (!smolv::Decode(smolv_input, smolv_input_size, decoded_spirv.ptrw(), decoded_spirv.size())) {
+-				error_text = vformat("Malformed smolv input on shader stage %s.", String(SHADER_STAGE_NAMES[shader_refl.stages_vector[i]]));
+-				break;
+-			}
+-		} else {
+-			decoded_spirv.resize(smolv_input_size);
+-			memcpy(decoded_spirv.ptrw(), smolv_input, decoded_spirv.size());
++		if (!_decode_stage(p_shader_container, i, decoded_spirv)) {
++			error_text = vformat("Failed to decode shader stage %s.", String(SHADER_STAGE_NAMES[shader_refl.stages_vector[i]]));
++			break;
+ 		}
+ 
+ 		shader_info.original_stage_size.push_back(decoded_spirv.size());
+ 
+-		if (use_respv) {
+-			const bool inline_data = store_respv || !RESPV_ONLY_INLINE_SHADERS_WITH_SPEC_CONSTANTS;
++		if (use_respv && !specialized) {
++			const bool inline_data = !RESPV_ONLY_INLINE_SHADERS_WITH_SPEC_CONSTANTS;
+ 			respv::Shader respv_shader(decoded_spirv.ptr(), decoded_spirv.size(), inline_data);
+ 			if (respv_shader.empty()) {
+ #if RESPV_VERBOSE
+ 				print_line("re-spirv failed to parse the shader, skipping optimization.");
+ #endif
+-				if (store_respv) {
+-					shader_info.respv_stage_shaders.push_back(respv::Shader());
+-				}
+-			} else if (store_respv) {
+-				shader_info.respv_stage_shaders.push_back(respv_shader);
+ 			} else {
+ 				std::vector<uint8_t> respv_optimized_data;
+ 				if (respv::Optimizer::run(respv_shader, nullptr, 0, respv_optimized_data)) {
+@@ -3976,11 +3978,7 @@
+ 			break;
+ 		}
+ 
+-		VkPipelineShaderStageCreateInfo create_info = {};
+-		create_info.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+-		create_info.stage = RD_STAGE_TO_VK_SHADER_STAGE_BITS[shader_refl.stages_vector[i]];
+ 		create_info.module = vk_module;
+-		create_info.pName = "main";
+ 		shader_info.vk_stages_create_info.push_back(create_info);
+ 	}
+ 
+@@ -5649,13 +5647,29 @@
+ 
+ 	respv_shader_modules.clear();
+ 	specialization_entries.clear();
++	const auto destroy_modules = [this]() {
++		for (VkShaderModule vk_module : respv_shader_modules) {
++			vkDestroyShaderModule(vk_device, vk_module, VKC::get_allocation_callbacks(VK_OBJECT_TYPE_SHADER_MODULE));
++		}
++	};
+ 
+ 	for (uint32_t i = 0; i < shader_info->vk_stages_create_info.size(); i++) {
+ 		vk_pipeline_stages[i] = shader_info->vk_stages_create_info[i];
+ 
++		PackedByteArray spirv;
++		bool made_module = shader_info->held_code.is_null();
++		if (!made_module && !_decode_stage(shader_info->held_code, i, spirv)) {
++			destroy_modules();
++			ERR_FAIL_V_MSG(PipelineID(), "Failed to decode a stage of shader " + shader_info->name + ".");
++		}
++
+ 		if (p_specialization_constants.size()) {
+ 			bool use_pipeline_spec_constants = true;
+-			if ((i < shader_info->respv_stage_shaders.size()) && !shader_info->respv_stage_shaders[i].empty()) {
++			respv::Shader respv_shader;
++			if (!made_module) {
++				respv_shader = respv::Shader(spirv.ptr(), spirv.size(), true);
++			}
++			if (!respv_shader.empty()) {
+ #if RECORD_PIPELINE_STATISTICS
+ 				uint64_t respv_start_time = OS::get_singleton()->get_ticks_usec();
+ #endif
+@@ -5671,7 +5685,7 @@
+ #if RESPV_DONT_REMOVE_DEAD_CODE
+ 				respv_options.removeDeadCode = false;
+ #endif
+-				if (respv::Optimizer::run(shader_info->respv_stage_shaders[i], respv_spec_constants.ptr(), respv_spec_constants.size(), respv_optimized_data, respv_options)) {
++				if (respv::Optimizer::run(respv_shader, respv_spec_constants.ptr(), respv_spec_constants.size(), respv_optimized_data, respv_options)) {
+ #if RESPV_VERBOSE
+ 					String spec_constants;
+ 					for (uint32_t j = 0; j < p_specialization_constants.size(); j++) {
+@@ -5681,7 +5695,7 @@
+ 						}
+ 					}
+ 
+-					print_line(vformat("re-spirv transformed the shader from %d bytes to %d bytes with constants %s (%d).", shader_info->respv_stage_shaders[i].inlinedSpirvWords.size() * sizeof(uint32_t), respv_optimized_data.size(), spec_constants, p_shader.id));
++					print_line(vformat("re-spirv transformed the shader from %d bytes to %d bytes with constants %s (%d).", respv_shader.inlinedSpirvWords.size() * sizeof(uint32_t), respv_optimized_data.size(), spec_constants, p_shader.id));
+ #endif
+ 
+ 					// Create the shader module with the optimized output.
+@@ -5696,6 +5710,7 @@
+ 						vk_pipeline_stages[i].module = shader_module;
+ 						respv_shader_modules.push_back(shader_module);
+ 						use_pipeline_spec_constants = false;
++						made_module = true;
+ 					}
+ 
+ #if RECORD_PIPELINE_STATISTICS
+@@ -5731,6 +5746,19 @@
+ 				vk_pipeline_stages[i].pSpecializationInfo = specialization_info;
+ 			}
+ 		}
++
++		if (!made_module) {
++			VkShaderModuleCreateInfo shader_module_create_info = {};
++			shader_module_create_info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
++			shader_module_create_info.pCode = (const uint32_t *)(spirv.ptr());
++			shader_module_create_info.codeSize = spirv.size();
++			VkResult err = vkCreateShaderModule(vk_device, &shader_module_create_info, VKC::get_allocation_callbacks(VK_OBJECT_TYPE_SHADER_MODULE), &vk_pipeline_stages[i].module);
++			if (err != VK_SUCCESS) {
++				destroy_modules();
++				ERR_FAIL_V_MSG(PipelineID(), "vkCreateShaderModule failed with error " + itos(err) + ".");
++			}
++			respv_shader_modules.push_back(vk_pipeline_stages[i].module);
++		}
+ 	}
+ 
+ 	const RenderPassInfo *render_pass = (const RenderPassInfo *)(p_render_pass.id);
+@@ -5754,6 +5782,9 @@
+ 
+ 	VkPipeline vk_pipeline = VK_NULL_HANDLE;
+ 	VkResult err = vkCreateGraphicsPipelines(vk_device, pipelines_cache.vk_cache, 1, &pipeline_create_info, VKC::get_allocation_callbacks(VK_OBJECT_TYPE_PIPELINE), &vk_pipeline);
++	if (err) {
++		destroy_modules();
++	}
+ 	ERR_FAIL_COND_V_MSG(err, PipelineID(), "vkCreateGraphicsPipelines failed with error " + itos(err) + ".");
+ 
+ #if RECORD_PIPELINE_STATISTICS
+@@ -5778,10 +5809,7 @@
+ 	}
+ #endif
+ 
+-	// Destroy any modules created temporarily by re-spirv.
+-	for (VkShaderModule vk_module : respv_shader_modules) {
+-		vkDestroyShaderModule(vk_device, vk_module, VKC::get_allocation_callbacks(VK_OBJECT_TYPE_SHADER_MODULE));
+-	}
++	destroy_modules();
+ 
+ 	return PipelineID(vk_pipeline);
+ }
+--- a/drivers/vulkan/rendering_device_driver_vulkan.h
++++ b/drivers/vulkan/rendering_device_driver_vulkan.h
+@@ -449,7 +449,8 @@
+ 		VkShaderStageFlags vk_push_constant_stages = 0;
+ 		TightLocalVector<VkPipelineShaderStageCreateInfo> vk_stages_create_info;
+ 		TightLocalVector<VkDescriptorSetLayout> vk_descriptor_set_layouts;
+-		TightLocalVector<respv::Shader> respv_stage_shaders;
++		// Set when each pipeline makes its own modules. The parsed and the driver's copies are many times its size.
++		Ref<RenderingShaderContainer> held_code;
+ 		TightLocalVector<Vector<uint8_t>> spirv_stage_bytes;
+ 		TightLocalVector<uint64_t> original_stage_size;
+ 		VkPipelineLayout vk_pipeline_layout = VK_NULL_HANDLE;
+--- a/platform/linuxbsd/godot_linuxbsd.cpp
++++ b/platform/linuxbsd/godot_linuxbsd.cpp
+@@ -76,6 +76,9 @@
+ 	// where the game's checks of the memory available cannot see it; fixed thresholds return large blocks as they go.
+ 	mallopt(M_MMAP_THRESHOLD, 64 * 1024);
+ 	mallopt(M_TRIM_THRESHOLD, 64 * 1024);
++	// A large free consolidates the arena's fast bins under its lock: 0.4 s after an avatar's read, on the thread that read
++	// it, with every other thread's allocations waiting.
++	mallopt(M_MXFAST, 0);
+ #endif
+ #if defined(__x86_64) || defined(__x86_64__)
+ 	int cpuinfo[4];
+--- a/scene/resources/3d/importer_mesh.cpp
++++ b/scene/resources/3d/importer_mesh.cpp
+@@ -593,6 +593,8 @@
+ 			mesh->add_blend_shape(blend_shapes[i]);
+ 		}
+ 		mesh->set_blend_shape_mode(blend_shape_mode);
++		Vector<RS::SurfaceData> built;
++		LocalVector<int> built_from;
+ 		for (int i = 0; i < surfaces.size(); i++) {
+ 			Array bs_data;
+ 			if (surfaces[i].blend_shape_data.size()) {
+@@ -607,12 +609,22 @@
+ 				}
+ 			}
+ 
+-			mesh->add_surface_from_arrays(surfaces[i].primitive, surfaces[i].arrays, bs_data, lods, surfaces[i].flags);
+-			if (surfaces[i].material.is_valid()) {
+-				mesh->surface_set_material(mesh->get_surface_count() - 1, surfaces[i].material);
++			RS::SurfaceData data;
++			Error err = RS::get_singleton()->mesh_create_surface_data_from_arrays(&data, (RS::PrimitiveType)surfaces[i].primitive, surfaces[i].arrays, bs_data, lods, surfaces[i].flags);
++			ERR_CONTINUE(err != OK);
++			ERR_BREAK(mesh->get_surface_count() + built.size() == RS::MAX_MESH_SURFACES);
++			built.push_back(data);
++			built_from.push_back(i);
++		}
++		const int first = mesh->get_surface_count();
++		mesh->add_surfaces(built);
++		for (uint32_t i = 0; i < built_from.size(); i++) {
++			const Surface &surface = surfaces[built_from[i]];
++			if (surface.material.is_valid()) {
++				mesh->surface_set_material(first + i, surface.material);
+ 			}
+-			if (!surfaces[i].name.is_empty()) {
+-				mesh->surface_set_name(mesh->get_surface_count() - 1, surfaces[i].name);
++			if (!surface.name.is_empty()) {
++				mesh->surface_set_name(first + i, surface.name);
+ 			}
+ 		}
+ 
+--- a/scene/resources/material.cpp
++++ b/scene/resources/material.cpp
+@@ -585,6 +585,8 @@
+ BaseMaterial3D::ShaderNames *BaseMaterial3D::shader_names = nullptr;
+ Mutex BaseMaterial3D::material_mutex;
+ SelfList<BaseMaterial3D>::List BaseMaterial3D::dirty_materials;
++thread_local SelfList<BaseMaterial3D>::List BaseMaterial3D::held_materials;
++thread_local uint32_t BaseMaterial3D::holds = 0;
+ 
+ void BaseMaterial3D::init_shaders() {
+ 	shader_names = memnew(ShaderNames);
+@@ -2120,6 +2122,29 @@
+ 	}
+ }
+ 
++void BaseMaterial3D::hold_changes() {
++	holds++;
++}
++
++void BaseMaterial3D::make_held_changes() {
++	ERR_FAIL_COND(holds == 0);
++	if (--holds > 0) {
++		return;
++	}
++	while (true) {
++		SelfList<BaseMaterial3D> *E = nullptr;
++		{
++			MutexLock lock(material_mutex);
++			E = held_materials.first();
++			if (E == nullptr) {
++				return;
++			}
++			held_materials.remove(E);
++		}
++		E->self()->_update_shader();
++	}
++}
++
+ void BaseMaterial3D::_queue_shader_change() {
+ 	if (!_is_initialized()) {
+ 		return;
+@@ -2128,7 +2153,7 @@
+ 	MutexLock lock(material_mutex);
+ 
+ 	if (!element.in_list()) {
+-		dirty_materials.add(&element);
++		(holds > 0 ? held_materials : dirty_materials).add(&element);
+ 	}
+ }
+ 
+@@ -3345,6 +3370,9 @@
+ void BaseMaterial3D::_bind_methods() {
+ 	static_assert(sizeof(MaterialKey) == 16, "MaterialKey should be 16 bytes");
+ 
++	ClassDB::bind_static_method("BaseMaterial3D", D_METHOD("hold_changes"), &BaseMaterial3D::hold_changes);
++	ClassDB::bind_static_method("BaseMaterial3D", D_METHOD("make_held_changes"), &BaseMaterial3D::make_held_changes);
++
+ 	ClassDB::bind_method(D_METHOD("set_albedo", "albedo"), &BaseMaterial3D::set_albedo);
+ 	ClassDB::bind_method(D_METHOD("get_albedo"), &BaseMaterial3D::get_albedo);
+ 
+@@ -4000,6 +4028,11 @@
+ }
+ 
+ BaseMaterial3D::~BaseMaterial3D() {
++	{
++		MutexLock lock(material_mutex);
++		element.remove_from_list();
++	}
++
+ 	ERR_FAIL_NULL(RS::get_singleton());
+ 
+ 	{
+--- a/scene/resources/material.h
++++ b/scene/resources/material.h
+@@ -523,6 +523,8 @@
+ 
+ 	static Mutex material_mutex;
+ 	static SelfList<BaseMaterial3D>::List dirty_materials;
++	static thread_local SelfList<BaseMaterial3D>::List held_materials;
++	static thread_local uint32_t holds;
+ 	static ShaderNames *shader_names;
+ 
+ 	SelfList<BaseMaterial3D> element;
+@@ -876,6 +878,8 @@
+ 	static void init_shaders();
+ 	static void finish_shaders();
+ 	static void flush_changes();
++	static void hold_changes();
++	static void make_held_changes();
+ 
+ 	static Ref<Material> get_material_for_2d(bool p_shaded, Transparency p_transparency, bool p_double_sided, bool p_billboard = false, bool p_billboard_y = false, bool p_msdf = false, bool p_no_depth = false, bool p_fixed_size = false, TextureFilter p_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, AlphaAntiAliasing p_alpha_antialiasing_mode = ALPHA_ANTIALIASING_OFF, bool p_texture_repeat = false, RID *r_shader_rid = nullptr);
+ 
+--- a/scene/resources/mesh.cpp
++++ b/scene/resources/mesh.cpp
+@@ -1837,6 +1837,36 @@
+ 	add_surface(surface.format, PrimitiveType(surface.primitive), surface.vertex_data, surface.attribute_data, surface.skin_data, surface.vertex_count, surface.index_data, surface.index_count, surface.aabb, surface.blend_shape_data, surface.bone_aabbs, surface.lods, surface.uv_scale);
+ }
+ 
++void ArrayMesh::add_surfaces(const Vector<RS::SurfaceData> &p_surfaces) {
++	ERR_FAIL_COND(surfaces.size() + p_surfaces.size() > RS::MAX_MESH_SURFACES);
++
++	if (mesh.is_valid()) {
++		for (const RS::SurfaceData &data : p_surfaces) {
++			RS::get_singleton()->mesh_add_surface(mesh, data);
++		}
++	} else {
++		mesh = RS::get_singleton()->mesh_create_from_surfaces(p_surfaces, blend_shapes.size());
++		RS::get_singleton()->mesh_set_blend_shape_mode(mesh, (RS::BlendShapeMode)blend_shape_mode);
++		RS::get_singleton()->mesh_set_path(mesh, get_path());
++	}
++
++	for (const RS::SurfaceData &data : p_surfaces) {
++		Surface s;
++		s.aabb = data.aabb;
++		s.is_2d = data.format & ARRAY_FLAG_USE_2D_VERTICES;
++		s.primitive = PrimitiveType(data.primitive);
++		s.array_length = data.vertex_count;
++		s.index_array_length = data.index_count;
++		s.format = data.format;
++		surfaces.push_back(s);
++	}
++	_recompute_aabb();
++
++	clear_cache();
++	notify_property_list_changed();
++	emit_changed();
++}
++
+ Array ArrayMesh::surface_get_arrays(int p_surface) const {
+ 	ERR_FAIL_INDEX_V(p_surface, surfaces.size(), Array());
+ 	return RenderingServer::get_singleton()->mesh_surface_get_arrays(mesh, p_surface);
+--- a/scene/resources/mesh.h
++++ b/scene/resources/mesh.h
+@@ -341,6 +341,8 @@
+ public:
+ 	void add_surface_from_arrays(PrimitiveType p_primitive, const Array &p_arrays, const TypedArray<Array> &p_blend_shapes = TypedArray<Array>(), const Dictionary &p_lods = Dictionary(), BitField<ArrayFormat> p_flags = 0);
+ 
++	// The first surfaces of a mesh have their buffers written by the calling thread.
++	void add_surfaces(const Vector<RS::SurfaceData> &p_surfaces);
+ 	void add_surface(BitField<ArrayFormat> p_format, PrimitiveType p_primitive, const Vector<uint8_t> &p_array, const Vector<uint8_t> &p_attribute_array, const Vector<uint8_t> &p_skin_array, int p_vertex_count, const Vector<uint8_t> &p_index_array, int p_index_count, const AABB &p_aabb, const Vector<uint8_t> &p_blend_shape_data = Vector<uint8_t>(), const Vector<AABB> &p_bone_aabbs = Vector<AABB>(), const Vector<RS::SurfaceData::LOD> &p_lods = Vector<RS::SurfaceData::LOD>(), const Vector4 p_uv_scale = Vector4());
+ 
+ 	Array surface_get_arrays(int p_surface) const override;
+--- a/servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.cpp
++++ b/servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.cpp
+@@ -3142,6 +3142,7 @@
+ 	const bool multisampling = p_samples > RD::TEXTURE_SAMPLES_1;
+ 	RD::AttachmentFormat attachment;
+ 
++	const uint32_t transient = multisampling ? RenderSceneBuffersRD::get_msaa_transient_bit(p_can_be_storage) : 0;
+ 	RD::AttachmentFormat unused_attachment;
+ 	unused_attachment.usage_flags = RD::AttachmentFormat::UNUSED_ATTACHMENT;
+ 
+@@ -3151,13 +3152,13 @@
+ 	// Color attachment.
+ 	attachment.samples = p_samples;
+ 	attachment.format = p_color_format;
+-	attachment.usage_flags = RenderSceneBuffersRD::get_color_usage_bits(false, multisampling, p_can_be_storage);
++	attachment.usage_flags = RenderSceneBuffersRD::get_color_usage_bits(false, multisampling, p_can_be_storage) | transient;
+ 	attachments.push_back(attachment);
+ 
+ 	// Depth attachment.
+ 	attachment.samples = p_samples;
+ 	attachment.format = RenderSceneBuffersRD::get_depth_format(false, multisampling, p_can_be_storage);
+-	attachment.usage_flags = RenderSceneBuffersRD::get_depth_usage_bits(false, multisampling, p_can_be_storage);
++	attachment.usage_flags = RenderSceneBuffersRD::get_depth_usage_bits(false, multisampling, p_can_be_storage) | transient;
+ 	attachments.push_back(attachment);
+ 
+ 	if (p_vrs) {
+--- a/servers/rendering/renderer_rd/storage_rd/material_storage.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/material_storage.cpp
+@@ -1325,6 +1325,10 @@
+ }
+ 
+ MaterialStorage::~MaterialStorage() {
++	if (freeing_params != WorkerThreadPool::INVALID_TASK_ID) {
++		WorkerThreadPool::get_singleton()->wait_for_task_completion(freeing_params);
++	}
++
+ 	memdelete_arr(global_shader_uniforms.buffer_values);
+ 	memdelete_arr(global_shader_uniforms.buffer_usage);
+ 	memdelete_arr(global_shader_uniforms.buffer_dirty_regions);
+@@ -2221,7 +2225,19 @@
+ 	material_update_list.add(&material->update_element);
+ }
+ 
++void MaterialStorage::_free_params(void *p_params) {
++	memdelete((ParamSets *)p_params);
++}
++
+ void MaterialStorage::_update_queued_materials() {
++	if (freeing_params != WorkerThreadPool::INVALID_TASK_ID && WorkerThreadPool::get_singleton()->is_task_completed(freeing_params)) {
++		WorkerThreadPool::get_singleton()->wait_for_task_completion(freeing_params);
++		freeing_params = WorkerThreadPool::INVALID_TASK_ID;
++	}
++	if (freeing_params == WorkerThreadPool::INVALID_TASK_ID && !freed_params.is_empty()) {
++		freeing_params = WorkerThreadPool::get_singleton()->add_native_task(&MaterialStorage::_free_params, memnew(ParamSets(std::move(freed_params))), false, "FreeMaterialParams");
++	}
++
+ 	SelfList<Material>::List copy;
+ 	{
+ 		MutexLock lock(material_update_list_mutex);
+@@ -2290,6 +2306,7 @@
+ 			E.value = Variant();
+ 		}
+ 	}
++	freed_params.push_back(std::move(material->params));
+ 
+ 	material_set_shader(p_rid, RID()); //clean up shader
+ 	material->dependency.deleted_notify(p_rid);
+--- a/servers/rendering/renderer_rd/storage_rd/material_storage.h
++++ b/servers/rendering/renderer_rd/storage_rd/material_storage.h
+@@ -33,6 +33,7 @@
+ #include "texture_storage.h"
+ 
+ #include "core/math/projection.h"
++#include "core/object/worker_thread_pool.h"
+ #include "core/templates/local_vector.h"
+ #include "core/templates/rid_owner.h"
+ #include "core/templates/self_list.h"
+@@ -265,6 +266,12 @@
+ 	SelfList<Material>::List material_update_list;
+ 	Mutex material_update_list_mutex;
+ 
++	// Of materials freed, freed on a worker: a frame that freed an avatar's hundreds of materials took 0.1 s.
++	typedef LocalVector<HashMap<StringName, Variant>> ParamSets;
++	ParamSets freed_params;
++	WorkerThreadPool::TaskID freeing_params = WorkerThreadPool::INVALID_TASK_ID;
++	static void _free_params(void *p_params);
++
+ 	static void _material_uniform_set_erased(void *p_material);
+ 
+ public:
+--- a/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp
+@@ -196,9 +196,6 @@
+ 	const bool resolve_target = msaa_3d != RS::VIEWPORT_MSAA_DISABLED;
+ 	create_texture(RB_SCOPE_BUFFERS, RB_TEX_COLOR, get_base_data_format(), get_color_usage_bits(resolve_target, false, can_be_storage));
+ 
+-	// TODO: Detect when it is safe to use RD::TEXTURE_USAGE_TRANSIENT_BIT for RB_TEX_DEPTH, RB_TEX_COLOR_MSAA and/or RB_TEX_DEPTH_MSAA.
+-	// (it means we cannot sample from it, we cannot copy from/to it) to save VRAM (and maybe performance too).
+-
+ 	// Create our depth buffer.
+ 	create_texture(RB_SCOPE_BUFFERS, RB_TEX_DEPTH, get_depth_format(resolve_target, false, can_be_storage), get_depth_usage_bits(resolve_target, false, can_be_storage));
+ 
+@@ -207,8 +204,9 @@
+ 		texture_samples = RD::TEXTURE_SAMPLES_1;
+ 	} else {
+ 		texture_samples = msaa_to_samples(msaa_3d);
+-		create_texture(RB_SCOPE_BUFFERS, RB_TEX_COLOR_MSAA, get_base_data_format(), get_color_usage_bits(false, true, can_be_storage), texture_samples, Size2i(), 0, 1, true, true);
+-		create_texture(RB_SCOPE_BUFFERS, RB_TEX_DEPTH_MSAA, get_depth_format(false, true, can_be_storage), get_depth_usage_bits(false, true, can_be_storage), texture_samples, Size2i(), 0, 1, true, true);
++		const uint32_t transient = get_msaa_transient_bit(can_be_storage);
++		create_texture(RB_SCOPE_BUFFERS, RB_TEX_COLOR_MSAA, get_base_data_format(), get_color_usage_bits(false, true, can_be_storage) | transient, texture_samples, Size2i(), 0, 1, true, true);
++		create_texture(RB_SCOPE_BUFFERS, RB_TEX_DEPTH_MSAA, get_depth_format(false, true, can_be_storage), get_depth_usage_bits(false, true, can_be_storage) | transient, texture_samples, Size2i(), 0, 1, true, true);
+ 	}
+ 
+ 	// VRS (note, our vrs object will only be set if VRS is supported)
+@@ -756,6 +754,11 @@
+ 	return usage_bits;
+ }
+ 
++uint32_t RenderSceneBuffersRD::get_msaa_transient_bit(bool p_storage) {
++	// The mobile renderer resolves colour and depth within its passes and samples neither, so a tiled GPU need not back them.
++	return !p_storage && RD::get_singleton()->has_feature(RD::SUPPORTS_FRAMEBUFFER_DEPTH_RESOLVE) ? RD::TEXTURE_USAGE_TRANSIENT_BIT : 0;
++}
++
+ RD::DataFormat RenderSceneBuffersRD::get_depth_format(bool p_resolve, bool p_msaa, bool p_storage) {
+ 	if (p_resolve && (p_storage || !RenderingDevice::get_singleton()->has_feature(RD::SUPPORTS_FRAMEBUFFER_DEPTH_RESOLVE))) {
+ 		// Use R32 for resolve on Forward+ (p_storage == true), or if we don't support depth resolve.
+--- a/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.h
++++ b/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.h
+@@ -352,6 +352,7 @@
+ 	}
+ 
+ 	static uint32_t get_color_usage_bits(bool p_resolve, bool p_msaa, bool p_storage);
++	static uint32_t get_msaa_transient_bit(bool p_storage);
+ 	static RD::DataFormat get_depth_format(bool p_resolve, bool p_msaa, bool p_storage);
+ 	static uint32_t get_depth_usage_bits(bool p_resolve, bool p_msaa, bool p_storage);
+ 	static RD::DataFormat get_velocity_format();
+--- a/servers/rendering/rendering_device.cpp
++++ b/servers/rendering/rendering_device.cpp
+@@ -1496,6 +1496,9 @@
+ 	uint32_t block_size = get_compressed_image_format_block_byte_size(texture->format);
+ 
+ 	// The algorithm operates on two passes, one to figure out the total size the staging buffer will require to allocate and another one where the copy is actually performed.
++	// It is written in pieces: the driver held every other call for 0.1 s as it backed the 128 MB a 4096 texture's levels take.
++	const uint32_t piece_size = 32 * 1024 * 1024;
++	uint32_t staging_size = piece_size;
+ 	uint32_t staging_worker_offset = 0;
+ 	uint32_t staging_local_offset = 0;
+ 	TransferWorker *transfer_worker = nullptr;
+@@ -1504,13 +1507,8 @@
+ 	for (uint32_t pass = 0; pass < 2; pass++) {
+ 		const bool copy_pass = (pass == 1);
+ 		if (copy_pass) {
+-			transfer_worker = _acquire_transfer_worker(staging_local_offset, required_align, staging_worker_offset);
+-			texture->transfer_worker_index = transfer_worker->index;
+-
+-			{
+-				MutexLock lock(transfer_worker->operations_mutex);
+-				texture->transfer_worker_operation = ++transfer_worker->operations_counter;
+-			}
++			staging_size = MIN(staging_local_offset, staging_size);
++			transfer_worker = _acquire_transfer_worker(staging_size, required_align, staging_worker_offset);
+ 
+ 			staging_local_offset = 0;
+ 
+@@ -1542,38 +1540,59 @@
+ 			const uint8_t *read_ptr_mipmap = read_ptr + mipmap_offset;
+ 			tight_mip_size = image_total - mipmap_offset;
+ 
++			uint32_t pitch = (width * pixel_size * block_w) >> pixel_rshift;
++			uint32_t pitch_step = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP);
++			pitch = STEPIFY(pitch, pitch_step);
++
++			// A level past a piece is split at rows every block and transfer granularity divides.
++			const uint32_t row_step = 128;
++			const uint32_t piece_rows = ((uint64_t(pitch) * height) >> pixel_rshift) <= piece_size ? height : MAX(row_step, uint32_t((uint64_t(piece_size) << pixel_rshift) / pitch) / row_step * row_step);
++
+ 			for (uint32_t z = 0; z < depth; z++) {
+-				if (required_align > 0) {
+-					uint32_t align_offset = staging_local_offset % required_align;
+-					if (align_offset != 0) {
+-						staging_local_offset += required_align - align_offset;
++				for (uint32_t y = 0; y < height; y += piece_rows) {
++					const uint32_t rows = MIN(piece_rows, height - y);
++					if (required_align > 0) {
++						uint32_t align_offset = staging_local_offset % required_align;
++						if (align_offset != 0) {
++							staging_local_offset += required_align - align_offset;
++						}
+ 					}
+-				}
+ 
+-				uint32_t pitch = (width * pixel_size * block_w) >> pixel_rshift;
+-				uint32_t pitch_step = driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP);
+-				pitch = STEPIFY(pitch, pitch_step);
+-				uint32_t to_allocate = pitch * height;
+-				to_allocate >>= pixel_rshift;
+-
+-				if (copy_pass) {
+-					const uint8_t *read_ptr_mipmap_layer = read_ptr_mipmap + (tight_mip_size / depth) * z;
+-					uint64_t staging_buffer_offset = staging_worker_offset + staging_local_offset;
+-					uint8_t *write_ptr_mipmap_layer = write_ptr + staging_buffer_offset;
+-					_copy_region_block_or_regular(read_ptr_mipmap_layer, write_ptr_mipmap_layer, 0, 0, width, width, height, block_w, block_h, pitch, pixel_size, block_size);
++					uint32_t to_allocate = pitch * rows;
++					to_allocate >>= pixel_rshift;
+ 
+-					RDD::BufferTextureCopyRegion copy_region;
+-					copy_region.buffer_offset = staging_buffer_offset;
+-					copy_region.row_pitch = pitch;
+-					copy_region.texture_subresource.aspect = texture->read_aspect_flags.has_flag(RDD::TEXTURE_ASPECT_DEPTH_BIT) ? RDD::TEXTURE_ASPECT_DEPTH : RDD::TEXTURE_ASPECT_COLOR;
+-					copy_region.texture_subresource.mipmap = mm_i;
+-					copy_region.texture_subresource.layer = p_layer;
+-					copy_region.texture_offset = Vector3i(0, 0, z);
+-					copy_region.texture_region_size = Vector3i(logic_width, logic_height, 1);
+-					driver->command_copy_buffer_to_texture(transfer_worker->command_buffer, transfer_worker->staging_buffer, texture->driver_id, p_dst_layout, copy_region);
+-				}
++					if (!copy_pass) {
++						staging_size = MAX(staging_size, to_allocate);
++					} else {
++						if (staging_local_offset + to_allocate > staging_size) {
++							_end_transfer_worker(transfer_worker);
++							_submit_transfer_worker(transfer_worker);
++							_wait_for_transfer_worker(transfer_worker);
++							driver->command_buffer_begin(transfer_worker->command_buffer);
++							transfer_worker->recording = true;
++							transfer_worker->staging_buffer_size_in_use = staging_size;
++							staging_worker_offset = 0;
++							staging_local_offset = 0;
++						}
++
++						const uint8_t *read_ptr_mipmap_layer = read_ptr_mipmap + (tight_mip_size / depth) * z;
++						uint64_t staging_buffer_offset = staging_worker_offset + staging_local_offset;
++						uint8_t *write_ptr_mipmap_layer = write_ptr + staging_buffer_offset;
++						_copy_region_block_or_regular(read_ptr_mipmap_layer, write_ptr_mipmap_layer, 0, y, width, width, rows, block_w, block_h, pitch, pixel_size, block_size);
++
++						RDD::BufferTextureCopyRegion copy_region;
++						copy_region.buffer_offset = staging_buffer_offset;
++						copy_region.row_pitch = pitch;
++						copy_region.texture_subresource.aspect = texture->read_aspect_flags.has_flag(RDD::TEXTURE_ASPECT_DEPTH_BIT) ? RDD::TEXTURE_ASPECT_DEPTH : RDD::TEXTURE_ASPECT_COLOR;
++						copy_region.texture_subresource.mipmap = mm_i;
++						copy_region.texture_subresource.layer = p_layer;
++						copy_region.texture_offset = Vector3i(0, y, z);
++						copy_region.texture_region_size = Vector3i(logic_width, MIN(rows, logic_height - y), 1);
++						driver->command_copy_buffer_to_texture(transfer_worker->command_buffer, transfer_worker->staging_buffer, texture->driver_id, p_dst_layout, copy_region);
++					}
+ 
+-				staging_local_offset += to_allocate;
++					staging_local_offset += to_allocate;
++				}
+ 			}
+ 
+ 			mipmap_offset = image_total;
+@@ -1584,6 +1603,13 @@
+ 		if (copy_pass) {
+ 			driver->buffer_unmap(transfer_worker->staging_buffer);
+ 
++			// Last, so that a piece submitted on the way completes no operation of this texture's.
++			texture->transfer_worker_index = transfer_worker->index;
++			{
++				MutexLock lock(transfer_worker->operations_mutex);
++				texture->transfer_worker_operation = ++transfer_worker->operations_counter;
++			}
++
+ 			// If the texture does not have a tracker, it means it must be transitioned to the sampling state.
+ 			if (texture->draw_tracker == nullptr && driver->api_trait_get(RDD::API_TRAIT_HONORS_PIPELINE_BARRIERS)) {
+ 				RDD::TextureBarrier tb;
+@@ -3501,8 +3527,6 @@
+ }
+ 
+ RID RenderingDevice::shader_create_from_bytecode_with_samplers(const Vector<uint8_t> &p_shader_binary, RID p_placeholder, const Vector<PipelineImmutableSampler> &p_immutable_samplers) {
+-	_THREAD_SAFE_METHOD_
+-
+ 	Ref<RenderingShaderContainer> shader_container = driver->get_shader_container_format().create_container();
+ 	ERR_FAIL_COND_V(shader_container.is_null(), RID());
+ 
+@@ -3523,9 +3547,12 @@
+ 		driver_immutable_samplers.append(driver_sampler);
+ 	}
+ 
++	// Unpacking and optimizing the stages takes milliseconds, during which the render thread would wait for any other call.
+ 	RDD::ShaderID shader_id = driver->shader_create_from_container(shader_container, driver_immutable_samplers);
+ 	ERR_FAIL_COND_V(!shader_id, RID());
+ 
++	_THREAD_SAFE_METHOD_
++
+ 	// All good, let's create modules.
+ 
+ 	RID id;
+@@ -7224,7 +7251,7 @@
+ }
+ 
+ void RenderingDevice::update_pipeline_cache(bool p_closing) {
+-	_THREAD_SAFE_METHOD_
++	MutexLock lock(pipeline_cache_mutex);
+ 
+ 	{
+ 		bool still_saving = pipeline_cache_save_task != WorkerThreadPool::INVALID_TASK_ID && !WorkerThreadPool::get_singleton()->is_task_completed(pipeline_cache_save_task);
+@@ -7270,9 +7297,7 @@
+ void RenderingDevice::_save_pipeline_cache(void *p_data) {
+ 	RenderingDevice *self = static_cast<RenderingDevice *>(p_data);
+ 
+-	self->_thread_safe_.lock();
+ 	Vector<uint8_t> cache_blob = self->driver->pipeline_cache_serialize();
+-	self->_thread_safe_.unlock();
+ 
+ 	if (cache_blob.is_empty()) {
+ 		return;
+--- a/servers/rendering/rendering_device.h
++++ b/servers/rendering/rendering_device.h
+@@ -1213,6 +1213,8 @@
+ 	size_t pipeline_cache_size = 0;
+ 	String pipeline_cache_file_path;
+ 	WorkerThreadPool::TaskID pipeline_cache_save_task = WorkerThreadPool::INVALID_TASK_ID;
++	// Not the device's lock: the driver takes tens of milliseconds to serialize a cache of tens of megabytes.
++	Mutex pipeline_cache_mutex;
+ 
+ 	Vector<uint8_t> _load_pipeline_cache();
+ 	static void _save_pipeline_cache(void *p_data);
+--- a/servers/rendering/rendering_server_default.h
++++ b/servers/rendering/rendering_server_default.h
+@@ -301,7 +301,12 @@
+ 			RSG::material_storage->material_initialize(material);
+ 			RSG::material_storage->material_set_next_pass(material, p_next_pass);
+ 			RSG::material_storage->material_set_render_priority(material, p_render_priority);
+-			RSG::material_storage->material_set_shader(material, p_shader);
++			if (using_server_thread) {
++				RSG::material_storage->material_set_shader(material, p_shader);
++			} else {
++				// Joins its shader's owners, which the server thread takes freed materials out of.
++				command_queue.push(RSG::material_storage, &RendererMaterialStorage::material_set_shader, material, p_shader);
++			}
+ 		} else {
+ 			command_queue.push(RSG::material_storage, &RendererMaterialStorage::material_initialize, material);
+ 			command_queue.push(RSG::material_storage, &RendererMaterialStorage::material_set_next_pass, material, p_next_pass);

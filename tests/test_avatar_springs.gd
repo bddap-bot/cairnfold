@@ -20,13 +20,63 @@ func _fixture(from: String) -> Avatar:
 	return Avatar.open(Avatar.read(FileAccess.get_file_as_bytes(Avatar.FIXTURE)), Color.WHITE, from)
 
 
+## Built on a worker, away from its place, its springs hang where it then stands as they would where it was built.
+func _a_figure_hangs_where_it_stands() -> void:
+	var read := Avatar.read(FileAccess.get_file_as_bytes(Avatar.FIXTURE))
+	var way := Avatar.Way.new("file", read, false)
+	var tails: Array[Vector3] = []
+	for at: Vector3 in [Vector3.ZERO, Vector3(20, 0, 5)]:
+		while not read.ready(way):
+			OS.delay_msec(1)
+		var a := Avatar.open(read, Color.WHITE, "file", way)
+		a.process_mode = Node.PROCESS_MODE_DISABLED
+		root.add_child(a)
+		a.position = at
+		for i in 3:
+			a.evaluate(1.0 / 72.0)
+		tails.append(a.tip(TAIL) - at)
+		a.free()
+	check(tails[0].distance_to(tails[1]) < 0.01, "a figure's tail hangs alike where it was built and away from there: %s" % [tails])
+
+
+## A restart runs two core frames, and its fingers are posed alike in both, on a file whose hips are its top node.
+func _a_restart_keeps_its_fingers() -> void:
+	var rooted := 0
+	for file: String in [Avatar.FIXTURE] + Array(DirAccess.get_files_at(avatar_file())).filter(func(f: String) -> bool: return f.ends_with(".vrm") or f.ends_with(".glb")).map(func(f: String) -> String: return avatar_file(f)):
+		var a := Avatar.open(Avatar.read(FileAccess.get_file_as_bytes(file)), Color.WHITE)
+		if a._fingers[0].is_empty():
+			a.free()
+			continue
+		a.process_mode = Node.PROCESS_MODE_DISABLED
+		root.add_child(a)
+		var eyes := Transform3D(Basis.IDENTITY, Vector3(5, a.eye_height, 3))
+		a.pose(eyes, eyes * Transform3D(Basis.IDENTITY, Vector3(-0.3, -0.4, -0.3)), eyes * Transform3D(Basis.IDENTITY, Vector3(0.3, -0.4, -0.3)))
+		a.evaluate(1.0 / 72.0)
+		var finger: int = a._fingers[0][0][0]
+		var held := a._skeleton.get_bone_pose(finger)
+		a.restart = true
+		a.evaluate(1.0 / 72.0)
+		var then := a._skeleton.get_bone_pose(finger)
+		check(then.is_equal_approx(held), "%s: a restart leaves a finger as it was: %s, %s" % [file.get_file(), held, then])
+		rooted += int(a._root_joint != null)
+		a.free()
+	check(rooted > 0, "one of them has its hips as its top node")
+
+
 func _run() -> void:
+	_a_figure_hangs_where_it_stands()
+	_a_restart_keeps_its_fingers()
 	boot_main()
 	await frames(3)
 	var session := main.session
 	var mine := session.multiplayer.get_unique_id()
 	var body := _fixture("wearer")
 	main.rig.wear(body)
+	await frames(1)
+	var worn_at := body.global_transform.affine_inverse() * body.tip(TAIL)
+	await frames(90)
+	var hangs := body.global_transform.affine_inverse() * body.tip(TAIL)
+	check(worn_at.distance_to(hangs) < 0.15, "a body put on has its tail where it stands, %.3f m from where it hangs" % worn_at.distance_to(hangs))
 	var json: Array = body.worn.packed.json.physbones
 	check(not (json[ANTENNA].grabbing.allowSelf or json[ANTENNA].grabbing.allowOthers or json[ANTENNA].collision.allowSelf or json[ANTENNA].collision.allowOthers), "the fixture's antenna refuses every hand")
 	check([EAR, TAIL].all(func(p: int) -> bool: return json[p].grabbing.allowSelf and json[p].grabbing.allowOthers and json[p].collision.allowSelf and json[p].collision.allowOthers), "the fixture's ear and tail admit every hand")

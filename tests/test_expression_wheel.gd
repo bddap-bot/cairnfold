@@ -81,6 +81,8 @@ func _run() -> void:
 	main.rig.wear(_fixture())
 	await frames(2)
 	check(main.rig.body.menu.values.Hat == 1.0, "switching away and back restores this avatar's saved toggle")
+	main.rig.body.menu.put_all({"Nothing": 1.0, "PuppetX": 0.25})
+	check(is_equal_approx(main.rig.body.menu.values.PuppetX, 0.25), "a choice the avatar has none of leaves the others")
 	main.rig.body.menu.put("Smile", 0.9)
 	await frames(2)
 	await _open(hand, "reset")

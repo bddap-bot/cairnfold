@@ -26,7 +26,7 @@ func _finish(rig: Rig) -> void:
 	rig.set_process(false)
 	var short := Avatar.read(FileAccess.get_file_as_bytes(Avatar.BUILT_IN[2]))
 	var probe := Avatar.open(short, Color.WHITE)
-	short.view = probe._head.rest.origin + Vector3(0, 0, 0.2)
+	short.eye = probe._head.rest.origin + Vector3(0, 0, 0.2)
 	probe.free()
 	for which: Array in [[Avatar.built_in(2), "the hood"], [short, "an avatar shorter than its wearer, its eyes far ahead of its head"]]:
 		_sit_then_stand(rig, which[0], which[1])

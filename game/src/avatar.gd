@@ -162,81 +162,60 @@ class Worn:
 	var colour := Color.WHITE
 	## Each humanoid part the body moves (lowerCamel of Unity's HumanBodyBones) to its model node, all on one skeleton.
 	var humanoid := {}
-	## The descriptor's view position in the scene, as its glTF places the avatar; null without a descriptor.
-	var view: Variant
+	## Where its eyes are at rest, in the scene as its glTF places the avatar.
+	var eye: Vector3
 	## Whether a material reads AudioLink (AvatarModel.audio_link); an avatar wearing it joins AudioLink.READERS.
 	var reads_audio_link := false
-	## Figures built off the main thread, detached until `open` takes them: the player and teleport preview take one each. A
-	## superseded read may use neither.
-	var prepared: Array[Dictionary] = []
+	## Figures built off the main thread, detached until `open` takes them, each for the `Kind` it was built as: the player and
+	## teleport preview take one each. A superseded read may use neither.
+	var prepared: Array[Avatar] = []
 	var _building := -1
-	var _built: Array[Dictionary] = []
+	var _built: Array[Avatar] = []
 
-	func prepare_player() -> bool:
+	func prepare_player() -> void:
+		BaseMaterial3D.hold_changes()
 		for i in 2:
 			Avatar.trace_import("instance")
-			var instance := AvatarScene.instance(packed)
-			if instance.has("error"):
-				print("avatar: refused: " + str(instance.error))
-				return false
-			prepared.append(instance)
-		return true
+			prepared.append(Avatar._figure(packed, humanoid, eye, Kind.OWN))
+		BaseMaterial3D.make_held_changes()
 
-	## Whether `count` figures of it are prepared. Building one takes up to seconds, so what is missing is started on a worker.
-	func ready(count := 1) -> bool:
+	## Whether `count` figures of it are prepared to be drawn `way`. Building one takes up to seconds, so what is missing is
+	## started on a worker.
+	func ready(way: Way = null, count := 1) -> bool:
 		if _building >= 0 and WorkerThreadPool.is_task_completed(_building):
-			_collect()
-		var missing := 0 if packed.is_empty() else count - prepared.size()
+			WorkerThreadPool.wait_for_task_completion(_building)
+			_building = -1
+			prepared.append_array(_built)
+			_built.clear()
+		var kind := Avatar.kind_of(way)
+		var missing := 0 if packed.is_empty() else count - prepared.filter(func(a: Avatar) -> bool: return a._kind == kind).size()
 		if missing > 0 and _building < 0:
 			# Named here, since a task holding this object would keep it from ever being let go.
-			var from := packed
+			var of := [packed, humanoid, eye, kind]
 			var into := _built
 			_building = WorkerThreadPool.add_task(func() -> void:
+				BaseMaterial3D.hold_changes()
 				for i in missing:
-					into.append(AvatarScene.instance(from)))
+					into.append(Avatar._figure.callv(of))
+				BaseMaterial3D.make_held_changes())
 		return missing <= 0
 
-	func _collect() -> void:
-		WorkerThreadPool.wait_for_task_completion(_building)
-		_building = -1
-		prepared.append_array(_built)
-		_built.clear()
-
-	## Where its eyes are at rest, in an instance of it whose top node is `root`.
-	func eyes_at(root: Node3D) -> Vector3:
-		if view is Vector3:
-			return view
-		var skeleton: Skeleton3D = root.get_node(packed.skeletons[humanoid.hips])
-		return Meshes.relative(skeleton, root) * skeleton.get_bone_global_rest(skeleton.find_bone(packed.bones[humanoid.head])).origin + EYES_OVER_HEAD
-
-	func eye_height() -> float:
-		if prepared.is_empty() and not view is Vector3:
-			prepared.append(AvatarScene.instance(packed))
-		return eyes_at(prepared[-1].root if not prepared.is_empty() else null).y
+	func take(kind: Kind) -> Avatar:
+		for i in range(prepared.size() - 1, -1, -1):
+			if prepared[i]._kind == kind:
+				return prepared.pop_at(i)
+		return Avatar._figure(packed, humanoid, eye, kind)
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_PREDELETE:
-			if _building >= 0:
-				_orphans.append([_building, _built])
-				if Wall.quitting:
-					Worn.reap(true)
-			for instance in prepared:
-				instance.root.free()
+			var held: Array = [packed] + prepared if not packed.is_empty() else []
+			packed = {}
+			prepared = []
+			Avatar._let_go(held, _building, _built)
 
-	## [task, what it builds] of reads let go while a figure was being built.
-	static var _orphans: Array[Array] = []
 
-	static func reap(all := false) -> void:
-		var left: Array[Array] = []
-		for o in _orphans:
-			if all or WorkerThreadPool.is_task_completed(o[0]):
-				WorkerThreadPool.wait_for_task_completion(o[0])
-				for instance: Dictionary in o[1]:
-					instance.root.free()
-			else:
-				left.append(o)
-		_orphans = left
-
+## What a figure is built to be drawn as: a body no way names, another player's file whole or plain, or its wearer's own.
+enum Kind { BODY, WHOLE, PLAIN, OWN, OWN_PLAIN }
 
 ## One way of drawing a player's file, People pricing each by its key (`ways`).
 class Way:
@@ -257,6 +236,9 @@ class Way:
 ## A built-in's path, or the hash of a player's own file.
 var source := ""
 var worn: Worn
+## The read's: a prepared figure holds no `Worn`, which holds it.
+var _packed: Dictionary
+var _kind: Kind
 ## How a player's file is drawn; null for a built-in or a built-in standing in.
 var way: Way
 var tint: Color
@@ -278,7 +260,8 @@ var posture := Posture.new()
 ## Drawn in place of the file its player wears: a built-in, or its creator's fallback. Its PhysBones are not the file's, by
 ## whose numbers players grab them.
 var stand_in := false
-## Set at a cut: the body's next frame restarts its PhysBones, which would otherwise swing from where it was.
+## Set at a cut, and on a figure built away from its place: its next frame restarts its PhysBones, which would otherwise
+## swing from where it was.
 var restart := false
 var evaluator: AvatarEvaluator
 var menu: AvatarMenu
@@ -294,6 +277,9 @@ var pose_requests := PackedInt32Array()
 ## The PhysBones the core holds, each to the holder it was grabbed for.
 var _gripped := {}
 var _model: Node3D
+## Its meshes as its wearer's eyes see them, each by the mesh it stands beside, detached until `layer_for_wearer` puts them there.
+var _headless := {}
+var _swaying: Array[MeshInstance3D] = []
 var _skeleton: Skeleton3D
 var _joints := {}
 var _facing := FACING
@@ -332,12 +318,15 @@ var _placed := {}
 var _skeleton_frame: Transform3D
 var _root_frame: Transform3D
 var _root_joint: Joint
+var _restyler: AvatarScene.Restyler
 var _evaluated := false
+## Whether its core has run a frame, so has PhysBones to restart.
+var _begun := false
 var _processed := -1
 ## The main thread's time in its last frame's evaluation.
 var core_ms := 0.0
 ## Held: a mesh frees its own materials before its render instance, whose teardown then reads them.
-var _tints: Array[Material] = []
+var _tints: Array[StandardMaterial3D] = []
 
 
 ## Optional observer for load tests. Called on the thread doing the work.
@@ -346,6 +335,9 @@ static var on_import: Callable
 static var launch_memory := available_memory()
 ## Since the metrics last took them.
 static var core_us := 0
+## A worker may let go of a read too, hence the lock.
+static var _going: Array[Going] = []
+static var _going_lock := Mutex.new()
 static var _built_in := {}
 static var _reading := 0
 static var _reading_lock := Mutex.new()
@@ -496,6 +488,12 @@ static func ways(look: Worn, key: String, own := false) -> Array[Way]:
 	return out
 
 
+static func kind_of(way: Way) -> Kind:
+	if way == null:
+		return Kind.BODY
+	return (Kind.OWN_PLAIN if way.plain else Kind.OWN) if way.own else (Kind.PLAIN if way.plain else Kind.WHOLE)
+
+
 static func said(way: Way) -> String:
 	if way == null:
 		return "as a built-in body"
@@ -563,7 +561,9 @@ static func _read(bytes: PackedByteArray, available: int, budget: int, together:
 	if not hold.call(AvatarImport.Header.new(bytes)):
 		return null
 	var start := Time.get_ticks_usec()
+	BaseMaterial3D.hold_changes()
 	var look := _look_of(bytes, hold, budget)
+	BaseMaterial3D.make_held_changes()
 	_reading_lock.lock()
 	_reading -= held[0]
 	_reading_lock.unlock()
@@ -601,6 +601,7 @@ static func _look_of(bytes: PackedByteArray, hold: Callable, budget: int) -> Wor
 	var state := AvatarImport.state(fits, func(img: Image) -> void: scale_down(img, shrink))
 	trace_import("pack")
 	var packed := AvatarImport.pack(model, state)
+	(model as AvatarModel).release_file()
 	var why: String = packed.get("error", AvatarImport.refused(state))
 	if why != "":
 		print("avatar: refused: " + why)
@@ -621,33 +622,55 @@ static func _look_of(bytes: PackedByteArray, hold: Callable, budget: int) -> Wor
 		print("avatar: refused: no %s bone on its skeleton" % ", ".join(missing))
 		return null
 	look.reads_audio_link = range((json.get("materials", []) as Array).size()).any(func(i: int) -> bool: return (model as AvatarModel).audio_link(i) != null)
+	var evaluator: Variant = AvatarEvaluator.create(packed.model)
+	if evaluator is String:
+		print("avatar: refused: " + evaluator)
+		return null
 	var descriptor: Variant = json.get("descriptor")
 	if descriptor is Dictionary:
 		var v: Array = descriptor.viewPosition
-		look.view = Vector3(v[0], v[1], v[2])
+		look.eye = Vector3(v[0], v[1], v[2])
+	else:
+		var root := (packed.scene as PackedScene).instantiate() as Node3D
+		var rig := root.get_node(skeleton) as Skeleton3D
+		look.eye = Meshes.relative(rig, root) * rig.get_bone_global_rest(rig.find_bone(packed.bones[look.humanoid.head])).origin + EYES_OVER_HEAD
+		root.free()
 	return look
 
 
-static func open(look: Worn, tint: Color, from := "", way: Way = null) -> Avatar:
-	var a := Avatar.new()
+## `playing` unless its evaluator is to replay a recording, which plays its first frame and has every frame drawn as recorded.
+static func open(look: Worn, tint: Color, from := "", way: Way = null, playing := true) -> Avatar:
+	var a := look.take(kind_of(way)) if playing else _figure(look.packed, look.humanoid, look.eye, kind_of(way), false)
 	a.source = from
 	a.worn = look
 	a.way = way
 	a.tint = tint
-	var instance: Dictionary = look.prepared.pop_back() if not look.prepared.is_empty() else AvatarScene.instance(look.packed)
-	a._model = instance.root
-	a.evaluator = instance.evaluator
+	for m in a._tints:
+		m.albedo_color = tint
+	a._restyler.behind = playing
 	if look.reads_audio_link:
 		a.add_to_group(AudioLink.READERS)
+	return a
+
+
+## Tens of milliseconds to seconds, so a figure to be drawn between two frames is built on a worker (`Worn.ready`): a read's
+## `packed` and `humanoid` fitted to the game's body, its eyes at `eye_at`, and, if `playing`, evaluated.
+static func _figure(packed: Dictionary, humanoid: Dictionary, eye_at: Vector3, kind: Kind, playing := true) -> Avatar:
+	var instance := AvatarScene.instance(packed)
+	var a := Avatar.new()
+	a._kind = kind
+	a._packed = packed
+	a._model = instance.root
+	a.evaluator = instance.evaluator
+	a._restyler = instance.restyler
 	a.add_child(a._model)
-	var packed := look.packed
-	a._skeleton = a._model.get_node(packed.skeletons[look.humanoid.hips])
+	a._skeleton = a._model.get_node(packed.skeletons[humanoid.hips])
 	a._skeleton.reset_bone_poses()
 	a._skeleton_frame = Meshes.relative(a._skeleton, a._model)
 	var at := a._skeleton_frame
-	for b: String in look.humanoid:
+	for b: String in humanoid:
 		var j := Joint.new()
-		j.node = look.humanoid[b]
+		j.node = humanoid[b]
 		j.bone = a._skeleton.find_bone(packed.bones[j.node])
 		j.rest = at * a._skeleton.get_bone_global_rest(j.bone)
 		j.at = j.rest
@@ -659,7 +682,6 @@ static func open(look: Worn, tint: Color, from := "", way: Way = null) -> Avatar
 		top_node = a.evaluator.parent(top_node)
 	a._hips = hips
 	a._head = a._joints.head
-	var eye_at := look.eyes_at(a._model)
 	a.eye_height = eye_at.y
 	a._eyes = a._eye_rotations()
 	var names: Array[String] = []
@@ -678,7 +700,7 @@ static func open(look: Worn, tint: Color, from := "", way: Way = null) -> Avatar
 	placed.append(a._head)
 	var node_of := {}
 	for n in (packed.bones as PackedStringArray).size():
-		if packed.skeletons[n] == packed.skeletons[look.humanoid.hips]:
+		if packed.skeletons[n] == packed.skeletons[humanoid.hips]:
 			node_of[packed.bones[n]] = n
 	for top: int in a._skeleton.get_parentless_bones():
 		if top != a._hips.bone:
@@ -729,7 +751,7 @@ static func open(look: Worn, tint: Color, from := "", way: Way = null) -> Avatar
 	a._neck = eyes * (Torso.NECK * a.eye_height / Rig.EYE)
 	a._bend_at = a._neck if a._arms.any(func(arm: Arm) -> bool: return arm.upper == null) else (a._arms[0].upper.rest.origin + a._arms[1].upper.rest.origin) * 0.5
 	if behind > 0.0:
-		Metrics.note("avatar: shoulders %.0f mm behind the eyes, the body stood %.0f mm forward" % [1000.0 * (behind + SHOULDERS_BEHIND * a.eye_height), 1000.0 * behind])
+		Metrics.note.call_deferred("avatar: shoulders %.0f mm behind the eyes, the body stood %.0f mm forward" % [1000.0 * (behind + SHOULDERS_BEHIND * a.eye_height), 1000.0 * behind])
 	for s in 2:
 		a._fingers[s] = a._finger_bones(["left", "right"][s])
 		for b: Array in a._fingers[s]:
@@ -738,10 +760,21 @@ static func open(look: Worn, tint: Color, from := "", way: Way = null) -> Avatar
 		a.gait = Gait.new(a._legs[0].upper_length + a._legs[0].lower_length, a._hips.rest.origin.y)
 	for j: Joint in a._joints.values():
 		a._find_base(j, placed)
-	a._dress(a._model, tint, way)
+	a._dress(a._model)
 	PhotoStyle.carve(a._model)
 	if not packed.json.get("menu", {}).get("controls", []).is_empty():
 		a.menu = AvatarMenu.new(packed.json, a.evaluator, packed.textures)
+	var own := kind in [Kind.OWN, Kind.OWN_PLAIN]
+	if own:
+		a._find_headless()
+	# Its animator sets out from its first frame, which a body, worn by either, first knows its wearer in.
+	if playing and kind != Kind.BODY:
+		a.evaluator.set_builtin("IsLocal", float(own))
+		# Its first step is the one that changes most. A wearer's goes on to where `Rig.wear` and `Rig.redraw` bring it.
+		for dt: float in [0.0, RESTART_S, RESTART_S] if own else [0.0, 1.0 / Budget.REFRESH_HZ]:
+			a.evaluate(dt)
+		a._evaluated = false
+		a.restart = true
 	return a
 
 
@@ -866,13 +899,18 @@ func bone(name: String) -> Transform3D:
 
 ## Layers it for its wearer: the eyes see it headless, and cameras and mirrors whole. The meshes only the eyes see.
 func layer_for_wearer() -> Array[MeshInstance3D]:
+	if not _kind in [Kind.OWN, Kind.OWN_PLAIN]:
+		_find_headless()
 	for v: VisualInstance3D in find_children("*", "VisualInstance3D", true, false):
 		v.layers = Quality.SELF_LAYER
-	for mi in swaying():
+	for mi in _swaying:
 		mi.layers = Quality.PEOPLE_LAYER | Quality.SELF_LAYER
-	var seen := headless()
-	for mi in seen:
-		mi.layers = Quality.EYES_LAYER
+	var seen: Array[MeshInstance3D] = []
+	for mi: MeshInstance3D in _headless:
+		_headless[mi].layers = Quality.EYES_LAYER
+		mi.add_sibling(_headless[mi])
+		seen.append(_headless[mi])
+	_headless.clear()
 	for p in body_particles():
 		p.layers |= Quality.EYES_LAYER
 	return seen
@@ -880,7 +918,7 @@ func layer_for_wearer() -> Array[MeshInstance3D]:
 
 ## For the wearer's eyes: every vertex the head moves is drawn at the eyes, so what joins it to the body is seen edge
 ## on. Swaying meshes are left out: the eyes already see them.
-func headless() -> Array[MeshInstance3D]:
+func _find_headless() -> void:
 	var head := {}
 	for b in _skeleton.get_bone_count():
 		var up := b
@@ -888,10 +926,9 @@ func headless() -> Array[MeshInstance3D]:
 			up = _skeleton.get_bone_parent(up)
 		if up >= 0:
 			head[b] = true
-	var seen := swaying()
-	var out: Array[MeshInstance3D] = []
+	_swaying = swaying()
 	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
-		if not mi.visible or mi.skin == null or mi.get_node_or_null(mi.skeleton) != _skeleton or mi in seen:
+		if not mi.visible or mi.skin == null or mi.get_node_or_null(mi.skeleton) != _skeleton or mi in _swaying:
 			continue
 		var skin: Skin = mi.skin.duplicate()
 		for i in skin.get_bind_count():
@@ -899,17 +936,33 @@ func headless() -> Array[MeshInstance3D]:
 				skin.set_bind_bone(i, _head.bone)
 				skin.set_bind_name(i, _skeleton.get_bone_name(_head.bone))
 				skin.set_bind_pose(i, Transform3D(GONE, _eye_to_head.affine_inverse().origin))
-		var copy: MeshInstance3D = mi.duplicate()
-		copy.skin = skin
-		mi.add_sibling(copy)
-		out.append(copy)
-	return out
+		_headless[mi] = _copy(mi, skin)
+
+
+## Not by `Node.duplicate`, which has the renderer list the instance's shader parameters: off the render thread the list is
+## gone before it is written.
+func _copy(mi: MeshInstance3D, skin: Skin) -> MeshInstance3D:
+	var copy := MeshInstance3D.new()
+	copy.transform = mi.transform
+	copy.mesh = mi.mesh
+	copy.skin = skin
+	copy.skeleton = mi.skeleton
+	copy.cast_shadow = mi.cast_shadow
+	for i in mi.get_surface_override_material_count():
+		copy.set_surface_override_material(i, mi.get_surface_override_material(i))
+	for i in mi.get_blend_shape_count():
+		copy.set_blend_shape_value(i, mi.get_blend_shape_value(i))
+	var space: Variant = _packed.spaces.get(_model.get_path_to(mi))
+	if space is Transform3D:
+		for row in 3:
+			copy.set_instance_shader_parameter(["root_space_x", "root_space_y", "root_space_z"][row], Vector4(space.basis.x[row], space.basis.y[row], space.basis.z[row], space.origin[row]))
+	return copy
 
 
 ## Each particle system's multimesh with the model node it emits from.
 func particles() -> Array:
 	var out := []
-	for i in (worn.packed.json.get("particleSystems", []) as Array).size():
+	for i in (_packed.json.get("particleSystems", []) as Array).size():
 		var drawn := _model.get_node_or_null("particles %d" % i) as MultiMeshInstance3D
 		if drawn != null:
 			out.append([drawn, int(evaluator.particle_look(i).node)])
@@ -936,7 +989,7 @@ func swaying() -> Array[MeshInstance3D]:
 	var swings := {}
 	for p in physbone_count():
 		for n in evaluator.physbone_bones(p):
-			swings[worn.packed.bones[n]] = true
+			swings[_packed.bones[n]] = true
 	swings.erase("")
 	var out: Array[MeshInstance3D] = []
 	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
@@ -947,19 +1000,18 @@ func swaying() -> Array[MeshInstance3D]:
 
 ## Only the meshes of another player's file drawn whole cast a shadow (Way): the shadow pass draws them again, which its price
 ## then holds. The model records no renderer's own shadow setting, and particles cast none.
-func _dress(n: Node, tint: Color, way: Way) -> void:
-	var plain := way != null and way.plain
+func _dress(n: Node) -> void:
+	var plain := _kind in [Kind.PLAIN, Kind.OWN_PLAIN]
 	if n is VisualInstance3D:
 		(n as VisualInstance3D).layers = Quality.PEOPLE_LAYER
 	if n is GeometryInstance3D:
-		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if way != null and not plain and not way.own and n is MeshInstance3D else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _kind == Kind.WHOLE and n is MeshInstance3D else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if n is MeshInstance3D:
 		var mi: MeshInstance3D = n
 		for i in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(i)
 			if m is StandardMaterial3D and m.resource_name.begins_with("tint"):
 				var t: StandardMaterial3D = m.duplicate()
-				t.albedo_color = tint
 				_tints.append(t)
 				mi.set_surface_override_material(i, t)
 			elif plain and m is BaseMaterial3D:
@@ -969,7 +1021,7 @@ func _dress(n: Node, tint: Color, way: Way) -> void:
 					mi.set_surface_override_material(i, m)
 				AvatarImport.plain(m)
 	for c in n.get_children():
-		_dress(c, tint, way)
+		_dress(c)
 
 
 ## In this node's space, hands as Hand.body, `toward` in the eyes' frame; every player solves the rest alike from the
@@ -1167,7 +1219,7 @@ func stand() -> void:
 ## Each eye as [joint, straight, left, right, up, down] in its bone's local rotations, from the descriptor; none
 ## without its eye bones.
 func _eye_rotations() -> Array:
-	var eyes: Variant = worn.packed.json.get("descriptor", {}).get("eyes", {}).get("look")
+	var eyes: Variant = _packed.json.get("descriptor", {}).get("eyes", {}).get("look")
 	var out := []
 	if not eyes is Dictionary:
 		return out
@@ -1214,6 +1266,91 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_VISIBILITY_CHANGED:
 		process_mode = Node.PROCESS_MODE_INHERIT if is_visible_in_tree() else Node.PROCESS_MODE_DISABLED
 		_evaluated = _evaluated and is_visible_in_tree()
+	elif what == NOTIFICATION_PREDELETE:
+		for mi: MeshInstance3D in _headless:
+			_headless[mi].free()
+
+
+## Takes it from the scene and frees it on a worker.
+func let_go() -> void:
+	if get_parent() != null:
+		get_parent().remove_child(self)
+	if Wall.quitting:
+		queue_free()
+	else:
+		Avatar._let_go([self])
+
+
+## Frees what `held` holds, and what task `building` builds into `built`, on a worker: an avatar's nodes and a read's
+## model take tens to hundreds of milliseconds.
+static func _let_go(held: Array, building := -1, built: Array[Avatar] = []) -> void:
+	if held.is_empty() and building < 0:
+		return
+	var g := Going.new()
+	g.held = held
+	g.built = built
+	g.task = building
+	g.frame = Engine.get_process_frames()
+	# A worker cannot wait for a task older than its own, so what one lets go of is left to `reap`.
+	if (Wall.quitting and OS.get_thread_caller_id() == OS.get_main_thread_id()) or Engine.get_main_loop() == null:
+		g.finish()
+		return
+	_going_lock.lock()
+	_going.append(g)
+	_going_lock.unlock()
+
+
+class Going:
+	var held: Array
+	var built: Array[Avatar]
+	## Building `built`, then freeing them all; -1 between the two.
+	var task: int
+	var freeing := false
+	var frame: int
+
+	func free_all() -> void:
+		for a: Variant in held + built:
+			if a is Avatar:
+				a.free()
+		held.clear()
+		built.clear()
+
+	func finish() -> void:
+		if task >= 0:
+			WorkerThreadPool.wait_for_task_completion(task)
+		free_all()
+
+	## Whether it is all freed.
+	func step() -> bool:
+		if task >= 0 and WorkerThreadPool.is_task_completed(task):
+			WorkerThreadPool.wait_for_task_completion(task)
+			task = -1
+			if freeing:
+				return true
+			frame = Engine.get_process_frames()
+		# The frame it left the scene or was built in may have queued an update of its skeleton, which the next one runs.
+		if task < 0 and Engine.get_process_frames() > frame:
+			freeing = true
+			task = WorkerThreadPool.add_task(free_all)
+		return false
+
+
+## Moves on what is being let go, `all` of it waited for.
+static func reap(all := false) -> void:
+	_going_lock.lock()
+	var was := _going
+	_going = []
+	_going_lock.unlock()
+	for g in was:
+		if all:
+			g.finish()
+		elif not g.step():
+			_going_lock.lock()
+			_going.append(g)
+			_going_lock.unlock()
+	# A figure freed may let go of the read it was the last to wear.
+	if all and not was.is_empty():
+		reap(true)
 
 
 ## Posed or not, an avatar moves each frame: its animator plays and its PhysBones swing.
@@ -1248,21 +1385,27 @@ func evaluate(delta: float) -> void:
 	var bones := PackedInt32Array()
 	var bone_nodes := PackedInt32Array()
 	for b: int in _turned:
-		_skeleton.set_bone_pose(b, _turned[b][1])
 		bones.append(b)
 		bone_nodes.append(_turned[b][0])
-	evaluator.pose_all(nodes, at)
-	evaluator.pose_bones(_skeleton, into * _skeleton_frame, bones, bone_nodes)
 	var root := _parts((global_transform if is_inside_tree() else transform) * _root_frame)
 	var head := evaluator.space(_head.node)
 	var dt := delta if _evaluated else 0.0
-	run_frame(RESTART_S if restart and _evaluated else dt, dt, [root[0], root[1]], [], [head.origin, head.basis.get_rotation_quaternion()])
+	var seen_from := [head.origin, head.basis.get_rotation_quaternion()]
+	# A contact a restart brings it to is one it stands in, not one it struck at the speed of the move.
+	for step: Array in [[0.0, 0.0], [RESTART_S, dt]] if restart and _begun else [[dt, dt]]:
+		for b: int in _turned:
+			_skeleton.set_bone_pose(b, _turned[b][1])
+		evaluator.pose_all(nodes, at)
+		evaluator.pose_bones(_skeleton, into * _skeleton_frame, bones, bone_nodes)
+		run_frame(step[0], step[1], [root[0], root[1]], [], seen_from)
+		if root_placed:
+			_skeleton.set_bone_pose(_root_joint.bone, root_pose)
 	restart = false
-	if root_placed:
-		_skeleton.set_bone_pose(_root_joint.bone, root_pose)
+	_begun = true
 	_evaluated = true
 	var took := Time.get_ticks_usec() - start
-	core_us += took
+	if is_inside_tree():
+		core_us += took
 	core_ms = took / 1000.0
 
 
@@ -1301,12 +1444,12 @@ func hands_of() -> AvatarHands:
 
 
 func physbone_count() -> int:
-	return (worn.packed.json.get("physbones", []) as Array).size()
+	return (_packed.json.get("physbones", []) as Array).size()
 
 
 ## Whether its grab filter lets the wearer, or with `other` another player, hold a PhysBone.
 func grabbable(physbone: int, other: bool) -> bool:
-	return bool(worn.packed.json.physbones[physbone].grabbing["allowOthers" if other else "allowSelf"])
+	return bool(_packed.json.physbones[physbone].grabbing["allowOthers" if other else "allowSelf"])
 
 
 func track_hand(side: int, shape: PackedVector4Array) -> void:
@@ -1321,7 +1464,7 @@ func nearest_bone(physbone: int, shape: PackedVector4Array, reach: float) -> Arr
 	var bones := evaluator.physbone_bones(physbone)
 	var tracked := shape.size() > 2
 	# Grip selection uses the component's base radius as clearance, bounded by the grip reach.
-	var best := minf(reach, worn.packed.json.physbones[physbone].radius.value) if tracked else reach
+	var best := minf(reach, _packed.json.physbones[physbone].radius.value) if tracked else reach
 	var hit := []
 	for k in range(0, shape.size(), 2):
 		var a := HandShape.point(shape, k)

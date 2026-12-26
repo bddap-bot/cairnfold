@@ -87,8 +87,8 @@ var worn := PackedByteArray()
 var worn_key := ""
 ## What this player wears as put on (`put_on`), which `Quality.own_way` chooses how to draw; its key "" for a built-in.
 var _own: Avatar.Worn
-## The read whose figures this player's body waits on (`_once_built`); null for none.
-var _own_building: Avatar.Worn
+## The way whose figures this player's body waits on (`_once_built`); null for none.
+var _own_building: Avatar.Way
 var _own_key := ""
 ## By file hash: this player's own and those nearby gardens' beacons name.
 var previews := {}
@@ -269,7 +269,7 @@ func _drop_avatars() -> void:
 ## Every per-player table is keyed by the ids `_appear` files in `_looks`.
 func _forget(id: int) -> void:
 	if avatars.has(id):
-		avatars[id].queue_free()
+		avatars[id].let_go()
 	avatars.erase(id)
 	_targets.erase(id)
 	_drop_dishes(id)
@@ -298,8 +298,8 @@ func _process(delta: float) -> void:
 		_since_folder = 0.0
 		_look_in_folder()
 	_finish_jobs()
-	Avatar.Worn.reap()
-	if _own_building != null and _own_building.ready(2):
+	Avatar.reap()
+	if _own_building != null and _own_building.worn.ready(_own_building, 2):
 		_redraw_own()
 	if quality != null and quality.files() != _files:
 		_files = quality.files()
@@ -644,7 +644,7 @@ func _dress(id: int, scene: Avatar.Worn, key: String, way: Avatar.Way) -> void:
 		for side in 2:
 			a.track_hand(side, old.capsules[side])
 		a.pose(old.eyes, old.hands[0], old.hands[1], old.look)
-		old.queue_free()
+		old.let_go()
 	add_child(a)
 	avatars[id] = a
 	if quality != null:
@@ -803,13 +803,13 @@ func put_on(scene: Avatar.Worn, key: String, bytes: PackedByteArray, look: int, 
 		way = _once_built(quality.own_way(_own, _own_key, rig.body))
 	elif _own_key != "":
 		way = Avatar.ways(_own, _own_key, true)[0]
-	rig.wear(Avatar.drawn(_own, colour, _own_key, way, avatar), _own.eye_height())
+	rig.wear(Avatar.drawn(_own, colour, _own_key, way, avatar), _own.eye.y)
 
 
 ## `way` once the body's figure and the teleport preview's are built. Null until then, a built-in body standing in, but for a
 ## body already priced, which stays.
 func _once_built(way: Avatar.Way) -> Avatar.Way:
-	_own_building = way.worn if way != null and not quality.built(way.worn, 2) else null
+	_own_building = way if way != null and not quality.built(way, 2) else null
 	if _own_building != null:
 		quality.people.hold_back(way.key)
 	return way if _own_building == null else null
@@ -837,9 +837,12 @@ func _read(bytes: PackedByteArray, path: String, done: Callable, peer := 0, budg
 	var task := Thread.new()
 	task.start(func() -> void:
 		var b := Avatar.file_bytes(path) if path != "" else bytes
+		# What the allocator keeps of the last read counts as taken, so it is given back where this one might want it.
+		if Avatar.available_memory() < b.size() * 20:
+			AvatarModel.release_freed()
 		var scene := Avatar.read(b, Avatar.available_memory(), budget, fallback) if not b.is_empty() else null
-		if player and scene != null and not scene.prepare_player():
-			scene = null
+		if player and scene != null:
+			scene.prepare_player()
 		# A refused full read may still wear the cached figure. Verify its bytes on this worker, ungated: its figure read them.
 		if b.is_empty() and figure_size > 0:
 			Avatar.trace_import("read figure")
@@ -847,7 +850,10 @@ func _read(bytes: PackedByteArray, path: String, done: Callable, peer := 0, budg
 			if len(b) != figure_size:
 				b = PackedByteArray()
 		out.merge({"key": sha256(b), "bytes": b, "scene": scene})
-		AvatarModel.release_freed())
+		# It holds each allocator lock for as long as it works, 60 ms that a frame may wait.
+		if Avatar.available_memory() < Avatar.launch_memory / 2:
+			AvatarModel.release_freed()
+	, Thread.PRIORITY_LOW)
 	_jobs.append({"task": task, "peer": peer, "done": func() -> void: done.call(out.key, out.bytes, out.scene)})
 
 

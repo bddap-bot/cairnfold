@@ -3,6 +3,8 @@ extends Node3D
 
 const WRITE_BYTES := 1 << 18
 
+static var _flat_hz := 0.0
+static var _paced_until := 0
 var args := {}
 var xr: OpenXRInterface
 var rig: Rig
@@ -362,7 +364,11 @@ static func flat_wanted(launch: Dictionary, in_xr: bool, played: bool) -> bool:
 
 ## Frames show on whole refreshes: on a 144 Hz display one over 13.9 ms waits three refreshes, 48 fps.
 static func flat_pace() -> float:
-	return Main.shown_rate(DisplayServer.screen_get_refresh_rate())
+	# X11 answers in round trips, half a millisecond of a frame.
+	if Time.get_ticks_msec() >= _paced_until:
+		_paced_until = Time.get_ticks_msec() + 1000
+		_flat_hz = Main.shown_rate(DisplayServer.screen_get_refresh_rate())
+	return _flat_hz
 
 
 static func shown_rate(display_hz: float) -> float:
@@ -570,7 +576,8 @@ static func quit(tree: SceneTree, code := 0) -> void:
 	print("main: quitting")
 	Wall.quitting = true
 	Wall.reap(true)
-	Avatar.Worn.reap(true)
+	Avatar.reap(true)
+	Avatar.AvatarScene.Restyler.finish()
 	if not tree.root.is_inside_tree():
 		await tree.process_frame
 	await tree.root.get_node("AudioLifetime").finish(code)

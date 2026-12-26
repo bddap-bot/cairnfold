@@ -13,10 +13,12 @@ func _record(operation: String) -> void:
 
 func _run() -> void:
 	var abandoned := Avatar.Worn.new()
-	var root := Node3D.new()
-	abandoned.prepared.append({"root": root})
+	abandoned.packed = Avatar.built_in(0).packed
+	var figure := Avatar.new()
+	abandoned.prepared.append(figure)
 	abandoned = null
-	check(not is_instance_valid(root), "discarding a superseded read frees its unused instance")
+	Avatar.reap(true)
+	check(not is_instance_valid(figure), "discarding a superseded read frees its unused instance")
 	boot_main()
 	await process_frame
 	await process_frame

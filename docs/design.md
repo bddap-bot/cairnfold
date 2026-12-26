@@ -539,7 +539,10 @@ density, and no build the player can make may bring the frame rate down.
   built on a thread of their own (`ToolModels`) and the rest of the warm-ups run from one list, `Warmup`. An avatar's
   materials vary past any list, so their shaders compile on the few workers Godot leaves to low-priority tasks (on every
   worker, the frame waited for one to cull with), and `scripts/engine.patch` leaves a surface out, counted as a skipped
-  draw, until its shader is compiled.
+  draw, until its shader is compiled. It also has the engine keep a shader's code compressed, each pipeline decoding its
+  own: parsed and in the driver, the shaders of eight avatars took over 3 GB of the Frame's memory. Its workers
+  run at a lower priority than the thread that draws, which waited a tenth of a second for a core behind them, and
+  write the meshes they build to the GPU themselves.
   `demo/first-use.json` plays each tool's first use, and `CAIRNFOLD_COLD=1 scripts/bench.sh` clears the game's data
   first, its saves kept.
 
@@ -2782,7 +2785,8 @@ same two ways; and last the built-in avatar in the file's colour. No device or p
 file whole and another its fallback because their frames measured so. Each way is priced by what its own frames
 measure (`Quality.watch`, `Quality.People`), dearest first, a cheaper way priced only once the dearer is past the
 headroom, and a figure drawn a cheaper way is offered the dearer ones again each time the headroom is measured afresh.
-Building a figure can take seconds, so it is done on a worker thread (`Worn.ready`) and a built-in avatar stands until it is.
+Building a figure can take seconds and freeing one tenths of a second, so both are done on worker threads (`Worn.ready`,
+`Avatar.let_go`), and a built-in avatar stands until a figure is built.
 A way not yet priced first stands as the built-in avatar while a copy of it is drawn alone off the view, in a world of its own, framed
 from its eyes to its hips as near as the eye's field holds, at an eighth, a quarter, half and all of the width that
 covers as many of its pixels as the eyes do together (`Quality._draw_off_view`, `People.probe`). What that view takes
@@ -3840,7 +3844,7 @@ controller's front while in use. Picking any tool brings that tool's sight back.
 Directive (verbatim): "When both hands are empty self avatar should be displayed. Player should be able to see their own hands arms and bod."
 
 With both hands empty the player sees their own avatar from inside it: its hands round the controllers, its arms and its
-body, posed as everyone else sees it, with no controller body drawn over its hands (`Rig.shows_hands`). The eyes draw it headless (`Avatar.headless`): the
+body, posed as everyone else sees it, with no controller body drawn over its hands (`Rig.shows_hands`). The eyes draw it headless (`Avatar.layer_for_wearer`): the
 same meshes again on the avatar's own skeleton, on `Quality.EYES_LAYER`, which only the eyes see, with every vertex the
 head or a bone under it moves drawn at the eyes, so what joins the head to the neck lies in planes through the eyes and
 shows edge on. The cameras and the mirror see the avatar whole, head included, on `SELF_LAYER`. Holding a tool in either

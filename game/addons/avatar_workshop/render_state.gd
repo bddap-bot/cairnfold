@@ -21,7 +21,7 @@ const RENAMED := "renamed"
 ## The record's Poiyomi AudioLink terms as the core reads them (`AvatarModel.audio_link`), where it has any.
 const AUDIO_LINK_TERMS := "avatar_workshop_audio_link_terms"
 ## Where a record collects the property and keyword names its builder reads, which `AvatarScene.nearest_ports`
-## reports the rest of as undrawn and `AvatarScene._restyle` skips a change to.
+## reports the rest of as undrawn and `Restyler` skips a change to.
 const READ := "avatar_workshop_read"
 ## The key under which `animated` keeps what clips set on its record: `names`, the properties, and `declared` and
 ## `properties`, those tables' entries with the clips' values in.
@@ -575,7 +575,7 @@ static func _write(v: Dictionary, channels: Dictionary, st: bool) -> void:
 
 ## A material drawn by the spatial shader that includes each of `includes` in turn under `modes` and `defines`, its
 ## uniforms set from `params` and listed in its `PARAMS` meta; materials with the same code share one shader. Safe on
-## a worker while the main thread waits for it: Godot 4.6 finishes an include that itself includes another only on a
+## a worker: Godot 4.6 finishes an include that itself includes another only on a
 ## later main-thread frame, so no include here includes another and a shader names every one it needs.
 static func shader_material(includes: Array[String], modes: Array, defines: Array, params: Dictionary) -> ShaderMaterial:
 	_lock.lock()
@@ -599,12 +599,15 @@ static func shader_material(includes: Array[String], modes: Array, defines: Arra
 	if _terms:
 		globals += "global uniform int %s;\n#define TERM %s\n" % [TERM_UNIFORM, TERM_UNIFORM]
 	var code := "shader_type spatial;\nrender_mode %s;\n%s%s%s%s" % [", ".join(modes), globals, "".join(defines.map(func(d: String) -> String: return "#define %s\n" % d)), sampling, "".join(includes.map(func(i: String) -> String: return "#include \"%s\"\n" % i))]
-	if not _shaders.has(code):
-		var s := Shader.new()
-		s.code = code
-		_shaders[code] = s
-	var shader: Shader = _shaders[code]
+	var shader: Shader = _shaders.get(code)
 	_lock.unlock()
+	if shader == null:
+		# Parsing one takes tens of milliseconds, in which the main thread may want another. Of two alike the first stays.
+		shader = Shader.new()
+		shader.code = code
+		_lock.lock()
+		shader = _shaders.get_or_add(code, shader)
+		_lock.unlock()
 	var out := ShaderMaterial.new()
 	out.shader = shader
 	for k: String in params:

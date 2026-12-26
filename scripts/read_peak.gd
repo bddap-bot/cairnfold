@@ -37,7 +37,9 @@ func _run() -> void:
 		out.needs = Avatar.needs(AvatarImport.header(bytes), budget)
 		var began := Time.get_ticks_msec()
 		var worn := Avatar.read(bytes, ROOM, budget)
-		out.read = worn != null and worn.prepare_player()
+		out.read = worn != null
+		if worn != null:
+			worn.prepare_player()
 		out.ms = Time.get_ticks_msec() - began
 		out.textures = worn.texture_bytes if worn != null else 0
 		out.end = _held() - start)

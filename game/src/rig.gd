@@ -151,6 +151,9 @@ func wear(a: Avatar, eye_height := 0.0) -> void:
 	_expressed.clear()
 	_eye_height = eye_height if eye_height > 0.0 else a.eye_height
 	_become(a)
+	if a.menu != null:
+		pose_body()
+		_settle(a)
 	if _pending == null and not _covered and absf(fit() / world_scale - 1.0) > REFIT:
 		_cut(null, 0.0, "a new avatar")
 
@@ -168,9 +171,7 @@ func redraw(a: Avatar) -> void:
 			_expressed[was.worn.part].erase(key)
 	_become(a)
 	if a.menu != null:
-		var chosen: Dictionary = _expressed.get(a.worn.part, {})
-		for key: String in chosen:
-			a.menu.put(key, chosen[key])
+		a.menu.put_all(_expressed.get(a.worn.part, {}))
 	if not a.stand_in and not was.stand_in:
 		a.holders = was.holders
 		a.pose_requests = was.pose_requests
@@ -178,7 +179,11 @@ func redraw(a: Avatar) -> void:
 	for side in 2:
 		a.track_hand(side, was.capsules[side])
 	pose_body()
-	# From its creator's defaults its animator sets out for what is chosen in one frame and is there in another.
+	_settle(a)
+
+
+## From its creator's defaults an animator sets out for what is chosen in one frame and is there in another.
+func _settle(a: Avatar) -> void:
 	for dt: float in [0.0, Avatar.RESTART_S, Avatar.RESTART_S]:
 		a.evaluate(dt)
 
@@ -187,7 +192,7 @@ func redraw(a: Avatar) -> void:
 func _become(a: Avatar) -> void:
 	expression_store.wear(a.menu, a.source + a.worn.part)
 	if body != null:
-		body.queue_free()
+		body.let_go()
 	body = a
 	a.evaluator.set_builtin("IsLocal", 1.0)
 	a.top_level = true

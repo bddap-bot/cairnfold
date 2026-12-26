@@ -869,15 +869,16 @@ func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
 			q.frame(8.0 + 0.001 * (i % 2), DT)
 	run.call(int((Quality.WARMUP_S + 1.0) * 72))
 	var read := Avatar.Worn.new()
-	for of in ["packed", "humanoid", "view"]:
+	for of in ["packed", "humanoid", "eye"]:
 		read.set(of, Avatar.built_in(0).get(of))
 	check(not q.admit(Avatar.Way.new("file", read, false)) and q.people.trial != null and q.people.trial.off_view(), "an unmeasured file stands in while it is drawn off the view: %s" % q.people.why)
 	run.call(1)
 	check(q._off_view == null and read.prepared.is_empty(), "nothing is drawn off the view, nor built between frames, until its figures are built")
-	while not read.ready(2):
+	while not read.ready(q._off_way, 2):
 		OS.delay_msec(1)
 	run.call(Quality.People.FRAMES)
 	check(read.prepared.size() == 1, "one figure is drawn off the view and one kept for in it")
+	check(read.ready(q._off_way) and not read.ready(Avatar.Way.new("file", read, true)), "a figure built to be drawn whole is none to be drawn plain")
 	check(q.people.trial != null and q.people.trial.off_view(), "with no figure of it drawn whole in view its measuring goes on: %s" % q.people.why)
 	check(q._off_view != null and q._off_view.size == Vector2i(Vector2(800, 600) * q.view.scaling_3d_scale * Quality.People.RUNGS[0]), "drawn at its first rung's share of the eye's width: %s" % [q._off_view.size if q._off_view != null else null])
 	check(not q._off_avatar.visible, "a view not yet timed empty is drawn empty first")
@@ -916,14 +917,21 @@ func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
 
 
 func _a_read_let_go_while_its_figure_is_built_leaves_none() -> void:
+	Avatar.reap(true)
 	var read := Avatar.Worn.new()
-	read.packed = Avatar.built_in(0).packed
+	for of in ["packed", "humanoid", "eye"]:
+		read.set(of, Avatar.built_in(0).get(of))
 	read.ready()
 	read = null
-	check(Avatar.Worn._orphans.size() == 1, "the task outlives the read")
-	var built: Array = Avatar.Worn._orphans[0][1]
-	Avatar.Worn.reap(true)
-	check(Avatar.Worn._orphans.is_empty() and built.size() == 1 and not is_instance_valid(built[0].root), "and what it built is freed once it ends")
+	check(Avatar._going.size() == 1, "the task outlives the read")
+	var going := Avatar._going[0]
+	while not WorkerThreadPool.is_task_completed(going.task):
+		OS.delay_msec(1)
+	check(going.built.size() == 1, "and builds its figure")
+	var figure := going.built[0]
+	going = null
+	Avatar.reap(true)
+	check(Avatar._going.is_empty() and not is_instance_valid(figure), "and what it built is freed once it ends")
 
 
 func _dear_frames_refuse_a_file_without_the_median() -> void:

@@ -43,12 +43,19 @@ static func _controls(controls: Array) -> Array:
 
 
 func put(key: String, value: float) -> void:
-	if not definitions.has(key) or not is_finite(value):
-		return
-	value = _typed(key, value)
-	if not is_equal_approx(values.get(key, NAN), value):
-		revision += 1
-		_evaluator.set_parameter(key, value)
+	put_all({key: value})
+
+
+func put_all(chosen: Dictionary) -> void:
+	# The core lists every one of its parameters, thousands in some avatars.
+	var now := values
+	for key: String in chosen:
+		if not definitions.has(key) or not is_finite(chosen[key]):
+			continue
+		var value := _typed(key, chosen[key])
+		if not is_equal_approx(now.get(key, NAN), value):
+			revision += 1
+			_evaluator.set_parameter(key, value)
 
 
 ## Ends the buttons pressed before the frame just evaluated.
@@ -66,11 +73,11 @@ func saved() -> Dictionary:
 
 func restore(saved_values: Dictionary) -> void:
 	pulses.clear()
+	var chosen := {}
 	for key: String in definitions:
-		put(key, definitions[key].default)
-	for key: String in saved_values:
-		if definitions.has(key) and definitions[key].saved and (saved_values[key] is float or saved_values[key] is int):
-			put(key, saved_values[key])
+		var kept: Variant = saved_values.get(key) if definitions[key].saved else null
+		chosen[key] = kept if (kept is float or kept is int) and is_finite(kept) else definitions[key].default
+	put_all(chosen)
 
 
 func reset() -> void:

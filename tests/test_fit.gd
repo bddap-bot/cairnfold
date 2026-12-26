@@ -100,7 +100,7 @@ func _one_avatar_fits_any_wearer(rig: Rig, scene: Avatar.Worn, name: String, eye
 ## view, so the shoulders stand behind the wearer's eyes as far as a person's do.
 func _shoulders_stand_where_the_wearers_do(rig: Rig, scene: Avatar.Worn) -> void:
 	var forward := Avatar.read(FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm")))
-	forward.view = (forward.view as Vector3) + Vector3(0, 0, 0.25)
+	forward.eye = forward.eye + Vector3(0, 0, 0.25)
 	for which: Array in [[scene, "Crimsom", false], [forward, "Crimsom with its eyes 25 cm ahead", true]]:
 		var a := _wear(rig, which[0], 1.7)
 		var ahead := -rig.head.global_basis.z * Vector3(1, 0, 1)
