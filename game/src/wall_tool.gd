@@ -229,7 +229,7 @@ func _handle(m: Mason) -> void:
 		elif m.hand.buttons.held("tool") and m.stroke != null and at != null:
 			extend_stroke(m, at)
 
-	if m.hand.buttons.pressed("grab") and not m.hand.taken() and not busy(m.hand) and not painting.call(m.hand):
+	if m.hand.buttons.pressed("grab") and not m.hand.taken() and (m.to_build() or not busy(m.hand)) and not painting.call(m.hand):
 		var on_held := _held_hit(origin, dir) if held != null else {}
 		var ground: Variant = world.terrain.raycast(origin, dir)
 		var nearest: float = origin.distance_to(ground) if ground != null else INF

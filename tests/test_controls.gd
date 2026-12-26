@@ -133,11 +133,16 @@ func _carry_a_house(rig: Rig, walls: Array[Wall]) -> void:
 	check(WallTool.house_of(data.call()).center == placed.center and walls.size() == before + 1, "holding the trigger and moving the hand moves nothing")
 	await _laid(w)
 	var front: Vector3 = placed.center + Vector3.UP * 1.2 + Vector3.RIGHT.rotated(Vector3.UP, placed.yaw).cross(Vector3.UP) * placed.size.y * 0.5
+	rig.right.tool = Hand.Tool.WALLS
 	hold.call(&"right_hand", Vector3(0.2, -0.4, -0.3), front)
 	await frames(2)
+	trackers[&"right_hand"].set_input(&"trigger_click", true)
+	await frames(2)
+	check(tool.mason(rig.right).drawing(), "the trigger starts a wall at the house")
+	trackers[&"right_hand"].set_input(&"trigger_click", false)
 	trackers[&"right_hand"].set_input(&"grip_click", true)
 	await frames(2)
-	check(tool.held == w, "a grip on its wall takes the house")
+	check(tool.held == w, "a grip on its wall takes the house, even in the frame a wall is let go")
 	if tool.held != w:
 		return
 	var laid: int = w.layout.laid
