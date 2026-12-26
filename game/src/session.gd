@@ -193,6 +193,7 @@ func join(address: String, at_port: int) -> bool:
 		push_error("session: could not open a connection to %s:%d" % [address, at_port])
 		return false
 	if visiting.is_empty():
+		world.settle()
 		world.flush()
 		_home = world.snapshot()
 	_shelf.stop()
@@ -217,6 +218,9 @@ func go_home() -> void:
 	world.hear("home", [])
 	multiplayer.multiplayer_peer.close()
 	_drop_avatars()
+	# Laid once we host, what was still to come of the garden visited would be kept as ours.
+	if not visiting.is_empty():
+		world.drop_waiting()
 	host()
 	if not _home.is_empty():
 		world.swap(_home)

@@ -96,8 +96,10 @@ var _scenery_hidden := {}
 var _meadow_digest := ""
 var _pending := {}
 ## {cmd, by, run}, oldest first: all wait behind one whose water is worked off-thread, keeping every machine's order. A
-## wipe leaves its second half at the front, run in a frame `after` its own: both at once held a Steam Deck's frame.
+## wipe, and a garden rebuilt, leave the rest of themselves at the front as parts, one a frame: all at once held a Steam
+## Deck's frame.
 var _queue: Array[Dictionary] = []
+var _part_frame := -1
 var _ahead_task := -1
 var play_log: PlayLog
 ## Replayer.compare_garden, run where the session kept its garden.
@@ -242,7 +244,7 @@ func _process(delta: float) -> void:
 	if not _queue.is_empty():
 		_drain()
 	_keep_wait -= delta
-	if (_keep_due or _record_due) and _keep_wait <= 0.0 and (_keep_task < 0 or WorkerThreadPool.is_task_completed(_keep_task)):
+	if (_keep_due or _record_due) and not _parting() and _keep_wait <= 0.0 and (_keep_task < 0 or WorkerThreadPool.is_task_completed(_keep_task)):
 		_keep(true)
 	if compare_garden.is_valid():
 		compare_garden.call()
@@ -259,49 +261,87 @@ func _enqueue(cmd: Dictionary, by: int, run: Callable) -> void:
 
 
 func _drain(block := false) -> void:
-	while not _queue.is_empty():
-		if not block and _queue[0].get("after", -1) >= Work.now():
-			return
-		if not block and _queue[0].get("swap", false) and not blackout.call():
-			return
-		if _ahead_task >= 0:
-			if not block and not Work.due(_ahead_task):
-				return
-			Work.take(_ahead_task)
-			_ahead_task = -1
-			_ready_refill = _ahead[0]
-			Water.know(_ahead[1])
-			_queue.pop_front().run.call()
-			_ready_refill = null
-			Water.know([])
-			continue
-		var r := _refill_ahead(_queue[0]) if not _queue[0].get("recorded", false) else null
-		if r == null:
-			_queue.pop_front().run.call()
-			continue
-		var before := terrain.water_levels()
-		var written := water.written if water != null else PackedInt32Array()
-		var owners := water.owners if water != null else PackedInt32Array()
-		var shown: Array[PondLayout.Pond] = water.shown() if water != null else []
-		var checks: Dictionary = _queue[0].cmd.get("put", {}) if _queue[0].by >= 0 else {}
-		var box := [r, []]
-		_ahead = box
-		_ahead_task = Work.start(func() -> void:
-			r.work()
-			if water != null:
-				r.publish(before, written, owners, shown)
-			for g: Vector2i in checks:
-				var p: PondLayout.Pond = r.filled.get(g) if not r.fills.has(g) else PondLayout.fill(r.heights, Terrain.ALL, g, checks[g])
-				box[1].append([r.heights, g, checks[g], p]), Budget.WATER_FRAMES)
+	while not _queue.is_empty() and _run_next(block):
+		pass
+
+
+## Runs the first entry, or starts its water; false when its turn has not come.
+func _run_next(block: bool) -> bool:
+	if not block and _parting() and not _take_turn():
+		return false
+	if not block and _queue[0].get("swap", false) and not blackout.call():
+		return false
+	if _ahead_task >= 0:
+		if not block and not Work.due(_ahead_task):
+			return false
+		Work.take(_ahead_task)
+		_ahead_task = -1
+		_ready_refill = _ahead[0]
+		Water.know(_ahead[1])
+		_queue.pop_front().run.call()
+		_ready_refill = null
+		Water.know([])
+		return true
+	var r := _refill_ahead(_queue[0]) if not _queue[0].get("recorded", false) else null
+	if r == null:
+		_queue.pop_front().run.call()
+		return true
+	var before := terrain.water_levels()
+	var written := water.written if water != null else PackedInt32Array()
+	var owners := water.owners if water != null else PackedInt32Array()
+	var shown: Array[PondLayout.Pond] = water.shown() if water != null else []
+	var checks: Dictionary = _queue[0].cmd.get("put", {}) if _queue[0].by >= 0 else {}
+	var box := [r, []]
+	_ahead = box
+	_ahead_task = Work.start(func() -> void:
+		r.work()
+		if water != null:
+			r.publish(before, written, owners, shown)
+		for g: Vector2i in checks:
+			var p: PondLayout.Pond = r.filled.get(g) if not r.fills.has(g) else PondLayout.fill(r.heights, Terrain.ALL, g, checks[g])
+			box[1].append([r.heights, g, checks[g], p]), Budget.WATER_FRAMES)
+	return true
 
 
 func settle() -> void:
 	_drain(true)
 
 
-func _finish_wipe() -> void:
-	if not _queue.is_empty() and _queue[0].has("after"):
-		_queue.pop_front().run.call()
+## Whatever reads the garden whole calls this first.
+func finish_parts() -> void:
+	while _parting():
+		_run_next(true)
+
+
+## The garden being left takes what waits for it along.
+func drop_waiting() -> void:
+	if _ahead_task >= 0:
+		Work.take(_ahead_task)
+		_ahead_task = -1
+	_queue.clear()
+
+
+func _parting() -> bool:
+	return not _queue.is_empty() and _queue[0].has("part")
+
+
+func _take_turn() -> bool:
+	if _part_frame == Work.now():
+		return _ahead_task >= 0
+	if _queue[0].has("ready") and not _queue[0].ready.call():
+		return false
+	_part_frame = Work.now()
+	return true
+
+
+## `parts` run before anything else waiting, from the next frame on.
+func _put_first(parts: Array[Dictionary]) -> void:
+	_part_frame = Work.now()
+	_queue = parts + _queue
+
+
+static func _part_of(run: Callable, cmd := {}) -> Dictionary:
+	return {"cmd": cmd, "by": -1, "run": run, "part": true}
 
 
 func _refill_ahead(e: Dictionary) -> Refill:
@@ -316,6 +356,8 @@ func _refill_ahead(e: Dictionary) -> Refill:
 	var put: Variant = cmd.get("put", {})
 	var drop: Variant = cmd.get("drop", [])
 	if not put is Dictionary or not drop is Array:
+		return null
+	if state.ponds.is_empty() and put.is_empty():
 		return null
 	var ponds: Dictionary = state.ponds.duplicate()
 	for g: Variant in drop:
@@ -344,7 +386,7 @@ func _refill_ahead(e: Dictionary) -> Refill:
 			work += maxi(wet if typeof(wet) == TYPE_INT else 0, was[1].cells.size() if not was.is_empty() else 0)
 		elif was[1].ground.intersects(ground):
 			work += was[1].cells.size()
-	if work < AHEAD:
+	if work < AHEAD and not e.has("part"):
 		return null
 	return Refill.of(ponds, put.duplicate(), _fills.duplicate(), ground, heights)
 
@@ -396,6 +438,7 @@ func readable(snap: Variant) -> bool:
 
 ## Snapshots here so the garden cannot change under the writer.
 func _keep(turn: bool) -> void:
+	finish_parts()
 	var ours := _keep_due and save_path != ""
 	_keep_due = false
 	_record_due = false
@@ -718,8 +761,8 @@ func _commit(sent: Dictionary) -> void:
 
 ## A host's record holds what it ordered once its water was in, so the replay applies it at that frame.
 func replay_order(sent: Dictionary) -> void:
-	# The session ordered it, so there the wipe before it was whole.
-	_finish_wipe()
+	# The session ordered it, so there the wipe or garden before it was whole.
+	finish_parts()
 	_queue.append({"cmd": sent, "by": -1, "recorded": true, "run": _apply_sent.bind(sent)})
 	_drain()
 
@@ -1080,12 +1123,12 @@ func _apply(cmd: Dictionary) -> Dictionary:
 			inverse = {"op": "garden", "cmds": snapshot().cmds}
 			# Kept in a later frame than the one that takes it all away.
 			_keep_wait = maxf(_keep_wait, 0.1)
-			_hushed(_clear_data.bind(true))
-			_queue.push_front({"cmd": {}, "by": -1, "after": Work.now(), "run": func() -> void:
+			_clear_data(true)
+			_put_first([_part_of(func() -> void:
 				var start := Time.get_ticks_usec()
 				_clear_grown(true)
 				applied.emit(cmd)
-				Metrics.note("world: applying the rest of a wipe", (Time.get_ticks_usec() - start) / 1000.0)})
+				Metrics.note("world: applying the rest of a wipe", (Time.get_ticks_usec() - start) / 1000.0))])
 		"batch":
 			var back := []
 			for c: Dictionary in cmd.cmds:
@@ -1097,16 +1140,9 @@ func _apply(cmd: Dictionary) -> Dictionary:
 			inverse = {"op": "batch", "cmds": back}
 		"garden":
 			inverse = {"op": "wipe"}
-			var sun := time
-			var running := pace
-			var air := weather
-			var bare := _on_bare(cmd.cmds)
-			_hushed(func() -> void:
-				_clear(not bare.is_empty())
-				_rebuild(cmd.cmds if bare.is_empty() else bare)
-				_show_sky(sun)
-				pace = running
-				_show_weather(air))
+			# The season, sky and weather go on as they are.
+			_rebuild(cmd.cmds.filter(func(c: Variant) -> bool: return not c is Dictionary or not c.get("op") in ["season", "sky", "weather"]),
+				func(_applied: int) -> void: applied.emit(cmd))
 		"paint":
 			state.easels[cmd.easel][Commands.surface(cmd)].append(cmd.stroke)
 			if easels != null:
@@ -1128,7 +1164,7 @@ func _apply(cmd: Dictionary) -> Dictionary:
 			inverse = {"op": "batch", "cmds": [inverse, back]}
 	if mine and last:
 		_settle(cmd.token)
-	if cmd.op != "wipe":
+	if not cmd.op in ["wipe", "garden"]:
 		applied.emit(cmd)
 	if save_path != "" and multiplayer.is_server():
 		_keep_due = true
@@ -1313,24 +1349,27 @@ func swap(snap: Dictionary, leave := Callable()) -> void:
 	_queue.append({"cmd": {}, "by": -1, "swap": true, "run": func() -> void:
 		if leave.is_valid():
 			leave.call()
+			_keep_due = save_path != ""
 		var asked := _asked_msec
 		_asked_msec = -1
-		var applied := _restore(snap)
-		if asked >= 0:
-			print("world: the garden asked for again came %d ms later; %d of its %d commands applied" % [Time.get_ticks_msec() - asked, applied, snap.cmds.size()])
-		if not leave.is_valid():
-			return
-		var kept := ProjectSettings.globalize_path(save_path)
-		if applied != snap.cmds.size() and FileAccess.file_exists(kept):
-			if _keep_task >= 0:
-				WorkerThreadPool.wait_for_task_completion(_keep_task)
-				_keep_task = -1
-			push_error("world: %d of the %d commands of the garden opened applied; moving %s to .bad: %s" % [applied, snap.cmds.size(), save_path, error_string(DirAccess.rename_absolute(kept, kept + ".bad"))])
-		shelf.show(seq)
-		_keep_due = save_path != ""
-		for id in multiplayer.get_peers():
-			welcome(id)})
+		_restore(snap, func(applied: int) -> void:
+			if asked >= 0:
+				print("world: the garden asked for again came %d ms later; %d of its %d commands applied" % [Time.get_ticks_msec() - asked, applied, snap.cmds.size()])
+			if leave.is_valid():
+				_opened(snap, applied))})
 	_drain()
+
+
+func _opened(snap: Dictionary, applied: int) -> void:
+	var kept := ProjectSettings.globalize_path(save_path)
+	if applied != snap.cmds.size() and FileAccess.file_exists(kept):
+		if _keep_task >= 0:
+			WorkerThreadPool.wait_for_task_completion(_keep_task)
+			_keep_task = -1
+		push_error("world: %d of the %d commands of the garden opened applied; moving %s to .bad: %s" % [applied, snap.cmds.size(), save_path, error_string(DirAccess.rename_absolute(kept, kept + ".bad"))])
+	shelf.show(seq)
+	for id in multiplayer.get_peers():
+		welcome(id)
 
 
 ## The host leaves its garden for shelf garden `id`, which becomes `snap`, and takes everyone in it along.
@@ -1354,6 +1393,7 @@ func return_to(snap: Dictionary) -> void:
 
 ## Groups regrow in the order they were planted, so every machine's plant pools fill alike.
 func snapshot() -> Dictionary:
+	finish_parts()
 	var cmds := []
 	if sculpted:
 		cmds.append({"op": "heights", "cells": Terrain.ALL, "values": terrain.read(Terrain.ALL)})
@@ -1397,27 +1437,30 @@ func snapshot() -> Dictionary:
 
 func restore(snap: Dictionary) -> int:
 	settle()
-	return _restore(snap)
+	var out := [0]
+	_restore(snap, func(applied: int) -> void: out[0] = applied)
+	finish_parts()
+	return out[0]
 
 
-func _restore(snap: Dictionary) -> int:
-	var start := Time.get_ticks_usec()
-	var bare := _on_bare(snap.cmds)
-	var applied: int = _hushed(func() -> int:
-		_clear(not bare.is_empty())
-		marks.clear()
-		flora.clear_ghosts()
-		stacks.clear()
-		touched.clear()
-		for t in _sent.keys():
-			_settle(t)
-		restored.emit()
-		return _rebuild(snap.cmds if bare.is_empty() else bare))
-	seq = snap.seq
-	flora.grow_now()
-	loaded.emit()
-	Metrics.note("world: restoring a garden of %d commands" % snap.cmds.size(), (Time.get_ticks_usec() - start) / 1000.0)
-	return applied
+## `done` is told how many of its commands applied.
+func _restore(snap: Dictionary, done: Callable) -> void:
+	palette.season = Palette.SUMMER
+	palette.apply()
+	_show_sky(Daylight.DEFAULT)
+	pace = 0.0
+	_show_weather(Weather.CLEAR)
+	_rebuild(snap.cmds, func(applied: int) -> void:
+		seq = snap.seq
+		loaded.emit()
+		done.call(applied))
+	marks.clear()
+	flora.clear_ghosts()
+	stacks.clear()
+	touched.clear()
+	for t in _sent.keys():
+		_settle(t)
+	restored.emit()
 
 
 func _floor_mark(id: int) -> void:
@@ -1433,40 +1476,30 @@ func _floor_mark(id: int) -> void:
 	marks.lay(mark, id)
 
 
-func _hushed(change: Callable) -> Variant:
+## Without the sound and wear of each change.
+func _hushed(change: Callable) -> void:
 	wall_tool.quiet = true
 	marks.quiet = true
-	var out: Variant = change.call()
+	change.call()
 	wall_tool.quiet = false
 	marks.quiet = false
-	marks.rewear()
-	return out
-
-
-## With `bare`, the meadow is left bare: its grass alone stands.
-func _clear(bare: bool) -> void:
-	_clear_data(bare)
-	_clear_grown(bare)
-	palette.season = Palette.SUMMER
-	palette.apply()
-	_show_sky(Daylight.DEFAULT)
-	pace = 0.0
-	_show_weather(Weather.CLEAR)
 
 
 ## All a snapshot reads goes here, and the builds with it; what is drawn of the plants, water and ground stands until
 ## `_clear_grown`.
 func _clear_data(bare: bool) -> void:
-	for h in holders:
-		h.call(&"clear")
-	for table: String in LAID:
-		if _laid(table):
-			for id: int in state[table].keys():
-				views[table].take(id)
-	for d: Dictionary in [_strokes, _floor_marks]:
-		for id in d:
-			marks.lift(d[id])
-		d.clear()
+	_hushed(func() -> void:
+		for h in holders:
+			h.call(&"clear")
+		for table: String in LAID:
+			if _laid(table):
+				for id: int in state[table].keys():
+					views[table].take(id)
+		for d: Dictionary in [_strokes, _floor_marks]:
+			for id in d:
+				marks.lift(d[id])
+			d.clear())
+	marks.rewear()
 	state = blank()
 	_fills.clear()
 	units = {}
@@ -1492,7 +1525,7 @@ func _clear_grown(bare: bool) -> void:
 func _on_bare(cmds: Array) -> Array:
 	for k in cmds.size():
 		var c: Variant = cmds[k]
-		if not (c is Dictionary and c.get("op") == "show" and not c.get("on", true) and c.get("plants") is Dictionary and c.plants.get(0) is PackedInt32Array):
+		if not (c is Dictionary and c.get("op") in ["show"] and not c.get("on", true) and c.get("plants") is Dictionary and c.plants.get(0) is PackedInt32Array):
 			continue
 		var hides := {}
 		var rest := PackedInt32Array()
@@ -1511,21 +1544,113 @@ func _on_bare(cmds: Array) -> Array:
 	return []
 
 
-func _rebuild(cmds: Array) -> int:
-	var applied := 0
-	for sent in cmds:
-		var cmd := Commands.clean(sent, state, true, terrain) if sent is Dictionary else {}
-		if cmd.is_empty() or cmd.op == "wipe":
-			push_error("world: skipped a snapshot command this garden cannot apply")
-			continue
-		cmd.erase("token")
-		_apply(cmd)
-		applied += 1
-	return applied
+## Takes the garden away and lays `cmds` in its place over the frames that follow, then tells `done` how many applied.
+func _rebuild(cmds: Array, done: Callable) -> void:
+	var since := Work.now()
+	var on_bare := _on_bare(cmds)
+	var bare := not on_bare.is_empty()
+	var refused := [0]
+	_clear_data(bare)
+	var parts: Array[Dictionary] = [_part_of(_clear_grown.bind(bare))]
+	var few := []
+	for sent: Variant in (on_bare if bare else cmds):
+		var cmd: Dictionary = sent if sent is Dictionary else {}
+		var alone: bool = cmd.get("op") in ["heights", "ponds", "show", "wall"]
+		if not few.is_empty() and (alone or few.size() == Budget.REBUILDS):
+			parts.append(_part_of(_lay_few.bind(few, refused)))
+			few = []
+		match cmd.get("op"):
+			"show":
+				parts.append(_part_of(_once_grown.bind(_lay_kept.bind(cmd, refused))))
+			"ponds", "wall":
+				parts.append(_part_of(_lay_kept.bind(cmd, refused)))
+			"heights":
+				parts.append(_part_of(_lay_kept.bind(cmd, refused), cmd))
+			_:
+				few.append(cmd)
+	if not few.is_empty():
+		parts.append(_part_of(_lay_few.bind(few, refused)))
+	parts.append(_part_of(_once_grown.bind(marks.rewear_due)))
+	var last := _part_of(func() -> void:
+		marks.settle()
+		# Kept in a later frame than the one it is whole in.
+		_keep_wait = maxf(_keep_wait, 0.1)
+		Metrics.note("world: laid a garden of %d commands over %d frames" % [cmds.size(), Work.now() - since])
+		done.call(cmds.size() - refused[0]))
+	last.ready = marks.caught_up
+	parts.append(last)
+	_put_first(parts)
+
+
+func _once_grown(run: Callable) -> void:
+	if not flora.growing():
+		run.call()
+		return
+	flora.grow_more(Budget.REGROW_PLANTS)
+	_queue.push_front(_part_of(_once_grown.bind(run)))
+
+
+func _lay_few(cmds: Array, refused: Array) -> void:
+	for cmd: Dictionary in cmds:
+		_lay_kept(cmd, refused)
+
+
+func _lay_kept(kept: Dictionary, refused: Array) -> void:
+	var cmd := Commands.clean(kept, state, true, terrain)
+	if cmd.is_empty() or cmd.op in ["wipe", "garden"]:
+		push_error("world: skipped a snapshot command this garden cannot apply")
+		refused[0] += 1
+		return
+	cmd.erase("token")
+	if cmd.op == "heights" and state.ponds.is_empty() and not cmd.has("put"):
+		sculpted = true
+		_queue = _ground_parts(cmd.cells, cmd.values) + _queue
+	elif cmd.op == "ponds" and not cmd.has("drop"):
+		_queue = _pond_parts(cmd) + _queue
+	elif cmd.op == "show":
+		_queue = _show_parts(cmd) + _queue
+	else:
+		_lay_hushed(cmd)
+
+
+func _lay_hushed(cmd: Dictionary) -> void:
+	_hushed(_timed.bind(cmd))
+
+
+## `cells` in bands of rows, leaving out each that lies as it should.
+func _ground_parts(cells: Rect2i, values: PackedFloat32Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for j in range(0, cells.size.y, Budget.REGROUND_ROWS):
+		var band := Rect2i(cells.position.x, cells.position.y + j, cells.size.x, mini(Budget.REGROUND_ROWS, cells.size.y - j))
+		var due := values.slice(j * cells.size.x, (j + band.size.y) * cells.size.x)
+		if terrain.read(band) != due:
+			out.append(_part_of(ground_grab.restore.bind(band, due)))
+	return out
+
+
+func _pond_parts(cmd: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var put: Dictionary = cmd.get("put", {})
+	for i in range(0, put.size(), Budget.REPONDS):
+		var few := {}
+		for g: Vector2i in put.keys().slice(i, i + Budget.REPONDS):
+			few[g] = put[g]
+		var some := cmd.merged({"put": few}, true)
+		out.append(_part_of(_lay_hushed.bind(some), some))
+	return out
+
+
+func _show_parts(cmd: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for g: int in cmd.plants:
+		var plants: PackedInt32Array = cmd.plants[g]
+		for i in range(0, plants.size(), Budget.RESHOWS):
+			out.append(_part_of(_lay_hushed.bind(cmd.merged({"plants": {g: plants.slice(i, i + Budget.RESHOWS)}}, true))))
+	return out
 
 
 func digest() -> Dictionary:
-	_finish_wipe()
+	finish_parts()
 	flora.grow_now()
 	for w: Wall in wall_tool.walls:
 		w.lay_now()

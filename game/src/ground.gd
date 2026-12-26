@@ -192,16 +192,21 @@ func clear() -> void:
 func rewear() -> void:
 	if quiet:
 		return
+	rewear_due()
+	settle()
+
+
+## Wears every mark again from nothing as marks just laid are worn, over frames.
+func rewear_due() -> void:
 	stone_tiles = _no_tiles()
 	_stoned.clear()
 	stone_revision += 1
 	laid.fill(Color(0, 0, 0, 0))
-	for m in _marks:
-		_area_of(m, laid)
-	_unworn.clear()
+	_unworn = _marks.duplicate()
+	_unworn_since = Engine.get_process_frames()
 	_worn_rows = 0
 	_stale.clear()
-	_show()
+	_unshown = true
 
 
 func _area_of(mark: Object, onto: Image) -> Rect2i:
@@ -243,7 +248,7 @@ func replayed() -> Array:
 
 
 func settle() -> void:
-	if _caught_up():
+	if caught_up():
 		return
 	_wear_unworn()
 	_wear_stale()
@@ -274,19 +279,19 @@ func _wear_unworn(rows := -1) -> bool:
 	return true
 
 
-func _caught_up() -> bool:
+func caught_up() -> bool:
 	return _unworn.is_empty() and not _unshown and _stale.is_empty()
 
 
 func _wait() -> void:
-	if _caught_up():
+	if caught_up():
 		_unworn_since = Engine.get_process_frames()
 
 
 ## Called once a frame.
 func settle_due() -> void:
 	var rows := Budget.GROUND_WEAR_ROWS if Budget.frame_deadline else -1
-	if Engine.get_process_frames() > _unworn_since and not _caught_up() and _wear_unworn(rows):
+	if Engine.get_process_frames() > _unworn_since and not caught_up() and _wear_unworn(rows):
 		_wear_stale()
 		_show()
 

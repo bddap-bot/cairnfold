@@ -14,6 +14,7 @@ func _run() -> void:
 	world.submit({"op": "wipe"})
 	world.settle()
 	world.submit({"op": "undo"})
+	world.settle()
 	var house: Wall = main.tool.walls[0]
 	check(house.laying() and house.roof.kind == RoofLayout.Kind.GABLE, "the house comes back roofed, its stones still being laid")
 	var picker: PaletteTool = main.palette_tool

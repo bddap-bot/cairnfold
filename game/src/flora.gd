@@ -920,7 +920,7 @@ static func _plant_material(shader: Shader, roughness: float) -> ShaderMaterial:
 
 
 func _process(_delta: float) -> void:
-	_grow(Budget.GROW_PLANTS if Budget.frame_deadline else -1)
+	grow_more(Budget.GROW_PLANTS if Budget.frame_deadline else -1)
 	if Palette.wintry() != _bare:
 		_bare = Palette.wintry()
 		trunks.draw_with(_bare_trunk if _bare else trunks.mesh)
@@ -1279,14 +1279,15 @@ class Growth:
 
 
 func grow_now() -> void:
-	_grow(-1)
+	grow_more(-1)
 
 
 func growing() -> bool:
 	return not _growing.is_empty()
 
 
-func _grow(count: int) -> void:
+## `count` painted plants, or all of them if negative.
+func grow_more(count: int) -> void:
 	if _growing.is_empty():
 		return
 	var painted := 0

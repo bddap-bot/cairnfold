@@ -6220,8 +6220,8 @@ Context includes category counts, settled masonry instance counts, tools and
 visit/player state. A row lists up to four frames over `Metrics.STALL_MS` (50 ms) in `stalls`: its length, what the player was doing, the
 main-thread split of the engine frame read on it and of the one after (`main_ms` and `main_after_ms`: the engine
 reports a frame's split once it has finished, and the stall spans the end of one engine frame and the start of the next), the
-pipelines compiled, and what the game noted as running long in it (`Metrics.note`: a build command applying, a garden
-restored, a style wheel opening, a photo drawn at its finest, a wheel opened), so a stall in a played session is named
+pipelines compiled, and what the game noted as running long in it (`Metrics.note`: a build command applying, a
+style wheel opening, a photo drawn at its finest, a wheel opened), so a stall in a played session is named
 from its record. Time the tree spent paused (the headset off, the app in the background) and the game's loading is
 `paused_s`, never a frame. `logging_us` measures the previous second's sampling and
 worker submission work, excluding per-frame sample collection. Disk writes run

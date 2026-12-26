@@ -118,7 +118,8 @@ sequence number. A thing is a build, a pond, a plant group, an 8 m patch of grou
 change to everything it touched came before it. A wipe touches everything: anyone's later change stands on it, it stands on
 every earlier step of the others, and a wipe dropped from your undo takes your older steps with it, since
 the garden they changed is gone. Any player may wipe the garden; the host applies it like any other command. A wipe
-takes the builds in one frame and the plants, water and ground in the next, and the commands after it wait for both. The host does not track one kind of
+takes the builds in one frame and the plants, water and ground in the next, and the commands after it wait for both. A garden
+put back by an undo, or opened, is laid over the frames after that, and the commands after it wait until it is whole. The host does not track one kind of
 dependency: things standing on each other. If you undo a ground edit, a wall a friend
 later built on that patch settles onto the restored ground.
 

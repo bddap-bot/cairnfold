@@ -19,6 +19,7 @@ func _run() -> void:
 	_the_meadow_goes_bare_and_back_whole()
 	await _a_wipe_leaves_no_placed_thing_here_or_for_a_visitor()
 	await _a_wipe_is_taken_over_two_frames_and_what_follows_waits()
+	await _a_garden_is_rebuilt_over_frames_and_what_follows_waits()
 	await _settled()
 	for f in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir.path_join(f))
@@ -166,7 +167,9 @@ func _the_meadow_goes_bare_and_back_whole() -> void:
 	var bare := world.snapshot()
 	var bare_picture := _picture()
 	var bare_units := world.units.duplicate()
-	_drawn_whole(flora, func() -> void: world._order({"op": "undo"}, 1), "undoing the wipe")
+	_drawn_whole(flora, func() -> void:
+		world._order({"op": "undo"}, 1)
+		world.settle(), "undoing the wipe")
 	check(shown.call() and _picture() == full_picture and world.units == full_units, "undoing it brings the whole meadow back")
 	_drawn_whole(flora, func() -> void: world.restore(bare), "opening a bare garden")
 	check(bare_now.call() and _picture() == bare_picture and world.units == bare_units, "a bare garden opens bare")
@@ -279,9 +282,7 @@ func _a_wipe_is_taken_over_two_frames_and_what_follows_waits() -> void:
 	check(world.seq == seq + 2 and told[0] == "wipe" and told[-1] == "garden" and world.state.groups.size() == planted and world.sculpted, "and then brings the garden back")
 	world.submit({"op": "wipe"})
 	var wiped := world.snapshot()
-	check(not world.idle() and wiped.cmds.all(func(c: Dictionary) -> bool: return c.op in ["show", "season", "sky", "weather"]), "a snapshot between a wipe's frames holds nothing of what went: %s" % [wiped.cmds.map(func(c: Dictionary) -> String: return c.op)])
-	world.settle()
-	check(world.snapshot() == wiped, "nor does its second frame change it")
+	check(flora.groups.keys() == [0] and wiped.cmds.all(func(c: Dictionary) -> bool: return c.op in ["show", "season", "sky", "weather"]), "a snapshot asked for between a wipe's frames is of the garden once wiped: %s" % [wiped.cmds.map(func(c: Dictionary) -> String: return c.op)])
 	await _place_everything()
 	world.submit({"op": "wipe"})
 	world.replay_order({"op": "season", "index": Palette.SUMMER, "by": 1, "seq": world.seq + 1})
@@ -291,3 +292,128 @@ func _a_wipe_is_taken_over_two_frames_and_what_follows_waits() -> void:
 	world.digest()
 	check(flora.groups.keys() == [0], "a digest reads the garden whole")
 	world.applied.disconnect(tell)
+
+
+## A garden with more of everything a rebuild spreads than one frame lays.
+func _place_plenty() -> void:
+	await _place_everything()
+	var flora: Flora = main.flora_tool.flora
+	for i in Budget.REBUILDS * 3:
+		world._order({"op": "plant", "kind": "bush", "seed": i, "at": world.terrain.ground(-30 + i * 2, 30)}, 1)
+	world._order({"op": "plant", "kind": "flowers", "seed": 5, "dabs": [[world.terrain.ground(-20, 24), 3.0, 200]]}, 1)
+	world._order({"op": "plant", "kind": "grass", "seed": 6, "dabs": [[world.terrain.ground(20, 24), 3.0, 200]]}, 1)
+	flora.grow_now()
+	for g: int in world.state.groups:
+		if g != 0 and world.state.groups[g].kind == "flowers":
+			world._order({"op": "show", "plants": {g: PackedInt32Array([0, 1, 2])}, "on": false}, 1)
+	var mown := PackedInt32Array(range(Budget.RESHOWS * 2 + 10))
+	world._order({"op": "show", "plants": {0: mown}, "on": false}, 1)
+	var corner := Rect2i(0, 0, 3, 3)
+	var raised := PackedFloat32Array()
+	raised.resize(9)
+	raised.fill(1.25)
+	world._order({"op": "heights", "cells": corner, "values": raised}, 1)
+	await _settled()
+
+
+## Every frame, how much of the garden came in it; the last once it is idle.
+func _rebuilding() -> Array[Dictionary]:
+	var flora: Flora = main.flora_tool.flora
+	var out: Array[Dictionary] = []
+	var now := func() -> Dictionary:
+		var builds := 0
+		for k: String in world.state:
+			builds += world.state[k].size()
+		return {"builds": builds, "hidden": world.state.groups[0].hidden.size(), "ground": world.terrain.heights_revision,
+			"painted": flora.groups.keys().reduce(func(n: int, g: int) -> int: return n + (0 if world.state.groups[g].kind == "meadow" else flora.groups[g].filter(func(p: Variant) -> bool: return p != null).size()), 0),
+			"worn": -world.marks._unworn.reduce(func(n: int, m: Object) -> int: return n + (m.row_ends.size() if m is PathLayout else 1), -world.marks._worn_rows)}
+	var was: Dictionary = now.call()
+	Budget.frame_deadline = true
+	while not world.idle() and out.size() < 2000:
+		await process_frame
+		var is_now: Dictionary = now.call()
+		var came := {}
+		for k: String in is_now:
+			came[k] = is_now[k] - was[k]
+		out.append(came)
+		was = is_now
+	Budget.frame_deadline = false
+	check(world.idle() and not flora.growing(), "the garden is rebuilt whole")
+	return out
+
+
+## All in one frame, a heavy garden coming back held a Steam Deck's frame for 80 ms.
+func _a_garden_is_rebuilt_over_frames_and_what_follows_waits() -> void:
+	await _place_plenty()
+	var picture := _picture()
+	var kept := world.snapshot()
+	var told: Array[String] = []
+	var tell := func(cmd: Dictionary) -> void: told.append(cmd.op)
+	var few := func(frames: Array[Dictionary], what: String) -> void:
+		var most := func(k: String) -> int: return frames.map(func(f: Dictionary) -> int: return f[k]).max()
+		check(most.call("builds") <= Budget.REBUILDS and most.call("hidden") <= Budget.RESHOWS and most.call("ground") <= 1, "%s lays no more a frame than its counts: %d builds, %d hidden, %d bands of ground" % [what, most.call("builds"), most.call("hidden"), most.call("ground")])
+		check(most.call("painted") <= Budget.REGROW_PLANTS + Budget.GROW_PLANTS and most.call("worn") <= Budget.GROUND_WEAR_ROWS, "%s grows and wears no more a frame than its counts: %d plants, %d rows" % [what, most.call("painted"), most.call("worn")])
+	world.submit({"op": "wipe"})
+	world.settle()
+	world.applied.connect(tell)
+	var seq := world.seq
+	world.submit({"op": "undo"})
+	world.submit({"op": "season", "index": Palette.SEASONS.size() - 1})
+	world._keep_wait = 0.0
+	check(world.seq == seq + 1 and not told.has("garden"), "a garden coming back is not told as applied, and what follows waits")
+	var frames := await _rebuilding()
+	few.call(frames, "an undo")
+	check(told.count("garden") == 1 and told[-1] == "season" and world.seq == seq + 2, "then it is told once, and the next command runs: %s" % [told.slice(-3)])
+	world._order({"op": "undo"}, 1)
+	check(_picture() == picture, "and the garden is the one that was wiped")
+	world.applied.disconnect(tell)
+	world.submit({"op": "wipe"})
+	world.settle()
+	world.submit({"op": "undo"})
+	await process_frame
+	await process_frame
+	var early := world.snapshot()
+	check(world.idle() and early.cmds.size() == kept.cmds.size(), "a snapshot asked for on the way is of the whole garden")
+	check(_picture() == picture, "which stands as if none had been asked for")
+	var blackout := world.blackout
+	world.blackout = func() -> bool: return true
+	var loads := [0]
+	var load := func() -> void: loads[0] += 1
+	world.loaded.connect(load)
+	world.swap({"seq": world.seq, "cmds": []})
+	await until(func() -> bool: return world.idle(), "an empty garden opens")
+	world.swap(kept)
+	check(loads[0] == 1 and not world.idle(), "a garden opening is not loaded until it is whole")
+	frames = await _rebuilding()
+	few.call(frames, "a swap")
+	check(loads[0] == 2 and _picture() == picture, "then it is loaded, as it was kept")
+	world.loaded.disconnect(load)
+	world.swap({"seq": world.seq, "cmds": []})
+	await until(func() -> bool: return world.idle(), "an empty garden opens again")
+	world.swap(kept)
+	await process_frame
+	await process_frame
+	await process_frame
+	world.drop_waiting()
+	check(world.idle() and _picture() != picture and world.restore(kept) == kept.cmds.size() and _picture() == picture, "a garden left half laid stays so, and the next opens whole")
+	world.swap({"seq": world.seq, "cmds": []})
+	await until(func() -> bool: return world.idle(), "an empty garden opens once more")
+	await flushed()
+	world.swap(kept, func() -> void: pass)
+	world.flush()
+	check(bytes_to_var(FileAccess.get_file_as_bytes(world.save_path)).cmds.size() == kept.cmds.size(), "a garden the host opens is kept whole however soon the game quits")
+	world.blackout = blackout
+	var bad: Dictionary = kept.duplicate(true)
+	bad.cmds.append({"op": "wipe", "seq": world.seq, "by": 1})
+	bad.cmds.append({"op": "garden", "cmds": [], "seq": world.seq, "by": 1})
+	bad.cmds.insert(0, {"op": 5})
+	bad.cmds.append({"op": "end"})
+	bad.cmds.append(5)
+	check(world.restore(bad) == kept.cmds.size() and _picture() == picture, "a snapshot takes no garden away on the way, and what is no command is left out")
+	world._show_sky(0.7)
+	world._order({"op": "wipe"}, 1)
+	world.settle()
+	world._show_sky(0.3)
+	world._order({"op": "undo"}, 1)
+	world.settle()
+	check(world.state.groups.size() > 1 and world.time == 0.3, "an undone wipe leaves the sky as it is: %s" % world.time)

@@ -36,6 +36,13 @@ const BUTTERFLY_SCAN := 50
 const GROUND_WEAR_ROWS := 4
 ## About 1.5 ms a frame on the Steam Frame.
 const GROW_PLANTS := 12
+## What one frame lays of a garden put back whole (World._rebuild): one of these, or a wall, up to 6.5 ms
+## on a Steam Deck.
+const REBUILDS := 4
+const REPONDS := 2
+const REGROW_PLANTS := 60
+const RESHOWS := 200
+const REGROUND_ROWS := 6
 ## Builds relaid a frame: a stress-scene two-storey house is about 0.5 ms on the Steam Frame.
 const RELAYS := 1
 ## The fewest frames a worker lay takes; a wall in hand, which game logic does not read, lands once done.

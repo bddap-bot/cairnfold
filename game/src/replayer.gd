@@ -154,6 +154,7 @@ func _play_until(frame: int) -> void:
 func _compare_kept(frame: int, heard: int, turn: bool) -> void:
 	while not _gardens.is_empty() and _gardens[0].frame <= frame and _gardens[0].heard <= heard and (turn or not _gardens[0].turn):
 		var c: Dictionary = _gardens.pop_front()
+		_main.world.finish_parts()
 		if _main.world.seq != c.seq:
 			_diverge("garden", c, "the garden stood at command %d, not %d" % [_main.world.seq, c.seq])
 		elif Replay.garden(_main.world) != c.garden:
