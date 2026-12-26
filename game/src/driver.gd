@@ -680,6 +680,9 @@ func _carry(s: Dictionary) -> void:
 
 
 func _clutter(s: Dictionary) -> void:
+	# A hand grips the next piece once the last is drawn where it was let go.
+	while not main.tool._held_clutter.is_empty():
+		await get_tree().process_frame
 	var target := _clutter_target(s)
 	if target.is_empty():
 		_fail("clutter: no piece %s" % s)

@@ -190,8 +190,7 @@ func _process(delta: float) -> void:
 			build_stroke(m)
 			break
 	for m in masons:
-		if not m.to_build():
-			_handle(m)
+		_handle(m)
 	_place_input()
 	_hold_build()
 	# At the end of the frame, after the walls, so a carried build is placed for the stones it laid this frame.
@@ -210,12 +209,15 @@ func _handle(m: Mason) -> void:
 	if rig.aim_hand == m.hand:
 		_let_go(m)
 		return
-	if m.stroke != null and (not draws(m.hand) or m.hand.buttons.released("tool")):
+	if m.drawing() and (not draws(m.hand) or m.hand.buttons.released("tool")):
 		end_stroke(m)
 	if m.hand.buttons.released("grab") and m.growing != null:
 		end_grow(m)
 	if not m.hand.tracked():
 		return
+	# What it takes next may be the wall it just drew, or stand on it.
+	if m.to_build() and (m.hand.buttons.pressed("tool") or m.hand.buttons.pressed("grab")):
+		build_stroke(m)
 	var hand := m.hand.global_transform
 	var origin := hand.origin
 	var dir := -hand.basis.z
@@ -226,10 +228,10 @@ func _handle(m: Mason) -> void:
 		m.hand.point(at if building.is_empty() else building.point, TINT)
 		if m.hand.buttons.pressed("tool") and at != null and not busy(m.hand):
 			begin_stroke(m, at, aimed.get("on", -1))
-		elif m.hand.buttons.held("tool") and m.stroke != null and at != null:
+		elif m.hand.buttons.held("tool") and m.drawing() and at != null:
 			extend_stroke(m, at)
 
-	if m.hand.buttons.pressed("grab") and not m.hand.taken() and (m.to_build() or not busy(m.hand)) and not painting.call(m.hand):
+	if m.hand.buttons.pressed("grab") and not m.hand.taken() and not busy(m.hand) and not painting.call(m.hand):
 		var on_held := _held_hit(origin, dir) if held != null else {}
 		var ground: Variant = world.terrain.raycast(origin, dir)
 		var nearest: float = origin.distance_to(ground) if ground != null else INF
@@ -287,7 +289,7 @@ func _preview(m: Mason) -> void:
 
 
 func _let_go(m: Mason) -> void:
-	if m.stroke != null:
+	if m.drawing():
 		end_stroke(m)
 	if m.growing != null:
 		end_grow(m)
@@ -1368,6 +1370,9 @@ func _clutter_sizing(grip: FittingGrip, s: Sizing, in_hand: Callable) -> Sizing:
 
 
 func _carried_clutter(grip: FittingGrip, from: Vector4, by: Vector3, turn: float) -> Vector4:
+	# Wrapped unmoved it may differ in its last bits, and a nest would seek its place under the eaves again.
+	if by.is_zero_approx() and is_zero_approx(turn):
+		return from
 	if grip.path < 0:
 		var l := grip.wall.layout
 		var v := FittingGrip.shifted(from, l.frame_at(l.wrap(from.x)).tangent, by, turn, ClutterLayout.OUT.x, ClutterLayout.OUT.y)
