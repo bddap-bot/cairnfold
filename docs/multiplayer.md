@@ -345,7 +345,8 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   bus, after every other effect, feeds the newest samples, resampled to 48 kHz, to Avatar Workshop's
   `AvatarAudioLink`, stepped once a frame on a worker and uploaded as a 128 × 32 `FORMAT_RF` texture in AudioLink's
   layout. A frame whose step is still running skips it and owes its seconds to the next. With no such avatar
-  nothing is captured or stepped.
+  nothing is captured or stepped. The addon's Poiyomi materials draw their AudioLink terms from it: each
+  emission's add, multiply and centre-out, and each matcap's intensity, emission and alpha adds.
 
 ### PhysBones and gripping
 
