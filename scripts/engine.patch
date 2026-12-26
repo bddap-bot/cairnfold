@@ -1799,3 +1799,467 @@
  };
  
  class CompositeLogger : public Logger {
+--- a/servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.cpp
++++ b/servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.cpp
+@@ -333,6 +333,9 @@ void RenderForwardMobile::setup_render_buffer_data(Ref<RenderSceneBuffersRD> p_r
+ }
+ 
+ void RenderForwardMobile::mesh_generate_pipelines(RID p_mesh, bool p_background_compilation) {
++	if (scene_shader.skip_unready_draws) {
++		return;
++	}
+ 	RendererRD::MaterialStorage *material_storage = RendererRD::MaterialStorage::get_singleton();
+ 	RendererRD::MeshStorage *mesh_storage = RendererRD::MeshStorage::get_singleton();
+ 	RID shadow_mesh = mesh_storage->mesh_get_shadow_mesh(p_mesh);
+@@ -912,6 +915,7 @@ void RenderForwardMobile::_render_scene(RenderDataRD *p_render_data, const Color
+ 	// Lightmaps need to be set up before _fill_render_list as it depends on them.
+ 	_setup_lightmaps(p_render_data, *p_render_data->lightmaps, p_render_data->scene_data->cam_transform);
+ 
++	const uint64_t held_begin = skipped_draw_total;
+ 	// fill our render lists early so we can find out if we use various features
+ 	_fill_render_list(RENDER_LIST_OPAQUE, p_render_data, PASS_MODE_COLOR);
+ 	if (scene_state.used_opaque_stencil) {
+@@ -1378,7 +1382,7 @@ void RenderForwardMobile::_render_scene(RenderDataRD *p_render_data, const Color
+ 
+ 	if (p_render_data->render_info) {
+ 		p_render_data->render_info->info[RS::VIEWPORT_RENDER_INFO_TYPE_SHADOW][RS::VIEWPORT_RENDER_INFO_SKIPPED_DRAWS_IN_FRAME] += int(visible_skipped_begin - shadow_skipped_begin);
+-		p_render_data->render_info->info[RS::VIEWPORT_RENDER_INFO_TYPE_VISIBLE][RS::VIEWPORT_RENDER_INFO_SKIPPED_DRAWS_IN_FRAME] += int(skipped_draw_total - visible_skipped_begin);
++		p_render_data->render_info->info[RS::VIEWPORT_RENDER_INFO_TYPE_VISIBLE][RS::VIEWPORT_RENDER_INFO_SKIPPED_DRAWS_IN_FRAME] += int(skipped_draw_total - visible_skipped_begin + shadow_skipped_begin - held_begin);
+ 	}
+ }
+ 
+@@ -2107,6 +2111,11 @@ void RenderForwardMobile::_fill_render_list(RenderListType p_render_list, const
+ 	for (int i = 0; i < (int)p_render_data->instances->size(); i++) {
+ 		GeometryInstanceForwardMobile *inst = static_cast<GeometryInstanceForwardMobile *>((*p_render_data->instances)[i]);
+ 
++		if (inst->held_surfaces > 0) {
++			skipped_draw_total += inst->held_surfaces;
++			RenderingServerDefault::redraw_request();
++		}
++
+ 		Vector3 center = inst->transform.origin;
+ 		if (p_render_data->scene_data->cam_orthogonal) {
+ 			if (inst->use_aabb_center) {
+@@ -2499,7 +2508,7 @@ void RenderForwardMobile::_render_list_template(RenderingDevice::DrawListID p_dr
+ 			if (shader != prev_shader || pipeline_hash != prev_pipeline_hash) {
+ 				RS::PipelineSource pipeline_source = pipeline_key.ubershader ? RS::PIPELINE_SOURCE_DRAW : RS::PIPELINE_SOURCE_SPECIALIZATION;
+ 				bool lookup_pending = false;
+-				pipeline_rd = shader->pipeline_hash_map.get_pipeline(pipeline_key, pipeline_hash, pipeline_key.ubershader && !skip_unready_draws, pipeline_source, pipeline_key.ubershader && !skip_unready_draws, &lookup_pending);
++				pipeline_rd = shader->pipeline_hash_map.get_pipeline(pipeline_key, pipeline_hash, pipeline_key.ubershader && !scene_shader.skip_unready_draws, pipeline_source, pipeline_key.ubershader && !scene_shader.skip_unready_draws, &lookup_pending);
+ 				// A surface whose ubershader failed still draws once its pending specialization lands, so either lookup pending makes the skip count.
+ 				pipeline_pending = pipeline_pending || lookup_pending;
+ 
+@@ -2518,7 +2527,7 @@ void RenderForwardMobile::_render_list_template(RenderingDevice::DrawListID p_dr
+ 			}
+ 		}
+ 
+-		if (!pipeline_valid && pipeline_pending && skip_unready_draws) {
++		if (!pipeline_valid && pipeline_pending && scene_shader.skip_unready_draws) {
+ 			skipped_draw_total++;
+ 			should_request_redraw = true;
+ 		}
+@@ -2900,7 +2909,7 @@ void RenderForwardMobile::_geometry_instance_add_surface_with_material_chain(Geo
+ 	while (material->next_pass.is_valid()) {
+ 		RID next_pass = material->next_pass;
+ 		material = static_cast<SceneShaderForwardMobile::MaterialData *>(material_storage->material_get_data(next_pass, RendererRD::MaterialStorage::SHADER_TYPE_3D));
+-		if (!material || !material->shader_data->is_valid()) {
++		if (_material_held(ginstance, next_pass) || !material || !material->shader_data->is_valid()) {
+ 			break;
+ 		}
+ 		if (ginstance->data->dirty_dependencies) {
+@@ -2910,6 +2919,19 @@ void RenderForwardMobile::_geometry_instance_add_surface_with_material_chain(Geo
+ 	}
+ }
+ 
++// Whether `p_material` is held for its shader's compile, tracked so its update brings the surface back: is_valid would wait for the compile.
++bool RenderForwardMobile::_material_held(GeometryInstanceForwardMobile *ginstance, RID p_material) {
++	RendererRD::MaterialStorage *material_storage = RendererRD::MaterialStorage::get_singleton();
++	if (!material_storage->material_is_held(p_material)) {
++		return false;
++	}
++	if (ginstance->data->dirty_dependencies) {
++		material_storage->material_update_dependency(p_material, &ginstance->data->dependency_tracker);
++	}
++	ginstance->held_surfaces++;
++	return true;
++}
++
+ void RenderForwardMobile::_geometry_instance_add_surface(GeometryInstanceForwardMobile *ginstance, uint32_t p_surface, RID p_material, RID p_mesh) {
+ 	RendererRD::MaterialStorage *material_storage = RendererRD::MaterialStorage::get_singleton();
+ 	RID m_src;
+@@ -2918,6 +2940,10 @@ void RenderForwardMobile::_geometry_instance_add_surface(GeometryInstanceForward
+ 
+ 	SceneShaderForwardMobile::MaterialData *material = nullptr;
+ 
++	if (m_src.is_valid() && _material_held(ginstance, m_src)) {
++		return;
++	}
++
+ 	if (m_src.is_valid()) {
+ 		material = static_cast<SceneShaderForwardMobile::MaterialData *>(material_storage->material_get_data(m_src, RendererRD::MaterialStorage::SHADER_TYPE_3D));
+ 		if (!material || !material->shader_data->is_valid()) {
+@@ -2940,6 +2966,9 @@ void RenderForwardMobile::_geometry_instance_add_surface(GeometryInstanceForward
+ 
+ 	if (ginstance->data->material_overlay.is_valid()) {
+ 		m_src = ginstance->data->material_overlay;
++		if (_material_held(ginstance, m_src)) {
++			return;
++		}
+ 
+ 		material = static_cast<SceneShaderForwardMobile::MaterialData *>(material_storage->material_get_data(m_src, RendererRD::MaterialStorage::SHADER_TYPE_3D));
+ 		if (material && material->shader_data->is_valid()) {
+@@ -2956,6 +2985,7 @@ void RenderForwardMobile::_geometry_instance_update(RenderGeometryInstance *p_ge
+ 	RendererRD::MeshStorage *mesh_storage = RendererRD::MeshStorage::get_singleton();
+ 	RendererRD::ParticlesStorage *particles_storage = RendererRD::ParticlesStorage::get_singleton();
+ 	GeometryInstanceForwardMobile *ginstance = static_cast<GeometryInstanceForwardMobile *>(p_geometry_instance);
++	ginstance->held_surfaces = 0;
+ 
+ 	if (ginstance->data->dirty_dependencies) {
+ 		ginstance->data->dependency_tracker.update_begin();
+@@ -3223,12 +3253,12 @@ static RD::FramebufferFormatID _get_shadow_atlas_framebuffer_format_for_pipeline
+ }
+ 
+ void RenderForwardMobile::_mesh_compile_pipeline_for_surface(SceneShaderForwardMobile::ShaderData *p_shader, void *p_mesh_surface, bool p_instanced_surface, RS::PipelineSource p_source, SceneShaderForwardMobile::ShaderData::PipelineKey &r_pipeline_key, Vector<ShaderPipelinePair> *r_pipeline_pairs) {
+-	RendererRD::MeshStorage *mesh_storage = RendererRD::MeshStorage::get_singleton();
+-	uint64_t input_mask = p_shader->get_vertex_input_mask(r_pipeline_key.version, true);
+-	// The mask lookup above still waits here, off the render thread, for the shader's variants. Draws that skip compile only the ubershaders they meet, at low priority so culling can still use the pool. Speculative keys would occupy those limited workers before the pipelines a view actually needs.
+-	if (skip_unready_draws) {
++	// Draws that skip compile only the ubershaders they meet, at low priority so culling can still use the pool. Speculative keys would occupy those limited workers before the pipelines a view actually needs, and the mask lookup below waits for the shader's compile.
++	if (scene_shader.skip_unready_draws) {
+ 		return;
+ 	}
++	RendererRD::MeshStorage *mesh_storage = RendererRD::MeshStorage::get_singleton();
++	uint64_t input_mask = p_shader->get_vertex_input_mask(r_pipeline_key.version, true);
+ 	bool emulate_point_size = p_shader->uses_point_size && scene_shader.emulate_point_size;
+ 	r_pipeline_key.vertex_format_id = mesh_storage->mesh_surface_get_vertex_format(p_mesh_surface, input_mask, p_instanced_surface, false, emulate_point_size);
+ 	r_pipeline_key.ubershader = true;
+@@ -3503,7 +3533,8 @@ RenderForwardMobile::RenderForwardMobile() {
+ 	global_pipeline_data_required.use_hdr_render_target = root_hdr_render_target;
+ 	global_pipeline_data_required.use_ldr_render_target = !root_hdr_render_target;
+ 
+-	skip_unready_draws = GLOBAL_DEF("rendering/rendering_device/pipeline_compilation/skip_unready_draws", false);
++	scene_shader.skip_unready_draws = GLOBAL_DEF("rendering/rendering_device/pipeline_compilation/skip_unready_draws", false);
++	scene_shader.shader.compile_low_priority = scene_shader.skip_unready_draws;
+ }
+ 
+ RenderForwardMobile::~RenderForwardMobile() {
+--- a/servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.h
++++ b/servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.h
+@@ -553,6 +553,7 @@ protected:
+ 		RendererRD::ForwardID decals[MAX_RDL_CULL];
+ 
+ 		GeometryInstanceSurfaceDataCache *surface_caches = nullptr;
++		uint32_t held_surfaces = 0;
+ 
+ 		// do we use this?
+ 		SelfList<GeometryInstanceForwardMobile> dirty_list_element;
+@@ -688,6 +689,7 @@ public:
+ 	void _update_global_pipeline_data_requirements_from_light_storage();
+ 	void _geometry_instance_add_surface_with_material(GeometryInstanceForwardMobile *ginstance, uint32_t p_surface, SceneShaderForwardMobile::MaterialData *p_material, uint32_t p_material_id, uint32_t p_shader_id, RID p_mesh);
+ 	void _geometry_instance_add_surface_with_material_chain(GeometryInstanceForwardMobile *ginstance, uint32_t p_surface, SceneShaderForwardMobile::MaterialData *p_material, RID p_mat_src, RID p_mesh);
++	bool _material_held(GeometryInstanceForwardMobile *ginstance, RID p_material);
+ 	void _geometry_instance_add_surface(GeometryInstanceForwardMobile *ginstance, uint32_t p_surface, RID p_material, RID p_mesh);
+ 	void _geometry_instance_update(RenderGeometryInstance *p_geometry_instance);
+ 	void _mesh_compile_pipeline_for_surface(SceneShaderForwardMobile::ShaderData *p_shader, void *p_mesh_surface, bool p_instanced_surface, RS::PipelineSource p_source, SceneShaderForwardMobile::ShaderData::PipelineKey &r_pipeline_key, Vector<ShaderPipelinePair> *r_pipeline_pairs = nullptr);
+@@ -722,8 +724,6 @@ public:
+ 	virtual void update() override;
+ 
+ private:
+-	// Drawing nothing for a surface whose ubershader is still compiling keeps the frame on time; the surface appears once it lands.
+-	bool skip_unready_draws = false;
+ 	// Monotonic, render thread only; _render_scene attributes the per-pass difference to the viewport's render info.
+ 	uint64_t skipped_draw_total = 0;
+ 
+--- a/servers/rendering/renderer_rd/forward_mobile/scene_shader_forward_mobile.cpp
++++ b/servers/rendering/renderer_rd/forward_mobile/scene_shader_forward_mobile.cpp
+@@ -507,6 +507,14 @@ bool SceneShaderForwardMobile::ShaderData::is_valid() const {
+ 	}
+ }
+ 
++bool SceneShaderForwardMobile::ShaderData::is_compiling() const {
++	if (!SceneShaderForwardMobile::singleton->skip_unready_draws || version.is_null()) {
++		return false;
++	}
++	MutexLock lock(SceneShaderForwardMobile::singleton_mutex);
++	return SceneShaderForwardMobile::singleton->shader.version_is_compiling(version);
++}
++
+ SceneShaderForwardMobile::ShaderData::ShaderData() :
+ 		shader_list_element(this) {
+ 	pipeline_hash_map.set_creation_object_and_function(this, &ShaderData::_create_pipeline);
+@@ -548,6 +556,10 @@ bool SceneShaderForwardMobile::MaterialData::update_parameters(const HashMap<Str
+ 	}
+ }
+ 
++bool SceneShaderForwardMobile::MaterialData::is_compiling() const {
++	return shader_data->is_compiling();
++}
++
+ SceneShaderForwardMobile::MaterialData::~MaterialData() {
+ 	free_parameters_uniform_set(uniform_set);
+ }
+--- a/servers/rendering/renderer_rd/forward_mobile/scene_shader_forward_mobile.h
++++ b/servers/rendering/renderer_rd/forward_mobile/scene_shader_forward_mobile.h
+@@ -311,6 +311,7 @@ public:
+ 		RID get_shader_variant(ShaderVersion p_shader_version, bool p_ubershader) const;
+ 		uint64_t get_vertex_input_mask(ShaderVersion p_shader_version, bool p_ubershader);
+ 		bool is_valid() const;
++		bool is_compiling() const;
+ 
+ 		SelfList<ShaderData> shader_list_element;
+ 
+@@ -333,6 +334,7 @@ public:
+ 		virtual void set_render_priority(int p_priority);
+ 		virtual void set_next_pass(RID p_pass);
+ 		virtual bool update_parameters(const HashMap<StringName, Variant> &p_parameters, bool p_uniform_dirty, bool p_textures_dirty);
++		virtual bool is_compiling() const;
+ 		virtual ~MaterialData();
+ 	};
+ 
+@@ -347,6 +349,8 @@ public:
+ 	ShaderCompiler compiler;
+ 	bool use_fp16 = false;
+ 	bool emulate_point_size = false;
++	// Drawing nothing for a surface whose shader or ubershader pipeline is still compiling keeps the frame on time; the surface appears once it lands.
++	bool skip_unready_draws = false;
+ 
+ 	RID default_shader;
+ 	RID default_material;
+--- a/servers/rendering/renderer_rd/shader_rd.cpp
++++ b/servers/rendering/renderer_rd/shader_rd.cpp
+@@ -552,7 +552,7 @@ void ShaderRD::_compile_version_start(Version *p_version, int p_group) {
+ 	compile_data.version = p_version;
+ 	compile_data.group = p_group;
+ 
+-	WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_template_group_task(this, &ShaderRD::_compile_variant, compile_data, group_to_variant_map[p_group].size(), -1, true, SNAME("ShaderCompilation"));
++	WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_template_group_task(this, &ShaderRD::_compile_variant, compile_data, group_to_variant_map[p_group].size(), -1, !compile_low_priority, SNAME("ShaderCompilation"));
+ 	p_version->group_compilation_tasks.write[p_group] = group_task;
+ }
+ 
+@@ -704,6 +704,44 @@ bool ShaderRD::version_is_valid(RID p_version) {
+ 	return version->valid;
+ }
+ 
++bool ShaderRD::version_is_compiling(RID p_version) {
++	Version *version = version_owner.get_or_null(p_version);
++	ERR_FAIL_NULL_V(version, false);
++
++	MutexLock lock(*version->mutex);
++
++	if (version->dirty) {
++		_initialize_version(version);
++		for (int i = 0; i < group_enabled.size(); i++) {
++			if (!group_enabled[i]) {
++				_allocate_placeholders(version, i);
++				continue;
++			}
++			_compile_version_start(version, i);
++		}
++	}
++
++	return _is_compiling(version);
++}
++
++bool ShaderRD::_is_compiling(const Version *p_version) const {
++	for (WorkerThreadPool::GroupID task : p_version->group_compilation_tasks) {
++		if (task != 0 && !WorkerThreadPool::get_singleton()->is_group_task_completed(task)) {
++			return true;
++		}
++	}
++	return false;
++}
++
++void ShaderRD::_free_version(RID p_version, Version *p_data) {
++	p_data->mutex->lock();
++	_clear_version(p_data);
++	Mutex *mutex = p_data->mutex;
++	version_owner.free(p_version);
++	mutex->unlock();
++	memdelete(mutex);
++}
++
+ bool ShaderRD::version_free(RID p_version) {
+ 	if (version_owner.owns(p_version)) {
+ 		{
+@@ -717,11 +755,22 @@ bool ShaderRD::version_free(RID p_version) {
+ 			shader_versions_embedded_set.erase({ this, p_version });
+ 		}
+ 
+-		version->mutex->lock();
+-		_clear_version(version);
+-		version_owner.free(p_version);
+-		version->mutex->unlock();
+-		memdelete(version->mutex);
++		// A worker still writes to a compiling version, so it goes at a later free: waiting here would stall the frame.
++		MutexLock lock(versions_mutex);
++		for (uint32_t i = 0; i < versions_freed_compiling.size();) {
++			Version *freed = version_owner.get_or_null(versions_freed_compiling[i]);
++			if (_is_compiling(freed)) {
++				i++;
++			} else {
++				_free_version(versions_freed_compiling[i], freed);
++				versions_freed_compiling.remove_at_unordered(i);
++			}
++		}
++		if (compile_low_priority && _is_compiling(version)) {
++			versions_freed_compiling.push_back(p_version);
++		} else {
++			_free_version(p_version, version);
++		}
+ 	} else {
+ 		return false;
+ 	}
+@@ -1051,6 +1100,11 @@ bool ShaderRD::shader_cache_save_compressed_zstd = true;
+ bool ShaderRD::shader_cache_save_debug = true;
+ 
+ ShaderRD::~ShaderRD() {
++	compile_low_priority = false; // Frees below wait: no later one comes.
++	for (const RID &version_rid : versions_freed_compiling) {
++		_free_version(version_rid, version_owner.get_or_null(version_rid));
++	}
++	versions_freed_compiling.clear();
+ 	LocalVector<RID> remaining = version_owner.get_owned_list();
+ 	if (remaining.size()) {
+ 		ERR_PRINT(itos(remaining.size()) + " shaders of type " + name + " were never freed");
+--- a/servers/rendering/renderer_rd/shader_rd.h
++++ b/servers/rendering/renderer_rd/shader_rd.h
+@@ -100,10 +100,13 @@ private:
+ 	void _compile_version_end(Version *p_version, int p_group);
+ 	void _compile_ensure_finished(Version *p_version);
+ 	void _allocate_placeholders(Version *p_version, int p_group);
++	bool _is_compiling(const Version *p_version) const;
++	void _free_version(RID p_version, Version *p_data);
+ 
+ 	RID_Owner<Version, true> version_owner;
+ 	Mutex versions_mutex;
+ 	HashMap<RID, Mutex *> version_mutexes;
++	LocalVector<RID> versions_freed_compiling;
+ 
+ 	struct StageTemplate {
+ 		struct Chunk {
+@@ -171,6 +174,9 @@ protected:
+ 	void setup(const char *p_vertex_code, const char *p_fragment_code, const char *p_compute_code, const char *p_name);
+ 
+ public:
++	// For draws that are skipped until their shader compiles: high-priority compiles take every worker, and a frame waits for workers to cull it.
++	bool compile_low_priority = false;
++
+ 	RID version_create(bool p_embedded = true);
+ 
+ 	void version_set_code(RID p_version, const HashMap<String, String> &p_code, const String &p_uniforms, const String &p_vertex_globals, const String &p_fragment_globals, const Vector<String> &p_custom_defines);
+@@ -209,6 +215,7 @@ public:
+ 	}
+ 
+ 	bool version_is_valid(RID p_version);
++	bool version_is_compiling(RID p_version);
+ 
+ 	bool version_free(RID p_version);
+ 
+--- a/servers/rendering/renderer_rd/storage_rd/material_storage.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/material_storage.cpp
+@@ -2232,21 +2232,39 @@ void MaterialStorage::_update_queued_materials() {
+ 		}
+ 	}
+ 
++	LocalVector<Material *> held;
+ 	while (SelfList<Material> *E = copy.first()) {
+ 		Material *material = E->self();
+ 		copy.remove(E);
+ 		bool uniforms_changed = false;
+ 
++		// Its uniform set needs the compiled shader.
++		if (material->data && material->data->is_compiling()) {
++			held.push_back(material);
++			continue;
++		}
+ 		if (material->data) {
+ 			uniforms_changed = material->data->update_parameters(material->params, material->uniform_dirty, material->texture_dirty);
+ 		}
+ 		material->texture_dirty = false;
+ 		material->uniform_dirty = false;
+ 
+-		if (uniforms_changed) {
++		// A geometry instance skipped the surfaces of a held material until told.
++		if (uniforms_changed || material->held) {
+ 			//some implementations such as 3D renderer cache the material uniform set, so update is required
+ 			material->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_MATERIAL);
+ 		}
++		material->held = false;
++	}
++
++	if (!held.is_empty()) {
++		MutexLock lock(material_update_list_mutex);
++		for (Material *material : held) {
++			material->held = true;
++			if (!material->update_element.in_list()) {
++				material_update_list.add(&material->update_element);
++			}
++		}
+ 	}
+ }
+ 
+@@ -2276,6 +2294,11 @@ void MaterialStorage::material_free(RID p_rid) {
+ 	material_set_shader(p_rid, RID()); //clean up shader
+ 	material->dependency.deleted_notify(p_rid);
+ 
++	{
++		// Loader threads add to the list, which a held material stays in for its shader's whole compile.
++		MutexLock lock(material_update_list_mutex);
++		material->update_element.remove_from_list();
++	}
+ 	material_owner.free(p_rid);
+ }
+ 
+--- a/servers/rendering/renderer_rd/storage_rd/material_storage.h
++++ b/servers/rendering/renderer_rd/storage_rd/material_storage.h
+@@ -97,6 +97,7 @@ public:
+ 		virtual void set_render_priority(int p_priority) = 0;
+ 		virtual void set_next_pass(RID p_pass) = 0;
+ 		virtual bool update_parameters(const HashMap<StringName, Variant> &p_parameters, bool p_uniform_dirty, bool p_textures_dirty) = 0;
++		virtual bool is_compiling() const { return false; }
+ 		virtual ~MaterialData();
+ 
+ 		//to be used internally by update_parameters, in the most common configuration of material parameters
+@@ -245,6 +246,7 @@ private:
+ 		uint32_t shader_id = 0;
+ 		bool uniform_dirty = false;
+ 		bool texture_dirty = false;
++		bool held = false; // Its update waits for its shader's compile.
+ 		HashMap<StringName, Variant> params;
+ 		int32_t priority = 0;
+ 		RID next_pass;
+@@ -460,6 +462,11 @@ public:
+ 	void material_set_data_request_function(ShaderType p_shader_type, MaterialDataRequestFunction p_function);
+ 	MaterialDataRequestFunction material_get_data_request_function(ShaderType p_shader_type);
+ 
++	_FORCE_INLINE_ bool material_is_held(RID p_material) {
++		Material *material = material_owner.get_or_null(p_material);
++		return material && material->held;
++	}
++
+ 	_FORCE_INLINE_ uint32_t material_get_shader_id(RID p_material) {
+ 		Material *material = material_owner.get_or_null(p_material);
+ 		return material->shader_id;
+--- a/core/object/worker_thread_pool.cpp
++++ b/core/object/worker_thread_pool.cpp
+@@ -586,12 +586,18 @@
+ 		case RUNLEVEL_NORMAL: {
+ 		} break;
+ 		case RUNLEVEL_PRE_EXIT_LANGUAGES: {
+-			if (!p_thread_data->pre_exited_languages) {
+-				if (!task_queue.first() && !low_priority_task_queue.first()) {
++			if (!task_queue.first() && !low_priority_task_queue.first()) {
++				if (!p_thread_data->pre_exited_languages) {
+ 					p_thread_data->pre_exited_languages = true;
+ 					runlevel_data.pre_exit_languages.num_idle_threads++;
+ 					control_cond_var.notify_all();
+ 				}
++				// One that looked while low-priority tasks were queued sleeps uncounted, and nothing else wakes it.
++				for (ThreadData &thread : threads) {
++					if (!thread.pre_exited_languages) {
++						thread.cond_var.notify_one();
++					}
++				}
+ 			}
+ 		} break;
+ 		case RUNLEVEL_EXIT_LANGUAGES: {

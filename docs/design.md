@@ -522,8 +522,8 @@ density, and no build the player can make may bring the frame rate down.
 - Each run records its phases under `perf/HEADSET/SCENE/`, named by the build measured; `scripts/trend.py` prints the
   latest run of each beside the median of the three before and the best, marking a rise of a quarter and 2 ms; on a
   named scene a GPU-time rise fails it, and bench.sh runs it on the scene it recorded.
-- A second that left draws out because their pipelines were still compiling drew less than its scene, so it leaves its
-  phase's GPU time; a phase with no other second is recorded as drawn incomplete, gets no budget verdict and is
+- A second that left draws out because their shaders or pipelines were still compiling drew less than its scene, so it
+  leaves its phase's GPU time; a phase with no other second is recorded as drawn incomplete, gets no budget verdict and is
   neither a trend's base nor a side of a pair. After a cold start (a cleared or uninstalled app, as `quest-install.sh`
   does to install an older build) a Quest 2 left 29 meadow draws out for half a minute after the session began, at
   3.7 to 6.1 ms of GPU against 8.3 drawn whole, so an A/B whose arm was installed over a newer build measured that arm
@@ -531,13 +531,15 @@ density, and no build the player can make may bring the frame rate down.
 - Nothing the player does waits on a build or a compile. Every Vulkan export ships its shaders baked (`shader_baker`,
   run by `scripts/export.sh` in an editor with a RenderingDevice): a Quest 2 with its data cleared sat 52 s on its
   first frame, 34 s baked. The baker compiles only shaders it meets in exported materials, and the game makes its
-  materials in code, so `game/shaders.tres` holds one of each kind a booted game makes, every `.gdshader` among them,
-  and the avatar materials of each glTF culling and transparency, whole with and without normal maps and emission and
-  plain (`AvatarImport.plain`), under each texture filter `RenderState.texture_filter` gives (`scripts/shaders.sh` rewrites it; `tests/test_shaders.gd` fails
-  when it falls behind): with it a cleared Quest 2
-  reaches its first scripted step in 17.6 to 20.0 s rather than 31.2 to 33.2 s. What a cleared headset still compiles is its driver's pipelines, which no export can ship:
-  the first easel 11 s, the first house 7 s, once per install; an update keeps them. The style wheel's miniatures are
-  built on a thread of their own (`ToolModels`) and the rest of the warm-ups run from one list, `Warmup`.
+  materials in code, so `game/shaders.tres` holds one of each kind a booted game makes, every `.gdshader` among them
+  (`scripts/shaders.sh` rewrites it; `tests/test_shaders.gd` fails when it falls behind): with it a cleared Quest 2
+  reaches its first scripted step in 17.6 to 20.0 s rather than 31.2 to 33.2 s. What a cleared headset still
+  compiles is its driver's pipelines, which no export can ship (the first easel 11 s, the first house 7 s), and the
+  shaders of avatars' materials, once per install; an update keeps the pipelines. The style wheel's miniatures are
+  built on a thread of their own (`ToolModels`) and the rest of the warm-ups run from one list, `Warmup`. An avatar's
+  materials vary past any list, so their shaders compile on the few workers Godot leaves to low-priority tasks (on every
+  worker, the frame waited for one to cull with), and `scripts/engine.patch` leaves a surface out, counted as a skipped
+  draw, until its shader is compiled.
   `demo/first-use.json` plays each tool's first use, and `CAIRNFOLD_COLD=1 scripts/bench.sh` clears the game's data
   first, its saves kept.
 

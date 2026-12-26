@@ -288,8 +288,8 @@ func watch(a: Avatar) -> void:
 		_watched_under = [step(), map.on]
 
 
-## Whether the frame of `viewport` drew all it was given: a draw whose pipeline is still compiling is skipped, and a
-## frame that skipped one reads the GPU time of what it did not draw.
+## Whether the frame of `viewport` drew all it was given: a draw whose shader or pipeline is still compiling is
+## skipped, and a frame that skipped one reads the GPU time of what it did not draw.
 static func nothing_skipped(viewport: RID) -> bool:
 	var skipped := RenderingServer.VIEWPORT_RENDER_INFO_SKIPPED_DRAWS_IN_FRAME
 	return RenderingServer.viewport_get_render_info(viewport, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, skipped) == 0 and RenderingServer.viewport_get_render_info(viewport, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, skipped) == 0
