@@ -21,10 +21,10 @@ const RESTART_S := 1.0
 ## What a read holds at its peak for each byte or count its header gives (`needs`), fitted over the reference corpus as
 ## scripts/read_peaks.py measures it (docs/multiplayer.md, "Limits").
 const READ_BASE := 170 << 20
-const READ_PER_BYTE := 3.0
+const READ_PER_BYTE := 2.0
 const READ_PER_JSON_BYTE := 42.0
-const READ_PER_TEXTURE_BYTE := 2.65
-const READ_PER_WIDEST_PIXEL := 27.0
+const READ_PER_TEXTURE_BYTE := 1.5
+const READ_PER_WIDEST_PIXEL := 16.0
 const READ_PER_VERTEX := 150.0
 const READ_PER_BLENDED_VERTEX := 40.0
 ## What a read leaves available.
@@ -600,7 +600,7 @@ static func _look_of(bytes: PackedByteArray, hold: Callable, budget: int) -> Wor
 		return decoded[0] <= images.size() and size == images[decoded[0] - 1]
 	var state := AvatarImport.state(fits, func(img: Image) -> void: scale_down(img, shrink))
 	trace_import("pack")
-	var packed := AvatarScene.pack(model, state)
+	var packed := AvatarImport.pack(model, state)
 	var why: String = packed.get("error", AvatarImport.refused(state))
 	if why != "":
 		print("avatar: refused: " + why)
@@ -608,7 +608,7 @@ static func _look_of(bytes: PackedByteArray, hold: Callable, budget: int) -> Wor
 	var look := Worn.new()
 	look.packed = packed
 	look.texture_bytes = held / (shrink * shrink)
-	look.colour = AvatarImport.colour(state)
+	look.colour = state.get_additional_data(&"avatar_colour")
 	var json: Dictionary = packed.json
 	var hips: Variant = json.get("humanoid", {}).get("bones", {}).get("Hips")
 	var skeleton: NodePath = packed.skeletons[int(hips.node)] if hips is Dictionary else NodePath()

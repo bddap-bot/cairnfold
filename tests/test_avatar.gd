@@ -169,7 +169,7 @@ func _images_are_measured_before_decoding() -> void:
 
 
 func _read_limits_follow_memory() -> void:
-	check(Avatar.max_bytes(0) == Avatar.FLOOR_BYTES and Avatar.max_bytes(900 << 20) == Avatar.FLOOR_BYTES, "a device with little memory reads at the floor")
+	check(Avatar.max_bytes(0) == Avatar.FLOOR_BYTES and Avatar.max_bytes(800 << 20) == Avatar.FLOOR_BYTES, "a device with little memory reads at the floor")
 	var longest_read := Avatar.max_bytes(8 << 30)
 	var longest := AvatarImport.Header.new(PackedByteArray())
 	longest.file_bytes = longest_read
@@ -332,10 +332,11 @@ func _textures_share_the_texel_limit() -> void:
 
 ## A texture budget shrinks the images a read decodes, and the scene draws those, not the file's, mipmapped.
 func _textures_draw_at_their_shrink() -> void:
-	var model: AvatarModel = AvatarModel.read(FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm")))
-	var sizes := AvatarImport.header(model.glb()).images
+	var bytes := FileAccess.get_file_as_bytes(avatar_file("crimsom-1.0.vrm"))
+	var model: AvatarModel = AvatarModel.read(bytes)
+	var sizes := AvatarImport.header(bytes).images
 	var state := AvatarImport.state(func(_s: Vector2i) -> bool: return true, func(img: Image) -> void: Avatar.scale_down(img, 4))
-	var packed := Avatar.AvatarScene.pack(model, state)
+	var packed := AvatarImport.pack(model, state)
 	var drawn: Array = (packed.textures as Array).map(func(t: Texture2D) -> Vector2i: return Vector2i(t.get_size()) if t else Vector2i.ZERO)
 	var shrunk := sizes.map(func(s: Vector2i) -> Vector2i: return Vector2i(maxi(1, s.x / 4), maxi(1, s.y / 4)))
 	check(not drawn.is_empty() and drawn.all(func(d: Vector2i) -> bool: return d in shrunk), "textures shrunk four times draw at a quarter of their file's size: %s of %s" % [drawn.slice(0, 3), sizes.slice(0, 3)])
@@ -364,11 +365,11 @@ func _images_godot_would_decode_are_measured() -> void:
 	var webp: PackedByteArray = labelled.call(square.save_webp_to_buffer(true), "image/webp", "EXT_texture_webp")
 	var measured := [0]
 	var state := AvatarImport.state(func(_s: Vector2i) -> bool: measured[0] += 1; return true, func(img: Image) -> void: Avatar.scale_down(img, 4))
-	var packed := Avatar.AvatarScene.pack(AvatarModel.read(webp), state)
+	var packed := AvatarImport.pack(AvatarModel.read(webp), state)
 	var drawn: Array = packed.get("textures", [])
 	check(measured[0] == 3 and not drawn.is_empty() and drawn.all(func(t: Texture2D) -> bool: return t is ImageTexture and Vector2i(t.get_size()) == Vector2i(16, 16) and t.get_image().has_mipmaps()), "WebP images are measured, shrunk and mipmapped: %d measured, %s" % [measured[0], drawn.map(func(t: Texture2D) -> Vector2: return t.get_size() if t else Vector2.ZERO)])
 	var none := AvatarImport.state(func(_s: Vector2i) -> bool: return false, func(_img: Image) -> void: pass)
-	Avatar.AvatarScene.pack(AvatarModel.read(webp), none)
+	AvatarImport.pack(AvatarModel.read(webp), none)
 	check(AvatarImport.refused(none).begins_with("image 0"), "a WebP image past what the reader admits is refused: %s" % AvatarImport.refused(none))
 	var ktx2: PackedByteArray = labelled.call(Marshalls.base64_to_raw(KTX2), "image/ktx2", "KHR_texture_basisu")
 	check(Avatar.read(ktx2) == null, "a KTX2 image, which the reader measures no size of, is refused")

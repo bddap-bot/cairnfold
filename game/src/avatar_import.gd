@@ -16,14 +16,12 @@ static var _registered := false
 static var _lock := Mutex.new()
 
 
-## A state for AvatarScene.pack: `fits` answers an image's undecoded size, `image` may change each decoded one.
+## A state for `pack`: `fits` answers an image's undecoded size, `image` may change each decoded one.
 static func state(fits: Callable, image: Callable) -> GLTFState:
 	_lock.lock()
 	if not _registered:
-		# Ahead of Godot's own: skins compact before their meshes are converted, and images are measured before any
-		# decoder of Godot's fills one.
+		# Skins compact before their meshes are converted.
 		GLTFDocument.register_gltf_document_extension(AvatarImport.new(), true)
-		GLTFDocument.register_gltf_document_extension(Images.new(), true)
 		_registered = true
 	_lock.unlock()
 	var s := GLTFState.new()
@@ -32,6 +30,7 @@ static func state(fits: Callable, image: Callable) -> GLTFState:
 	s.set_additional_data(&"avatar_refused", "")
 	s.set_additional_data(&"avatar_image_at", 0)
 	s.set_additional_data(&"avatar_means", [])
+	s.set_additional_data(&"avatar_colour", Color.WHITE)
 	s.handle_binary_image = GLTFState.HANDLE_BINARY_EMBED_AS_UNCOMPRESSED
 	s.create_animations = false
 	return s
@@ -42,40 +41,30 @@ static func refused(s: GLTFState) -> String:
 	return s.get_additional_data(&"avatar_refused")
 
 
-## The images, ahead of Godot's decoders, so `fits` refuses an image from its header undecoded. Each one filled goes
-## where AvatarScene's image keeper puts the images it builds textures from, which this may run ahead of. Means are
-## taken here: reading a texture back from a worker thread waits on the main thread, forever if the game quits
-## mid-read.
-class Images extends GLTFDocumentExtension:
-	func _parse_image_data(s: GLTFState, data: PackedByteArray, _mime: String, out: Image) -> Error:
-		var fits: Variant = s.get_additional_data(&"avatar_fits")
-		if not (fits is Callable and fits.is_valid()):
-			return OK
-		var kept: Variant = s.get_meta(Avatar.AvatarScene.KEPT, null)
-		if kept is Array and not out in kept:
-			(kept as Array).append(out)
-		if s.get_additional_data(&"avatar_refused") != "":
-			out.set_data(1, 1, false, Image.FORMAT_L8, PackedByteArray([0]))
-			return OK
-		var at: int = s.get_additional_data(&"avatar_image_at")
-		s.set_additional_data(&"avatar_image_at", at + 1)
-		var size := AvatarImport.image_size(data)
-		var fit: bool = size.x > 0 and size.y > 0 and fits.call(size)
-		if fit:
-			Avatar.trace_import("decode")
-			if data[0] == AvatarImport.PNG[0]:
-				out.load_png_from_buffer(data)
-			elif data[0] == 0xFF:
-				out.load_jpg_from_buffer(data)
-			else:
-				out.load_webp_from_buffer(data)
-		if out.is_empty():
-			s.set_additional_data(&"avatar_refused", "image %d (%d bytes) %s" % [at, data.size(), "at %s is not the size its file measured" % size if size.x > 0 and size.y > 0 and not fit else "does not decode" if fit else "has no size this reads"])
-			out.set_data(1, 1, false, Image.FORMAT_L8, PackedByteArray([0]))
-			return OK
-		(s.get_additional_data(&"avatar_image") as Callable).call(out)
-		(s.get_additional_data(&"avatar_means") as Array).append(AvatarImport._mean(out))
-		return OK
+static func pack(model: AvatarModel, s: GLTFState) -> Dictionary:
+	return Avatar.AvatarScene.pack(model, s, decoded.bind(s))
+
+
+## `fits` refuses an image from its header, undecoded; a refused one draws as one texel. Means are taken here: reading a
+## texture back from a worker thread waits on the main thread, forever if the game quits mid-read.
+static func decoded(data: PackedByteArray, s: GLTFState) -> Image:
+	var nothing := Image.create_from_data(1, 1, false, Image.FORMAT_L8, PackedByteArray([0]))
+	if refused(s) != "":
+		return nothing
+	var at: int = s.get_additional_data(&"avatar_image_at")
+	s.set_additional_data(&"avatar_image_at", at + 1)
+	var size := image_size(data)
+	var measured := size.x > 0 and size.y > 0
+	var fit: bool = measured and (s.get_additional_data(&"avatar_fits") as Callable).call(size)
+	if fit:
+		Avatar.trace_import("decode")
+	var out: Image = Avatar.AvatarScene.decoded(data) if fit else Image.new()
+	if out.is_empty():
+		s.set_additional_data(&"avatar_refused", "image %d (%d bytes) %s" % [at, data.size(), "does not decode" if fit else "at %s is not the size its file measured" % size if measured else "has no size this reads"])
+		return nothing
+	(s.get_additional_data(&"avatar_image") as Callable).call(out)
+	(s.get_additional_data(&"avatar_means") as Array).append(_mean(out))
+	return out
 
 
 func _import_post_parse(s: GLTFState) -> Error:
@@ -91,6 +80,7 @@ func _import_post_parse(s: GLTFState) -> Error:
 	for m in s.get_materials():
 		if m is BaseMaterial3D:
 			_in_garden(m)
+	s.set_additional_data(&"avatar_colour", colour(s))
 	return OK
 
 
