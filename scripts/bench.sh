@@ -352,7 +352,7 @@ scene=$(basename "$source" .json)
 record=$here/../perf/$rig/$scene/$(date -u +%Y%m%dT%H%M%SZ)-${build:0:7}.json
 failed=
 PYTHONPATH=$here python3 - "$out" "$device" "$record" "$players" <<'PY' || failed=1
-import bisect, json, os, re, sys
+import bisect, hashlib, json, os, re, sys
 from past_budget import past_budget
 out, device, record, players = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
 hashes = os.path.join(out, "corpus.sha256")
@@ -370,7 +370,15 @@ for name in ["logcat.txt", "godot.log"]:
                     at = at[at.index("at:"):].strip() if "at:" in at else ""
                     sys.exit(f"bench: {line[line.index('SHADER ERROR'):].strip()} {at}; see {name}")
 d = json.load(open(os.path.join(out, "metrics.json")))
-labels = {s["name"]: s for s in json.load(open(os.path.join(out, "stress.json"))) if s.get("op") == "label"}
+script = json.load(open(os.path.join(out, "stress.json")))
+labels = {s["name"]: s for s in script if s.get("op") == "label"}
+# A phase draws what every step before it left standing: moving the stress scene's trees from before its village to beside
+# it tripled the village's GPU time on an unchanged game.
+played, scenes, at = hashlib.sha256(), {}, None
+for step in script:
+    at = step["name"] if step.get("op") == "label" else at
+    played.update(json.dumps(step, sort_keys=True).encode())
+    scenes[step.get("label", "held" if step.get("op") == "held_cost" else at)] = played.hexdigest()[:12]
 budget = d["info"]["budget"]
 phases = {}
 ARRIVING = next((name for name, step in labels.items() if step.get("arriving")), None)
@@ -506,6 +514,7 @@ for name, secs in phases.items():
     fullest = max(phases[name], key=lambda s: s.get("fill", 0.0))
     fill = fullest.get("fill", 0.0)
     summary[name]["fill"] = fill
+    summary[name]["scene"] = scenes.get(name) or scenes.get(name.split("/")[0], played.hexdigest()[:12])
     if "charges" in fullest:
         summary[name]["charges_ms"] = fullest["charges"]
     mains = [s["main_ms"] for s in secs if s.get("main_ms") and all(s["main_ms"].values())]

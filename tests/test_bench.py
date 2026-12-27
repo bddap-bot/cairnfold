@@ -476,6 +476,43 @@ class Trend(unittest.TestCase):
                 self.record(out, "20261023T000000Z-bbbbbbb.json", {"a": latest})
                 self.assertEqual(trend.report("rig", "scene", out), risen)
 
+    def test_a_scene_edited_before_a_phase_is_named_beside_its_rise(self):
+        """A phase draws what every step before it left standing."""
+        grove = lambda at: json.dumps([
+            {"op": "held_cost", "seconds": 6}, {"op": "label", "name": "meadow"}, {"op": "wait", "seconds": 6}, {"op": "label", "name": "-"},
+            {"op": "fill_flora", "at": at}, {"op": "label", "name": "village"}, {"op": "wait", "seconds": 6},
+            {"op": "label", "name": "-"}, {"op": "expression", "label": "expressions/open", "seconds": 6}])
+        second = {"p50": 13.89, "p99": 13.89, "late": 0, "draws": 100, "prims": 1000}
+        phases = []
+        for at in ([0, 0], [48, -12]):
+            with tempfile.TemporaryDirectory(dir=".") as folder:
+                out = Path(folder)
+                names = ("held/walls", "meadow", "village", "expressions/open")
+                result = bench(out, "desktop", 11.111, [{"label": name, **second} for name in names], grove(at))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                phases.append(json.loads((out / "record.json").read_text())["phases"])
+        self.assertEqual([p for p in names if phases[0][p]["scene"] != phases[1][p]["scene"]], ["village", "expressions/open"])
+        cost = lambda scene, ms: {"p50": ms, "gpu_ms": ms, "step": 5, "pinned": True, **scene}
+        kept, moved = ({"scene": p["village"]["scene"]} for p in phases)
+        unknown = " rose, over runs not known to play this scene"
+        for before, latest, said in (([(moved, 10.0)] * 2, moved, " rose"), ([(kept, 10.0)] * 2, moved, unknown),
+                                     ([({}, 10.0)] * 2, {}, unknown), ([(kept, 10.0)] * 3 + [(moved, 50.0)], moved, unknown),
+                                     ([(kept, 10.0)] * 3 + [(moved, 48.0)] * 2, moved, ""),
+                                     ([(moved, 10.0)] * 2 + [(kept, 50.0)] * 3, moved, " rose")):
+            with self.subTest(before=before, latest=latest), tempfile.TemporaryDirectory(dir=".") as folder:
+                out = Path(folder)
+                for day, (scene, ms) in enumerate(before, 1):
+                    self.record(out, f"2026102{day}T000000Z-aaaaaaa.json", {"village": cost(scene, ms)})
+                self.record(out, "20261029T000000Z-bbbbbbb.json", {"village": cost(latest, 50.0)})
+                with contextlib.redirect_stdout(io.StringIO()) as printed:
+                    self.assertEqual(trend.report("rig", "scene", out), ["village"] if said else [])
+                self.assertRegex(printed.getvalue().splitlines()[-1], rf"\d{said}$")
+        for before, found, said in ((kept, ([], [("village", "reached by different scenes")]), "refused"), (moved, (["village"], []), "slower"),
+                                    ({}, (["village"], []), "slower, the scene of one unknown")):
+            with self.subTest(pair=before), contextlib.redirect_stdout(io.StringIO()) as printed:
+                self.assertEqual(trend.pair({"phases": {"village": cost(before, 10.0)}}, {"phases": {"village": cost(moved, 50.0)}}), found)
+                self.assertTrue(printed.getvalue().splitlines()[-1].endswith(" " + said), printed.getvalue())
+
     def test_a_governed_pair_is_refused(self):
         """The Frame tour gov-tip5, whose governor fell to the bottom step at r20/ground, against gov-main at steps 7 to
         10: from r20/ground on every phase read faster by its median alone, and r20/ground hid a second at half rate."""

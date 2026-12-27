@@ -1646,6 +1646,28 @@ map, so nothing changes on the Steam Frame. Played governed, the timber village 
 always on, and 22 ms with `Quality.Map`. The same village with the tall trees in view held 72 Hz with the map on, 8.5
 ms. A trial of the map off over that view saved nothing, so the map went back on.
 
+What stands before a build decides its cost from the air. The stress scene's planted trees stood around its centre
+until a6da621f, their crowns hiding the whole village from its aerial eye, and stand beside it since. One Quest 2,
+governed, the builds and scenes interleaved, GPU ms a frame
+([record](../perf/quest-2/foveation-map/stress-trees.json)):
+
+| Phase | Build | Trees in view | Trees beside |
+| --- | --- | --- | --- |
+| `village/aerial` | e31c875 | 9.8, 9.9 | 30.9, 30.7 |
+| | 1ea4b59 | 10.4, 10.2 | 42.4, 48.1, 46.3, 37.1 |
+| | 7edd57d | 13.0, 13.2 | 14.6, 15.1, 14.8, 14.6 |
+| `r15/aerial` | e31c875 | 7.1, 7.0 | 14.7, 14.4 |
+| | 1ea4b59 | 7.2, 7.1 | 16.6, 16.0, 16.4, 16.1 |
+| | 7edd57d | 8.3, 8.4 | 9.9, 10.2, 10.1, 10.1 |
+
+With the trees beside, the trials of `Quality.Map`, by the runs' logs, read the first two builds' village at 125 to
+148 ms with the map on and 32 to 56 with it off, so a phase's median is one or the other by when the trial falls;
+7edd57d's trials read 15 to 19 ms either way. Each phase of a bench record carries a digest of the steps that led to it
+(`scene`), and `scripts/trend.py` compares a phase with runs of the same.
+
+A garden as the game ships it, the shelf's cottage, tower and hamlet, holds the line from the air and standing:
+`demo/starts.json` reads 7.2 to 9.2 ms over nine views, twice.
+
 None of the meadow's plants cut out by alpha (`grass`, `flower`, `leaf` and `plant` shaders write no `ALPHA` and do
 not discard), so alpha-to-coverage has nothing to act on. FXAA and SMAA blur textures and cost more standing; temporal
 AA is out in VR.

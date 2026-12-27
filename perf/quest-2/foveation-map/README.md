@@ -12,6 +12,7 @@ One Quest 2, `CAIRNFOLD_SCENE=demo/foveation-X.json scripts/bench.sh OUT --andro
 | `small-trees.json` | `demo/foveation-small-trees.json` | 64 trees at a third the size, in view |
 | `swapchain.json` | `demo/foveation-swapchain.json` | steps 6, 5, 4, 3, 2: the swapchain at 0.7, 0.85 and 1.0 with the map |
 | `governed-guard.json` | `demo/foveation-governed.json` | governed, with `Quality.Map` |
+| `stress-trees.json` | `demo/stress.json` from its bare meadow to `village-boards/aerial` | governed, its 64 planted trees in the aerial views (as before a6da621f) and beside them (since), in builds e31c875, 1ea4b59 and 7edd57d; each list the GPU ms of its runs |
 
 `trace-map-off.txt` and `trace-map-on.txt` are `ovrgpuprofiler -t 0.2 -v -s 1,21,28,39,40` render-stage traces of the
 timber village from the air at step 6, with the map off and on. `trace-map-on-trees.txt` is the stress scene's

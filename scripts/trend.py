@@ -3,9 +3,11 @@
 
 Per phase, the latest run's GPU ms a frame (the desktop's median frame time) against its base, the median of the last
 BASE earlier runs with as many players on the same quality step: a governed phase's GPU time is its step's, so only
-one step compares. Runs order by the TIMESTAMP of TIMESTAMP-REVISION.json, not by commit. Given a scene, a GPU-time
-rise exits 1, so a bench recording a regression fails, and again when rerun once. A pair refuses a phase either run did
-not hold pinned at one step, since it measures the governor, and exits 1 for it as for a rise."""
+one step compares. The base is runs with the latest's `scene`, the digest of the steps played up to the phase's end,
+once they are most of BASE; until then any run is, and a rise says so: the scene may have risen, not the game. Runs
+order by the TIMESTAMP of TIMESTAMP-REVISION.json, not by commit. Given a scene, a GPU-time rise exits 1, so a bench
+recording a regression fails, and again when rerun once. A pair refuses a phase either run did not hold pinned at one
+step, since it measures the governor, or that the two reached by different scenes, and exits 1 for it as for a rise."""
 import json
 import os
 import re
@@ -49,14 +51,18 @@ def report(rig, scene, folder):
     risen = []
     for phase, row in latest["phases"].items():
         key = "gpu_ms" if "gpu_ms" in row else "p50"
-        seen = [r[phase][key] for r in earlier if key in r.get(phase, {}) and r[phase].get("step") == row.get("step")
+        same = [r[phase] for r in earlier if key in r.get(phase, {}) and r[phase].get("step") == row.get("step")
                 and not r[phase].get("incomplete")]
+        known = [r for r in same if "scene" in r and r["scene"] == row.get("scene")]
+        known = known if len(known) > BASE / 2 else []
+        seen = [r[key] for r in known or same]
         base = statistics.median(seen[-BASE:]) if seen else None
         best = min(seen + ([] if row.get("incomplete") else [row[key]]), default=None)
         rose = base is not None and not row.get("incomplete") and rise(base, row[key])
         if rose and key == "gpu_ms":
             risen.append(phase)
-        print(f"  {phase:24} {row.get('step', '-'):>4} {shown(row[key])} {shown(base)} {shown(best)}{' rose' if rose else ''}")
+        verdict = (" rose" if known else " rose, over runs not known to play this scene") if rose else ""
+        print(f"  {phase:24} {row.get('step', '-'):>4} {shown(row[key])} {shown(base)} {shown(best)}{verdict}")
     return risen
 
 
@@ -94,14 +100,16 @@ def pair(control, candidate):
         key = "gpu_ms" if "gpu_ms" in new and "gpu_ms" in old else "p50"
         pin = unpinned({"control": old, "candidate": new})
         drawn = [side for side, p in (("control", old), ("candidate", new)) if p.get("incomplete")]
-        why = f"not pinned at one step: {pin}" if pin else f"drawn incomplete in {' and '.join(drawn)}" if drawn else None
+        scenes = {p.get("scene") for p in (old, new)}
+        why = (f"not pinned at one step: {pin}" if pin else f"drawn incomplete in {' and '.join(drawn)}" if drawn
+               else "reached by different scenes" if len(scenes - {None}) > 1 else None)
         if why:
             refused.append((phase, why))
             verdict = "refused"
         elif rise(old[key], new[key]):
             if key == "gpu_ms":
                 risen.append(phase)
-            verdict = "slower"
+            verdict = "slower" if len(scenes) == 1 else "slower, the scene of one unknown"
         elif rise(new[key], old[key]):
             verdict = "faster"
         else:
