@@ -41,7 +41,7 @@ func _reject(step: Dictionary, why: String) -> void:
 	var driver := Driver.new(main, [step, {"op": "budget", "bounded": false}])
 	main.world.limit = 1.0
 	main.add_child(driver)
+	await until(func() -> bool: return driver.failed, why)
 	await frames(32)
 	check(main.world.limit == 1.0, why + " stops the script")
-	check(driver.failed, why)
 	driver.queue_free()
