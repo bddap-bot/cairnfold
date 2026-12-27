@@ -540,7 +540,8 @@ density, and no build the player can make may bring the frame rate down.
   materials vary past any list, so their shaders compile on the few workers Godot leaves to low-priority tasks (on every
   worker, the frame waited for one to cull with), and `scripts/engine.patch` leaves a surface out, counted as a skipped
   draw, until its shader is compiled. It also has the engine keep a shader's code compressed, each pipeline decoding its
-  own. Its workers run at a lower priority than the thread that draws, which waited a tenth of a second for a core behind them, and
+  own. A removed avatar's shaders are freed once the compiles still using them end: waiting for those held a frame of a
+  Quest 2 for 0.3 s. Its workers run at a lower priority than the thread that draws, which waited a tenth of a second for a core behind them, and
   write the meshes they build to the GPU themselves.
   `demo/first-use.json` plays each tool's first use, and `CAIRNFOLD_COLD=1 scripts/bench.sh` clears the game's data
   first, its saves kept.
