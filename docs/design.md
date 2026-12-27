@@ -542,7 +542,12 @@ density, and no build the player can make may bring the frame rate down.
   draw, until its shader is compiled. It also has the engine keep a shader's code compressed, each pipeline decoding its
   own. A removed avatar's shaders are freed once the compiles still using them end: waiting for those held a frame of a
   Quest 2 for 0.3 s. Its workers run at a lower priority than the thread that draws, which waited a tenth of a second for a core behind them, and
-  write the meshes they build to the GPU themselves.
+  write the meshes they build to the GPU themselves. A script's low-priority
+  thread, such as the one that reads an avatar's file, counts against the threads low-priority tasks may use, which keep
+  at least one, and waits to start until its share is free: a Quest 2 gives a game three of its eight cores, the reader and two compiles filled them, and the
+  runtime's own threads, which the frame's end waits for, got none for 27 ms at a time. On Android the engine opens
+  `/proc` and the game's own folder itself: Java's file handler holds one lock through the whole of a read, and a script
+  that opened a file through it waited up to 0.14 s for a worker reading an avatar's 43 MB.
   `demo/first-use.json` plays each tool's first use, and `CAIRNFOLD_COLD=1 scripts/bench.sh` clears the game's data
   first, its saves kept.
 
@@ -2186,7 +2191,8 @@ build budget, fitted at the bottom step (`Budget.fit_step`), prices that frame. 
   run at the bottom for the session.
 - Priming. Among loading's late frames, before the governor starts, the view is drawn for two frames each at the
   top step, the start and every rung that changes what is drawn into (`Quality.primed`), so their pipelines are compiled and
-  what they draw into allocated then, not mid-play. The engine keeps them (`scripts/engine.patch`): the scene
+  what they draw into allocated then, not mid-play. The frames are counted as drawn, not by the GPU timer, which reads
+  nothing for 45 s on a Quest 2 with its data cleared. The engine keeps them (`scripts/engine.patch`): the scene
   buffers an XR viewport's reconfiguration releases go to a pool a later configuration takes them back from, and
   OpenXR's main swapchains are kept for each size used in the session. Allocating them mid-play stalled the main
   thread: on the Frame two steps up into 4x MSAA spent 24 and 26 ms in the driver's `texture_create`, a step to the

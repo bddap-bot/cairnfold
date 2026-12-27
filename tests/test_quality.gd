@@ -57,6 +57,7 @@ func _initialize() -> void:
 	_an_unsettled_step_is_not_followed_into_one_that_pops()
 	_a_step_up_that_shows_at_once_waits_longest_and_longer_each_time_undone()
 	_every_pipeline_a_rung_draws_with_is_primed()
+	_priming_ends_with_no_gpu_time_read()
 	_a_density_map_that_costs_the_frame_comes_off()
 	_a_density_map_that_saves_stays_on()
 	_a_frame_that_makes_every_refresh_keeps_the_map()
@@ -1383,6 +1384,29 @@ func _a_wearers_own_file_is_priced_as_they_see_it() -> void:
 			q.people.probe(Vector2(1.0, 8.0), true)
 	check(q.people.trial == null and q.people.judged("heavy#own"), "and refused: %s" % q.people.why)
 	a.free()
+	q.free()
+
+
+func _priming_ends_with_no_gpu_time_read() -> void:
+	var q := Quality.new(func() -> float: return 72.0, null, Flora.new(Terrain.new(), Ground.new()))
+	q.view = SubViewport.new()
+	var primed := [0]
+	q.rungs_primed.connect(func() -> void: primed[0] += 1)
+	q._unfoveated_frames = Quality.FRESH_SWAPCHAIN_FRAMES
+	q.frame(0.0, DT, 0.0, false)
+	check(q._unfoveated_frames == Quality.FRESH_SWAPCHAIN_FRAMES, "a view not drawn counts no unfoveated frame")
+	q.frame(0.0, DT)
+	check(q._unfoveated_frames == Quality.FRESH_SWAPCHAIN_FRAMES - 1, "a drawn one does with no GPU time read")
+	q._unfoveated_frames = 0
+	var frames := q._priming.size() * Quality.PRIME_FRAMES
+	for i in frames:
+		q.frame(0.0, DT, 0.0, false)
+	check(q.priming(), "a view not drawn primes nothing")
+	for i in frames:
+		q.frame(0.0, DT)
+	check(not q.priming() and primed[0] == 1, "drawn frames prime every rung with no GPU time read")
+	q._flora.free()
+	q.view.free()
 	q.free()
 
 

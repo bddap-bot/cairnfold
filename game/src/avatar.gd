@@ -441,23 +441,13 @@ static func available_memory() -> int:
 	return counted if counted >= 0 else int(OS.get_memory_info().get("available", 0))
 
 
-## /proc/meminfo reports no length, so only a fixed-size read gets it. Android lets no Godot file open it.
+## /proc/meminfo reports no length, so only a fixed-size read gets it.
 static func meminfo_available() -> int:
 	trace_import("memory")
-	var lines := PackedStringArray()
 	var f := FileAccess.open("/proc/meminfo", FileAccess.READ)
-	if f != null:
-		lines = f.get_buffer(1 << 16).get_string_from_utf8().split("\n")
-	else:
-		var java: JavaClass = JavaClassWrapper.wrap("java.io.RandomAccessFile")
-		var file: Variant = java.call("RandomAccessFile", "/proc/meminfo", "r") if java != null else null
-		while file != null:
-			var line: Variant = file.call("readLine")
-			if not line is String:
-				file.call("close")
-				break
-			lines.append(line)
-	for line in lines:
+	if f == null:
+		return -1
+	for line in f.get_buffer(1 << 16).get_string_from_utf8().split("\n"):
 		if line.begins_with("MemAvailable:"):
 			return line.split(" ", false)[1].to_int() * 1024
 	return -1

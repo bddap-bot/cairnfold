@@ -185,8 +185,7 @@ func _process(delta: float) -> void:
 		_music_db = minf(_music_db, music)
 	var view := get_viewport()
 	if view != null:
-		_skipped = maxi(_skipped, RenderingServer.viewport_get_render_info(view.get_viewport_rid(),
-				RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_SKIPPED_DRAWS_IN_FRAME))
+		_skipped = maxi(_skipped, Quality.skipped(view.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE))
 	if quality != null and quality.fresh:
 		_step = maxi(_step, quality.step())
 		_pinned = _pinned and quality.held()

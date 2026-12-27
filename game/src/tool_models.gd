@@ -54,7 +54,6 @@ static var _waiting := {}
 static var _queue: Array = []
 ## Keys built since `deliver` last ran.
 static var _built: Array = []
-static var _building := false
 ## Its own low-priority thread, not the worker pool: a pool task held the pool's low-priority share, which compiles
 ## pipelines, and a Quest 2's first easel waited 11 s on them.
 static var _thread: Thread
@@ -199,40 +198,39 @@ static func _style_key(restyle: PaletteTool.Restyle, i: int, finish: WallLayout.
 
 static func _build_styles() -> void:
 	_lock.lock()
-	var start := not _building and not _queue.is_empty()
-	_building = _building or start
+	var queued := not _queue.is_empty()
 	_lock.unlock()
-	if not start:
+	if not queued or _thread != null and _thread.is_alive():
 		return
 	if _thread != null:
 		_thread.wait_to_finish()
 	# The worker bakes every stone from this mesh; read it back here, on the main thread.
 	_arrays_of(Stones.far_mesh())
 	_thread = Thread.new()
-	_thread.start(_build_queued, Thread.PRIORITY_LOW)
+	_thread.start(_build_next, Thread.PRIORITY_LOW)
 
 
-static func _build_queued() -> void:
-	while true:
-		_lock.lock()
-		var key: Variant = _queue.pop_front()
-		while key != null and _styled.has(key):
-			key = _queue.pop_front()
-		_building = key != null
-		_lock.unlock()
-		if key == null:
-			return
-		var built := _style(key[0], key[1], key[2], key[3], false, key[4], key[5])
-		var pieces := _pieces(built)
-		built.free()
-		_lock.lock()
-		_styled[key] = pieces
-		_built.append(key)
-		_lock.unlock()
+## One a thread: an avatar's reader waits while a thread like this runs, and gets its turn between two.
+static func _build_next() -> void:
+	_lock.lock()
+	var key: Variant = _queue.pop_front()
+	while key != null and _styled.has(key):
+		key = _queue.pop_front()
+	_lock.unlock()
+	if key == null:
+		return
+	var built := _style(key[0], key[1], key[2], key[3], false, key[4], key[5])
+	var pieces := _pieces(built)
+	built.free()
+	_lock.lock()
+	_styled[key] = pieces
+	_built.append(key)
+	_lock.unlock()
 
 
 ## `Warmup` calls this every frame on the main thread, where the miniatures live.
 static func deliver() -> void:
+	_build_styles()
 	_lock.lock()
 	var due := []
 	for key: Array in _built:

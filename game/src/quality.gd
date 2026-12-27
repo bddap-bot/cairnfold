@@ -295,8 +295,12 @@ func watch(a: Avatar) -> void:
 ## Whether the frame of `viewport` drew all it was given: a draw whose shader or pipeline is still compiling is
 ## skipped, and a frame that skipped one reads the GPU time of what it did not draw.
 static func nothing_skipped(viewport: RID) -> bool:
-	var skipped := RenderingServer.VIEWPORT_RENDER_INFO_SKIPPED_DRAWS_IN_FRAME
-	return RenderingServer.viewport_get_render_info(viewport, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, skipped) == 0 and RenderingServer.viewport_get_render_info(viewport, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, skipped) == 0
+	return skipped(viewport, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE) == 0 and skipped(viewport, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW) == 0
+
+
+## Draws the last frame of `viewport` left out, -1 where it was not drawn.
+static func skipped(viewport: RID, type: RenderingServer.ViewportRenderInfoType) -> int:
+	return RenderingServer.viewport_get_render_info(viewport, type, RenderingServer.VIEWPORT_RENDER_INFO_SKIPPED_DRAWS_IN_FRAME)
 
 
 ## Whether figure `a` stands in the view from its eyes to its hips, which a figure near enough to talk to still does: one
@@ -398,11 +402,12 @@ func _process(delta: float) -> void:
 		var split := Metrics.main_split(Performance.get_frame_times())
 		work = split.physics + split.scripts + split.sync + RenderingServer.get_frame_setup_time_cpu() + RenderingServer.viewport_get_measured_render_time_cpu(rid)
 	_ran = ran
-	frame(RenderingServer.viewport_get_measured_render_time_gpu(rid), delta, work)
+	frame(RenderingServer.viewport_get_measured_render_time_gpu(rid), delta, work, skipped(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE) >= 0)
 
 
-## `ms`, the view's GPU time, and `work`, the main thread's without its waits.
-func frame(ms: float, delta: float, work := 0.0) -> void:
+## `ms`, the view's GPU time, and `work`, the main thread's without its waits. The timer may read nothing while a cold
+## driver compiles, so what loading draws first is counted by `drawn`.
+func frame(ms: float, delta: float, work := 0.0, drawn := true) -> void:
 	var now: int = clock.call()
 	var dt := (now - _tick) / 1000000.0 if _tick > 0 else delta
 	_tick = now
@@ -435,10 +440,6 @@ func frame(ms: float, delta: float, work := 0.0) -> void:
 			_off_avatar = null
 			_off_way = null
 		_warm += delta
-		if _unfoveated_frames == 0:
-			_primed += 1
-		if _primed == _priming.size() * PRIME_FRAMES:
-			rungs_primed.emit()
 		if pin < 0 and _warm > WARMUP_S:
 			var was := governor.level
 			# A file priced off the view loads the GPU beside the scene for a few seconds.
@@ -448,6 +449,10 @@ func frame(ms: float, delta: float, work := 0.0) -> void:
 				governor.step(frame_ms, budget_ms, dt, _settled, not covered.call())
 			if governor.level != was:
 				print("quality: step %d to %d, the GPU at %.1f ms of %.1f, %s, at %.3f s" % [was, governor.level, frame_ms, budget_ms, governor.why, now / 1e6])
+	if priming() and _unfoveated_frames == 0 and drawn:
+		_primed += 1
+		if not priming():
+			rungs_primed.emit()
 	var n := _priming[_primed / PRIME_FRAMES] if priming() else step()
 	var at := ladder[n]
 	if _foveates and fresh and pin < 0 and _warm > WARMUP_S and at.foveation > 0:
@@ -456,7 +461,7 @@ func frame(ms: float, delta: float, work := 0.0) -> void:
 		if map.on != was_on:
 			print("quality: foveation map %s, the GPU at %.1f ms, %s" % ["on" if map.on else "off", frame_ms, map.why])
 			_applied = -1
-	if _unfoveated_frames > 0 and fresh:
+	if _unfoveated_frames > 0 and drawn:
 		_unfoveated_frames -= 1
 		if _unfoveated_frames == 0:
 			_drawn_scales[_xr.render_target_size_multiplier] = true

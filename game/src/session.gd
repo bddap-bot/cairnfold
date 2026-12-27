@@ -99,6 +99,8 @@ var _wearing := {}
 var _scenes := {}
 ## {task, peer, done}. Each callback reads its worker’s result after completion. `_waiting`: each player's latest.
 var _jobs: Array[Dictionary] = []
+## A read whose thread still waits for its share then ends unread.
+var _leaving := false
 var _waiting := {}
 var _since_folder := INF
 var _scanning := false
@@ -836,6 +838,8 @@ func _read(bytes: PackedByteArray, path: String, done: Callable, peer := 0, budg
 	var out := {}
 	var task := Thread.new()
 	task.start(func() -> void:
+		if _leaving:
+			return
 		var b := Avatar.file_bytes(path) if path != "" else bytes
 		# What the allocator keeps of the last read counts as taken, so it is given back where this one might want it.
 		if Avatar.available_memory() < b.size() * 20:
@@ -858,6 +862,7 @@ func _read(bytes: PackedByteArray, path: String, done: Callable, peer := 0, budg
 
 
 func _exit_tree() -> void:
+	_leaving = true
 	_shelf.stop()
 	for job in _jobs:
 		job.task.wait_to_finish()

@@ -3421,3 +3421,226 @@
  		} else {
  			command_queue.push(RSG::material_storage, &RendererMaterialStorage::material_initialize, material);
  			command_queue.push(RSG::material_storage, &RendererMaterialStorage::material_set_next_pass, material, p_next_pass);
+--- a/core/io/file_access.h
++++ b/core/io/file_access.h
+@@ -149,6 +149,7 @@
+ 
+ 	AccessType _access_type = ACCESS_FILESYSTEM;
+ 	static inline CreateFunc create_func[ACCESS_MAX]; /** default file access creation function for a platform */
++	static inline Vector<String> native_roots;
+ 	template <typename T>
+ 	static Ref<FileAccess> _create_builtin() {
+ 		return memnew(T);
+@@ -241,6 +242,7 @@
+ 
+ 	static Ref<FileAccess> create(AccessType p_access); /// Create a file access (for the current platform) this is the only portable way of accessing files.
+ 	static Ref<FileAccess> create_for_path(const String &p_path);
++	static void add_native_root(const String &p_root); /// Absolute paths under it skip the platform's ACCESS_FILESYSTEM handler.
+ 	static Ref<FileAccess> open(const String &p_path, int p_mode_flags, Error *r_error = nullptr); /// Create a file access (for the current platform) this is the only portable way of accessing files.
+ 	static Ref<FileAccess> create_temp(ModeFlags p_mode_flags, const String &p_prefix = "", const String &p_extension = "", bool p_keep = false, Error *r_error = nullptr);
+ 
+--- a/core/io/file_access.cpp
++++ b/core/io/file_access.cpp
+@@ -73,12 +73,23 @@
+ 	} else if (p_path.begins_with("pipe://")) {
+ 		ret = create(ACCESS_PIPE);
+ 	} else {
+-		ret = create(ACCESS_FILESYSTEM);
++		AccessType access = ACCESS_FILESYSTEM;
++		for (const String &root : native_roots) {
++			if (p_path.begins_with(root)) {
++				access = ACCESS_USERDATA;
++				break;
++			}
++		}
++		ret = create(access);
+ 	}
+ 
+ 	return ret;
+ }
+ 
++void FileAccess::add_native_root(const String &p_root) {
++	native_roots.push_back(p_root);
++}
++
+ Ref<FileAccess> FileAccess::create_temp(ModeFlags p_mode_flags, const String &p_prefix, const String &p_extension, bool p_keep, Error *r_error) {
+ 	const String ERROR_COMMON_PREFIX = "Error while creating temporary file";
+ 
+--- a/platform/android/os_android.cpp
++++ b/platform/android/os_android.cpp
+@@ -111,6 +111,12 @@
+ #endif
+ 	FileAccess::make_default<FileAccessUnix>(FileAccess::ACCESS_USERDATA);
+ 	FileAccess::make_default<FileAccessFilesystemJAndroid>(FileAccess::ACCESS_FILESYSTEM);
++	// Java's handler holds one lock through a whole read, and any other open waits for it.
++	FileAccess::add_native_root("/proc/");
++	const String external = get_system_dir(SYSTEM_DIR_DESKTOP, false);
++	if (!external.is_empty()) {
++		FileAccess::add_native_root(external.trim_suffix("/") + "/");
++	}
+ 
+ #ifdef TOOLS_ENABLED
+ 	DirAccess::make_default<DirAccessUnix>(DirAccess::ACCESS_RESOURCES);
+--- a/drivers/vulkan/rendering_device_driver_vulkan.cpp
++++ b/drivers/vulkan/rendering_device_driver_vulkan.cpp
+@@ -6401,9 +6401,14 @@
+ }
+ 
+ uint64_t RenderingDeviceDriverVulkan::get_total_memory_used() {
+-	VmaTotalStatistics stats = {};
+-	vmaCalculateStatistics(allocator, &stats);
+-	return stats.total.statistics.allocationBytes;
++	// The counts VMA keeps: every frame asks, and to walk the blocks waits for a thread making one.
++	VmaBudget budgets[VK_MAX_MEMORY_HEAPS] = {};
++	vmaGetHeapBudgets(allocator, budgets);
++	uint64_t used = 0;
++	for (const VmaBudget &budget : budgets) {
++		used += budget.statistics.allocationBytes;
++	}
++	return used;
+ }
+ 
+ uint64_t RenderingDeviceDriverVulkan::get_lazily_memory_used() {
+--- a/core/object/worker_thread_pool.h
++++ b/core/object/worker_thread_pool.h
+@@ -167,6 +167,9 @@
+ 
+ 	uint32_t max_low_priority_threads = 0;
+ 	uint32_t low_priority_threads_used = 0;
++	uint32_t low_priority_threads_outside = 0; // Running or waiting for their share.
++	uint32_t low_priority_threads_outside_running = 0;
++	ConditionVariable low_priority_share_cond_var;
+ 	uint32_t notify_index = 0; // For rotating across threads, no help distributing load.
+ 
+ 	uint64_t last_task = 1;
+@@ -183,6 +186,7 @@
+ 
+ 	bool _lend_low_priority_share(const ThreadData *p_caller_pool_thread);
+ 	bool _try_promote_low_priority_task();
++	bool _has_low_priority_share() const { return low_priority_threads_used == 0 || low_priority_threads_used + low_priority_threads_outside < max_low_priority_threads; }
+ 
+ 	static WorkerThreadPool *singleton;
+ 
+@@ -280,6 +284,9 @@
+ 	static WorkerThreadPool *get_named_pool(const StringName &p_name);
+ 
+ 	static WorkerThreadPool *get_singleton() { return singleton; }
++	void take_low_priority_share();
++	void return_low_priority_share();
++
+ 	int get_thread_index() const;
+ 	TaskID get_caller_task_id() const;
+ 	GroupID get_caller_group_id() const;
+--- a/core/object/worker_thread_pool.cpp
++++ b/core/object/worker_thread_pool.cpp
+@@ -253,7 +253,7 @@
+ 
+ 	for (uint32_t i = 0; i < p_count; i++) {
+ 		p_tasks[i]->low_priority = !p_high_priority;
+-		if (p_high_priority || low_priority_threads_used < max_low_priority_threads) {
++		if (p_high_priority || _has_low_priority_share()) {
+ 			task_queue.add_last(&p_tasks[i]->task_elem);
+ 			if (!p_high_priority) {
+ 				low_priority_threads_used++;
+@@ -348,7 +348,8 @@
+ }
+ 
+ bool WorkerThreadPool::_try_promote_low_priority_task() {
+-	if (low_priority_task_queue.first() && low_priority_threads_used < max_low_priority_threads) {
++	low_priority_share_cond_var.notify_all();
++	if (low_priority_task_queue.first() && _has_low_priority_share()) {
+ 		Task *low_prio_task = low_priority_task_queue.first()->self();
+ 		low_priority_task_queue.remove(low_priority_task_queue.first());
+ 		task_queue.add_last(&low_prio_task->task_elem);
+@@ -359,6 +360,27 @@
+ 	}
+ }
+ 
++// For a low-priority thread outside the pool: with the low-priority tasks it must leave a core to the threads a frame
++// waits for, so it waits for its share. The tasks keep one, since such a thread may wait for them.
++void WorkerThreadPool::take_low_priority_share() {
++	MutexLock lock(task_mutex);
++	const uint32_t max_threads = MAX(2u, max_low_priority_threads);
++	low_priority_threads_outside++;
++	while (low_priority_threads_outside_running + 1 >= max_threads || low_priority_threads_used + low_priority_threads_outside_running >= max_threads) {
++		low_priority_share_cond_var.wait(lock);
++	}
++	low_priority_threads_outside_running++;
++}
++
++void WorkerThreadPool::return_low_priority_share() {
++	MutexLock lock(task_mutex);
++	low_priority_threads_outside_running--;
++	low_priority_threads_outside--;
++	if (_try_promote_low_priority_task()) {
++		_notify_threads(nullptr, 1, 0);
++	}
++}
++
+ WorkerThreadPool::TaskID WorkerThreadPool::add_native_task(void (*p_func)(void *), void *p_userdata, bool p_high_priority, const String &p_description) {
+ 	return _add_task(Callable(), p_func, p_userdata, nullptr, p_high_priority, p_description);
+ }
+@@ -768,10 +790,16 @@
+ 	{
+ 		Group *group = *groupp;
+ 
++		const int caller = get_thread_index();
++		const bool lent = caller >= 0 && _lend_low_priority_share(&threads[caller]);
+ 		if (this == singleton) {
+ 			_unlock_unlockable_mutexes();
+ 		}
+ 		group->done_semaphore.wait();
++		if (lent) {
++			MutexLock lock(task_mutex);
++			low_priority_threads_used++;
++		}
+ 		if (this == singleton) {
+ 			_lock_unlockable_mutexes();
+ 		}
+--- a/core/core_bind.h
++++ b/core/core_bind.h
+@@ -476,6 +476,7 @@
+ 	Variant ret;
+ 	SafeFlag running;
+ 	Callable target_callable;
++	bool low_priority = false;
+ 	::Thread thread;
+ 	static void _bind_methods();
+ 	static void _start_func(void *ud);
+--- a/core/core_bind.cpp
++++ b/core/core_bind.cpp
+@@ -39,6 +39,7 @@
+ #include "core/io/marshalls.h"
+ #include "core/math/geometry_2d.h"
+ #include "core/math/geometry_3d.h"
++#include "core/object/worker_thread_pool.h"
+ #include "core/os/keyboard.h"
+ #include "core/os/main_loop.h"
+ #include "core/os/thread_safe.h"
+@@ -1465,11 +1466,18 @@
+ 	ObjectID th_instance_id = t->get_instance_id();
+ 	Callable target_callable = t->target_callable;
+ 	String id = t->get_id();
++	const bool low_priority = t->low_priority;
+ 	t = Ref<Thread>();
+ 
+ 	Callable::CallError ce;
+ 	Variant ret;
++	if (low_priority) {
++		WorkerThreadPool::get_singleton()->take_low_priority_share();
++	}
+ 	target_callable.callp(nullptr, 0, ret, ce);
++	if (low_priority) {
++		WorkerThreadPool::get_singleton()->return_low_priority_share();
++	}
+ 	// If script properly kept a reference to the thread, we should be able to re-reference it now
+ 	// (well, or if the call failed, since we had to break chains anyway because the outcome isn't known upfront).
+ 	t = ObjectDB::get_ref<Thread>(th_instance_id);
+@@ -1493,6 +1501,7 @@
+ 
+ 	ret = Variant();
+ 	target_callable = p_callable;
++	low_priority = p_priority == PRIORITY_LOW;
+ 	running.set();
+ 
+ 	Ref<Thread> *ud = memnew(Ref<Thread>(this));
