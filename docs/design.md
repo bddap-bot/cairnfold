@@ -540,8 +540,7 @@ density, and no build the player can make may bring the frame rate down.
   materials vary past any list, so their shaders compile on the few workers Godot leaves to low-priority tasks (on every
   worker, the frame waited for one to cull with), and `scripts/engine.patch` leaves a surface out, counted as a skipped
   draw, until its shader is compiled. It also has the engine keep a shader's code compressed, each pipeline decoding its
-  own: parsed and in the driver, the shaders of eight avatars took over 3 GB of the Frame's memory. Its workers
-  run at a lower priority than the thread that draws, which waited a tenth of a second for a core behind them, and
+  own. Its workers run at a lower priority than the thread that draws, which waited a tenth of a second for a core behind them, and
   write the meshes they build to the GPU themselves.
   `demo/first-use.json` plays each tool's first use, and `CAIRNFOLD_COLD=1 scripts/bench.sh` clears the game's data
   first, its saves kept.
@@ -2066,7 +2065,11 @@ refresh rate, the sun's shadows off, then the 3D scale at 0.78 of the swapchain'
 only to 2 m with rooms unlit, then people in built-in bodies (see "Holding 72 Hz on the Frame"). A governor reads each
 frame's GPU time and steps down the ladder at once when frames run past the runtime's cliff (0.86 of the period), a refresh
 is missed among frames over its line (a single one the next frame does not repeat steps nothing), or their average
-runs over the line while the frame still reads over it, and back up only after a calm spell with room for what the step saved, and not within a second of a missed refresh against the usual cadence. The runtime holding the
+runs over the line while the frame still reads over it, and back up only after a calm spell with room for what the step saved, and not within a second of a missed refresh against the usual cadence.
+Once a step down has crossed a change that pops, the way back waits a minute, unless the average fits the step
+above again within two seconds: a file arriving stalls a frame or two, so that step comes back after the ordinary calm, one pop down
+and one back for each such stall. An average over the line, or another step down within ten seconds of climbing back across the pop,
+brings the minute back. The runtime holding the
 game at every other refresh holds a step up, and frames over budget step on while a step is still arriving. The frames after a stall on the main thread (a build laid at
 once) draw what it built, not the scene, so the governor starts its averages again rather than judge them. Every headset starts at the cheapest way of
 drawing the view with every reach whole (`Quality.START`) and settles on the prettiest step it

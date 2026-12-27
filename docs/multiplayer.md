@@ -296,8 +296,8 @@ PhysBones, constraints and contacts each frame; the game places only the bones i
   price its bytes, its JSON's, its textures' as the device will hold them, its widest image's pixels, its vertices
   and those of its blend shapes. They were fitted to the peaks `scripts/read_peaks.py` measures on a desktop over the
   eight corpus avatars, at 500 MB of textures (a Steam Frame's share) and 4096 MB (a desktop's), drawn in software so
-  that what the graphics card holds counts as it does on a headset. The highest peak of each file was 57
-  to 92 % of its estimate. A read holds the file's bytes once, one decoded image at a time, and every mesh's arrays until
+  that what the graphics card holds counts as it does on a headset. The highest peak of each file was 45
+  to 73 % of its estimate. A read holds the file's bytes once, one decoded image at a time, and every mesh's arrays until
   each is given to the renderer: reading corpus 6 (43 MB) takes a Quest 2 0.18 to 0.23 GB of resident and swapped memory at its
   peak.
   On a Quest 2 with no check on wide images, reads

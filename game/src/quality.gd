@@ -1007,6 +1007,8 @@ class Governor:
 	## A share of the budget: at 0.85 the houses of demo/headset.json sat under it while the runtime halved the rate.
 	const LINE := 0.8
 	const AVERAGE_SECONDS := 1.0
+	## A step down whose load is gone this soon after was a spike's.
+	const SPIKE_SECONDS := 2.0
 	const CALM_SECONDS := 2.0
 	const CALM_SECONDS_MAX := 64.0
 	## A step up waits this long after a missed refresh: a hitch is often a scene changing the average has not caught.
@@ -1044,6 +1046,10 @@ class Governor:
 	var _shares := PackedFloat32Array()
 	var _idle := PackedInt32Array()
 	var _up_from := 0
+	## The level a spike took the ladder down from, climbed back to with no pop's longer wait; -1 with none.
+	var _spiked_from := -1
+	## Seconds since a step up across a `sticky` level.
+	var _since_pop := INF
 	var why := ""
 	## Kept across restarts.
 	var _gaps := PackedFloat32Array()
@@ -1101,6 +1107,7 @@ class Governor:
 			_restart()
 			return
 		_since_up += dt
+		_since_pop += dt
 		_since_missed = 0.0 if dt_ms > HALVED * maxf(budget_ms, Quality.median(_gaps)) else _since_missed + dt
 		if _settle > 0:
 			_settle -= 1
@@ -1108,15 +1115,14 @@ class Governor:
 		_average = frame_ms if _average == 0.0 else _average + (frame_ms - _average) * minf(dt / AVERAGE_SECONDS, 1.0)
 		_interval = dt_ms if _interval == 0.0 else _interval + (dt_ms - _interval) * minf(dt / AVERAGE_SECONDS, 1.0)
 		var averaged := _averaged >= AVERAGE_SECONDS
-		if not averaged:
-			_averaged += dt
-			if _averaged >= AVERAGE_SECONDS and _measuring >= 0:
-				# A step out of every other refresh reads no saving, so a measurement only raises what a step costs.
-				var change := _average - _before if _went_up else _before - _average
-				var at := _before if _went_up else _average
-				if at > 0.0:
-					_cost[_measuring] = maxf(_cost[_measuring], change / at)
-				_measuring = -1
+		_averaged += dt
+		if not averaged and _averaged >= AVERAGE_SECONDS and _measuring >= 0:
+			# A step out of every other refresh reads no saving, so a measurement only raises what a step costs.
+			var change := _average - _before if _went_up else _before - _average
+			var at := _before if _went_up else _average
+			if at > 0.0:
+				_cost[_measuring] = maxf(_cost[_measuring], change / at)
+			_measuring = -1
 		var line := budget_ms * LINE
 		_past_cliff = _past_cliff + 1 if frame_ms > budget_ms * CLIFF else 0
 		_quiet = _quiet + dt if _average < line else 0.0
@@ -1135,15 +1141,22 @@ class Governor:
 		var hot := _past_cliff >= HOT_FRAMES and (shown or frame_ms > budget_ms * HOT)
 		var floor := bottom if settled and (_went_up or _measuring < 0) else _unpopped()
 		_calm = _calm + dt if settled and averaged and not halved and _average + cost(level, budget_ms) < line else 0.0
+		if _calm == 0.0 and _averaged > SPIKE_SECONDS:
+			_spiked_from = -1
 		# The average steps down only while the frame still reads over the line: it lags load already gone.
 		if (hot or missed or (settled and averaged and _average > line and frame_ms > line)) and level < floor:
+			if _since_pop < REGRET_SECONDS or (averaged and _average > line):
+				_spiked_from = -1
+			elif _spiked_from < 0:
+				_spiked_from = level
 			if _since_up < REGRET_SECONDS:
 				for i in range(level, _up_from):
 					_calm_needed[i] = minf(maxf(_calm_needed[i], CALM_SECONDS_MAX) * 2.0, REGRET_MAX) if _sticky.has(i) else minf(_calm_needed[i] * 2.0, CALM_SECONDS_MAX)
 			_since_up = INF
-			# A step down before the last one's second was in leaves the average from before both.
+			# A step down before the last one's second was in leaves the average from before both. An average of a stall's
+			# frames alone would price the step at the stall's load.
 			if shown:
-				_before = _average
+				_before = 0.0 if _measuring < 0 and _averaged < AVERAGE_SECONDS / 2.0 else _average
 			var to := mini(level + (2 if missed or frame_ms > budget_ms * SEVERE else 1), floor)
 			while _idle.has(to) and to < floor:
 				to += 1
@@ -1162,12 +1175,16 @@ class Governor:
 			_up_from = level
 			why = "calm for %.1f s, averaging %.1f ms" % [_calm, _average]
 			_move(up(level))
+			if level <= _spiked_from:
+				_spiked_from = -1
 			_since_up = 0.0
+			if range(level, _up_from).any(_sticky.has):
+				_since_pop = 0.0
 
 	func _climb_wait() -> float:
 		var most := 0.0
 		for i in range(up(level), level):
-			most = maxf(most, _calm_needed[i])
+			most = maxf(most, CALM_SECONDS if _spiked_from >= 0 and _sticky.has(i) else _calm_needed[i])
 		return most
 
 	func _move(to: int) -> void:

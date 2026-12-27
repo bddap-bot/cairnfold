@@ -31,6 +31,10 @@ func _initialize() -> void:
 	_a_step_under_way_is_judged_only_by_frames_past_the_cliff()
 	_a_pause_is_not_every_other_refresh()
 	_the_frames_after_a_stall_are_not_judged()
+	_a_stall_with_the_gpu_under_the_line_costs_no_lasting_step()
+	_an_uneven_low_rate_is_judged()
+	_a_load_that_comes_and_goes_does_not_flicker()
+	_a_climb_undone_at_once_keeps_its_cost()
 	_frames_steadily_four_refreshes_apart_step_down()
 	_frames_the_player_does_not_see_step_nothing_down()
 	_every_other_refresh_held_by_the_cpu_steps_nothing_down()
@@ -60,9 +64,10 @@ func _initialize() -> void:
 	finish()
 
 
+## The load stays past the seconds that tell it from a spike.
 func _down(g: Quality.Governor) -> void:
 	_feed(g, BUDGET * 1.1, 2 + Quality.Governor.SETTLE_FRAMES)
-	_feed(g, BUDGET * UNDER_LINE, 72)
+	_feed(g, BUDGET * UNDER_LINE, 72 * 3)
 
 
 func _feed(g: Quality.Governor, ms: float, frames: int) -> int:
@@ -508,6 +513,85 @@ func _the_frames_after_a_stall_are_not_judged() -> void:
 	_feed(g, BUDGET * 2.0, 2)
 	check(_feed(g, BUDGET * UNDER_LINE, 72 * 2) == 0, "a half-second stall and the two heavy frames drawing what it built step nothing down")
 	check(_feed(g, BUDGET * 1.1, 2 + Quality.Governor.SETTLE_FRAMES) == 1, "frames over budget after it still do")
+
+
+## Measured on a Steam Frame as an avatar's file arrived, the timer averaging 7.3 ms of 13.9: one 104 ms gap took it from
+## step 3 to 5, where it stayed.
+func _a_stall_with_the_gpu_under_the_line_costs_no_lasting_step() -> void:
+	var fell := {}
+	for stall: float in [2.0, 3.0, 7.5]:
+		for every: float in [1.0, 2.0]:
+			for heavy: int in [2, 5, 6, 7]:
+				var g := _governed_at(3)
+				_feed_dt(g, BUDGET * 0.6, int(216 / every), DT * every)
+				g.step(BUDGET * 1.1, BUDGET, DT * stall)
+				_feed_dt(g, BUDGET * 1.1, heavy - 1, DT * every)
+				var low := g.level
+				var frames := 0
+				while g.level > 3 and frames < 72 * 100:
+					g.step(BUDGET * 0.3, BUDGET, DT)
+					frames += 1
+				fell[low > 3] = true
+				check(frames <= 72 * 10, "a gap of %.1f periods and %d heavy frames %.0f periods apart take the step to %d, back after %.1f s" % [stall, heavy, every, low, frames * DT])
+	check(fell.has(true), "some of them take a step to give back")
+	var g := _governed_at(3)
+	_feed_until(g, BUDGET * 0.3, 72 * 10, 1)
+	_feed(g, BUDGET * 0.5, 72 * 11)
+	var at := g.level
+	g.step(BUDGET * 1.1, BUDGET, DT * 7.5)
+	_feed(g, BUDGET * 1.1, 5)
+	check(g.level > at, "a stall some seconds after a climb takes a step")
+	check(_feed_until(g, BUDGET * 0.3, 72 * 10, at) == at, "and gives it back")
+	g = Quality.Governor.new(10)
+	for i in 2:
+		_feed(g, BUDGET * 0.5, 72 * 4)
+		_feed(g, BUDGET * 1.1, 2)
+		check(g.level == 1 and _feed_until(g, BUDGET * 0.3, 72 * 10, 0) == 0, "and so does each of two, seconds apart, where the step back up does not pop")
+	var moves := 0
+	for i in 200:
+		for f in 108:
+			var was := g.level
+			g.step(BUDGET * (1.1 if f < 2 else 0.3), BUDGET, DT)
+			moves += int(g.level != was)
+	check(moves <= 40, "two heavy frames every 1.5 s move the ladder %d times in 300 s" % moves)
+
+
+func _an_uneven_low_rate_is_judged() -> void:
+	for gaps: Array in [[2.0, 5.0], [2.0, 6.0], [2.0, 2.0, 5.0], [2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 4.5]]:
+		var g := Quality.Governor.new(10)
+		_feed(g, BUDGET * 0.5, 72)
+		for i in 900:
+			g.step(BUDGET * 1.3, BUDGET, DT * gaps[i % gaps.size()])
+		check(g.level == 10, "frames over budget at gaps of %s periods reach the bottom, not step %d" % [gaps, g.level])
+
+
+## `heavy` seconds cost a full frame at the level above the pop and hold the line under it.
+func _a_load_that_comes_and_goes_does_not_flicker() -> void:
+	for heavy: float in [0.5, 1.5, 4.0]:
+		var g := Quality.Governor.new(10, PackedInt32Array([0]))
+		_feed(g, BUDGET * 0.3, 72 * 2)
+		var pops := 0
+		for i in 15:
+			for f in int(72 * (heavy + 3.5)):
+				var was := g.level
+				g.step(BUDGET * (0.3 if f >= int(72 * heavy) else 1.0 if g.level == 0 else 0.75), BUDGET, DT)
+				pops += int((was == 0) != (g.level == 0))
+		check(pops <= 4, "fifteen looks of %.1f s at a heavy view cross the pop %d times" % [heavy, pops])
+
+
+func _a_climb_undone_at_once_keeps_its_cost() -> void:
+	var g := Quality.Governor.new(10)
+	_feed(g, BUDGET * 0.3, 72 * 3)
+	var falls := 0
+	for i in 72 * 120:
+		var was := g.level
+		g.step(BUDGET * (1.0 if g.level == 0 else 0.75), BUDGET, DT)
+		falls += int(was == 0 and g.level > 0)
+	check(falls <= 3, "a step that does not fit is tried %d times in two minutes" % falls)
+
+
+func _governed_at(level: int) -> Quality.Governor:
+	return Quality.Governor.new(Quality.ladder.size() - 1, Quality.popping(), level, Quality.shares(true))
 
 
 ## Measured: a Quest 2 drawing heavy avatars ran every frame at the fourth refresh, PAUSE periods apart, so a steady
