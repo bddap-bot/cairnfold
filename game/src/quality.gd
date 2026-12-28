@@ -1158,9 +1158,16 @@ class Governor:
 			var part := own / _share(_before_at, _measuring) if own > 0.0 and not _went_up else 1.0
 			if at > 0.0:
 				_cost[_measuring] = maxf(_cost[_measuring], pow(1.0 + change / at, part) - 1.0)
-			# Load that reads no lower a step down than before it came is no spike, unless the step's known price fits over it.
-			if not _went_up and _before > 0.0 and change <= 0.0 and (own == 0.0 or _average + cost(level, budget_ms) >= budget_ms * LINE * (1.0 + MEASURED)):
-				_spiked_from = -1
+			# Load that reads no lower a step down than before it came is no spike, unless the known price of the whole way
+			# back fits over it.
+			if not _went_up and _before > 0.0 and change <= 0.0 and _spiked_from >= 0:
+				var to := level
+				var reads := _average if own > 0.0 else INF
+				while to > _spiked_from:
+					reads *= 1.0 + cost(to, budget_ms) / _average
+					to = up(to)
+				if reads >= budget_ms * LINE * (1.0 + MEASURED):
+					_spiked_from = -1
 			_measuring = -1
 		var line := budget_ms * LINE
 		_past_cliff = _past_cliff + 1 if frame_ms > budget_ms * CLIFF else 0

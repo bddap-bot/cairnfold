@@ -2095,7 +2095,7 @@ frame's GPU time and steps down the ladder at once when frames run past the runt
 is missed among frames over its line (a single one the next frame does not repeat steps nothing), or their average
 runs over the line, by more than 2 % or for five seconds, while the frame still reads over it, and back up only after a calm spell with room for what the step saved, and not within a second of a missed refresh against the usual cadence.
 Once load that stays has taken the ladder down across a change that pops, the way back waits a minute. A stall, as when a file arrives, is
-gone within a second: the frame then reads lower a step down than before it, or, as when a turn's first frames stall, the view it leaves has room for the step's price; what it took comes back after the ordinary calm unless it goes
+gone within a second: the frame then reads lower a step down than before it, or, as when a turn's first frames stall, the view it leaves has room for the price of the whole way back; what it took comes back after the ordinary calm unless it goes
 two seconds in all without fitting, one pop down and one back for each such stall. Where a file let in since fills the room, it comes back once the file is gone. Up to four more in a row, each within ten seconds
 of a climb, wait six seconds, since one file arriving stalls frames several times over; past those they do not stop, and the way back waits
 the minute until a climb holds for twenty seconds or two minutes hold none. What a step down past several steps saved is split among them by their shares, or the first step back would be priced

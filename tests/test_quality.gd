@@ -664,13 +664,15 @@ func _a_turn_to_a_dearer_view_that_fits_gives_its_step_back() -> void:
 		check(g.level > 1, "a turn's first frames take a step, not staying at %d" % g.level)
 		draw.call(10.0, view[0])
 		check(g.level == view[1], "a view at %.2f of the period a step up is drawn at step %d within 10 s, not %d" % [view[0], view[1], g.level])
-	var g := _governed_at(1)
-	var falls := 0
-	for i in 72 * 30 * 15:
-		var was := g.level
-		g.step(BUDGET * (0.59 if i % (72 * 30) >= 108 else 0.95) * (1.0 if g.level <= 1 else 0.81), BUDGET, DT)
-		falls += int(was <= 1 and g.level > 1)
-	check(falls in range(1, 6), "fifteen looks of 1.5 s at a view past the line, 28 s apart, take the step %d times" % falls)
+	for look: Array in [[1, 1.5, 0.95], [0, 3.0, 1.1]]:
+		var g := _governed_at(look[0])
+		var falls := 0
+		for i in 72 * 30 * 15:
+			var was := g.level
+			var looking: bool = i % (72 * 30) < 72 * float(look[1])
+			g.step(BUDGET * (look[2] if looking else 0.59) * (1.0 if g.level == look[0] else 0.74 if g.level < 3 else 0.6 if look[0] == 0 else 0.81), BUDGET, DT * (2.0 if looking and g.level == look[0] else 1.0))
+			falls += int(was == look[0] and g.level > was)
+		check(falls in range(1, 8), "fifteen looks of %.1f s at a view past the line, 28 s apart, take step %d down %d times" % [look[1], look[0], falls])
 
 
 func _load_that_comes_and_goes_waits_the_longest_calm() -> void:
