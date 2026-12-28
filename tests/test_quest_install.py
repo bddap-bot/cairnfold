@@ -17,7 +17,7 @@ script = Path(__file__).resolve().parents[1] / 'scripts/quest-install.sh'
 # prints, refused unless it is Success.
 FAKE_ADB = textwrap.dedent('''\
     #!/usr/bin/env python3
-    import os, shutil, subprocess, sys
+    import os, shlex, shutil, subprocess, sys
     root = os.environ['FAKE_QUEST']
     files_of = lambda pkg: root + '/sdcard/Android/data/' + pkg + '/files'
     on_device = lambda path: root + path
@@ -76,7 +76,14 @@ FAKE_ADB = textwrap.dedent('''\
             sys.exit(42)
     elif args[:3] == ['shell', 'dumpsys', 'package']:
         print('versionName=' + os.environ['FAKE_VERSION'])
-    elif args[0] == 'shell' and (args[1].startswith(('logcat ', 'getprop', 'setprop ')) or
+    elif args[0] == 'shell' and args[1].startswith('setprop '):
+        _, name, value = shlex.split(args[1])
+        with open(root + '/' + name, 'w') as prop:
+            prop.write(value)
+    elif args[:2] == ['shell', 'getprop']:
+        if os.path.exists(root + '/' + args[2]):
+            print(open(root + '/' + args[2]).read())
+    elif args[0] == 'shell' and (args[1].startswith('logcat ') or
                                  args[1:3] in (['am', 'broadcast'], ['am', 'force-stop'])):
         pass
     elif args[0] == 'shell':
@@ -143,7 +150,7 @@ class QuestInstallKeepsSaves(unittest.TestCase):
         env = {'FAKE_UPDATE': 'Failure [INSTALL_FAILED_VERSION_DOWNGRADE]', **env}
         return subprocess.run([str(script), str(path)], env=dict(self.env, **env), capture_output=True, text=True)
 
-    def test_cold_bench_checks_before_clear_and_restores_even_if_clear_reports_failure(self):
+    def test_cold_bench_checks_before_clear_and_restores_the_saves_and_default_props_once_it_clears(self):
         scripts = self.root / 'scripts'
         scripts.mkdir()
         for name in ('bench.sh', 'records.sh', 'quest-install.sh'):
@@ -164,7 +171,7 @@ class QuestInstallKeepsSaves(unittest.TestCase):
         env.update(CAIRNFOLD_COLD='1', FAKE_VERSION=version, FAKE_UPDATE='Success')
         scene.write_text('[{}]')
         git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qam', 'different scene')
-        for failure in ('tree', 'clear', 'stage'):
+        for failure in ('tree', 'clear', 'stage', 'wake'):
             with self.subTest(failure=failure):
                 env['FAKE_FAIL'] = failure
                 (self.files / 'gardens').mkdir(parents=True, exist_ok=True)
@@ -172,6 +179,9 @@ class QuestInstallKeepsSaves(unittest.TestCase):
                 scene.write_text('[{}]' if failure == 'tree' else '[]')
                 log = self.quest / 'adb.log'
                 log.write_text('')
+                leaked = {'guardian_pause': '1', 'cpuLevel': '4', 'gpuLevel': '4'}
+                for name, value in leaked.items():
+                    (self.quest / f'debug.oculus.{name}').write_text(value)
                 run = subprocess.run([scripts / 'bench.sh', self.root / failure, '--android', path],
                                      env=env, capture_output=True, text=True, timeout=600)
                 if failure == 'tree':
@@ -180,8 +190,13 @@ class QuestInstallKeepsSaves(unittest.TestCase):
                     self.assertNotIn('install -r', log.read_text())
                     self.assertNotIn('pm clear', log.read_text())
                 else:
-                    self.assertEqual(run.returncode, 42 if failure == 'clear' else 43, run.stderr)
+                    self.assertEqual(run.returncode, {'clear': 42, 'stage': 43, 'wake': 1}[failure], run.stderr)
                     self.assertIn('pm clear', log.read_text())
+                    self.assertEqual({name: (self.quest / f'debug.oculus.{name}').read_text() for name in leaked},
+                                     {'guardian_pause': '0', 'cpuLevel': '', 'gpuLevel': ''})
+                if failure == 'wake':
+                    self.assertIn('the headset did not wake', run.stderr)
+                    self.assertIn("setprop debug.oculus.guardian_pause '1'", log.read_text())
                 self.assertEqual((self.files / 'gardens/1.save').read_bytes(), b'the players\x00 garden')
 
     def test_an_update_adb_accepts_leaves_the_saves_where_they_are(self):

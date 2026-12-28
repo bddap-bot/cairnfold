@@ -167,14 +167,19 @@ if [ "${2:-}" = --android ]; then
   # Unworn, the Guardian's lost-tracking dialog is drawn beside the game at the cost of its GPU time. Level 4 is the
   # highest clock sustained warm; left free the GPU moves between 525 and 587 MHz as it warms, and runs stop comparing.
   held_props="guardian_pause=1 cpuLevel=4 gpuLevel=4"
-  saved_props=$(for kv in $held_props; do printf '%s=%s ' "${kv%%=*}" "$(adb shell getprop "debug.oculus.${kv%%=*}" | tr -d '\r')"; done)
+  # Not the values read at the start: those of a bench killed before its restore would outlive every later one, and
+  # leave a wearer no Guardian.
+  default_props="guardian_pause=0 cpuLevel= gpuLevel="
+  set_props() {
+    local kv
+    for kv in "$@"; do adb shell "setprop debug.oculus.${kv%%=*} '${kv#*=}'"; done
+  }
   logcat_pids=
   restore_headset() {
-    local kv
     set +e
     [ -z "$logcat_pids" ] || adb shell "kill $logcat_pids 2> /dev/null"
     adb shell am broadcast -a com.oculus.vrpowermanager.automation_disable > /dev/null
-    for kv in $saved_props; do adb shell "setprop debug.oculus.${kv%%=*} '${kv#*=}'"; done
+    set_props $default_props
     adb shell am force-stop "$pkg"
     adb shell "rm -rf $files/replay"
     [ -z "$saves" ] || "$here/quest-install.sh" --restore "$saves" "$apk"
@@ -189,7 +194,7 @@ if [ "${2:-}" = --android ]; then
   fi
   [ -z "${CAIRNFOLD_GUEST_AVATAR:-}" ] || adb push "$CAIRNFOLD_GUEST_AVATAR" "$dir/guest.vrm" > /dev/null
   [ -z "${CAIRNFOLD_CONTROL_AVATAR:-}" ] || adb push "$CAIRNFOLD_CONTROL_AVATAR" "$dir/control.vrm" > /dev/null
-  for kv in $held_props; do adb shell "setprop debug.oculus.${kv%%=*} ${kv#*=}"; done
+  set_props $held_props
   adb shell am broadcast -a com.oculus.vrpowermanager.prox_close > /dev/null
   for _ in $(seq 30); do
     shows vrpowermanager 'State: HEADSET_MOUNTED' && break
