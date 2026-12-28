@@ -4338,6 +4338,12 @@ from the controller itself; the sight stands on the tool you see, and other play
 `HandStop` sweeps a ball the size of the hand from where it was to where the controller is each frame, against
 the world near that sweep alone, so no physics bodies exist.
 
+`demo/hand-stop.json` pushes both hands into a wall 0.25 m past where they stop, with the sweep off and on
+(`docs/hands-stopped.jpg`, on both headsets), and `scripts/pair_layer.py` prices it there. A frame at c472773, mean
+of four pairs over two runs on each: on a Quest 2 the sweep of both hands costs 0.8 ms of script time and 0.2 ms of GPU
+time, on a Steam Frame 0.5 ms and nothing measurable. The hands are at rest while priced, so the gathering a moving hand
+does is not in it.
+
 The eyes are tested the same way: while they are inside the ground, a wall or fence, a roof, a trunk or a boulder
 (not leaves or water), the view dims to 90% black over 0.15 s and clears as fast once they are out. The view is never
 moved to push the head out, which would be motion the player's head did not make. `tests/test_hand_stop.gd`
