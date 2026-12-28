@@ -39,10 +39,13 @@ func _initialize() -> void:
 	_a_step_down_past_several_levels_prices_each_by_its_share()
 	_a_step_held_close_under_the_line_is_given_back()
 	_a_step_just_over_the_line_is_not_tried_for_ever()
+	_an_average_the_timer_may_be_out_by_steps_nothing_down()
+	_a_moment_without_room_ends_no_quick_way_back()
 	_a_step_a_stall_took_is_given_back_once_a_file_drawn_since_is_gone()
 	_a_step_a_file_leaves_room_for_is_climbed_to()
 	_every_stall_of_a_file_arriving_gives_its_steps_back()
 	_a_stall_every_few_seconds_gets_no_new_burst_after_each_wait()
+	_load_that_comes_and_goes_waits_the_longest_calm()
 	_load_that_leaves_no_room_after_a_step_down_waits_the_longest_calm()
 	_a_stall_that_lifts_the_average_over_the_line_is_given_back()
 	_a_stall_minutes_after_a_burst_of_them_waits_no_longer()
@@ -635,6 +638,17 @@ func _every_stall_of_a_file_arriving_gives_its_steps_back() -> void:
 		_feed(g, BUDGET * 0.785, 72 * (25 if stall == Quality.Governor.SPIKES else 2))
 
 
+func _load_that_comes_and_goes_waits_the_longest_calm() -> void:
+	var g := _governed_at(0)
+	var held := func(seconds: int, light: float, heavy: float) -> int:
+		for i in 72 * seconds:
+			g.step(BUDGET * (heavy if i / 108 % 2 == 0 else light) * (1.0 if g.level == 0 else 0.73 if g.level == 1 else 0.6), BUDGET, DT)
+		return g.level
+	held.call(12, 0.72, 0.72)
+	check(held.call(20, 0.6, 1.2) == 3, "load every other second and a half takes it to step 3, not %d" % g.level)
+	check(held.call(40, 0.6, 0.6) == 3, "and 40 s of calm leave it there, not at %d" % g.level)
+
+
 func _a_stall_every_few_seconds_gets_no_new_burst_after_each_wait() -> void:
 	var g := _governed_at(0)
 	var falls := 0
@@ -662,14 +676,37 @@ func _a_step_held_close_under_the_line_is_given_back() -> void:
 
 
 func _a_step_just_over_the_line_is_not_tried_for_ever() -> void:
-	var g := _governed_at(1)
-	_feed(g, BUDGET * 0.7, 72 * 12)
-	var falls := 0
-	for i in 72 * 600:
-		var was := g.level
-		g.step(BUDGET * (1.1 if i < 3 else 0.805 if g.level == 1 else 0.55), BUDGET, DT)
-		falls += int(g.level > was)
-	check(falls <= 4, "a step 1 %% over the line is left %d times in ten minutes" % falls)
+	for load: float in [0.805, 0.82, 0.83]:
+		var g := _governed_at(1)
+		_feed(g, BUDGET * 0.7, 72 * 12)
+		var falls := 0
+		for i in 72 * 600:
+			var was := g.level
+			g.step(BUDGET * (1.1 if i < 3 else load if g.level == 1 else 0.55), BUDGET, DT)
+			falls += int(g.level > was)
+		check(falls <= 4, "a step at %.3f of the period is left %d times in ten minutes" % [load, falls])
+
+
+## On the Steam Frame the next file loading put the first second at step 0 at 11.2 ms of an 11.1 ms line, which it held
+## at 10.9 after, and the ladder stood at step 1 for five files.
+func _an_average_the_timer_may_be_out_by_steps_nothing_down() -> void:
+	var g := _governed_at(0)
+	check(_feed(g, BUDGET * 0.81, 72 * 3) == 0, "1 %% over the line is the timer's, but it stepped down to %d" % g.level)
+	check(_feed(g, BUDGET * 0.785, 72 * 10) == 0 and _feed(g, BUDGET * 0.81, 72 * 3) == 0, "nor does it later, for a moment")
+	check(_feed(_governed_at(0), BUDGET * 0.83, 72 * 3) > 0, "4 % over it is not")
+	check(_feed(g, BUDGET * 0.81, 72 * 5) > 0, "and neither is 1 % that stays")
+
+
+## Measured on a Steam Frame: the average at step 1 rose past what fits for under a second as a file was read, and step 0
+## was 88 s away.
+func _a_moment_without_room_ends_no_quick_way_back() -> void:
+	var g := Quality.Governor.new(10, PackedInt32Array([0]), 0, PackedFloat32Array([0.37]))
+	_feed(g, BUDGET * 0.785, 72 * 12)
+	_feed(g, BUDGET * 0.87, 2)
+	check(g.level == 1, "a stall takes it to step 1, not %d" % g.level)
+	_feed(g, BUDGET * 0.53, 130)
+	_feed(g, BUDGET * 0.63, 54)
+	check(g.level == 1 and _feed_until(g, BUDGET * 0.53, 72 * 7, 0) == 0, "and step 0 is back within 10 s of it, not held at %d" % g.level)
 
 
 ## On the Steam Frame, 2.6 s after the climb to step 0: its frames read 13.9 ms, which put the average over the line.

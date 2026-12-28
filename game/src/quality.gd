@@ -1022,7 +1022,7 @@ class Governor:
 	const AVERAGE_SECONDS := 1.0
 	const CALM_SECONDS := 2.0
 	const CALM_SECONDS_MAX := 64.0
-	## A spike's step not fitting this long after the step down is load that stays, unless a file was let in since.
+	## A spike's step not fitting for this long in all, past the first average, is load that stays, unless a file was let in since.
 	const SPIKE_SECONDS := 2.0
 	## One file arriving stalled a Steam Frame's frames up to three times in a row; more in a row do not stop.
 	const SPIKES := 4
@@ -1032,6 +1032,9 @@ class Governor:
 	const UNMEASURED := 0.04
 	## A share of the line a measured cost may be out by.
 	const MEASURED := 0.02
+	## An average over the line by less than MEASURED steps down once it has stayed so this long: a file loading adds as much
+	## for a moment, and a Quest 2 resting there misses refreshes.
+	const BRINK_SECONDS := 5.0
 	## A step down this soon after the step up that reached it doubles the calm needed to climb again, for the session,
 	## up to REGRET_MAX across a pop, so one halved second cannot hold a headset at the bottom.
 	const REGRET_SECONDS := 10.0
@@ -1046,6 +1049,9 @@ class Governor:
 	var _settle := 0
 	var _calm := 0.0
 	var _quiet := 0.0
+	## How long the average has been over the line, and how long in all the step up has not fitted.
+	var _brink := 0.0
+	var _unfit := 0.0
 	var _average := 0.0
 	var _interval := 0.0
 	var _since_up := INF
@@ -1176,10 +1182,13 @@ class Governor:
 		# A step a spike took held under the line until then, so its cost need only fit to what MEASURED allows.
 		var room := line * (1.0 + MEASURED) if _spiked_from >= 0 else line
 		_calm = _calm + dt if settled and averaged and not halved and _average + cost(level, budget_ms) < room else 0.0
-		if _calm == 0.0 and _averaged > SPIKE_SECONDS and not _file_since:
+		_unfit += dt if _calm == 0.0 else 0.0
+		if _unfit > AVERAGE_SECONDS + SPIKE_SECONDS and not _file_since:
 			_spiked_from = -1
 		# The average steps down only while the frame still reads over the line: it lags load already gone.
-		if (hot or missed or (settled and averaged and _average > line and frame_ms > line)) and level < floor:
+		_brink = _brink + dt if _average > line else 0.0
+		var over := line * (1.0 + MEASURED) if _brink < BRINK_SECONDS else line
+		if (hot or missed or (settled and averaged and _average > over and frame_ms > line)) and level < floor:
 			if _since_down > 2.0 * CALM_SECONDS_MAX or _spiked_from < 0 and _since_up > 2.0 * REGRET_SECONDS:
 				_spikes = 0
 			if _since_up < REGRET_SECONDS:
@@ -1257,3 +1266,4 @@ class Governor:
 		_average = 0.0
 		_interval = 0.0
 		_averaged = 0.0
+		_unfit = 0.0
