@@ -45,6 +45,7 @@ func _initialize() -> void:
 	_a_step_a_file_leaves_room_for_is_climbed_to()
 	_every_stall_of_a_file_arriving_gives_its_steps_back()
 	_a_stall_every_few_seconds_gets_no_new_burst_after_each_wait()
+	_refreshes_the_runtime_holds_after_a_stall_keep_no_step()
 	_a_turn_to_a_dearer_view_that_fits_gives_its_step_back()
 	_load_that_comes_and_goes_waits_the_longest_calm()
 	_load_that_leaves_no_room_after_a_step_down_waits_the_longest_calm()
@@ -637,6 +638,18 @@ func _every_stall_of_a_file_arriving_gives_its_steps_back() -> void:
 		check(frames <= 72 * 10, "and all is back within 10 s, not %.1f" % [frames * DT])
 		# One held for a while ends the row: the next file is another.
 		_feed(g, BUDGET * 0.785, 72 * (25 if stall == Quality.Governor.SPIKES else 2))
+
+
+## Measured on a Steam Frame: after a stall the runtime held every other refresh for three seconds, the GPU under the line.
+func _refreshes_the_runtime_holds_after_a_stall_keep_no_step() -> void:
+	var g := _governed_at(1)
+	_feed(g, BUDGET * 0.59, 72 * 12)
+	_feed(g, BUDGET * 0.93, 2)
+	check(g.level == 3, "a stall takes a step, to 3, not %d" % g.level)
+	for i in 36 * 5:
+		g.step(BUDGET * 0.61, BUDGET, DT * 2.0)
+	check(g.level == 3, "none is climbed while every other refresh is held, to %d" % g.level)
+	check(_feed_until(g, BUDGET * 0.5, 72 * 5, 1) == 1, "and it is back within 5 s of their end, not at step %d" % g.level)
 
 
 ## Measured on a Steam Frame turned to a dearer view that fits its step: the turn's first frames took a step for 64 s.

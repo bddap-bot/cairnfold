@@ -1022,7 +1022,7 @@ class Governor:
 	const AVERAGE_SECONDS := 1.0
 	const CALM_SECONDS := 2.0
 	const CALM_SECONDS_MAX := 64.0
-	## A spike's step not fitting for this long in all, past the first average, is load that stays, unless a file was let in since.
+	## A spike's step not fitting for this long in all is load that stays, unless a file was let in since.
 	const SPIKE_SECONDS := 2.0
 	## One file arriving stalled a Steam Frame's frames up to three times in a row; more in a row do not stop.
 	const SPIKES := 4
@@ -1181,9 +1181,10 @@ class Governor:
 		var floor := bottom if settled and (_went_up or _measuring < 0) else _unpopped()
 		# A step a spike took held under the line until then, so its cost need only fit to what MEASURED allows.
 		var room := line * (1.0 + MEASURED) if _spiked_from >= 0 else line
-		_calm = _calm + dt if settled and averaged and not halved and _average + cost(level, budget_ms) < room else 0.0
-		_unfit += dt if _calm == 0.0 else 0.0
-		if _unfit > AVERAGE_SECONDS + SPIKE_SECONDS and not _file_since:
+		var fits := _average + cost(level, budget_ms) < room
+		_calm = _calm + dt if settled and averaged and not halved and fits else 0.0
+		_unfit += dt if averaged and not fits else 0.0
+		if _unfit > SPIKE_SECONDS and not _file_since:
 			_spiked_from = -1
 		# The average steps down only while the frame still reads over the line: it lags load already gone.
 		_brink = _brink + dt if _average > line else 0.0
