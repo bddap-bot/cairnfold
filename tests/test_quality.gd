@@ -46,6 +46,8 @@ func _initialize() -> void:
 	_every_stall_of_a_file_arriving_gives_its_steps_back()
 	_a_stall_every_few_seconds_gets_no_new_burst_after_each_wait()
 	_refreshes_the_runtime_holds_after_a_stall_keep_no_step()
+	_refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back()
+	_a_stall_on_the_way_back_from_another_keeps_the_step_it_took()
 	_a_turn_to_a_dearer_view_that_fits_gives_its_step_back()
 	_load_that_comes_and_goes_waits_the_longest_calm()
 	_load_that_leaves_no_room_after_a_step_down_waits_the_longest_calm()
@@ -650,6 +652,41 @@ func _refreshes_the_runtime_holds_after_a_stall_keep_no_step() -> void:
 		g.step(BUDGET * 0.61, BUDGET, DT * 2.0)
 	check(g.level == 3, "none is climbed while every other refresh is held, to %d" % g.level)
 	check(_feed_until(g, BUDGET * 0.5, 72 * 5, 1) == 1, "and it is back within 5 s of their end, not at step %d" % g.level)
+
+
+func _refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back() -> void:
+	var g := _governed_at(0)
+	var part := PackedFloat32Array([1.0])
+	for share in Quality.shares(false):
+		part.append(part[-1] / (1.0 + share))
+	var falls := 0
+	var at := 0.0
+	while at < 300.0:
+		var heavy := at > 12.0 and fmod(at - 12.0, 20.0) < 4.0
+		var was := g.level
+		g.step(BUDGET * part[g.level] * (1.01 if heavy else 0.59), BUDGET, DT * (2.0 if heavy else 1.0))
+		falls += int(was == 0 and g.level > 0)
+		at += DT * (2.0 if heavy else 1.0)
+	check(falls in range(1, 8), "fifteen spells of 4 s past the line, refreshes held, take step 0 down %d times" % falls)
+
+
+## Measured on a Steam Frame: a stall on the way back from another's took step 1 for the minute, as step 0 no longer fitted.
+func _a_stall_on_the_way_back_from_another_keeps_the_step_it_took() -> void:
+	var g := _governed_at(0)
+	var draw := func(seconds: float, share: float) -> void:
+		for i in int(72 * seconds):
+			g.step(BUDGET * share * [1.0, 0.66, 0.54, 0.54][g.level], BUDGET, DT)
+	draw.call(12.0, 0.77)
+	_feed(g, BUDGET * 1.1, 2)
+	_feed_until(g, BUDGET * 0.77 * 0.54, 72 * 10, 1)
+	check(g.level == 1, "a stall's first step back is to 1, not %d" % g.level)
+	g.let_in_file()
+	draw.call(1.5, 0.9)
+	g.step(BUDGET * 0.82, BUDGET, DT * 2.0)
+	_feed(g, BUDGET * 0.82, 1)
+	check(g.level == 3, "a stall there takes the ladder to 3, not %d" % g.level)
+	draw.call(10.0, 1.12)
+	check(g.level == 1, "and step 1 is back within 10 s, not %d" % g.level)
 
 
 ## Measured on a Steam Frame turned to a dearer view that fits its step: the turn's first frames took a step for 64 s.
