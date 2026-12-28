@@ -2091,8 +2091,9 @@ is missed among frames over its line (a single one the next frame does not repea
 runs over the line while the frame still reads over it, and back up only after a calm spell with room for what the step saved, and not within a second of a missed refresh against the usual cadence.
 Once load that stays has taken the ladder down across a change that pops, the way back waits a minute. A stall, as when a file arrives, is
 gone within a second: the frame then reads lower a step down than before it, and what it took comes back after the ordinary calm if it fits
-within two seconds, one pop down and one back for each such stall. Where a file let in since fills the room, it comes back once the file is gone. Another within ten seconds of a climb triples the wait, up to that minute, until two
-minutes hold none. What a step down past several steps saved is split among them by their shares, or the first step back would be priced
+within two seconds, one pop down and one back for each such stall. Where a file let in since fills the room, it comes back once the file is gone. Up to four more in a row, each within ten seconds
+of a climb, wait six seconds, since one file arriving stalls frames several times over; past those they do not stop, and the way back waits
+the minute until a climb holds for twenty seconds or two minutes hold none. What a step down past several steps saved is split among them by their shares, or the first step back would be priced
 at the whole fall.
 Frames drawn while a file is priced off the view ("People past the headset") are not judged, since it loads the GPU beside the scene for a few seconds. The runtime holding the
 game at every other refresh holds a step up, and frames over budget step on while a step is still arriving. The frames after a stall on the main thread (a build laid at

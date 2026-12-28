@@ -1020,6 +1020,8 @@ class Governor:
 	const CALM_SECONDS_MAX := 64.0
 	## A spike's step not fitting this long after the step down is load that stays, unless a file was let in since.
 	const SPIKE_SECONDS := 2.0
+	## One file arriving stalled a Steam Frame's frames up to three times in a row; more in a row do not stop.
+	const SPIKES := 4
 	## A step up waits this long after a missed refresh: a hitch is often a scene changing the average has not caught.
 	const MISSED_SECONDS := 1.0
 	## Half the gap between the line and the Steam Frame's cliff at 0.88, the floor of an unmeasured step's cost.
@@ -1059,11 +1061,12 @@ class Governor:
 	var _shares := PackedFloat32Array()
 	var _idle := PackedInt32Array()
 	var _up_from := 0
-	## The level a spike took the ladder down from, climbed back to after the shortest calm from `_spike_wait` after it; -1 with
-	## none.
+	## The level a spike took the ladder down from, climbed back to after the shortest calm from `_spike_wait()` after it; -1
+	## with none.
 	var _spiked_from := -1
-	## Three times as long for each spike within REGRET_SECONDS of a climb, until two minutes hold none.
-	var _spike_wait := CALM_SECONDS
+	## The spikes in a row each within REGRET_SECONDS of a climb, forgotten once a climb holds twice that or two
+	## minutes hold none.
+	var _spikes := 0
 	var _since_down := INF
 	var _file_since := false
 	var why := ""
@@ -1173,12 +1176,10 @@ class Governor:
 			_spiked_from = -1
 		# The average steps down only while the frame still reads over the line: it lags load already gone.
 		if (hot or missed or (settled and averaged and _average > line and frame_ms > line)) and level < floor:
-			if _since_down > 2.0 * CALM_SECONDS_MAX:
-				_spike_wait = CALM_SECONDS
+			if _since_down > 2.0 * CALM_SECONDS_MAX or _spiked_from < 0 and _since_up > 2.0 * REGRET_SECONDS:
+				_spikes = 0
 			if _since_up < REGRET_SECONDS:
-				_spike_wait = minf(_spike_wait * 3.0, CALM_SECONDS_MAX)
-			elif _spiked_from < 0:
-				_spike_wait = CALM_SECONDS
+				_spikes += 1
 			if _since_up < REGRET_SECONDS and not hot and not missed:
 				_spiked_from = -1
 			elif _spiked_from < 0:
@@ -1216,8 +1217,13 @@ class Governor:
 				_spiked_from = -1
 			_since_up = 0.0
 
+	func _spike_wait() -> float:
+		if _spikes > SPIKES:
+			return CALM_SECONDS_MAX
+		return CALM_SECONDS * (3.0 if _spikes > 0 else 1.0)
+
 	func _climb_wait() -> float:
-		if _spiked_from >= 0 and _since_down >= _spike_wait:
+		if _spiked_from >= 0 and _since_down >= _spike_wait():
 			return CALM_SECONDS
 		var most := 0.0
 		for i in range(up(level), level):

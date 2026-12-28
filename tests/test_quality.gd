@@ -41,6 +41,8 @@ func _initialize() -> void:
 	_a_step_just_over_the_line_is_not_tried_for_ever()
 	_a_step_a_stall_took_is_given_back_once_a_file_drawn_since_is_gone()
 	_a_step_a_file_leaves_room_for_is_climbed_to()
+	_every_stall_of_a_file_arriving_gives_its_steps_back()
+	_a_stall_every_few_seconds_gets_no_new_burst_after_each_wait()
 	_load_that_leaves_no_room_after_a_step_down_waits_the_longest_calm()
 	_a_stall_that_lifts_the_average_over_the_line_is_given_back()
 	_a_stall_minutes_after_a_burst_of_them_waits_no_longer()
@@ -613,6 +615,35 @@ func _a_second_stall_soon_after_the_climb_gives_its_step_back_too() -> void:
 		check(g.level > 3, "stall %d takes a step" % stall)
 		check(_feed_until(g, BUDGET * 0.3, 72 * 10, 3) == 3, "and it is back within 10 s, not at step %d" % g.level)
 		_feed(g, BUDGET * 0.6, 79)
+
+
+## Measured on a Steam Frame: a file dressing, and the next one read, stalled frames 5 to 27 s apart, and the fourth step
+## down lasted 58 s.
+func _every_stall_of_a_file_arriving_gives_its_steps_back() -> void:
+	var g := _governed_at(0)
+	_feed(g, BUDGET * 0.785, 72 * 12)
+	for stall in 2 * (1 + Quality.Governor.SPIKES):
+		_feed_dt(g, BUDGET * 0.9, 2, DT * 2.0)
+		check(g.level == 3, "stall %d takes it to step 3, not %d" % [stall, g.level])
+		var frames := 0
+		while g.level > 0 and frames < 72 * 60:
+			g.step(BUDGET * (0.44 if g.level == 3 else 0.53), BUDGET, DT)
+			frames += 1
+		check(frames <= 72 * 10, "and all is back within 10 s, not %.1f" % [frames * DT])
+		# One held for a while ends the row: the next file is another.
+		_feed(g, BUDGET * 0.785, 72 * (25 if stall == Quality.Governor.SPIKES else 2))
+
+
+func _a_stall_every_few_seconds_gets_no_new_burst_after_each_wait() -> void:
+	var g := _governed_at(0)
+	var falls := 0
+	var was := 0
+	for i in 72 * 900:
+		var stalled := i % (72 * 13) < 4 and i > 72 * 5
+		g.step(BUDGET * (1.1 if stalled else 0.72) * (1.0 if g.level == 0 else 0.68 if g.level == 1 else 0.56), BUDGET, DT)
+		falls += int(g.level > was)
+		was = g.level
+	check(falls <= 20, "a stall every 13 s for 15 minutes takes a step %d times" % falls)
 
 
 ## On the Steam Frame step 0 read 10.9 to 11.05 ms of an 11.1 ms line, and a cost measured 1 % high held it back 19 s.
