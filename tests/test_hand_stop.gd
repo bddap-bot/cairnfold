@@ -19,6 +19,7 @@ func _run() -> void:
 	await _a_wall_stops_a_hand_that_catches_up_when_it_comes_back(wall)
 	await _a_hand_reaches_through_an_arch(wall)
 	_a_trunk_is_solid_and_its_leaves_are_brushed()
+	await _fences_roofs_and_trunks_stop_either_hand()
 	_surfaces_come_from_what_is_touched(wall)
 	_animals_are_solid_in_their_coats()
 	await _a_wall_laid_elsewhere_keeps_what_was_gathered()
@@ -177,15 +178,14 @@ func _water_is_soft_and_still_water_is_quiet() -> void:
 	check(mean.call(_slide(none, water, 0.7)) < mean.call(swipe), "quicker strokes feel a little stronger")
 
 
-func _hold(ball: Vector3) -> void:
-	var hand: Hand = main.rig.right
+func _hold(ball: Vector3, hand: Hand = main.rig.right) -> void:
 	hand.held_still = true
 	hand.global_transform = Transform3D(Basis.IDENTITY, ball - HandStop.CENTRE)
 	await process_frame
 
 
-func _seen() -> Vector3:
-	return main.rig.right.body.global_transform * HandStop.CENTRE
+func _seen(hand: Hand = main.rig.right) -> Vector3:
+	return hand.body.global_transform * HandStop.CENTRE
 
 
 func _the_ground_stops_a_hand() -> void:
@@ -274,6 +274,41 @@ func _a_trunk_is_solid_and_its_leaves_are_brushed() -> void:
 	var at := leaf.xform.translated(Vector3.UP * main.world.terrain.height_at(leaf.anchor.x, leaf.anchor.z))
 	var centre := at * leaf.pool.mesh.get_aabb().get_center()
 	check(near.passing(centre) == HandStop.Surface.LEAVES and not near.solid(centre), "leaves are brushed, not solid")
+
+
+func _fences_roofs_and_trunks_stop_either_hand() -> void:
+	await play([
+		{"op": "fence", "points": [[17, 20], [23, 20]], "seconds": 0.2},
+		{"op": "house", "at": [-20, 20], "size": [5, 4], "seconds": 0.2},
+	])
+	var fence: Wall = main.tool.walls.filter(func(w: Wall) -> bool: return w.layout.fence)[0]
+	var roof: RoofLayout = main.tool.walls.filter(func(w: Wall) -> bool: return w.roof != null)[0].roof
+	var post := fence.layout.point_at(2.0) + Vector3.UP * (WallLayout.SINK + 0.4)
+	var tiles := Vector3(-19, roof.height_at(-19, 21), 21)
+	check(roof.over(tiles.x, tiles.z), "the test spot is under the roof")
+	var bark := Vector3.INF
+	for parts in _flora().solids():
+		if parts[0].pool == _flora().trunks:
+			bark = main.world.terrain.ground(parts[0].anchor.x, parts[0].anchor.z) + Vector3.UP * 0.6
+			break
+	for hand: Hand in [main.rig.left, main.rig.right]:
+		for case: Array in [
+			["fence", post, Vector3.BACK, HandStop.Surface.WOOD, HandStop.FENCE_HALF + HandStop.RADIUS, 0.01],
+			["roof", tiles, Vector3.UP, HandStop.Surface.TILE, HandStop.RADIUS, 0.01],
+			["trunk", bark, Vector3.BACK, HandStop.Surface.BARK, 0.25, 0.12],
+		]:
+			var at: Vector3 = case[1]
+			var out: Vector3 = case[2]
+			var d := 0.7
+			while d > -0.2:
+				await _hold(at + out * d, hand)
+				d -= 0.03
+			var seen := _seen(hand)
+			var stood := (seen - at).dot(out) if case[0] != "roof" else seen.y - roof.height_at(seen.x, seen.z)
+			var near := HandStop.Near.gather(main.world, AABB(seen, Vector3.ZERO).grow(0.3))
+			var touched := near.touch(seen.move_toward(hand.global_transform * HandStop.CENTRE, 0.01))
+			check(touched == case[3] and absf(stood - case[4]) < case[5], "a %s stops the %s, pushed 0.2 m past it: it stands %.3f m out, against %s" % [case[0], hand.tracker, stood, HandStop.Surface.keys()[touched]])
+			await _hold(at + out * 0.7, hand)
 
 
 func _surfaces_come_from_what_is_touched(wall: Wall) -> void:
