@@ -2089,10 +2089,12 @@ only to 2 m with rooms unlit, then people in built-in bodies (see "Holding 72 Hz
 frame's GPU time and steps down the ladder at once when frames run past the runtime's cliff (0.86 of the period), a refresh
 is missed among frames over its line (a single one the next frame does not repeat steps nothing), or their average
 runs over the line while the frame still reads over it, and back up only after a calm spell with room for what the step saved, and not within a second of a missed refresh against the usual cadence.
-Once a step down has crossed a change that pops, the way back waits a minute, unless the average fits the step
-above again within two seconds: a file arriving stalls a frame or two, so that step comes back after the ordinary calm, one pop down
-and one back for each such stall. An average over the line, or another step down within ten seconds of climbing back across the pop,
-brings the minute back. The runtime holding the
+Once load that stays has taken the ladder down across a change that pops, the way back waits a minute. A stall, as when a file arrives, is
+gone within a second: the frame then reads lower a step down than before it, and what it took comes back after the ordinary calm if it fits
+within two seconds, one pop down and one back for each such stall. Where a file let in since fills the room, it comes back once the file is gone. Another within ten seconds of a climb triples the wait, up to that minute, until two
+minutes hold none. What a step down past several steps saved is split among them by their shares, or the first step back would be priced
+at the whole fall.
+Frames drawn while a file is priced off the view ("People past the headset") are not judged, since it loads the GPU beside the scene for a few seconds. The runtime holding the
 game at every other refresh holds a step up, and frames over budget step on while a step is still arriving. The frames after a stall on the main thread (a build laid at
 once) draw what it built, not the scene, so the governor starts its averages again rather than judge them. Every headset starts at the cheapest way of
 drawing the view with every reach whole (`Quality.START`) and settles on the prettiest step it
@@ -2141,13 +2143,14 @@ eye-tracked fovation is free ux-wise. I'm thinking eye-tracked and fixed should 
 
 **Decision: how the view is drawn is the ladder's top six rungs (`Quality.DRAWN`), not a table per headset.**
 Each rung drops what loses least for what it saves, as measured on the Quest 2 at the ladder's bottom ("Which knobs
-matter" and "Anti-aliasing on the Quest 2"):
+matter" and "Anti-aliasing on the Quest 2"), but for 4x MSAA where nothing foveates, 0.19 to 0.24 over 2x on a Steam
+Frame pinned to steps 3 and 1 with bare meadow and with one of six avatar files in view:
 
 | Step | Swapchain | MSAA | Sky reflections | Fixed foveation | Estimated cost over the next step |
 | --- | --- | --- | --- | --- | --- |
 | 0 | 1.0 | 4x | on | 0 | 0.37 of the frame |
 | 1 | 1.0 | 4x | off | 0 | 0.17 |
-| 2 | 1.0 | 4x | off | 3 | 0.31 |
+| 2 | 1.0 | 4x | off | 3 | 0.31, or 0.21 where nothing foveates |
 | 3 | 1.0 | 2x | off | 3 | 0.38 |
 | 4 | 0.85 | 2x | off | 3 | 0.47 |
 | 5, the start | 0.7 | 2x | off | 3 | |
@@ -2176,7 +2179,7 @@ build budget, fitted at the bottom step (`Budget.fit_step`), prices that frame. 
   held every other refresh for 21 frames.
 - Pops. The steps into 2x MSAA and each smaller swapchain change the whole view at once, as the bottom steps'
   shadows and 3D scale do (`Quality.popping`), so a governor crossing one back and forth would show it. Above the
-  start the governor crosses them at the calm of any step until the scene first asks for less; once a step down has
+  start the governor crosses them at the calm of any step until the scene first asks for less; once load that stays has
   crossed one, a step back up across it waits the longest calm (64 s), and one undone within ten seconds waits twice
   that, then 256 s for each later undo: a single halved second after a climb out of the bottom step must not hold a
   run at the bottom for the session.

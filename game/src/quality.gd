@@ -52,6 +52,8 @@ const DRAWN := [
 	{"render_scale": 0.85, "msaa": Viewport.MSAA_2X, "reflections": false, "foveation": 3, "soft_shadows": false, "share": 0.47},
 	{"render_scale": 0.7, "msaa": Viewport.MSAA_2X, "reflections": false, "foveation": 3, "soft_shadows": false, "share": 0.0},
 ]
+## The share of 4x over 2x MSAA where nothing foveates: 0.19 to 0.24 on a Steam Frame, bare meadow or a file in view.
+const UNFOVEATED_MSAA_SHARE := 0.21
 ## Cuts below DRAWN's last rung, columns in `Step`'s field order, least loss per saving first. Flowers past 60 m are
 ## under two pixels there.
 const FLORA := [
@@ -239,6 +241,7 @@ static func shares(foveates: bool) -> PackedFloat32Array:
 		out.append(step.share)
 	for i in idle(foveates):
 		out[i - 1] = 0.0
+		out[i] = UNFOVEATED_MSAA_SHARE
 	return out
 
 
@@ -375,6 +378,8 @@ func admit(way: Avatar.Way, freed := Vector2.ZERO) -> bool:
 	var whole := people.admit(way.key, budget_ms * Governor.LINE, freed, way.own)
 	if people.trial != was and people.trial != null and people.trial.off_view():
 		_off_way = way
+	if whole:
+		governor.let_in_file()
 	var said := "quality: %s %s, %s" % [Avatar.said(way), "let in" if whole else "held out", people.why]
 	if said != _said:
 		print(said)
@@ -436,7 +441,11 @@ func frame(ms: float, delta: float, work := 0.0) -> void:
 			rungs_primed.emit()
 		if pin < 0 and _warm > WARMUP_S:
 			var was := governor.level
-			governor.step(frame_ms, budget_ms, dt, _settled, not covered.call())
+			# A file priced off the view loads the GPU beside the scene for a few seconds.
+			if _off_view != null:
+				governor.pass_by()
+			else:
+				governor.step(frame_ms, budget_ms, dt, _settled, not covered.call())
 			if governor.level != was:
 				print("quality: step %d to %d, the GPU at %.1f ms of %.1f, %s, at %.3f s" % [was, governor.level, frame_ms, budget_ms, governor.why, now / 1e6])
 	var n := _priming[_primed / PRIME_FRAMES] if priming() else step()
@@ -1007,14 +1016,16 @@ class Governor:
 	## A share of the budget: at 0.85 the houses of demo/headset.json sat under it while the runtime halved the rate.
 	const LINE := 0.8
 	const AVERAGE_SECONDS := 1.0
-	## A step down whose load is gone this soon after was a spike's.
-	const SPIKE_SECONDS := 2.0
 	const CALM_SECONDS := 2.0
 	const CALM_SECONDS_MAX := 64.0
+	## A spike's step not fitting this long after the step down is load that stays, unless a file was let in since.
+	const SPIKE_SECONDS := 2.0
 	## A step up waits this long after a missed refresh: a hitch is often a scene changing the average has not caught.
 	const MISSED_SECONDS := 1.0
 	## Half the gap between the line and the Steam Frame's cliff at 0.88, the floor of an unmeasured step's cost.
 	const UNMEASURED := 0.04
+	## A share of the line a measured cost may be out by.
+	const MEASURED := 0.02
 	## A step down this soon after the step up that reached it doubles the calm needed to climb again, for the session,
 	## up to REGRET_MAX across a pop, so one halved second cannot hold a headset at the bottom.
 	const REGRET_SECONDS := 10.0
@@ -1038,6 +1049,8 @@ class Governor:
 	var _since_missed := INF
 	var _averaged := 0.0
 	var _before := 0.0
+	## The level `_before` was read at.
+	var _before_at := 0
 	var _took := INF
 	## -1 while no step is being measured.
 	var _measuring := -1
@@ -1046,10 +1059,13 @@ class Governor:
 	var _shares := PackedFloat32Array()
 	var _idle := PackedInt32Array()
 	var _up_from := 0
-	## The level a spike took the ladder down from, climbed back to with no pop's longer wait; -1 with none.
+	## The level a spike took the ladder down from, climbed back to after the shortest calm from `_spike_wait` after it; -1 with
+	## none.
 	var _spiked_from := -1
-	## Seconds since a step up across a `sticky` level.
-	var _since_pop := INF
+	## Three times as long for each spike within REGRET_SECONDS of a climb, until two minutes hold none.
+	var _spike_wait := CALM_SECONDS
+	var _since_down := INF
+	var _file_since := false
 	var why := ""
 	## Kept across restarts.
 	var _gaps := PackedFloat32Array()
@@ -1079,12 +1095,16 @@ class Governor:
 
 	## Never under the levels' `shares`, since what is in view changes it too.
 	func cost(at: int, budget_ms: float) -> float:
-		var share := 0.0
-		for i in range(up(at), at):
-			share += _shares[i]
+		var share := _share(up(at), at)
 		if _cost[at] >= 0.0:
 			return _average * maxf(_cost[at], share)
 		return maxf(budget_ms * UNMEASURED, _average * share)
+
+	func _share(from: int, to: int) -> float:
+		var share := 0.0
+		for i in range(from, to):
+			share += _shares[i]
+		return share
 
 	## The lowest level a step down may reach while the step under way has not shown what it saves: the next pop below.
 	func _unpopped() -> int:
@@ -1107,7 +1127,7 @@ class Governor:
 			_restart()
 			return
 		_since_up += dt
-		_since_pop += dt
+		_since_down += dt
 		_since_missed = 0.0 if dt_ms > HALVED * maxf(budget_ms, Quality.median(_gaps)) else _since_missed + dt
 		if _settle > 0:
 			_settle -= 1
@@ -1120,8 +1140,14 @@ class Governor:
 			# A step out of every other refresh reads no saving, so a measurement only raises what a step costs.
 			var change := _average - _before if _went_up else _before - _average
 			var at := _before if _went_up else _average
+			# A step down past several levels saves what they all cost, each its part by `shares`.
+			var own := _share(up(_measuring), _measuring)
+			var part := own / _share(_before_at, _measuring) if own > 0.0 and not _went_up else 1.0
 			if at > 0.0:
-				_cost[_measuring] = maxf(_cost[_measuring], change / at)
+				_cost[_measuring] = maxf(_cost[_measuring], pow(1.0 + change / at, part) - 1.0)
+			# Load that reads no lower a step down than before it came is no spike.
+			if not _went_up and _before > 0.0 and change <= 0.0:
+				_spiked_from = -1
 			_measuring = -1
 		var line := budget_ms * LINE
 		_past_cliff = _past_cliff + 1 if frame_ms > budget_ms * CLIFF else 0
@@ -1140,15 +1166,25 @@ class Governor:
 		missed = missed and (shown or frame_ms < _took)
 		var hot := _past_cliff >= HOT_FRAMES and (shown or frame_ms > budget_ms * HOT)
 		var floor := bottom if settled and (_went_up or _measuring < 0) else _unpopped()
-		_calm = _calm + dt if settled and averaged and not halved and _average + cost(level, budget_ms) < line else 0.0
-		if _calm == 0.0 and _averaged > SPIKE_SECONDS:
+		# A step a spike took held under the line until then, so its cost need only fit to what MEASURED allows.
+		var room := line * (1.0 + MEASURED) if _spiked_from >= 0 else line
+		_calm = _calm + dt if settled and averaged and not halved and _average + cost(level, budget_ms) < room else 0.0
+		if _calm == 0.0 and _averaged > SPIKE_SECONDS and not _file_since:
 			_spiked_from = -1
 		# The average steps down only while the frame still reads over the line: it lags load already gone.
 		if (hot or missed or (settled and averaged and _average > line and frame_ms > line)) and level < floor:
-			if _since_pop < REGRET_SECONDS or (averaged and _average > line):
+			if _since_down > 2.0 * CALM_SECONDS_MAX:
+				_spike_wait = CALM_SECONDS
+			if _since_up < REGRET_SECONDS:
+				_spike_wait = minf(_spike_wait * 3.0, CALM_SECONDS_MAX)
+			elif _spiked_from < 0:
+				_spike_wait = CALM_SECONDS
+			if _since_up < REGRET_SECONDS and not hot and not missed:
 				_spiked_from = -1
 			elif _spiked_from < 0:
 				_spiked_from = level
+			_since_down = 0.0
+			_file_since = false
 			if _since_up < REGRET_SECONDS:
 				for i in range(level, _up_from):
 					_calm_needed[i] = minf(maxf(_calm_needed[i], CALM_SECONDS_MAX) * 2.0, REGRET_MAX) if _sticky.has(i) else minf(_calm_needed[i] * 2.0, CALM_SECONDS_MAX)
@@ -1157,6 +1193,7 @@ class Governor:
 			# frames alone would price the step at the stall's load.
 			if shown:
 				_before = 0.0 if _measuring < 0 and _averaged < AVERAGE_SECONDS / 2.0 else _average
+				_before_at = level
 			var to := mini(level + (2 if missed or frame_ms > budget_ms * SEVERE else 1), floor)
 			while _idle.has(to) and to < floor:
 				to += 1
@@ -1178,13 +1215,13 @@ class Governor:
 			if level <= _spiked_from:
 				_spiked_from = -1
 			_since_up = 0.0
-			if range(level, _up_from).any(_sticky.has):
-				_since_pop = 0.0
 
 	func _climb_wait() -> float:
+		if _spiked_from >= 0 and _since_down >= _spike_wait:
+			return CALM_SECONDS
 		var most := 0.0
 		for i in range(up(level), level):
-			most = maxf(most, CALM_SECONDS if _spiked_from >= 0 and _sticky.has(i) else _calm_needed[i])
+			most = maxf(most, _calm_needed[i])
 		return most
 
 	func _move(to: int) -> void:
@@ -1193,11 +1230,20 @@ class Governor:
 		_quiet = 0.0
 		_restart()
 
-	func _restart() -> void:
+	## A frame that holds more than the scene: the averages stand, those after it settle first, and calm is counted afresh.
+	func pass_by() -> void:
+		_calm = 0.0
 		_past_cliff = 0
 		_over = 0
 		_late = false
+		_settle = SETTLE_FRAMES
+
+	## A file let in fills the room a spike's step would climb back to, and gives it up when it goes.
+	func let_in_file() -> void:
+		_file_since = true
+
+	func _restart() -> void:
+		pass_by()
 		_average = 0.0
 		_interval = 0.0
 		_averaged = 0.0
-		_settle = SETTLE_FRAMES
