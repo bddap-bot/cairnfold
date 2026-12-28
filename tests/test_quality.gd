@@ -45,6 +45,7 @@ func _initialize() -> void:
 	_a_step_a_file_leaves_room_for_is_climbed_to()
 	_every_stall_of_a_file_arriving_gives_its_steps_back()
 	_a_stall_every_few_seconds_gets_no_new_burst_after_each_wait()
+	_a_turn_to_a_dearer_view_that_fits_gives_its_step_back()
 	_load_that_comes_and_goes_waits_the_longest_calm()
 	_load_that_leaves_no_room_after_a_step_down_waits_the_longest_calm()
 	_a_stall_that_lifts_the_average_over_the_line_is_given_back()
@@ -636,6 +637,27 @@ func _every_stall_of_a_file_arriving_gives_its_steps_back() -> void:
 		check(frames <= 72 * 10, "and all is back within 10 s, not %.1f" % [frames * DT])
 		# One held for a while ends the row: the next file is another.
 		_feed(g, BUDGET * 0.785, 72 * (25 if stall == Quality.Governor.SPIKES else 2))
+
+
+## Measured on a Steam Frame turned to a dearer view that fits its step: the turn's first frames took a step for 64 s.
+func _a_turn_to_a_dearer_view_that_fits_gives_its_step_back() -> void:
+	for view: Array in [[0.76, 1], [0.85, 3]]:
+		var g := _governed_at(1)
+		var draw := func(seconds: float, share: float) -> void:
+			for i in int(72 * seconds):
+				g.step(BUDGET * share * (1.0 if g.level <= 1 else 0.81), BUDGET, DT)
+		draw.call(12.0, 0.59)
+		_feed(g, BUDGET * 0.93, 2)
+		check(g.level > 1, "a turn's first frames take a step, not staying at %d" % g.level)
+		draw.call(10.0, view[0])
+		check(g.level == view[1], "a view at %.2f of the period a step up is drawn at step %d within 10 s, not %d" % [view[0], view[1], g.level])
+	var g := _governed_at(1)
+	var falls := 0
+	for i in 72 * 30 * 15:
+		var was := g.level
+		g.step(BUDGET * (0.59 if i % (72 * 30) >= 108 else 0.95) * (1.0 if g.level <= 1 else 0.81), BUDGET, DT)
+		falls += int(was <= 1 and g.level > 1)
+	check(falls in range(1, 6), "fifteen looks of 1.5 s at a view past the line, 28 s apart, take the step %d times" % falls)
 
 
 func _load_that_comes_and_goes_waits_the_longest_calm() -> void:
