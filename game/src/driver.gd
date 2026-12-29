@@ -20,6 +20,7 @@ var _at := Vector3.FORWARD
 var failed := false
 var _waiting := {}
 var _hidden := {}
+var _shipped := {}
 ## The share of their area the builds a `sized` step lays take.
 var _area := 1.0
 var _stood: Array[Avatar] = []
@@ -1184,6 +1185,42 @@ func _flora_far(s: Dictionary) -> void:
 		pool.far_live.visible = on
 	for mat in flora.ground_mats:
 		mat.set_shader_parameter(&"far_grass", on)
+
+
+## Draws each of `shaders` with `edits`, a list of [from, to] by the file in src/ it changes; without edits, as shipped.
+func _shader(s: Dictionary) -> void:
+	var edits: Dictionary = s.get("edits", {})
+	var taken := {}
+	for name: String in s.shaders:
+		var path := "res://src/%s.gdshader" % name
+		var shader: Shader = load(path)
+		var shipped: String = _shipped.get_or_add(path, shader.code)
+		var seen := {}
+		shader.code = _edited(path, shipped, edits, seen) if s.has("edits") else shipped
+		taken.merge(seen)
+	for file: String in edits:
+		if not taken.has("res://src/" + file):
+			_fail("shader: none of %s includes %s" % [s.shaders, file])
+
+
+## `code`, `path`'s, with its includes in place: setting an include's own code compiles every shader over it many times
+## over, which a Quest 2 does not finish.
+func _edited(path: String, code: String, edits: Dictionary, taken: Dictionary) -> String:
+	taken[path] = true
+	for edit: Array in edits.get(path.get_file(), []):
+		if not code.contains(edit[0]):
+			_fail("shader: %s has no %s" % [path, edit[0]])
+		code = code.replace(edit[0], edit[1])
+	var out := PackedStringArray()
+	for line in code.split("\n"):
+		if not line.begins_with("#include"):
+			out.append(line)
+			continue
+		var include := line.get_slice("\"", 1)
+		if not taken.has(include):
+			out.append(_edited(include, (load(include) as ShaderInclude).code, edits, taken))
+	return "\n".join(out)
+
 
 ## Trees count their bushes; the ground paints its grass either way.
 func _layer(s: Dictionary) -> void:
