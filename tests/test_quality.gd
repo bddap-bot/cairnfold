@@ -49,6 +49,7 @@ func _initialize() -> void:
 	_a_climb_undone_at_once_does_not_price_its_step_by_the_stall()
 	_a_step_is_priced_without_the_file_or_the_spike_beside_it()
 	_a_stall_as_a_step_is_climbed_to_prices_none_under_it()
+	_a_spike_that_outlasts_its_step_down_is_no_load_that_stays()
 	_refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back()
 	_a_stall_on_the_way_back_from_another_keeps_the_step_it_took()
 	_a_turn_to_a_dearer_view_that_fits_gives_its_step_back()
@@ -723,6 +724,18 @@ func _a_stall_as_a_step_is_climbed_to_prices_none_under_it() -> void:
 	_feed(g, BUDGET * 0.93, 2)
 	check(g.level == 3, "a turn's spike takes the step, not to %d" % g.level)
 	check(_feed_until(g, BUDGET * 0.659, 72 * 10, 1) == 1, "a view it fits gives the step back within 10 s, not step %d" % g.level)
+
+
+## Measured on a Steam Frame: a turn's 12.8 ms frames went on past the step down, so a second later the average still read
+## no lower than before it, and a view of 8.6 ms, 10.4 a step up, stood at step 3.
+func _a_spike_that_outlasts_its_step_down_is_no_load_that_stays() -> void:
+	for spike: int in [2, 8, 14, 20]:
+		var g := _governed_at(1)
+		_feed(g, BUDGET * 0.698, 72 * 30)
+		_feed_until(g, BUDGET * 0.92, 5, 3)
+		check(g.level == 3, "the turn takes the step, not to %d" % g.level)
+		_feed_dt(g, BUDGET * 0.92, spike, DT * 2.0)
+		check(_feed_until(g, BUDGET * 0.615, 72 * 10, 1) == 1, "%d frames on, the step is back within 10 s, not %d" % [spike, g.level])
 
 
 func _refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back() -> void:

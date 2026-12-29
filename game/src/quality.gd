@@ -1168,9 +1168,9 @@ class Governor:
 			var part := own / _share(_before_at, _measuring) if own > 0.0 and not _went_up else 1.0
 			_cost[_measuring] = maxf(_cost[_measuring], minf(pow(ratio, part) - 1.0, own * PRICED if own > 0.0 else INF))
 			# Load that reads no lower a step down than before it came is no spike, unless the known price of the way back
-			# fits over it.
-			if not _went_up and _before > 0.0 and _before <= _average and _spiked_from >= 0 and not _way_fits(_spiked_from, budget_ms):
-				_drop_way_back(budget_ms)
+			# fits over its last frames: a spike may outlast its step down, and be in the average still.
+			if not _went_up and _before > 0.0 and _before <= _average and _spiked_from >= 0 and not _way_fits(_spiked_from, budget_ms, reads):
+				_drop_way_back(budget_ms, reads)
 			_measuring = -1
 		var line := budget_ms * LINE
 		_past_cliff = _past_cliff + 1 if frame_ms > budget_ms * CLIFF else 0
@@ -1194,9 +1194,9 @@ class Governor:
 		var fits := _average + cost(level, budget_ms) < room
 		_calm = _calm + dt if settled and averaged and not halved and fits else 0.0
 		# Refreshes the runtime holds are no load, but climbed after to a step that does not fit, each spell of them pops.
-		_unfit += dt if averaged and (not fits or halved and _spiked_from >= 0 and not _way_fits(_spiked_from, budget_ms)) else 0.0
+		_unfit += dt if averaged and (not fits or halved and _spiked_from >= 0 and not _way_fits(_spiked_from, budget_ms, _average)) else 0.0
 		if _unfit > SPIKE_SECONDS and not _file_since and _spiked_from >= 0:
-			_drop_way_back(budget_ms)
+			_drop_way_back(budget_ms, _average)
 		# The average steps down only while the frame still reads over the line: it lags load already gone.
 		_brink = _brink + dt if _average > line else 0.0
 		var over := line * (1.0 + MEASURED) if _brink < BRINK_SECONDS else line
@@ -1245,9 +1245,10 @@ class Governor:
 				_spiked_from = -1
 			_since_up = 0.0
 
-	## Whether the frame fits at `to`, each step up to it at its price; not known for steps without a share.
-	func _way_fits(to: int, budget_ms: float) -> bool:
-		var reads := _average if _share(to, level) > 0.0 else INF
+	## Whether a frame of `reads` ms fits at `to`, each step up to it at its price; not known for steps without a share.
+	func _way_fits(to: int, budget_ms: float, reads: float) -> bool:
+		if _share(to, level) == 0.0:
+			return false
 		var at := level
 		while at > to:
 			reads *= 1.0 + cost(at, budget_ms) / _average
@@ -1255,9 +1256,9 @@ class Governor:
 		return reads < budget_ms * LINE * (1.0 + MEASURED)
 
 	## A spike on the way back from another leaves the way to the step it took, where that fits.
-	func _drop_way_back(budget_ms: float) -> void:
+	func _drop_way_back(budget_ms: float, reads: float) -> void:
 		var fell_from := _before_at
-		_spiked_from = fell_from if fell_from > _spiked_from and fell_from < level and _way_fits(fell_from, budget_ms) else -1
+		_spiked_from = fell_from if fell_from > _spiked_from and fell_from < level and _way_fits(fell_from, budget_ms, reads) else -1
 		_unfit = 0.0
 
 	func _spike_wait() -> float:
