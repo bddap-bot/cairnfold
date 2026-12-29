@@ -22,10 +22,16 @@ float hump_at(vec4 hump, vec2 p) {
 	return hump.w * bell(length(p - hump.xy) / hump.z);
 }
 
+// Without the live humps, which the light volumes do not follow either and which cost every stone's vertices on a
+// Quest 2 even with none live.
+float ground_settled(vec2 xz) {
+	vec4 t = textureLod(ground_height, grid_uv(xz), 0.0);
+	return t.r + t.b;
+}
+
 float ground_at(vec2 xz) {
 	vec2 g = (xz - ground_grid.x) / ground_grid.y;
-	vec4 t = textureLod(ground_height, (g + 0.5) / ground_grid.z, 0.0);
-	float h = t.r + t.b;
+	float h = ground_settled(xz);
 	for (int k = 0; k < 2; k++) {
 		vec4 hump = ground_humps[k];
 		if (hump.w != 0.0) {

@@ -8,13 +8,13 @@ const FAR: Array[Part] = [Part.STONE, Part.MORTAR, Part.TILE, Part.TIMBER, Part.
 
 static var _kinds: Array[Masonry.Kind] = []
 ## Made at load: a shader made on first use stalled the Quest 2's frame 0.25 to 1.5 s at the session's first house.
-static var _plaster := _material(preload("res://src/plaster.gdshader"), WallLayout.PLASTER)
-static var _thatch := _material(preload("res://src/thatch.gdshader"))
+static var _plaster := Interior.shell(_material(preload("res://src/plaster.gdshader"), WallLayout.PLASTER), preload("res://src/plaster_roomless.gdshader"))
+static var _thatch := Interior.shell(_material(preload("res://src/thatch.gdshader")), preload("res://src/thatch_roomless.gdshader"))
 ## Drawn first, the torching hides the tiles over it from indoors; it is drawn only near the eye, so from the air it
 ## costs nothing. A gable's backing, drawn at every distance, goes after the masonry that hides it from outside.
-static var _lime := _material(preload("res://src/torching.gdshader"), WallLayout.PLASTER)
-static var _lime_after := _material(preload("res://src/torching.gdshader"), WallLayout.PLASTER, 0)
-static var _roof_wood := Stones.stone(preload("res://src/roof_timber.gdshader"))
+static var _lime := Interior.shell(_material(preload("res://src/torching.gdshader"), WallLayout.PLASTER), preload("res://src/torching_roomless.gdshader"))
+static var _lime_after := Interior.shell(_material(preload("res://src/torching.gdshader"), WallLayout.PLASTER, 0), preload("res://src/torching_roomless.gdshader"))
+static var _roof_wood := Interior.shell(Stones.stone(preload("res://src/roof_timber.gdshader")), preload("res://src/roof_timber_roomless.gdshader"))
 
 var layout := WallLayout.new()
 var masonry: Masonry
@@ -112,8 +112,8 @@ static func kinds() -> Array[Masonry.Kind]:
 		Quality.full_detail(leaf)
 		var off := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var shadow := Masonry.Kind.new(Meshes.plain_box(), null, false, false, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
-		var far := _far_material(preload("res://src/piece_far.gdshader"))
-		var far_baked := _far_material(preload("res://src/piece_far_baked.gdshader"))
+		var far := Interior.shell(_far_material(preload("res://src/piece_far.gdshader")), preload("res://src/piece_far_roomless.gdshader"))
+		var far_baked := Interior.shell(_far_material(preload("res://src/piece_far_baked.gdshader")), preload("res://src/piece_far_baked_roomless.gdshader"))
 		_kinds.resize(Part.size())
 		_kinds[Part.STONE] = Masonry.Kind.new(Stones.mesh(), Stones.small_material(), true, true, off, true)
 		_kinds[Part.STONE].size = WallLayout.LONGEST

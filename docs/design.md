@@ -1620,8 +1620,8 @@ swapchain makes it worse, since there are more tiles to run the walls in: 110 ms
 405 at 1.0.
 
 What the map runs in every tile is instanced masonry. A build sets each kind of piece in one MultiMesh per chunk; a far
-chunk baked into one mesh instead (`Masonry.bake`), each vertex carrying its piece's frame and custom data
-(`piece.gdshaderinc`), draws the same stones with the map on at a fraction of the cost. One Quest 2, one session,
+chunk baked into one mesh instead (`Masonry.bake`), its vertices in the world's frame with their piece's occlusion,
+material and middle's height (`piece_far.gdshaderinc`), draws the same stones with the map on at a fraction of the cost. One Quest 2, one session,
 the stress scene's roofs and timber villages from the air at the bottom step, viewport GPU ms a frame
 ([records](../perf/quest-2/foveation-map/README.md), `demo/foveation-instancing.json`):
 
@@ -2040,13 +2040,14 @@ from the air.
 
 Every masonry fragment asks the room field whether it stands inside a house and how much light the openings let in
 (`interior.gdshaderinc`), and at eye level among packed houses that was the dearest part of their cost the budget
-prices. **Decision: the two bottom rungs skip the rooms (`Quality.Step.rooms`, the `rooms_lit` shader global), so
+prices. **Decision: the two bottom rungs skip the rooms (`Quality.Step.rooms`), drawing each shell by a shader built without them (`Interior.lit`, `ROOMLESS`), so
 indoors is lit as outside**; the governor brings the rooms back on the rungs above whenever the frame has room. The
 look this gives up there: with no sun shadow on those rungs either, a house's inside takes the full sun through its
 walls and roof instead of darkening away from its door and windows, the underside of its roof reads black above the
 beams, and in winter no snow lies on its masonry but the roof's tiles. A photo still draws the rooms. Over eight small stone houses packed round one eye on a bare meadow, as many of the
 scene's 49 as the budget then admitted (`demo/dense-eye.json`),
-two interleaved pairs of runs on one Quest 2, GPU ms at the fit step:
+two interleaved pairs of runs on one Quest 2, GPU ms at the fit step, the unlit rooms still skipped by a uniform in the
+shaders that light them:
 
 | View | Rooms lit | Rooms unlit |
 | --- | --- | --- |
@@ -3003,21 +3004,23 @@ The same footprint, roof and openings used by `Lamps.Room` also bound the sky an
 bounced sunlight in covered rooms. Each opening contributes its projected area
 with inverse-square falloff into the room; sealed rooms contribute none. Boundary
 probes include half a cell around the shell, and a face inside a room reads the
-volume a metre from the nearest wall's centre line and a metre and a half under its ceiling (`room_read`), so linear
+volume a metre from the nearest wall's centre line and a metre and a half under its ceiling, so linear
 filtering never brings the outside column's sky onto a ceiling's edge, a wall's top, a stone at a corner or a gable's
-top course. A stone facing out of a room steps its read out the same way, to two and a half metres past the centre
-line, clear of the wall's own column and the one beside it, so how its wall falls on the grid no longer decides its
-light; a reveal's keeps its read, and ivy reads a metre further out than its leaves. A stone of a wall facing another
-house across a lane narrower than about three and a half metres reads that house's shell. A stone is in the room by its lowest point at its middle, so one rising through the roof stays whole, and
-a read that starts just past the centre line stays in the room unless it looks out of it or lies across an opening,
-whose reveals keep the light of the outer half; a roof's covering and its rafters never count as the room's. Over the roof they reach a full
+top course. A wall's outer face steps its read out the same way, to two and a half metres past the centre
+line, clear of the wall's own column and the one beside it, so how its wall falls on the grid does not decide its
+light; ivy reads a metre further out than its leaves. Where a read would step to depends only on where it starts, so
+`Interior.moves` works that out when the rooms change, a texel every quarter metre (`room_moves`), and a vertex takes
+it in one read and picks by its facing and height (`room_read`). In the wall's outer half only a face looking out steps out; the wall's other faces, seen
+through gaps from inside, turn back into the room. A read that starts across an opening within the wall stays, so the reveals keep the light
+of the outer half. A stone of a wall facing another
+house across a lane narrower than about three and a half metres reads that house's shell. A near stone is in the room by its lowest point at its middle, a far one by its middle, so one rising through the roof stays whole;
+a roof's covering never counts as the room's. Over the roof they reach a full
 layer further: a gable or ceiling face reads half a metre out between layers a
 metre apart, so any probe less than a layer over the roof would bring the sky
 onto it. A roof's covering (tiles, thatch) reads the volume over that band instead,
 so its outer face keeps the sky. Joined rooms share their openings;
 a joined roofless courtyard keeps the height-field solution. This runs on the
-bake worker; the shader side costs a vertex nearer the walls than that metre a dozen
-reads of `room_field`, and one standing past the centre line two more and one of `room_nearest`.
+bake worker.
 
 A roof's covering (tiles, thatch) casts its shadow from boxes pulled half a metre
 toward the light (`roof_shadow.gdshader`), and its own faces take their shadows
@@ -3036,12 +3039,34 @@ through the gaps between the tiles.
 
 ![Inside a house with an arched door at four hours, morning to dusk (rows): before and after these, looking along the walls (first two columns) and up at the roof (last two)](interior.jpg)
 
-Its cost on the Quest 2, from `scripts/bench.sh --android` on the stress scene with
-and without this pass (the ladder held at the top, 23 phases from the meadow
-through the ducks): a median of 1.3 ms more GPU time a frame. The open meadow
-costs 0.2 ms more standing and 1.0 ms more from the air, so shadows stretched for
-the air are a suspect, as is the stone shader reading the ground's height again
-in every vertex; the epic tracks finding and cutting it.
+Its cost on the Quest 2 is the runtime's GPU ms a frame over 37 phases of the stress scene, from the meadow through the
+ducks, against the shaders as they were before the pass, the older lookup of the rooms' sun among them (the driver's
+`shader` op puts them back):
+
+| Phases, at the step each settles at | Median | Range |
+| --- | --- | --- |
+| Standing and under water, 20, on and off in turn within one run of the build before far chunks were baked in the world's frame | -0.03 | -0.15 to 0.17 |
+| From the air, 17, two runs of the build after it against one run without the pass | 0.08 | -0.29 to 1.15 |
+
+At those steps one phase's figure moves by up to 0.7 ms between two runs of one build. From the air one phase stands
+clear of that, the 20 m garden (r20) at 1.15. With the ladder held at its top, where the empty meadow alone takes 39 to
+55 ms and a frame has 11.1, the median is -0.04 and two runs of one build differ by up to 4.7 ms. There standing close
+to long or plastered walls costs 6 to 12 ms on top of 59 to 97 (r15, r20, r25, r15-tall, plaster and plaster-village,
+`ground`), nearly all of it, in r15-tall, the read in each near stone's vertices. A read per pixel instead took that back
+at the top and cost 5 ms more at step 5, where the headset starts, so the read stays with the vertices.
+
+What it costs is reads in the vertices of masonry, one at a time by that op:
+
+- Finding where a wall's read moves to, with up to a dozen reads of the room field a vertex and branches a Quest 2 pays
+  for when they never run, was most of the 9 to 15 ms it cost to stand among houses. It is one baked texel
+  (`Interior.moves`).
+- The two bottom steps draw their shells by shaders holding none of the rooms ("Rooms unlit at the fit step"): a uniform
+  that skipped them still cost 0.5 ms over a village from the air and 1.2 over thatched houses.
+- From the air what is left is one read of the volume in each far piece's vertices, up to 0.9 ms. Baking a far
+  chunk's vertices in the world's frame repaid it at the median: each had carried its piece's frame and custom data, 64
+  bytes for the 12 it carries now, to work its place out as it was drawn. Unfiltered reads save 0.3 ms and blotch the walls and roofs.
+- The ground's height, read once and without its live humps, costs 0.2 ms over the largest garden from the air; the reads
+  of grass and of the ground itself measure nothing.
 
 Every lit surface built or grown on the ground reads it: stone, roof tiles and
 plaster, the ground, grass, flowers and trees. Near stone, plaster and thatch find their texel
@@ -3072,14 +3097,14 @@ So the shell's shaders (stone, its floors, woodwork and ceilings, plaster, torch
 the way to the light leaves its room through a door, window, arch or dormer window, and scale the direct light by the
 answer whatever the shadow map holds; the shadow map still shapes the patch that does come in.
 
-The rooms are `Lamps.Room`'s, sent as two textures: `room_field`, over the play area every quarter metre, how far
+The rooms are `Lamps.Room`'s, sent as textures: `room_field`, over the play area every quarter metre, how far
 inside its walls' centre line a point lies, the lowest floor and highest ceiling of storeys stacked flush there and its group's row, marked across each opening, remade when the rooms
 change; and `room_data`, a row per group of the openings facing the light (`Interior.crossing`), remade when the light
 moves too. Each opening is stored as the light crosses it from inside: across and up from the middle of its sill as two
 affine functions of the point, narrowed by how far the ray runs through the wall's depth so a deep reveal narrows a low
 sun's patch, its rounded head, and the plane a point must stand inside. The centre line divides in from out, so a
-wall's inner face is in its room and its outer face is not, however its stones are lumped. Each vertex reads the field
-once; a fragment whose triangle's corners all lie outside reads nothing, one wholly inside walks only the facing
+wall's inner face is in its room and its outer face is not, however its stones are lumped. Each vertex takes its
+room's row and whether it is inside from one read of the field (`room_of`); a fragment whose triangle's corners all lie outside reads nothing, one wholly inside walks only the facing
 openings, and only a triangle across the centre line reads the field again. So a shell's triangle reaching into a room
 keeps a corner in it: a gable's cap band is cut where its slope's lining is (`tests/test_house.gd`). Godot scales the
 sun by `mix(1, AO, AO_LIGHT_AFFECT)` and ambient light by `AO`: where the sun reaches at least as far as the sky does

@@ -255,7 +255,7 @@ func _every_laid_kind_is_painted_or_kept() -> void:
 
 func _shaders_read_the_codes_and_globals_palette_writes() -> void:
 	var inc := FileAccess.get_file_as_string("res://src/palette.gdshaderinc")
-	check(FileAccess.get_file_as_string("res://src/plaster.gdshader").contains("instance uniform vec3 tint"), "a gable takes its build's plaster per instance")
+	check(FileAccess.get_file_as_string("res://src/plaster_face.gdshaderinc").contains("instance uniform vec3 tint"), "a gable takes its build's plaster per instance")
 	for name in Palette.globals(0):
 		check(ProjectSettings.has_setting("shader_globals/" + name) and inc.contains("global uniform") and inc.contains(" %s;" % name), "%s is a declared shader global" % name)
 

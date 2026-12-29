@@ -11,17 +11,17 @@ var _instance: MultiMeshInstance3D
 
 
 static func shared_material() -> ShaderMaterial:
-	return _made(preload("res://src/stone.gdshader"))
+	return _made(preload("res://src/stone.gdshader"), preload("res://src/stone_roomless.gdshader"))
 
 
 ## For pieces small enough that the light volumes do not vary over a triangle: read once a vertex (Bounce's given_at).
 static func small_material() -> ShaderMaterial:
-	return _made(preload("res://src/stone_small.gdshader"))
+	return _made(preload("res://src/stone_small.gdshader"), preload("res://src/stone_small_roomless.gdshader"))
 
 
-static func _made(shader: Shader) -> ShaderMaterial:
+static func _made(shader: Shader, roomless: Shader) -> ShaderMaterial:
 	if not _materials.has(shader):
-		_materials[shader] = stone(shader)
+		_materials[shader] = Interior.shell(stone(shader), roomless)
 	return _materials[shader]
 
 

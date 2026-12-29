@@ -19,26 +19,36 @@ varying vec3 world_nrm;
 #include "res://src/interior.gdshaderinc"
 
 void vertex() {
-	mat4 piece = PIECE_MATRIX;
-	if (piece_cut(piece, CAMERA_POSITION_WORLD) || piece_near_only(PIECE_CUSTOM.x)) {
+	float element;
+	float middle;
+#ifdef BAKED
+	// Masonry.bake: in the world's frame, never carried, and drawn only wholly past the near distance.
+	{
+		occlusion = CUSTOM0.x;
+		element = CUSTOM0.y;
+		middle = CUSTOM0.z;
+		world_pos = VERTEX;
+		world_nrm = NORMAL;
+#else
+	mat4 piece = MODEL_MATRIX;
+	if (piece_cut(piece, CAMERA_POSITION_WORLD) || piece_near_only(INSTANCE_CUSTOM.x)) {
 		VERTEX = vec3(0.0);
 	} else {
+		occlusion = piece_occlusion(INSTANCE_CUSTOM.x);
+		element = INSTANCE_CUSTOM.y;
+		middle = laid_point(piece[3].xyz).y;
 		world_pos = laid_point((piece * vec4(VERTEX, 1.0)).xyz);
 		world_nrm = laid_dir(normalize(mat3(piece) * NORMAL));
-		occlusion = piece_occlusion(PIECE_CUSTOM.x);
+#endif
 		ROOM_HERE;
-		float ground = ground_at(world_pos.xz);
-		vec3 q = abs(PIECE_CUSTOM.y - ELEMENT_ROOF) < 0.5 ? read_over_cover(world_pos, world_nrm) : read_over(world_pos, world_nrm);
-		given = given_read(volume_coord(room_read(room_row, q, world_nrm, laid_point(piece[3].xyz), 0.0), ground), lamp_over(world_pos, world_nrm, ground));
+		float ground = ground_settled(world_pos.xz);
+		vec3 q = abs(element - ELEMENT_ROOF) < 0.5 ? read_over_cover(world_pos, world_nrm) : room_read(read_over(world_pos, world_nrm), world_nrm, middle);
+		given = given_read(volume_coord(q, ground), lamp_over(world_pos, world_nrm, ground));
 		// Glass (Stones.glazed): its colour is its night glow, which rides in the light so no value more reaches the fragment.
 		if (COLOR.a < 0.5) {
 			given.rgb += COLOR.rgb * window_night / max(glass_colour, vec3(0.004));
 			COLOR.rgb = glass_colour;
 		}
-#ifdef BAKED
-		VERTEX = world_pos;
-		NORMAL = world_nrm;
-#endif
 	}
 }
 

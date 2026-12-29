@@ -121,7 +121,7 @@ const FRESH_SWAPCHAIN_FRAMES := 4
 signal rungs_primed
 
 var governor: Governor
-## What the `rooms_lit` shader global holds, one for every Quality in the process as the global is.
+## What `Interior.lit` holds between photos, one for every Quality in the process as it is.
 static var rooms := true
 var map := Map.new()
 var people := People.new()
@@ -215,7 +215,7 @@ static func popping() -> PackedInt32Array:
 ## Foveation on or off is another framebuffer, which `Map` also switches.
 static func primed() -> PackedInt32Array:
 	var out := PackedInt32Array([0])
-	out.append_array(_changed(func(a: Step, b: Step) -> bool: return a.render_scale != b.render_scale or a.msaa != b.msaa or a.reflections != b.reflections or a.shadows != b.shadows or a.scale_3d != b.scale_3d or (a.foveation > 0) != (b.foveation > 0)))
+	out.append_array(_changed(func(a: Step, b: Step) -> bool: return a.render_scale != b.render_scale or a.msaa != b.msaa or a.reflections != b.reflections or a.shadows != b.shadows or a.scale_3d != b.scale_3d or (a.foveation > 0) != (b.foveation > 0) or a.rooms != b.rooms))
 	out.append(START)
 	return out
 
@@ -473,7 +473,7 @@ func frame(ms: float, delta: float, work := 0.0, drawn := true) -> void:
 		_look.sun.shadow_enabled = at.shadows
 	if rooms != at.rooms:
 		rooms = at.rooms
-		RenderingServer.global_shader_parameter_set(&"rooms_lit", at.rooms)
+		Interior.lit = rooms
 	if _look != null:
 		_look.sun.shadow_blur = Look.SHADOW_BLUR_SOFT if at.soft_shadows else Look.SHADOW_BLUR
 	var scale := at.scale_3d if _xr != null else at.scale_3d * at.render_scale

@@ -477,10 +477,11 @@ func _show_baked(key: Vector3i, arrays: Array) -> void:
 	mm.visible_instance_count = 0
 
 
-const BAKED_FORMAT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
+const BAKED_FORMAT := Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
 
-## [mesh arrays, bounds], each vertex carrying its piece's frame and custom data; empty when it holds no piece.
+## [mesh arrays, bounds], each vertex in the world's frame with its piece's occlusion, material code and the height of
+## its middle: whole frames a vertex cost the Quest 2 more than the shading. Empty when it holds no piece.
 ## Under fixed foveation each tile shades every instanced vertex in view, several times the unfoveated price; baked,
 ## only what it holds ("Fixed foveation on the Quest 2", docs/design.md). Reads only its arguments, so it runs on a
 ## worker thread.
@@ -504,29 +505,28 @@ static func bake(buf: PackedFloat32Array, kind: Kind) -> Array:
 	var normals := PackedVector3Array()
 	var colours := PackedColorArray()
 	var idx := PackedInt32Array()
-	var custom: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+	var custom := PackedFloat32Array()
 	verts.resize(n * sv.size())
 	normals.resize(verts.size())
 	colours.resize(verts.size())
 	idx.resize(n * si.size())
-	for c in custom:
-		c.resize(verts.size() * 4)
+	custom.resize(verts.size() * 3)
 	var bounds := AABB()
 	for i in n:
 		var o := keep[i] * stride
 		var frame := Transform3D(Basis(Vector3(buf[o], buf[o + 4], buf[o + 8]), Vector3(buf[o + 1], buf[o + 5], buf[o + 9]), Vector3(buf[o + 2], buf[o + 6], buf[o + 10])), Vector3(buf[o + 3], buf[o + 7], buf[o + 11]))
 		var colour := Color(buf[o + 12], buf[o + 13], buf[o + 14], buf[o + 15])
-		var rows := [PackedFloat32Array([buf[o], buf[o + 1], buf[o + 2], buf[o + 3]]), PackedFloat32Array([buf[o + 4], buf[o + 5], buf[o + 6], buf[o + 7]]), PackedFloat32Array([buf[o + 8], buf[o + 9], buf[o + 10], buf[o + 11]]), PackedFloat32Array([buf[o + 16], buf[o + 17], buf[o + 18], buf[o + 19]])]
+		var tag := buf[o + 16]
 		var base := i * sv.size()
 		for j in sv.size():
 			var v := base + j
-			verts[v] = sv[j]
-			normals[v] = sn[j]
-			colours[v] = colour
-			for c in 4:
-				for e in 4:
-					custom[c][v * 4 + e] = rows[c][e]
 			var at := frame * sv[j]
+			verts[v] = at
+			normals[v] = (frame.basis * sn[j]).normalized()
+			colours[v] = colour
+			custom[v * 3] = tag - (FAR_ONLY if tag >= FAR_ONLY else 0.0)
+			custom[v * 3 + 1] = buf[o + 17]
+			custom[v * 3 + 2] = frame.origin.y
 			bounds = AABB(at, Vector3.ZERO) if i == 0 and j == 0 else bounds.expand(at)
 		for j in si.size():
 			idx[i * si.size() + j] = base + si[j]
@@ -535,10 +535,7 @@ static func bake(buf: PackedFloat32Array, kind: Kind) -> Array:
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colours
-	arrays[Mesh.ARRAY_CUSTOM0] = custom[0]
-	arrays[Mesh.ARRAY_CUSTOM1] = custom[1]
-	arrays[Mesh.ARRAY_CUSTOM2] = custom[2]
-	arrays[Mesh.ARRAY_CUSTOM3] = custom[3]
+	arrays[Mesh.ARRAY_CUSTOM0] = custom
 	arrays[Mesh.ARRAY_INDEX] = idx
 	return [arrays, bounds]
 

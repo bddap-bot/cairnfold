@@ -394,7 +394,7 @@ func _far_chunks_bake_into_one_mesh() -> void:
 	buf.resize(stone.stride() * 2)
 	var frames := [Transform3D(Basis(Vector3.UP, 0.5).scaled(Vector3(0.4, 0.2, 0.3)), Vector3(1.0, 2.0, 3.0)), Transform3D(Basis.IDENTITY, Vector3(5.0, 0.5, 9.0))]
 	for i in 2:
-		stone.write(buf, i, frames[i], Color(0.5, 0.4, 0.3, 1.0 - i), 0.9, 2.0, Vector2(0.1 * i, -0.2))
+		stone.write(buf, i, frames[i], Color(0.5, 0.4, 0.3, 1.0 - i), 0.9 + Masonry.FAR_ONLY * i, 2.0, Vector2(0.1 * i, -0.2))
 	var parts: Array[Dictionary] = []
 	for k in ks.size():
 		parts.append(Masonry.split(buf, stone) if k == Wall.Part.STONE else {})
@@ -411,12 +411,12 @@ func _far_chunks_bake_into_one_mesh() -> void:
 	check(a[Mesh.ARRAY_VERTEX].size() == corners.size() * 2 and a[Mesh.ARRAY_INDEX].size() == stone.far_surface()[2].size() * 2, "every stone's far mesh, once")
 	for i in 2:
 		var v := corners.size() * i + 3
-		var rows: Array = [a[Mesh.ARRAY_CUSTOM0], a[Mesh.ARRAY_CUSTOM1], a[Mesh.ARRAY_CUSTOM2]]
 		var x: Transform3D = frames[i]
-		var row := func(r: int) -> Vector4: return Vector4(rows[r][v * 4], rows[r][v * 4 + 1], rows[r][v * 4 + 2], rows[r][v * 4 + 3])
-		check(row.call(0).is_equal_approx(Vector4(x.basis.x.x, x.basis.y.x, x.basis.z.x, x.origin.x)) and row.call(2).is_equal_approx(Vector4(x.basis.x.z, x.basis.y.z, x.basis.z.z, x.origin.z)), "stone %d's vertices carry the rows of its frame" % i)
-		var custom: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM3]
-		check(is_equal_approx(custom[v * 4], 0.9) and is_equal_approx(custom[v * 4 + 1], 2.0) and is_equal_approx(custom[v * 4 + 2], 0.1 * i), "stone %d's vertices carry its occlusion, material and ends" % i)
+		check(a[Mesh.ARRAY_VERTEX][v].is_equal_approx(x * corners[3]), "stone %d's vertices stand where it does" % i)
+		var normal: Vector3 = (x.basis * (stone.far_surface()[1][3] as Vector3)).normalized()
+		check(normal.dot(a[Mesh.ARRAY_NORMAL][v]) > 0.999, "stone %d's normals face as its own do" % i)
+		var custom: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
+		check(is_equal_approx(custom[v * 3], 0.9) and is_equal_approx(custom[v * 3 + 1], 2.0) and is_equal_approx(custom[v * 3 + 2], x.origin.y), "stone %d's vertices carry its occlusion, material and middle's height" % i)
 		var colour: Color = a[Mesh.ARRAY_COLOR][v]
 		check(Vector4(colour.r - 0.5, colour.g - 0.4, colour.b - 0.3, colour.a - 1.0 + i).length() < 0.01, "stone %d's vertices carry its colour, glass in its alpha" % i)
 		check((baked.mesh as ArrayMesh).custom_aabb.grow(0.001).has_point(x * corners[3]), "the mesh's bounds hold stone %d where it stands" % i)

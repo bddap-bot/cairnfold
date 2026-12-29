@@ -14,9 +14,28 @@ const BELOW := 0.5
 const OPENING_MARK := 0.25
 ## A stack shares its height this far outside its centre line, over its walls' stones.
 const SHELL_REACH := WallLayout.THICKNESS * 0.5 + STEP
-## Metres the field reaches past a room's outline: past an outside stone's read, half a metre beyond its face, which
-## interior.gdshaderinc steps out from (room_read_out).
-const SHELL_FIELD := WallLayout.THICKNESS * 0.5 + 0.5 + 2.0 * STEP
+## Metres inside the centre line a room's face reads from: Bounce keeps a room's probes up to half a metre past that
+## line and a read filters probes a metre apart, so a nearer read takes in the open sky of a column outside.
+const CLEAR_IN := 1.0
+## Metres outside it a wall's outside face reads from, for the same reason from the other side: a nearer read filters
+## in the column the wall stands in, which Bounce keeps dark for the room, or the one beside it, whose sky the wall cuts
+## off steeply, each more or less as the wall falls on the grid.
+const CLEAR_OUT := 2.5
+## Metres outside it that part the reads of the room's faces and of what lies in the wall from those of its outer face,
+## and the furthest any of those start: half a metre out of the face, but at a long stone's rounded corner, whose normal
+## leans along it, barely half a metre past the centre line, and at a sill, whose face stands proud, near nine tenths; a
+## texel's middle lies up to 0.18 m to either side.
+const OUTER_READ := 0.25
+const OUTER_LAST := 1.1
+## OUTER_READ across an opening, where no stone's corner leans but a sill's top reaches out.
+const OUTER_ACROSS := 0.55
+## Metres the field reaches past a room's outline: past the furthest read `moves` steps, whose slope takes the next texel.
+const SHELL_FIELD := OUTER_LAST + STEP
+## Metres a read keeps under the ceiling and over the field's floor: layers lie a metre apart and a read filters a
+## column toward the wall, where a pitched roof comes a metre lower.
+const READ_UNDER := 1.5
+## Unbounded in height, within a half float.
+const FAR := 1e4
 ## room_data row: the count, then OPENING texels per opening.
 const WIDTH := 256
 const GROUPS := 256
@@ -25,13 +44,25 @@ const NO_ROOM := 0
 const OPENING := 4
 
 var field := ImageTexture.new()
+var moves_field := ImageTexture.new()
 var data := ImageTexture.new()
+## Each shell material's shader and its ROOMLESS one.
+static var _shells := {}
+## Off, the shells draw as if no room stood, by shaders holding none of it.
+static var lit := true:
+	set(value):
+		if lit == value:
+			return
+		lit = value
+		for m: ShaderMaterial in _shells:
+			m.shader = _shells[m][0 if lit else 1]
 ## Unmasked lights every shell as if no room stood: the driver's "interior" layer measures the rooms' cost by it.
 var masked := true:
 	set(value):
 		masked = value
 		RenderingServer.global_shader_parameter_set(&"room_field", field if masked else _unmasked)
 		RenderingServer.global_shader_parameter_set(&"room_nearest", field if masked else _unmasked)
+		RenderingServer.global_shader_parameter_set(&"room_moves", moves_field if masked else _unmasked)
 var _unmasked := ImageTexture.create_from_image(Image.create_empty(1, 1, false, Image.FORMAT_RGBAH))
 var _rooms := Lamps.Rooms.new()
 var to_light := Vector3.UP
@@ -39,8 +70,16 @@ var _cells := false
 var _solved_toward := Vector3.UP
 
 
+static func shell(m: ShaderMaterial, roomless: Shader) -> ShaderMaterial:
+	_shells[m] = [m.shader, roomless]
+	if not lit:
+		m.shader = roomless
+	return m
+
+
 func _init() -> void:
 	field.set_image(Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBAH))
+	moves_field.set_image(Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBAH))
 	data.set_image(Image.create_empty(WIDTH, GROUPS, false, Image.FORMAT_RGBAF))
 
 
@@ -69,12 +108,15 @@ static func _work(job: Dictionary) -> Dictionary:
 	if job.cells:
 		out.field = Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBAF, packed.field.to_byte_array())
 		out.field.convert(Image.FORMAT_RGBAH)
+		out.moves = Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBAF, moves(packed.field, job.rooms).to_byte_array())
+		out.moves.convert(Image.FORMAT_RGBAH)
 	return out
 
 
 func _take(out: Dictionary) -> void:
 	if out.has("field"):
 		field.update(out.field)
+		moves_field.update(out.moves)
 	data.update(out.data)
 
 
@@ -181,6 +223,71 @@ static func _mark_openings(field: PackedFloat32Array, room: Lamps.Room) -> void:
 				var texel := (j * SIZE + i) * 4 + 3
 				if absf(to.dot(side)) <= reach and absf(to.dot(out)) <= WallLayout.THICKNESS * 0.5 + STEP and field[texel] > 0.0:
 					field[texel] = floorf(field[texel]) + OPENING_MARK
+
+
+## How far a read of the light volumes that starts in each texel moves, so a filtered read takes no probe of the open air
+## round the shell, or an outside face's out of it: rg metres along x and z, b the room's ceiling, a the least height
+## it keeps, or -FAR for a move out, which keeps its own; b over a where it moves.
+static func moves(field: PackedFloat32Array, rooms: Lamps.Rooms) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(field.size())
+	for members: Array in rooms.covered:
+		for m: Lamps.Room in members:
+			var bounds := m.rect.grow(OUTER_LAST)
+			var a := _texel_of(bounds.position)
+			var b := _texel_of(bounds.end)
+			for j in range(maxi(a.y, 0), mini(b.y + 1, SIZE)):
+				for i in range(maxi(a.x, 0), mini(b.x + 1, SIZE)):
+					var at := (j * SIZE + i) * 4
+					var inside := field[at]
+					if field[at + 3] == NO_ROOM or inside <= -OUTER_LAST or inside >= CLEAR_IN or out[at + 2] > out[at + 3]:
+						continue
+					var texel := Vector2(i, j)
+					var slope := _slope(field, texel)
+					# Flat where two joined rooms' fields meet; both sides of the old wall are dark already.
+					if slope.length_squared() < 0.25:
+						continue
+					# A reveal's faces, a sill's top and a lintel's among them, keep the light of where they stand.
+					var across := fmod(field[at + 3], 1.0) > 0.0
+					var outer := inside <= -(OUTER_ACROSS if across else OUTER_READ)
+					if across and not outer and inside <= 0.0:
+						continue
+					# Over the slope's square, as it shortens along a corner's bisector.
+					var move := slope * ((-CLEAR_OUT if outer else CLEAR_IN) - inside) / slope.length_squared()
+					var top := field[at + 2]
+					var bottom := -FAR
+					if not outer:
+						# Falls short where the field bends, at a corner or a stack's set-in walls.
+						var landed := _field_at(field, texel + move / STEP)
+						var again := _slope(field, (texel + move / STEP).round())
+						if landed.x < CLEAR_IN and again.length_squared() >= 0.25:
+							move += again * (CLEAR_IN - landed.x) / again.length_squared()
+							landed = _field_at(field, texel + move / STEP)
+						bottom = landed.y + READ_UNDER
+						# Over `bottom` in the lowest room too, as what marks a move.
+						top = maxf(minf(landed.z, top), bottom + 0.1)
+					out[at] = move.x
+					out[at + 1] = move.y
+					out[at + 2] = top
+					out[at + 3] = bottom
+	return out
+
+
+static func _slope(field: PackedFloat32Array, texel: Vector2) -> Vector2:
+	var at := (int(texel.y) * SIZE + int(texel.x)) * 4
+	if texel.x < 1 or texel.y < 1 or texel.x > SIZE - 2 or texel.y > SIZE - 2:
+		return Vector2.ZERO
+	return Vector2(field[at + 4] - field[at - 4], field[at + SIZE * 4] - field[at - SIZE * 4]) / (2.0 * STEP)
+
+
+## Inside, floor and ceiling at `texel`, filtered as a shader reads them.
+static func _field_at(field: PackedFloat32Array, texel: Vector2) -> Vector3:
+	var held := texel.clamp(Vector2.ZERO, Vector2.ONE * (SIZE - 1.001))
+	var low := held.floor()
+	var part := held - low
+	var at := (int(low.y) * SIZE + int(low.x)) * 4
+	var corner := func(k: int) -> Vector3: return Vector3(field[k], field[k + 1], field[k + 2])
+	return (corner.call(at) as Vector3).lerp(corner.call(at + 4), part.x).lerp((corner.call(at + SIZE * 4) as Vector3).lerp(corner.call(at + SIZE * 4 + 4), part.x), part.y)
 
 
 static func _texel_of(p: Vector2) -> Vector2i:

@@ -50,15 +50,15 @@ const float ELEMENT_TIMBER = 5.0;
 const float ELEMENT_GLOW = 7.0;
 
 void vertex() {
-	mat4 piece = PIECE_MATRIX;
-	if (piece_cut(piece, CAMERA_POSITION_WORLD) || piece_far_only(PIECE_CUSTOM.x)) {
+	mat4 piece = MODEL_MATRIX;
+	if (piece_cut(piece, CAMERA_POSITION_WORLD) || piece_far_only(INSTANCE_CUSTOM.x)) {
 		VERTEX = vec3(0.0);
 	} else {
 		// So a curved run of panels or a ring of wedges closes and shades round.
 #ifdef ROOF_TIMBER
 		float turn = 0.0;
 #else
-		float turn = VERTEX.x < 0.0 ? PIECE_CUSTOM.z : PIECE_CUSTOM.w;
+		float turn = VERTEX.x < 0.0 ? INSTANCE_CUSTOM.z : INSTANCE_CUSTOM.w;
 #endif
 		world_nrm = normalize((piece * vec4(NORMAL, 0.0)).xyz);
 		if (turn != 0.0) {
@@ -79,8 +79,8 @@ void vertex() {
 		occlusion = 0.85;
 		material = ELEMENT_TIMBER;
 #else
-		occlusion = piece_occlusion(PIECE_CUSTOM.x);
-		material = PIECE_CUSTOM.y;
+		occlusion = piece_occlusion(INSTANCE_CUSTOM.x);
+		material = INSTANCE_CUSTOM.y;
 #endif
 		box_sun = vec3(0.0);
 #ifndef ROOF_TIMBER
@@ -89,22 +89,13 @@ void vertex() {
 			box_sun = inverse(mat3(piece)) * sun_toward;
 		}
 #endif
-		float ground = ground_at(world_pos.xz);
+		float ground = ground_settled(world_pos.xz);
 		// A tile lies on the roof over the room it is no part of, however low it reaches.
 		bool cover = abs(material - ELEMENT_ROOF) < 0.5;
 		vec3 q = cover ? read_over_cover(world_pos, world_nrm) : read_over(world_pos, world_nrm);
-		vec3 lowest = laid_point(piece[3].xyz) - vec3(0.0, 0.5 * (abs(piece[0].y) + abs(piece[1].y) + abs(piece[2].y)), 0.0);
-#ifdef ROOF_TIMBER
-		float reach = 0.0;
-#else
-		float reach = cover ? 0.0 : ROOM_STONE_REACH;
-#endif
-		// A front or back face reads along the stone's across axis, the same for its every vertex however the face is
-		// lumped: a read stepped along each vertex's own normal scatters its fragments' reads over metres.
-		vec3 across = laid_dir(normalize(piece[2].xyz));
-		float side = dot(world_nrm, across);
-		vec3 facing = abs(side) > 0.5 ? across * sign(side) : world_nrm;
-		vec3 at = volume_coord(room_read(room_row, q, facing, cover ? q : lowest, reach), ground);
+		// Its lowest point, so a stone rising through the ceiling reads one light, where its corners would disagree.
+		float foot = laid_point(piece[3].xyz).y - 0.5 * (abs(piece[0].y) + abs(piece[1].y) + abs(piece[2].y));
+		vec3 at = volume_coord(cover ? q : room_read(q, world_nrm, foot), ground);
 #ifdef GIVEN_PER_VERTEX
 		given = given_read(at, lamp_over(world_pos, world_nrm, ground));
 #else
@@ -121,8 +112,13 @@ void vertex() {
 		// leans a normal it carries as is, so the face's own normal takes its inverse transpose. Snow fills a roof's
 		// laps, so the lip of a tile takes some too.
 		COLOR.a = 0.0;
-		// Unlit rooms leave no inside to keep the snow off but the roof's.
-		if (season_winter > 0.0 && (rooms_lit || cover)) {
+#ifdef ROOMLESS
+		// No inside to keep the snow off but the roof's.
+		bool snowed = cover;
+#else
+		bool snowed = true;
+#endif
+		if (season_winter > 0.0 && snowed) {
 			float up = normalize(transpose(inverse(mat3(piece))) * NORMAL).y;
 			up = mix(up, up * 0.5 + 0.5, step(abs(material - ELEMENT_ROOF), 0.5));
 			COLOR.a = snow_cover(up, 1.0 - room_in, 0.5) * (1.0 - glass);

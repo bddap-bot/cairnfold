@@ -8,6 +8,9 @@ func _init() -> void:
 	_houses_apart_take_their_own_rows()
 	_a_stack_of_storeys_spans_its_lowest_floor_to_its_highest_ceiling()
 	_an_opening_is_marked_across_the_wall()
+	_a_read_moves_clear_of_the_walls()
+	_every_outer_face_reads_outside()
+	_unlit_shells_draw_without_the_rooms()
 	_changes_coalesce_into_one_pack()
 	finish()
 
@@ -128,6 +131,79 @@ func _mark(packed: Dictionary, p: Vector2) -> float:
 	var t := Interior._texel_of(p)
 	var a: float = packed.field[(t.y * Interior.SIZE + t.x) * 4 + 3]
 	return a - floorf(a)
+
+
+## Where a read of the light volumes starting at `p` off a face along `n`, of a stone whose foot stands at `foot`, lands, as
+## room_read (interior.gdshaderinc) takes it.
+func _read(moves: PackedFloat32Array, p: Vector3, n := Vector3.ZERO, foot := 0.0) -> Vector3:
+	var c := Interior._texel_of(Vector2(p.x, p.z))
+	var at := (c.y * Interior.SIZE + c.x) * 4
+	var by := Vector3(moves[at], 0.0, moves[at + 1])
+	var outer := moves[at + 3] < -1000.0
+	if outer and n.dot(by) >= 0.65:
+		return p + by
+	if moves[at + 2] <= moves[at + 3] or foot >= moves[at + 2] or (outer and by.length_squared() <= 4.0):
+		return p
+	if outer:
+		return p - by * 0.6
+	return Vector3(p.x + by.x, maxf(minf(p.y, moves[at + 2] - 1.5), moves[at + 3]), p.z + by.z)
+
+
+## The house's west wall stands along x = `at.x`, its archway in the north one at z = -2.5.
+func _moves(at := Vector3.ZERO) -> Array:
+	var rooms := Lamps.Rooms.new([lit_house(WallLayout.Cover.ROOF, [], at)])
+	var packed := Interior.pack(rooms, OVER_ARCH)
+	return [packed, Interior.moves(packed.field, rooms)]
+
+
+func _a_read_moves_clear_of_the_walls() -> void:
+	var made := _moves()
+	var packed: Dictionary = made[0]
+	var moves: PackedFloat32Array = made[1]
+	var inner := _read(moves, Vector3(0.75, 1.5, 0.8), Vector3.RIGHT)
+	check(absf(_inside(packed, inner.x, inner.z) - 1.0) <= 0.25, "a room's face reads a metre in from the wall: %s" % inner)
+	var middle := _read(moves, Vector3(-0.1, 1.5, 0.8))
+	check(_inside(packed, middle.x, middle.z) >= 0.75, "so does what lies in the wall: %s" % middle)
+	var corner := _read(moves, Vector3(0.5, 1.5, -2.25))
+	check(_inside(packed, corner.x, corner.z) >= 0.75, "in a corner, a metre from both: %s" % corner)
+	var side := _read(moves, Vector3(-0.31, 1.5, 0.8), Vector3.UP)
+	check(_inside(packed, side.x, side.z) >= 0.5, "a face of the outer half that looks along the wall reads the room: %s" % side)
+	check(side.y == 1.5, "at its own height: %s" % side)
+	var merlon := Vector3(-0.31, 9.0, 0.8)
+	check(_read(moves, merlon, Vector3.UP, 8.5) == merlon, "but not over the room's ceiling")
+	var boulder := Vector3(-0.8, 1.0, 0.8)
+	for n: Vector3 in [Vector3.UP, Vector3.BACK, Vector3.RIGHT]:
+		check(_read(moves, boulder, n) == boulder, "nor what stands before the wall, facing %s" % n)
+	var outer := _read(moves, Vector3(-0.6, 3.5, 0.8), Vector3.LEFT)
+	check(absf(-outer.x - 2.5) <= 0.25 and outer.y == 3.5, "the outside face reads well out of it, at its own height: %s" % outer)
+	for p: Vector3 in [Vector3(3.5, 1.5, 0.0), Vector3(-1.5, 1.5, 0.8), Vector3(-20.0, 1.5, 0.0), Vector3(3.5, 1.5, -2.6)]:
+		check(_read(moves, p) == p, "a read clear of the walls stays, as one across the archway: %s" % p)
+	for at: Vector2 in [Vector2(0.75, 0.8), Vector2(1.5, -2.4)]:
+		var c := Interior._texel_of(at)
+		var texel := (c.y * Interior.SIZE + c.x) * 4
+		var high := _read(moves, Vector3(at.x, 50.0, at.y))
+		check(high.y <= packed.field[texel + 2] - 1.25, "a read by the wall keeps under the ceiling: %.2f under %.2f" % [high.y, packed.field[texel + 2]])
+		var low := _read(moves, Vector3(at.x, -5.0, at.y))
+		check(low.y >= packed.field[texel + 1] + 1.25, "and over the floor: %.2f over %.2f" % [low.y, packed.field[texel + 1]])
+
+
+func _every_outer_face_reads_outside() -> void:
+	for shift: float in [0.0, 0.05, 0.1, 0.15, 0.2]:
+		var moves: PackedFloat32Array = _moves(Vector3(shift, 0.0, 0.0))[1]
+		for start: float in [0.5, 0.86]:
+			var out := _read(moves, Vector3(shift - start, 1.5, 0.8), Vector3.LEFT)
+			check(shift - out.x > 1.5, "from a long stone's rounded corner to a sill's front, wherever the wall falls on the grid: %.2f out of a wall at %.2f reads at %s" % [start, shift, out])
+
+
+func _unlit_shells_draw_without_the_rooms() -> void:
+	var stone := Stones.small_material()
+	stone.set_shader_parameter(&"window_glow", 3.0)
+	var with := stone.shader
+	Interior.lit = false
+	check(stone.shader.code.contains("#define ROOMLESS"), "unlit, a shell's shader holds no room")
+	check(stone.get_shader_parameter(&"window_glow") == 3.0, "and keeps what its material was given")
+	Interior.lit = true
+	check(stone.shader == with, "lit again, its own shader")
 
 
 ## A village's field takes the Frame 12 to 17 ms, hence the worker.

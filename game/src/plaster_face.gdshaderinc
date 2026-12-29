@@ -1,0 +1,40 @@
+#include "res://src/sculpture.gdshaderinc"
+#include "res://src/ground.gdshaderinc"
+#include "res://src/bounce.gdshaderinc"
+#include "res://src/carried.gdshaderinc"
+#include "res://src/plaster.gdshaderinc"
+#include "res://src/detail.gdshaderinc"
+
+// Raw like the stones' instance colours, so a gable matches the wall it continues.
+uniform vec3 albedo;
+// Its build's plaster swatch over the first (Palette.tint).
+instance uniform vec3 tint = vec3(1.0);
+
+// Probes among a roof's tiles cannot tell inside from out, so a gable reads the air a metre before it, LOW up at most.
+const float LOW = 1.5;
+
+varying vec3 world_pos;
+varying vec3 world_nrm;
+#include "res://src/interior.gdshaderinc"
+varying vec3 bounce_at;
+varying vec3 lamp_at;
+
+void vertex() {
+	world_pos = laid_point((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	vec3 n = laid_dir(normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz));
+	world_nrm = n;
+	ROOM_HERE;
+	vec3 q = room_read(world_pos + n, n, world_pos.y);
+	float ground = ground_settled(q.xz);
+	bounce_at = vec3((q.xz - bounce_grid.x) / bounce_grid.y, min(q.y - ground, LOW) / bounce_grid.z);
+	lamp_at = volume_coord(q, ground);
+}
+
+void fragment() {
+	ALBEDO = SCULPTED ? SCULPTURE : albedo * tint * plaster_surface(detail, world_pos, world_nrm, world_pos.y - ground_at(world_pos.xz));
+	ROUGHNESS = 0.92;
+	SPECULAR = 0.25;
+	vec4 bounce = texture(bounce_volume, bounce_at);
+	EMISSION = ALBEDO * given_back(lamp_at, bounce);
+	TAKE_ROOM(bounce.a);
+}
