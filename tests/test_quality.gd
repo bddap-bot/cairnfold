@@ -46,6 +46,7 @@ func _initialize() -> void:
 	_every_stall_of_a_file_arriving_gives_its_steps_back()
 	_a_stall_every_few_seconds_gets_no_new_burst_after_each_wait()
 	_refreshes_the_runtime_holds_after_a_stall_keep_no_step()
+	_a_climb_undone_at_once_does_not_price_its_step_by_the_stall()
 	_refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back()
 	_a_stall_on_the_way_back_from_another_keeps_the_step_it_took()
 	_a_turn_to_a_dearer_view_that_fits_gives_its_step_back()
@@ -652,6 +653,38 @@ func _refreshes_the_runtime_holds_after_a_stall_keep_no_step() -> void:
 		g.step(BUDGET * 0.61, BUDGET, DT * 2.0)
 	check(g.level == 3, "none is climbed while every other refresh is held, to %d" % g.level)
 	check(_feed_until(g, BUDGET * 0.5, 72 * 5, 1) == 1, "and it is back within 5 s of their end, not at step %d" % g.level)
+
+
+## Measured on a Steam Frame: 0.12 s of 20 ms frames after a climb priced its step at five times its frame, for the session.
+func _a_climb_undone_at_once_does_not_price_its_step_by_the_stall() -> void:
+	var part := PackedFloat32Array([1.0])
+	for share in Quality.shares(false):
+		part.append(part[-1] / (1.0 + share))
+	for from: int in [3, 1]:
+		for stalls: int in [1, 2]:
+			var g := _governed_at(from)
+			var to := g.up(from)
+			var load := 0.55 / part[to]
+			for stall in stalls:
+				while g.level != to:
+					g.step(BUDGET * load * part[g.level], BUDGET, DT)
+				for i in 9:
+					g.step(BUDGET * 1.46, BUDGET, DT)
+				check(g.level > to, "stall %d undoes the climb to %d" % [stall, to])
+			var at := 0.0
+			while g.level > to and at < 100.0:
+				g.step(BUDGET * load * part[g.level], BUDGET, DT)
+				at += DT
+			check(at < 10.0, "undone %d times, step %d is back after %.1f s" % [stalls, to, at])
+	for from: int in [1, 3]:
+		var g := _governed_at(from)
+		var to := g.up(from)
+		var falls := 0
+		for i in 72 * 600:
+			var was := g.level
+			g.step(BUDGET * (0.95 if g.level <= to else 0.56 * part[g.level] / part[from]), BUDGET, DT)
+			falls += int(was == to and g.level > to)
+		check(falls in range(1, 15), "a step dearer than its share that never fits, up from %d, is tried %d times in ten minutes" % [from, falls])
 
 
 func _refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back() -> void:

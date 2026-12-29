@@ -1030,6 +1030,8 @@ class Governor:
 	const MISSED_SECONDS := 1.0
 	## Half the gap between the line and the Steam Frame's cliff at 0.88, the floor of an unmeasured step's cost.
 	const UNMEASURED := 0.04
+	## A step's measured cost is past this many times its share only as a stall's: 4x MSAA with the dearest avatar measured took 1.6.
+	const PRICED := 2.0
 	## A share of the line a measured cost may be out by.
 	const MEASURED := 0.02
 	## An average over the line by less than MEASURED steps down once it has stayed so this long: a file loading adds as much
@@ -1157,7 +1159,7 @@ class Governor:
 			var own := _share(up(_measuring), _measuring)
 			var part := own / _share(_before_at, _measuring) if own > 0.0 and not _went_up else 1.0
 			if at > 0.0:
-				_cost[_measuring] = maxf(_cost[_measuring], pow(1.0 + change / at, part) - 1.0)
+				_cost[_measuring] = maxf(_cost[_measuring], minf(pow(1.0 + change / at, part) - 1.0, own * PRICED if own > 0.0 else INF))
 			# Load that reads no lower a step down than before it came is no spike, unless the known price of the way back
 			# fits over it.
 			if not _went_up and _before > 0.0 and change <= 0.0 and _spiked_from >= 0 and not _way_fits(_spiked_from, budget_ms):
