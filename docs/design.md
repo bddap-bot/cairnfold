@@ -2863,8 +2863,8 @@ from its eyes to its hips and nothing skipped for a pipeline still compiling, af
 less the median of the frames before it was let in with what files let in just before it take. A file whose cost the
 headroom does not hold stands as a built-in avatar in that file's colour at once, until a cheaper way is priced. Every window of frames after the
 headroom is measured afresh, each figure standing in for a file is offered again, and a priced file is let in at its
-cost, against the headroom less what files let in too lately for the frames to show take. Off the view a file's pipelines may still be compiling, which is waited for longer
-than a figure out of view is: up to 720 frames. A measuring left unfinished
+cost, against the headroom less what files let in too lately for the frames to show take. Off the view a file's pipelines may still be compiling, and up to 720 such frames do not
+count toward the 360 a file is given. A measuring left unfinished
 (the figure gone, or the step or density map changed under it) leaves its
 file unpriced, sitting out twice as many offers each time, so the others are measured meanwhile. Neither a file's
 triangles nor the primitives it draws track that cost on a Quest 2, where a file's GPU time a primitive differs from the
