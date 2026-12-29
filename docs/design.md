@@ -2116,7 +2116,7 @@ Once load that stays has taken the ladder down across a change that pops, the wa
 gone within a second: the frame then reads lower a step down than before it, or, as when a turn's first frames stall, the view it leaves has room for the price of the way back; what it took comes back after the ordinary calm unless it goes
 two seconds in all without the next step up fitting, or the whole way while the runtime holds every other refresh; a stall on the way back from another then keeps the way to its own step, one pop down and one back for each such stall. Where a file let in since fills the room, it comes back once the file is gone. Up to four more in a row, each within ten seconds
 of a climb, wait six seconds, since one file arriving stalls frames several times over; past those they do not stop, and the way back waits
-the minute until a climb holds for twenty seconds or two minutes hold none. What a step down past several steps saved is split among them by their shares, or the first step back would be priced
+the minute until a climb holds for twenty seconds or two minutes hold none. What a step down past several steps saved is split among them by their shares, evenly where they have none, or the first step back would be priced
 at the whole fall.
 A price read while the runtime held refreshes gives way to the dearest read at the full rate once the step is next climbed to at that rate:
 the compositor runs amid a held frame's GPU work, and a Steam Frame's timer read a median 1.3 times the same view's time. Beside a file being
@@ -2770,7 +2770,9 @@ The governor (`Quality.Governor`) is Valve's adaptive quality with slower recove
   unjudged while the timer catches up.
 - Down before frames run late: the frame time averaged over one second over the line steps
   down one. The average starts again after each step, and the first second after it only
-  measures what the step saved.
+  measures what the step saved. The next step of the same descent goes as many levels as that saving says the
+  frame is still over by, a jump that never crosses one that pops: a level a second, a Quest 2 turned to the meadow from
+  the air spent 6 s over the line on the way to the step that holds it.
 - Up slowly: two seconds with the frame time, averaged over one second, under the line by
   what the step up costs step up one, so a step up does not take the frame time back over
   the line it left. A step's cost is the change in that average across a step between the

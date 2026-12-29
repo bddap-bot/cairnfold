@@ -1418,6 +1418,8 @@ class Governor:
 	## The level `_before` was read at.
 	var _before_at := 0
 	var _took := INF
+	## Milliseconds a level the last step down measured saved, for the next step of the same descent alone.
+	var _saved := 0.0
 	## -1 while no step is being measured.
 	var _measuring := -1
 	var _went_up := false
@@ -1511,9 +1513,12 @@ class Governor:
 			# A step out of every other refresh reads no saving, so a measurement only raises what a step costs.
 			var reads := Quality.median(_recent)
 			var ratio := minf(_average / _before, reads / _before_median) if _went_up else minf(_before / _average, _before_median / reads)
-			# A step down past several levels saves what they all cost, each its part by `shares`.
+			# A step down past several levels saves what they all cost, each its part by `shares`, or an even one without.
 			var own := _share(up(_measuring), _measuring)
-			var part := own / _share(_before_at, _measuring) if own > 0.0 and not _went_up else 1.0
+			var part := 1.0
+			if not _went_up:
+				part = own / _share(_before_at, _measuring) if own > 0.0 else 1.0 / (_measuring - _before_at)
+				_saved = _average * (pow(ratio, 1.0 / (_measuring - _before_at)) - 1.0)
 			var price := minf(pow(ratio, part) - 1.0, own * PRICED if own > 0.0 else INF)
 			_cost[_measuring] = maxf(_cost[_measuring], price)
 			if not _before_held and _interval <= budget_ms * HELD:
@@ -1565,6 +1570,7 @@ class Governor:
 				_spiked_from = -1
 			elif _spiked_from < 0:
 				_spiked_from = level
+			var descending := _since_down < 2.0 * AVERAGE_SECONDS
 			_since_down = 0.0
 			_file_since = false
 			if _since_up < REGRET_SECONDS:
@@ -1572,6 +1578,9 @@ class Governor:
 					_calm_needed[i] = minf(maxf(_calm_needed[i], CALM_SECONDS_MAX) * 2.0, REGRET_MAX) if _sticky.has(i) else minf(_calm_needed[i] * 2.0, CALM_SECONDS_MAX)
 			_since_up = INF
 			var to := mini(level + (2 if missed or frame_ms > budget_ms * SEVERE else 1), floor)
+			# A level a second took a Quest 2 turned to a meadow from the air 6 s, all over the line, to reach the step that holds.
+			if descending and _averaged >= AVERAGE_SECONDS and _saved > line * MEASURED:
+				to = maxi(to, mini(level + ceili((_average - line) / _saved), mini(_unpopped(), floor)))
 			while _idle.has(to) and to < floor:
 				to += 1
 			# A step down before the last one's second was in leaves the average from before both. An average of a stall's

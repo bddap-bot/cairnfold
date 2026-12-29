@@ -37,6 +37,7 @@ func _initialize() -> void:
 	_a_climb_undone_at_once_keeps_its_cost()
 	_a_second_stall_soon_after_the_climb_gives_its_step_back_too()
 	_a_step_down_past_several_levels_prices_each_by_its_share()
+	_a_step_down_goes_as_far_as_the_last_ones_saving_says()
 	_a_step_held_close_under_the_line_is_given_back()
 	_a_step_just_over_the_line_is_not_tried_for_ever()
 	_an_average_the_timer_may_be_out_by_steps_nothing_down()
@@ -1035,6 +1036,27 @@ func _a_step_down_past_several_levels_prices_each_by_its_share() -> void:
 	check(priced > 0.21 and priced < 0.25, "the two costs multiply, so the first is %.3f of the frame, as pinned steps read" % priced)
 	_feed_until(g, BUDGET * 0.445, 72 * 10, 1)
 	check(g.level == 1, "and the first is climbed back within 10 s, not held at %d" % g.level)
+
+
+## A Quest 2 turned to the meadow from the air, by what its steps read: over the line until step 12.
+func _a_step_down_goes_as_far_as_the_last_ones_saving_says() -> void:
+	var reads := func(level: int) -> float: return BUDGET * (0.945 - 0.025 * (level - 6))
+	var g := _governed_at(6)
+	var seconds := 0.0
+	while reads.call(g.level) > BUDGET * Quality.Governor.LINE and seconds < 10.0:
+		g.step(reads.call(g.level), BUDGET, DT)
+		seconds += DT
+	check(seconds < 2.5, "the line is met once one step has shown its saving, after %.1f s" % seconds)
+	check(g.level == 12, "no further than it takes, to %d" % g.level)
+	var before := g.level
+	_feed(g, BUDGET * 0.6, 72 * 4)
+	check(g.level == before - 1, "and each level costs its own part to climb, to %d" % g.level)
+	g = Quality.Governor.new(10, PackedInt32Array([3]))
+	for i in 72 * 3:
+		g.step(BUDGET * (0.98 - 0.02 * g.level), BUDGET, DT)
+		if g.level > 2:
+			break
+	check(g.level == 3, "nor past a step seen at once, to %d" % g.level)
 
 
 func _governed_at(level: int) -> Quality.Governor:
