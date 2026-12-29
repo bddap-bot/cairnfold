@@ -50,6 +50,7 @@ func _initialize() -> void:
 	_a_step_is_priced_without_the_file_or_the_spike_beside_it()
 	_a_stall_as_a_step_is_climbed_to_prices_none_under_it()
 	_a_spike_that_outlasts_its_step_down_is_no_load_that_stays()
+	_a_load_that_comes_and_goes_is_not_climbed_after_at_each_lull()
 	_refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back()
 	_a_stall_on_the_way_back_from_another_keeps_the_step_it_took()
 	_a_turn_to_a_dearer_view_that_fits_gives_its_step_back()
@@ -737,6 +738,21 @@ func _a_spike_that_outlasts_its_step_down_is_no_load_that_stays() -> void:
 		check(g.level == 3, "the turn takes the step, not to %d" % g.level)
 		_feed_dt(g, BUDGET * 0.92, spike, DT * 2.0)
 		check(_feed_until(g, BUDGET * 0.615, 72 * 10, 1) == 1, "%d frames on, the step is back within 10 s, not %d" % [spike, g.level])
+
+
+func _a_load_that_comes_and_goes_is_not_climbed_after_at_each_lull() -> void:
+	var g := _governed_at(1)
+	var part := PackedFloat32Array([1.0])
+	for share in Quality.shares(false):
+		part.append(part[-1] / (1.0 + share))
+	var falls := 0
+	for i in 72 * 300:
+		var at := i * DT
+		var heavy := at > 12.0 and fmod(at - 12.0, 1.7) < 0.68
+		var was := g.level
+		g.step(BUDGET * part[g.level] / part[1] * (0.95 if heavy else 0.6), BUDGET, DT)
+		falls += int(g.level > was)
+	check(falls in range(1, 5), "a load past the line for 0.7 s of every 1.7 takes the step down %d times in 300 s" % falls)
 
 
 func _refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back() -> void:

@@ -2846,9 +2846,10 @@ covers as many of its pixels as the eyes do together (`Quality._draw_off_view`, 
 with nothing in it, timed once at each size it is drawn (`Quality.less_empty`), is no part of the price. At the whole width
 it takes a Steam Frame 1.5 ms, which with a file and the garden held 15 refreshes, so the price there is reckoned from the
 last two widths, a part fixed and a part a pixel: over 445 pricings on the Frame, a median 0.27 ms over the
-price drawn, 0.85 at the 95th percentile. The cost only grows
+price drawn, 0.85 at the 95th percentile and 2.05 under it at the 5th; one of the 445 let in a file the drawn price
+refused, which its measuring in view then judges. The cost only grows
 with the width, so a width past the headroom refuses it before the view draws it, and a file is tried again only once
-the headroom passes what it took. One timed at every width keeps that time until
+the headroom passes what it took. One priced at the whole width keeps that price until
 the ladder steps, and is measured in view alone once the headroom holds it. A narrow width saves only the file's work a pixel; its work a vertex is paid at every
 width, so two readings in a row past three times the headroom refuse it without waiting for the median: off the view the
 file is drawn alone, so no spike of the garden's reads as its cost. Its sun casts a shadow there where the view's does and the way

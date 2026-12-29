@@ -665,7 +665,7 @@ class People:
 	var _waits := {}
 	## By key, the time a file refused off the view took there, which the headroom must pass for it to be tried again.
 	var _floors := {}
-	## By key, what a file took at the eyes' width off the view at this step, so it is tried again in view alone. Near the
+	## By key, a file's price at the eyes' width off the view at this step, so it is tried again in view alone. Near the
 	## line the headroom wobbles by more than some files cost, and drawing one off the view at each wobble held a Steam
 	## Frame at half its rate.
 	var _timed := {}
@@ -1175,9 +1175,11 @@ class Governor:
 			var part := own / _share(_before_at, _measuring) if own > 0.0 and not _went_up else 1.0
 			_cost[_measuring] = maxf(_cost[_measuring], minf(pow(ratio, part) - 1.0, own * PRICED if own > 0.0 else INF))
 			# Load that reads no lower a step down than before it came is no spike, unless the known price of the way back
-			# fits over its last frames: a spike may outlast its step down, and be in the average still.
-			if not _went_up and _before > 0.0 and _before <= _average and _spiked_from >= 0 and not _way_fits(_spiked_from, budget_ms, reads):
-				_drop_way_back(budget_ms, reads)
+			# fits: a first spike's over the last frames, as it may outlast its step down and be in the average still; later
+			# ones' over the average, or load that comes and goes within a second is climbed after at each lull.
+			var seen := reads if _spikes == 0 else _average
+			if not _went_up and _before > 0.0 and _before <= _average and _spiked_from >= 0 and not _way_fits(_spiked_from, budget_ms, seen):
+				_drop_way_back(budget_ms, seen)
 			_measuring = -1
 		var line := budget_ms * LINE
 		_past_cliff = _past_cliff + 1 if frame_ms > budget_ms * CLIFF else 0
