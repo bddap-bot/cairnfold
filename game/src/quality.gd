@@ -599,6 +599,9 @@ class People:
 	const SHOWN_FRAMES := FRAMES / 2 + 1
 	## A measurement unfinished after this many frames ends, since its figure may never stand in view.
 	const PATIENCE := FRAMES * 10
+	## Frames off the view that skipped some of the file, its pipelines compiling, wear PATIENCE only past this many: with a
+	## cold cache a Steam Frame took 420, and a file left there was drawn over again.
+	const COMPILING := FRAMES * 20
 	## Shares of the eyes' width the file is drawn at off the view, in turn: each four times the pixels of the one before.
 	## Its price at their whole width is reckoned from the last two: a view that wide takes a Steam Frame 1.5 ms empty,
 	## which beside the file and the garden missed refreshes.
@@ -623,6 +626,7 @@ class People:
 		var settle := Map.SETTLE_FRAMES
 		var frames := PackedVector2Array()
 		var waited := 0
+		var skipped := 0
 		## The headroom as it was let in to be drawn off the view, and the price of the figure it was to replace within it.
 		var room: Vector2
 		var freed: Vector2
@@ -811,6 +815,9 @@ class People:
 	func probe(ms: Vector2, drawn: bool) -> String:
 		if not drawn:
 			trial.start_over()
+			trial.skipped += 1
+			if trial.skipped <= COMPILING:
+				trial.waited = 0
 			return ""
 		var width := RUNGS[trial.rung]
 		trial.dear = trial.dear + 1 if ms.x > trial.room.x * DEAR else 0

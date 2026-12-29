@@ -1379,6 +1379,16 @@ func _a_file_past_the_headroom_off_the_view_is_never_drawn_in_it() -> void:
 	for i in Quality.People.PATIENCE + 1:
 		p.measure(Vector2(10.0, 0.0))
 	check(p.trial == null and refused.back() == "next", "a file no figure takes off the view is left unmeasured: %s" % p.why)
+	for i in Quality.People.FRAMES * 3:
+		p.measure(Vector2(10.0, 0.0))
+	check(not p.admit("compiling", line) and p.trial.off_view(), "another goes off the view: %s" % p.why)
+	for i in Quality.People.COMPILING + Quality.People.PATIENCE - 1:
+		p.probe(Vector2(0.1, 0.0), false)
+		p.measure(Vector2(10.0, 0.0))
+	check(p.trial != null, "one whose pipelines compile there is waited for: %s" % p.why)
+	p.probe(Vector2(0.1, 0.0), false)
+	p.measure(Vector2(10.0, 0.0))
+	check(p.trial == null and refused.back() == "compiling", "but not without end: %s" % p.why)
 
 
 func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
