@@ -1,0 +1,499 @@
+{
+ "budget_gpu_ms": 11.1111111111111,
+ "players": 8,
+ "arrival": {
+  "seconds": 236,
+  "longest_ms": 79.2389984130859,
+  "late": 1038,
+  "stalls": []
+ },
+ "phases": {
+  "crowd/built-in": {
+   "p50": 13.835000038147,
+   "p99": 15.3009996414185,
+   "late": 0,
+   "draws": 237,
+   "prims": 396889,
+   "worst": {
+    "late": 0,
+    "p50": 13.8249998092651,
+    "p99": 15.3009996414185
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.998,
+   "charges_ms": {
+    "arch": 0.06,
+    "bush": 0.283,
+    "flower": 0.36,
+    "pond_m2": 0.159,
+    "roof_m2": 0.117,
+    "roof_m2_near": 0.123,
+    "timber": 0.174,
+    "tree": 1.385,
+    "wall_m2": 1.193,
+    "wall_m2_near": 1.205
+   },
+   "main_ms": {
+    "draw": 5.754,
+    "other": 0.234,
+    "physics": 0.009,
+    "scripts": 4.857,
+    "sync": 0.0,
+    "xr_wait": 3.032
+   },
+   "avatars_ms": 0.567,
+   "music_db": -25.6,
+   "mem_mb": {
+    "buffers": 50.9,
+    "resident": 669.7,
+    "textures": 898.0,
+    "video": 986.0
+   },
+   "avatars": [
+    {
+     "core_ms": 0.119,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.062,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.062,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.062,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.062,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.062,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.062,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.062,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    }
+   ],
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.739
+   },
+   "gpu_ms": 10.536
+  },
+  "crowd/facing": {
+   "p50": 13.8559999465942,
+   "p99": 15.6459999084473,
+   "late": 0,
+   "draws": 260,
+   "prims": 663079,
+   "worst": {
+    "late": 0,
+    "p50": 13.8299999237061,
+    "p99": 15.3929996490479
+   },
+   "step": 1,
+   "pinned": false,
+   "fill": 0.998,
+   "charges_ms": {
+    "arch": 0.06,
+    "bush": 0.283,
+    "flower": 0.36,
+    "pond_m2": 0.159,
+    "roof_m2": 0.117,
+    "roof_m2_near": 0.123,
+    "timber": 0.174,
+    "tree": 1.385,
+    "wall_m2": 1.193,
+    "wall_m2_near": 1.205
+   },
+   "main_ms": {
+    "draw": 3.664,
+    "other": 0.26,
+    "physics": 0.009,
+    "scripts": 7.366,
+    "sync": 0.0,
+    "xr_wait": 2.504
+   },
+   "avatars_ms": 1.802,
+   "music_db": -25.6,
+   "mem_mb": {
+    "buffers": 480.1,
+    "resident": 1534.9,
+    "textures": 3179.5,
+    "video": 3827.9
+   },
+   "avatars": [
+    {
+     "core_ms": 0.156,
+     "file": "corpus-5.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    },
+    {
+     "core_ms": 0.088,
+     "file": "corpus-3.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    },
+    {
+     "core_ms": 0.079,
+     "file": "corpus-4.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    },
+    {
+     "core_ms": 0.068,
+     "file": "corpus-7.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    },
+    {
+     "core_ms": 0.905,
+     "file": "corpus-6.glb",
+     "held_mb": {
+      "meshes": 33.2,
+      "textures": 70.8
+     },
+     "own": false,
+     "priced_ms": [
+      1.254,
+      1.382
+     ],
+     "way": "the file plain"
+    },
+    {
+     "core_ms": 0.083,
+     "file": "corpus-2.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    },
+    {
+     "core_ms": 0.074,
+     "file": "corpus-8.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    },
+    {
+     "core_ms": 0.153,
+     "file": "corpus-1.glb",
+     "held_mb": {
+      "meshes": 0.2,
+      "textures": 6.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.141,
+      0.25
+     ],
+     "way": "the file whole"
+    }
+   ],
+   "gpu_cycles_per_busy_us": 890.0,
+   "others_gpu_ms": {
+    "steamwebhelper": 0.0,
+    "vrcompositor": 0.754
+   },
+   "gpu_ms": 9.042
+  },
+  "crowd/away": {
+   "p50": 13.8470001220703,
+   "p99": 15.6180000305176,
+   "late": 0,
+   "draws": 265,
+   "prims": 496214,
+   "worst": {
+    "late": 0,
+    "p50": 13.8640003204346,
+    "p99": 14.9469995498657
+   },
+   "step": 1,
+   "pinned": false,
+   "fill": 0.998,
+   "charges_ms": {
+    "arch": 0.06,
+    "bush": 0.283,
+    "flower": 0.36,
+    "pond_m2": 0.159,
+    "roof_m2": 0.117,
+    "roof_m2_near": 0.123,
+    "timber": 0.174,
+    "tree": 1.385,
+    "wall_m2": 1.193,
+    "wall_m2_near": 1.205
+   },
+   "main_ms": {
+    "draw": 3.331,
+    "other": 0.227,
+    "physics": 0.007,
+    "scripts": 7.513,
+    "sync": 0.0,
+    "xr_wait": 2.846
+   },
+   "avatars_ms": 2.324,
+   "music_db": -24.3,
+   "mem_mb": {
+    "buffers": 480.1,
+    "resident": 1546.7,
+    "textures": 3179.5,
+    "video": 3827.9
+   },
+   "avatars": [
+    {
+     "core_ms": 0.122,
+     "file": "corpus-5.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    },
+    {
+     "core_ms": 0.08,
+     "file": "corpus-3.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    },
+    {
+     "core_ms": 0.077,
+     "file": "corpus-4.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    },
+    {
+     "core_ms": 0.08,
+     "file": "corpus-7.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    },
+    {
+     "core_ms": 1.286,
+     "file": "corpus-6.glb",
+     "held_mb": {
+      "meshes": 33.2,
+      "textures": 70.8
+     },
+     "own": false,
+     "priced_ms": [
+      1.254,
+      1.382
+     ],
+     "way": "the file plain"
+    },
+    {
+     "core_ms": 0.082,
+     "file": "corpus-2.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    },
+    {
+     "core_ms": 0.077,
+     "file": "corpus-8.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    },
+    {
+     "core_ms": 0.213,
+     "file": "corpus-1.glb",
+     "held_mb": {
+      "meshes": 0.2,
+      "textures": 6.0
+     },
+     "own": false,
+     "priced_ms": [
+      0.141,
+      0.25
+     ],
+     "way": "the file whole"
+    }
+   ],
+   "gpu_cycles_per_busy_us": 890.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.745
+   },
+   "gpu_ms": 10.501
+  }
+ }
+}
