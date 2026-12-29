@@ -90,14 +90,18 @@ func frames(n: int) -> void:
 
 
 ## Bounded by host time, not frames: worker threads and sockets keep the host's clock, so a loaded host outruns any
-## frame count.
+## frame count. A frame counts a second at most, so a process stopped while the GPU is lent out does not run it out.
 func until(done: Callable, what: String) -> bool:
-	var start := Time.get_ticks_msec()
+	var waited := 0
+	var at := Time.get_ticks_msec()
 	while not done.call():
-		if Time.get_ticks_msec() - start > HANG * 1000:
+		if waited > HANG * 1000:
 			check(false, what)
 			return false
 		await process_frame
+		var now := Time.get_ticks_msec()
+		waited += mini(now - at, 1000)
+		at = now
 	return true
 
 
