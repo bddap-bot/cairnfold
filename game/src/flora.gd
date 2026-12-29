@@ -866,7 +866,10 @@ func _init(ground: Terrain, laid: Ground) -> void:
 	leaf_mat.set_shader_parameter("crown_lump", Meshes.BLOB_LUMP)
 	for step in Quality.ladder:
 		_blobs.get_or_add(step.blob_detail, Meshes.blob(4, step.blob_detail))
-	foliage = Pool.new(self, _blobs[blob_detail], (Meadow.TREES + PLACED_TREES) * FloraLayout.BLOBS, leaf_mat, false, SOLID_POOL_CELL)
+	# Crowns may hide a whole village from the air, and draw cheaper than the masonry they then spare.
+	var crown_mat: ShaderMaterial = leaf_mat.duplicate()
+	crown_mat.render_priority = Stones.FIRST - 1
+	foliage = Pool.new(self, _blobs[blob_detail], (Meadow.TREES + PLACED_TREES) * FloraLayout.BLOBS, crown_mat, false, SOLID_POOL_CELL)
 	bushes = Pool.new(self, _blobs[blob_detail], Meadow.BUSHES + PLACED_BUSHES, leaf_mat, false, SOLID_POOL_CELL)
 	Pool.setup(crown_shade, Meshes.blob(4, 1), Meadow.TREES + PLACED_TREES + Meadow.BUSHES + PLACED_BUSHES)
 	crown_shade.custom_aabb = terrain.bounds()

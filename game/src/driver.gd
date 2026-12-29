@@ -1185,7 +1185,7 @@ func _flora_far(s: Dictionary) -> void:
 	for mat in flora.ground_mats:
 		mat.set_shader_parameter(&"far_grass", on)
 
-## Trees count their bushes, which share their crowns' material; the ground paints its grass either way.
+## Trees count their bushes; the ground paints its grass either way.
 func _layer(s: Dictionary) -> void:
 	var on: bool = s.get("mode", "on") != "off"
 	for name: String in LAYERS if s.name == "all" else [s.name]:
@@ -1212,7 +1212,7 @@ func _layer_parts(name: String) -> Array[Array]:
 		"flowers":
 			materials = [flora.flower_mat, flora.flower_far]
 		"trees":
-			materials = [flora.trunks.material, flora.foliage.material]
+			materials = [flora.trunks.material, flora.foliage.material, flora.bushes.material]
 		"mountains":
 			for n in look.get_children():
 				if n is MeshInstance3D and n != look.disc and n != look.moon_disc:

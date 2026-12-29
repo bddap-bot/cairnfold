@@ -1912,6 +1912,22 @@ ms.
   the walls did not take it back (the last cost 1.5 ms more from the air and 2.5 standing); grass and flowers drawn
   after masonry left at 0 saved nothing; and the GPU's per-second counters read the same fragments shaded in both. It lowers the dearest view from 12.66 to 12.06, so it stays. The two houses still read 0.5 to 1.0 ms over the
   governor's line from the air, so the table keeps their price.
+- Masonry first shades every wall a tree's crown then hides. **Decision: crowns draw before the masonry, bushes after
+  it.** One Quest 2, the ladder's bottom step, GPU ms, two runs of each, interleaved in three sittings, main in each
+  ([record](../perf/quest-2/draw-order/README.md)):
+
+  | View | Masonry at 0 | Masonry first | Then crowns before it | And bushes too |
+  | --- | --- | --- | --- | --- |
+  | Village from the air, behind trees | 9.9, 9.9 | 13.5, 13.3 | 7.9, 7.9 | 7.9, 7.9 |
+  | Walls over a 25 m disc, behind trees | 8.8, 8.9 | 13.3, 13.2 | 7.9, 8.0 | 8.2, 8.0 |
+  | Village from the air, trees beside | 18.6, 19.2 | 15.2, 15.5 | 16.3, 15.9 | 17.4, 17.3 |
+  | Walls over a 25 m disc, trees beside | 28.9, 29.7 | 15.5, 15.2 | 16.6, 15.8 | 17.0, 17.5 |
+
+  It is a trade: 5.3 to 5.5 ms less where a grove hides a build, 0.7 to 0.9 more over a village or a 25 m disc of
+  walls in the open, both gardens past the build budget. A 15 m disc reads 8.9 to 6.7 behind trees and the same in the
+  open. The two long houses above cost 0.1 to 0.5 ms a view more, the shipped gardens (`demo/starts.json`) a median 0.1
+  over nine views, none past 7.2. It stays because it brings this village behind its grove back under the line,
+  and takes no view here over it that was not over it before. Reverting the flat shading of far masonry (f5018b95) changed nothing.
 - The lime torching under a roof's tiles drew at `Stones.FIRST` with the masonry, so from the air the Quest 2 shaded
   it under every tile before the tiles hid it. **Decision: the torching draws at 0, after the masonry.** Indoors the
   tiles above it are now shaded before it covers them. Two interleaved runs of each on the scene above, GPU ms at the

@@ -23,8 +23,16 @@ func _run() -> void:
 	_rock_holds_no_grass_or_flowers()
 	_blob_detail_changes_only_what_is_drawn()
 	_crowns_cast_one_shade_each()
+	_crowns_draw_before_masonry_and_bushes_after()
 	_a_spun_plant_bumps_its_pool()
 	finish()
+
+
+func _crowns_draw_before_masonry_and_bushes_after() -> void:
+	var flora := _tool().flora
+	var masonry: int = Stones.stone(preload("res://src/stone.gdshader")).render_priority
+	check(flora.foliage.material.render_priority < masonry, "a crown draws before the wall it may hide")
+	check(flora.bushes.material.render_priority > masonry, "a bush draws after the wall that may hide it")
 
 
 func _rng(seed: int) -> RandomNumberGenerator:

@@ -26,6 +26,7 @@ static func _made(shader: Shader) -> ShaderMaterial:
 
 
 ## Opaque draws ascend by render_priority: stone drawn before the grass and plants it hides spares their shading there.
+## Only the crowns of trees go before it (Flora).
 const FIRST := -1
 
 

@@ -37,6 +37,16 @@ func _run() -> void:
 	check(not main.boulders.visible, "boulders are hidden")
 	driver._layer({"name": "boulders", "mode": "on"})
 	check(main.boulders.visible, "boulders return")
+	var bushes: Array[MultiMesh] = []
+	for n: MultiMeshInstance3D in main.find_children("*", "MultiMeshInstance3D", true, false):
+		if n.material_override == main.flora_tool.flora.bushes.material:
+			bushes.append(n.multimesh)
+	var shown := bushes.map(func(m: MultiMesh) -> int: return m.visible_instance_count)
+	check(shown.any(func(n: int) -> bool: return n != 0), "the garden draws bushes")
+	driver._layer({"name": "trees", "mode": "off"})
+	check(bushes.all(func(m: MultiMesh) -> bool: return m.visible_instance_count == 0), "bushes hide with the trees")
+	driver._layer({"name": "trees", "mode": "on"})
+	check(bushes.map(func(m: MultiMesh) -> int: return m.visible_instance_count) == shown, "and return")
 	driver._layer({"name": "all", "mode": "off"})
 	driver._layer({"name": "all", "mode": "on"})
 	check(main.boulders.visible and main.tool.masonry.visible, "every layer, ivy and moss among them, returns")
