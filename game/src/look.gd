@@ -190,9 +190,11 @@ func set_time(t: float) -> void:
 	interior.to_light = toward
 
 
-## Gives avatars' toon materials the sky's mean, the one ambient light they draw by.
+## Gives avatars' toon materials the sky's mean, the one ambient light they draw by, and the sun that tints their matcaps
+## and fades their fluorescent glow.
 func light_avatars() -> void:
 	var l := Daylight.light(time)
+	RenderState.set_sun(sun)
 	RenderState.declare_ambient()
 	RenderingServer.global_shader_parameter_set(RenderState.AMBIENT_UNIFORM, (linear(l.horizon) + linear(l.zenith)) * 0.5 * l.ambient)
 

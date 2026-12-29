@@ -16,19 +16,23 @@ func _run() -> void:
 		var wave := AudioStreamWAV.load_from_file(file)
 		DirAccess.remove_absolute(file)
 		sounds.append(wave)
-	for path in [Avatar.FIXTURE, avatar_file("godette-0.x.vrm"), avatar_file("crimsom-1.0.vrm")]:
+	var crimsom := "vis_char_001_fbx:blendShape1.vrc_v_%s"
+	var vowels := {
+		avatar_file("godette-0.x.vrm"): {"aa": "ah", "ee": "ee", "ih": "ih", "oh": "oh", "ou": "uu"},
+		avatar_file("crimsom-1.0.vrm"): {"aa": crimsom % "aa", "ee": crimsom % "ee", "ih": crimsom % "ih", "oh": crimsom % "oh", "ou": crimsom % "ou"},
+	}
+	for path: String in [Avatar.FIXTURE] + vowels.keys():
 		var a := Avatar.open(Avatar.read(FileAccess.get_file_as_bytes(path)), Color.WHITE)
 		root.add_child(a)
 		a.stand()
 		a.evaluate(0.0)
 		var packed := a.worn.packed
-		var lips: Dictionary = packed.json.descriptor.lipSync
-		var mesh: MeshInstance3D
-		for i in packed.renderers.size():
-			if packed.json.renderers[i].node == lips.mesh:
-				mesh = a._model.get_node(packed.renderers[i])
-				break
-		_speech(a, mesh, sounds, 14 if path == Avatar.FIXTURE else 5)
+		var mouths: Array[String] = []
+		for i in VISEMES.size():
+			mouths.append(vowels[path].get(VOWELS[i], "") if path in vowels else packed.json.descriptor.lipSync.visemes[VISEMES[i]])
+		var meshes := a._model.find_children("*", "MeshInstance3D", true, false)
+		var mesh: MeshInstance3D = meshes[meshes.find_custom(func(m: MeshInstance3D) -> bool: return m.find_blend_shape_by_name(mouths[AA]) >= 0)]
+		_speech(a, mesh, sounds, mouths)
 		if path == Avatar.FIXTURE:
 			_gestures(a, mesh)
 		elif path.ends_with("godette-0.x.vrm"):
@@ -123,17 +127,14 @@ func _live_inputs() -> void:
 	rig.free()
 
 
-func _speech(a: Avatar, mesh: MeshInstance3D, sounds: Array, expected: int) -> void:
+func _speech(a: Avatar, mesh: MeshInstance3D, sounds: Array, mouths: Array[String]) -> void:
 	var speech := Speech.new()
-	var visemes: Dictionary = a.worn.packed.json.descriptor.lipSync.visemes
 	var capture := Take.new(null, speech)
 	check(capture.process_priority < 0, "the microphone drains before pose")
-	var count := 0
 	for i in sounds.size():
-		var name: String = visemes[PHONES_NAME[i]]
+		var name := mouths[i]
 		if name.is_empty():
 			continue
-		count += 1
 		var shape := mesh.find_blend_shape_by_name(name)
 		check(shape >= 0, "mouth shape " + name)
 		var wave: AudioStreamWAV = sounds[i]
@@ -161,7 +162,7 @@ func _speech(a: Avatar, mesh: MeshInstance3D, sounds: Array, expected: int) -> v
 				print("speech ", i + 1, " frames ", delay, " ms ", 1000.0 * (end - onset) / wave.mix_rate)
 			frame += 1
 		check(delay > 0 and delay <= 6, "phoneme %s selects its mouth in six frames, got %d" % [PHONES[i], delay])
-		if i >= 9:
+		if i >= AA:
 			check(hits >= 10, "sustained vowel " + name)
 		var silence := PackedVector2Array()
 		silence.resize(wave.mix_rate / 20)
@@ -169,7 +170,6 @@ func _speech(a: Avatar, mesh: MeshInstance3D, sounds: Array, expected: int) -> v
 		a.speak(speech.viseme, speech.voice)
 		a.evaluate(DT)
 		check(speech.voice == 0 and speech.viseme == 0 and mesh.get_blend_shape_value(shape) == 0, "silence releases " + name)
-	check(count == expected, "all authored mouth shapes exercised")
 	speech.voice = 1.0
 	speech.viseme = 11
 	capture.notification(Node.NOTIFICATION_PAUSED)
@@ -177,7 +177,10 @@ func _speech(a: Avatar, mesh: MeshInstance3D, sounds: Array, expected: int) -> v
 	capture.free()
 
 
-const PHONES_NAME := ["PP", "FF", "TH", "DD", "kk", "CH", "SS", "nn", "RR", "aa", "E", "ih", "oh", "ou"]
+const VISEMES := ["PP", "FF", "TH", "DD", "kk", "CH", "SS", "nn", "RR", "aa", "E", "ih", "oh", "ou"]
+## The VRM vowel each viseme is drawn with; the first two close the lips, which no vowel does.
+const VOWELS := ["", "", "ih", "ih", "ih", "ou", "ee", "ih", "ou", "aa", "ee", "ih", "oh", "ou"]
+const AA := 9
 
 
 func _gestures(a: Avatar, mesh: MeshInstance3D) -> void:

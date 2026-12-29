@@ -737,7 +737,7 @@ addon draws the particles; the wearer's eyes see their own avatar's particles bu
 holds the square root of linear light (`scripts/engine.patch`), so `project.godot` sets
 `avatar_workshop/rendering/square_root_scene_buffer` and blended materials fit UniVRM's linear mix instead of mixing
 square roots. `Look` gives the toon materials the sky's mean as their ambient light, which they cap and layer with the
-sun's. Avatar selection, networking, tracked poses, the fallback materials' lighting and quality policy stay in
+sun's, and the sun's own colour, which tints their matcaps and fades their fluorescent glow. Avatar selection, networking, tracked poses, the fallback materials' lighting and quality policy stay in
 the game.
 
 `game/addons/avatar_workshop/source.json` pins the upstream commit and its archive's SHA256, from which

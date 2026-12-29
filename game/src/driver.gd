@@ -1582,7 +1582,9 @@ func _draw_reference(s: Dictionary, renders: Dictionary, spec: Dictionary, lit: 
 			break
 		a.transform = a.evaluator.replay_root()
 		if not staged:
-			view.add_child(Reference.stage(spec, lit, a.transform))
+			var stage := Reference.stage(spec, lit, a.transform)
+			view.add_child(stage)
+			Avatar.AvatarScene.RenderState.set_sun(stage.get_node("sun"))
 			staged = true
 		if not renders.has(f):
 			continue
