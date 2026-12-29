@@ -77,6 +77,7 @@ func _initialize() -> void:
 	_a_pinned_step_holds_the_density_map()
 	_a_file_is_priced_by_what_its_frames_measure()
 	_a_file_past_the_headroom_off_the_view_is_never_drawn_in_it()
+	_a_file_is_priced_at_the_eyes_width_from_narrower_views()
 	_a_file_is_drawn_the_dearest_way_its_headroom_takes()
 	_a_file_is_drawn_off_the_view_while_its_figure_stands_in()
 	_dear_frames_refuse_a_file_without_the_median()
@@ -1259,6 +1260,20 @@ func _a_file_is_drawn_the_dearest_way_its_headroom_takes() -> void:
 	check(q.way("u", worn) == null and q.people.trial.key == "u", "an unpriced file is measured whole first, its figure standing in: %s" % q.people.why)
 	check(q.way("v", worn) == null, "no other way is let in while it is: %s" % q.people.why)
 	q.free()
+
+
+func _a_file_is_priced_at_the_eyes_width_from_narrower_views() -> void:
+	var line := 1000.0 / 72.0 * Quality.Governor.LINE
+	for fixed: float in [0.1, 1.2]:
+		for a_width: float in [0.5, 2.0, 4.0]:
+			var p := Quality.People.new()
+			for i in Quality.People.FRAMES:
+				p.measure(Vector2(line - 3.5, 0.0))
+			p.admit("f", line)
+			while p.trial != null and p.trial.off_view():
+				_off(p, fixed + a_width * pow(Quality.People.RUNGS[p.trial.rung], 2.0), Quality.Map.TRIAL_FRAMES)
+			var whole := fixed + a_width
+			check((p.trial != null) == (whole < 3.5) and "%.2f ms" % whole in p.why, "a file of %.1f ms and %.1f by its pixels is priced at %.1f: %s" % [fixed, a_width, whole, p.why])
 
 
 func _a_file_past_the_headroom_off_the_view_is_never_drawn_in_it() -> void:

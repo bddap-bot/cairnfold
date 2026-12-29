@@ -600,7 +600,11 @@ class People:
 	## A measurement unfinished after this many frames ends, since its figure may never stand in view.
 	const PATIENCE := FRAMES * 10
 	## Shares of the eyes' width the file is drawn at off the view, in turn: each four times the pixels of the one before.
-	const RUNGS: PackedFloat32Array = [0.125, 0.25, 0.5, 1.0]
+	## Its price at their whole width is reckoned from the last two: a view that wide takes a Steam Frame 1.5 ms empty,
+	## which beside the file and the garden missed refreshes.
+	const RUNGS: PackedFloat32Array = [0.125, 0.25, 0.5]
+	## The pixels between the last rung and the eyes' width, by those between the last two rungs.
+	const WIDER := (1.0 - 0.5 * 0.5) / (0.5 * 0.5 - 0.25 * 0.25)
 	## Readings off the view this many times the headroom this many in a row refuse a file without the median: a file's
 	## work a vertex is paid at every width, and twelve frames of a file far over the line are seconds of dropped frames.
 	const DEAR := 3.0
@@ -622,7 +626,8 @@ class People:
 		## The headroom as it was let in to be drawn off the view, and the price of the figure it was to replace within it.
 		var room: Vector2
 		var freed: Vector2
-		## Its time at the eyes' width off the view, which the headroom must still hold when it is drawn in view.
+		## Its time off the view at the last rung, and once past them at the eyes' width, which the headroom must still
+		## hold when it is drawn in view.
 		var seen := Vector2.ZERO
 		## GPU readings in a row off the view past DEAR times the headroom. Drawn alone, a reading there holds no spike of
 		## the garden's.
@@ -821,13 +826,15 @@ class People:
 		trial.frames.clear()
 		trial.settle = Map.SETTLE_FRAMES
 		if trial.rung == RUNGS.size() - 1:
+			width = 1.0
+			cost.x += maxf(cost.x - trial.seen.x, 0.0) * WIDER
 			_timed[trial.key] = cost
 		if not fits(cost, trial.room):
 			return _past_off_view(cost, width)
 		why = "a file within the headroom off the view, %s at %.3f of the eyes' width, a headroom of %s" % [said(cost), width, said(trial.room)]
 		trial.rung += 1
+		trial.seen = cost
 		if not trial.off_view():
-			trial.seen = cost
 			# Drawing it held up the view's own frames, so its figures are offered once the window holds none from then.
 			_stale = FRAMES
 			trial.waited = 0

@@ -2841,9 +2841,12 @@ headroom, and a figure drawn a cheaper way is offered the dearer ones again each
 Building a figure can take seconds and freeing one tenths of a second, so both are done on worker threads (`Worn.ready`,
 `Avatar.let_go`), and a built-in avatar stands until a figure is built.
 A way not yet priced first stands as the built-in avatar while a copy of it is drawn alone off the view, in a world of its own, framed
-from its eyes to its hips as near as the eye's field holds, at an eighth, a quarter, half and all of the width that
+from its eyes to its hips as near as the eye's field holds, at an eighth, a quarter and half of the width that
 covers as many of its pixels as the eyes do together (`Quality._draw_off_view`, `People.probe`). What that view takes
-with nothing in it, timed once at each size it is drawn (`Quality.less_empty`), is no part of the price. The cost only grows
+with nothing in it, timed once at each size it is drawn (`Quality.less_empty`), is no part of the price. At the whole width
+it takes a Steam Frame 1.5 ms, which with a file and the garden held 15 refreshes, so the price there is reckoned from the
+last two widths, a part fixed and a part a pixel: over 445 pricings on the Frame, a median 0.27 ms over the
+price drawn, 0.85 at the 95th percentile. The cost only grows
 with the width, so a width past the headroom refuses it before the view draws it, and a file is tried again only once
 the headroom passes what it took. One timed at every width keeps that time until
 the ladder steps, and is measured in view alone once the headroom holds it. A narrow width saves only the file's work a pixel; its work a vertex is paid at every
