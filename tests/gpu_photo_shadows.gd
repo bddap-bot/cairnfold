@@ -36,7 +36,7 @@ func _sweep() -> void:
 	var folder := OS.get_cache_dir().path_join("cairnfold-shadow-sweep-%d" % OS.get_process_id())
 	OS.set_environment("CAIRNFOLD_SHADOW_OUT", folder)
 	var said := []
-	var code := OS.execute("timeout", ["300", OS.get_executable_path(), "--path", ProjectSettings.globalize_path("res://"), "--xr-mode", "off", "--fixed-fps", "60",
+	var code := OS.execute(ProjectSettings.globalize_path("res://../scripts/timeout.sh"), ["300", OS.get_executable_path(), "--path", ProjectSettings.globalize_path("res://"), "--xr-mode", "off", "--fixed-fps", "60",
 		"--resolution", "64x64", "--script", ProjectSettings.globalize_path("res://../scripts/shadows.gd")], said, true)
 	var made := Array(DirAccess.get_files_at(folder))
 	var swept := range(-40, 41, 10).all(func(yaw: int) -> bool: return made.has("shadow-yaw-%d.json" % yaw) and made.has("shadow-yaw-%d-eye-0.png" % yaw))
