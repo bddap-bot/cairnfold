@@ -1018,6 +1018,10 @@ class Governor:
 	## A share of the period: frames this far apart on average are every other refresh, which holds a step up; one is a
 	## missed refresh. Neither steps down with the timer under the line, as the CPU or the runtime held those frames.
 	const HALVED := 1.5
+	## At this share of the period between frames on average, a second is read with refreshes held, as is one whose first
+	## frame came late. The runtime's compositor runs amid a held frame's GPU work: the timer read a median 1.3 times the
+	## same view's time at the full rate.
+	const HELD := 1.25
 	## Below this share of the budget the CPU held every other refresh, which a step up does not load.
 	const HALVED_GPU := 0.6
 	## A gap this many periods, or medians of the last GAPS gaps if longer, is a pause or stall, which restarts the
@@ -1070,6 +1074,9 @@ class Governor:
 	var _calm_needed := PackedFloat32Array()
 	## The step up's cost out of each level as a share of its frame (knobs cost by the pixel), -1 while unmeasured.
 	var _cost := PackedFloat32Array()
+	## The dearest read at the full rate, to which the next climb read so takes a cost read with refreshes held.
+	var _cost_full := PackedFloat32Array()
+	var _before_held := false
 	var _since_missed := INF
 	var _averaged := 0.0
 	var _recent := PackedFloat32Array()
@@ -1106,6 +1113,7 @@ class Governor:
 		_calm_needed.fill(CALM_SECONDS)
 		_cost.resize(steps + 1)
 		_cost.fill(-1.0)
+		_cost_full = _cost.duplicate()
 		_sticky = sticky
 		_shares = shares
 		_shares.resize(steps + 1)
@@ -1173,7 +1181,12 @@ class Governor:
 			# A step down past several levels saves what they all cost, each its part by `shares`.
 			var own := _share(up(_measuring), _measuring)
 			var part := own / _share(_before_at, _measuring) if own > 0.0 and not _went_up else 1.0
-			_cost[_measuring] = maxf(_cost[_measuring], minf(pow(ratio, part) - 1.0, own * PRICED if own > 0.0 else INF))
+			var price := minf(pow(ratio, part) - 1.0, own * PRICED if own > 0.0 else INF)
+			_cost[_measuring] = maxf(_cost[_measuring], price)
+			if not _before_held and _interval <= budget_ms * HELD:
+				_cost_full[_measuring] = maxf(_cost_full[_measuring], price)
+				if _went_up:
+					_cost[_measuring] = _cost_full[_measuring]
 			# Load that reads no lower a step down than before it came is no spike, unless the known price of the way back
 			# fits: a first spike's over the last frames, as it may outlast its step down and be in the average still; later
 			# ones' over the average, or load that comes and goes within a second is climbed after at each lull.
@@ -1186,6 +1199,7 @@ class Governor:
 		_quiet = _quiet + dt if _average < line else 0.0
 		if _quiet >= CALM_SECONDS_MAX:
 			_cost[level] = -1.0
+			_cost_full[level] = -1.0
 		var halved := averaged and _interval > budget_ms * HALVED and _average > budget_ms * HALVED_GPU
 		# The Quest 2 misses refreshes from about 0.84 of the period, short of CLIFF, so a miss among HOT_FRAMES over the
 		# line steps down two; a single one does not.
@@ -1234,6 +1248,7 @@ class Governor:
 				# A climb undone within its second, past where it began, tells nothing of the steps under that.
 				_before_median = 0.0 if _measuring > 0 and _went_up and to > _up_from else Quality.median(_recent)
 				_before_at = level
+				_before_held = _interval > budget_ms * HELD
 			for i in range(level, to):
 				if _sticky.has(i):
 					_calm_needed[i] = maxf(_calm_needed[i], CALM_SECONDS_MAX)
@@ -1245,6 +1260,7 @@ class Governor:
 		elif level > 0 and _calm >= _climb_wait() and _since_missed >= MISSED_SECONDS:
 			_before = _average
 			_before_median = Quality.median(_recent)
+			_before_held = _interval > budget_ms * HELD
 			_measuring = level
 			_went_up = true
 			_up_from = level

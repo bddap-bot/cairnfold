@@ -2117,6 +2117,9 @@ two seconds in all without the next step up fitting, or the whole way while the 
 of a climb, wait six seconds, since one file arriving stalls frames several times over; past those they do not stop, and the way back waits
 the minute until a climb holds for twenty seconds or two minutes hold none. What a step down past several steps saved is split among them by their shares, or the first step back would be priced
 at the whole fall.
+A price read while the runtime held refreshes gives way to the dearest read at the full rate once the step is next climbed to at that rate:
+the compositor runs amid a held frame's GPU work, and a Steam Frame's timer read a median 1.3 times the same view's time. Beside a file being
+priced, step 1 read 11.6 ms where it takes 8.6, and for that price a view that fitted step 1 stood at step 3 for 64 s.
 Frames drawn while a file is priced off the view ("People past the headset") are not judged, since it loads the GPU beside the scene for a few seconds. The runtime holding the
 game at every other refresh holds a step up, and frames over budget step on while a step is still arriving. The frames after a stall on the main thread (a build laid at
 once) draw what it built, not the scene, so the governor starts its averages again rather than judge them. Every headset starts at the cheapest way of

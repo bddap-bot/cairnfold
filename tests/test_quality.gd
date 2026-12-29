@@ -51,6 +51,7 @@ func _initialize() -> void:
 	_a_stall_as_a_step_is_climbed_to_prices_none_under_it()
 	_a_spike_that_outlasts_its_step_down_is_no_load_that_stays()
 	_a_load_that_comes_and_goes_is_not_climbed_after_at_each_lull()
+	_a_step_priced_with_refreshes_held_is_priced_again_at_the_full_rate()
 	_refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back()
 	_a_stall_on_the_way_back_from_another_keeps_the_step_it_took()
 	_a_turn_to_a_dearer_view_that_fits_gives_its_step_back()
@@ -753,6 +754,43 @@ func _a_load_that_comes_and_goes_is_not_climbed_after_at_each_lull() -> void:
 		g.step(BUDGET * part[g.level] / part[1] * (0.95 if heavy else 0.6), BUDGET, DT)
 		falls += int(g.level > was)
 	check(falls in range(1, 5), "a load past the line for 0.7 s of every 1.7 takes the step down %d times in 300 s" % falls)
+
+
+## Measured on a Steam Frame: a file priced off the view as step 1 was climbed to held every other refresh, and step 1 read
+## 11.6 ms for 8.6. A view of 8.2 ms at step 3 then waited out 64 s for the price from that.
+func _a_step_priced_with_refreshes_held_is_priced_again_at_the_full_rate() -> void:
+	var g := _governed_at(1)
+	_feed(g, BUDGET * 0.61, 72 * 20)
+	_feed_dt(g, BUDGET * 0.87, 3, DT * 2.0)
+	check(_feed_until(g, BUDGET * 0.52, 72 * 10, 1) == 1, "a stall's step is back, not %d" % g.level)
+	_feed_dt(g, BUDGET * 0.835, 3 + Quality.Governor.SETTLE_FRAMES, DT * 2.0)
+	check(g.level == 3, "refreshes held take it again, not to %d" % g.level)
+	_feed(g, BUDGET * 0.52, 72 * 2)
+	check(g._cost[3] > 0.4, "priced as far past its share as any, at %.3f" % g._cost[3])
+	check(_feed_until(g, BUDGET * 0.52, 72 * 20, 1) == 1, "and it is climbed again, not %d" % g.level)
+	_feed(g, BUDGET * 0.615, 72 * 2)
+	check(g._cost[3] < 0.25, "at the full rate it is priced afresh, not at %.3f" % g._cost[3])
+	_feed_dt(g, BUDGET * 0.87, 3, DT * 2.0)
+	check(g.level == 3, "a third stall takes it, not to %d" % g.level)
+	g.let_in_file()
+	check(_feed_until(g, BUDGET * 0.588, 72 * 20, 1) == 1, "a dearer view it fits gives it back, not %d" % g.level)
+
+	g = _governed_at(3)
+	_feed_until(g, BUDGET * 0.5, 72 * 10, 1)
+	_feed(g, BUDGET * 0.68, 72 * 20)
+	check(g._cost[3] > 0.34 and g._cost[3] < 0.38, "a dear view prices the step at the full rate, at %.3f" % g._cost[3])
+	_feed_dt(g, BUDGET * 0.87, 3, DT * 2.0)
+	check(_feed_until(g, BUDGET * 0.5, 72 * 20, 1) == 1, "a stall's step is back, not %d" % g.level)
+	_feed_dt(g, BUDGET * 0.88, 3 + Quality.Governor.SETTLE_FRAMES, DT * 2.0)
+	_feed(g, BUDGET * 0.5, 72 * 2)
+	check(g._cost[3] > 0.4, "refreshes held price it dearer, at %.3f" % g._cost[3])
+	check(_feed_until(g, BUDGET * 0.5, 72 * 30, 1) == 1, "climbed again, not %d" % g.level)
+	_feed_dt(g, BUDGET * 0.6, 72, DT * 2.0)
+	check(g._cost[3] > 0.4, "a climb read with refreshes held lowers no price, at %.3f" % g._cost[3])
+	_feed_dt(g, BUDGET * 0.87, 3, DT * 2.0)
+	check(_feed_until(g, BUDGET * 0.5, 72 * 90, 1) == 1, "climbed once more, not %d" % g.level)
+	_feed(g, BUDGET * 0.6, 72 * 2)
+	check(g._cost[3] > 0.34 and g._cost[3] < 0.38, "an easy view leaves the dear one's price, at %.3f" % g._cost[3])
 
 
 func _refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back() -> void:
