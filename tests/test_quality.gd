@@ -47,6 +47,7 @@ func _initialize() -> void:
 	_a_stall_every_few_seconds_gets_no_new_burst_after_each_wait()
 	_refreshes_the_runtime_holds_after_a_stall_keep_no_step()
 	_a_climb_undone_at_once_does_not_price_its_step_by_the_stall()
+	_a_step_is_priced_without_the_file_or_the_spike_beside_it()
 	_refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back()
 	_a_stall_on_the_way_back_from_another_keeps_the_step_it_took()
 	_a_turn_to_a_dearer_view_that_fits_gives_its_step_back()
@@ -685,6 +686,25 @@ func _a_climb_undone_at_once_does_not_price_its_step_by_the_stall() -> void:
 			g.step(BUDGET * (0.95 if g.level <= to else 0.56 * part[g.level] / part[from]), BUDGET, DT)
 			falls += int(was == to and g.level > to)
 		check(falls in range(1, 15), "a step dearer than its share that never fits, up from %d, is tried %d times in ten minutes" % [from, falls])
+
+
+## Measured on a Steam Frame: a file let in 0.4 s before a climb, and later a spike's frames before a step down, priced
+## a step of 0.17 to 0.21 at 0.25, so two phases that fit it at 10.2 ms of 11.1 stood under it.
+func _a_step_is_priced_without_the_file_or_the_spike_beside_it() -> void:
+	var g := _governed_at(3)
+	_feed(g, BUDGET * 0.577, int(72 * 2.7))
+	g.let_in_file()
+	var frames := 0
+	while g.level > 1 and frames < 72 * 3:
+		g.step(BUDGET * 0.616, BUDGET, DT)
+		frames += 1
+	check(g.level == 1 and frames > 18, "the climb comes as the file does, not step %d after %d frames" % [g.level, frames])
+	_feed(g, BUDGET * 0.616 * 1.19, 72 * 3)
+	check(g._cost[3] < 0.2, "the step is priced without the file: %.3f" % g._cost[3])
+	_feed(g, BUDGET * 0.616 * 1.19, 72 * 12)
+	_feed(g, BUDGET * 0.942, 2)
+	check(g.level == 3, "a spike takes the step, not to %d" % g.level)
+	check(_feed_until(g, BUDGET * 0.659, 72 * 10, 1) == 1, "which a dearer view under the line gives back within 10 s, priced at %.3f" % g._cost[3])
 
 
 func _refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back() -> void:

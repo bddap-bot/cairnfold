@@ -1032,6 +1032,9 @@ class Governor:
 	const UNMEASURED := 0.04
 	## A step's measured cost is past this many times its share only as a stall's: 4x MSAA with the dearest avatar measured took 1.6.
 	const PRICED := 2.0
+	## A step is priced by the lower of its averages' ratio and that of the medians of this many frames: the average lags
+	## a file just let in and holds a spike's frames, the median takes in load that came or went within the second.
+	const PRICING_FRAMES := 25
 	## A share of the line a measured cost may be out by.
 	const MEASURED := 0.02
 	## An average over the line by less than MEASURED steps down once it has stayed so this long: a file loading adds as much
@@ -1062,6 +1065,8 @@ class Governor:
 	var _cost := PackedFloat32Array()
 	var _since_missed := INF
 	var _averaged := 0.0
+	var _recent := PackedFloat32Array()
+	var _before_median := 0.0
 	var _before := 0.0
 	## The level `_before` was read at.
 	var _before_at := 0
@@ -1148,21 +1153,23 @@ class Governor:
 			_settle -= 1
 			return
 		_average = frame_ms if _average == 0.0 else _average + (frame_ms - _average) * minf(dt / AVERAGE_SECONDS, 1.0)
+		_recent.append(frame_ms)
+		if _recent.size() > PRICING_FRAMES:
+			_recent.remove_at(0)
 		_interval = dt_ms if _interval == 0.0 else _interval + (dt_ms - _interval) * minf(dt / AVERAGE_SECONDS, 1.0)
 		var averaged := _averaged >= AVERAGE_SECONDS
 		_averaged += dt
 		if not averaged and _averaged >= AVERAGE_SECONDS and _measuring >= 0:
 			# A step out of every other refresh reads no saving, so a measurement only raises what a step costs.
-			var change := _average - _before if _went_up else _before - _average
-			var at := _before if _went_up else _average
+			var reads := Quality.median(_recent)
+			var ratio := minf(_average / _before, reads / _before_median) if _went_up else minf(_before / _average, _before_median / reads)
 			# A step down past several levels saves what they all cost, each its part by `shares`.
 			var own := _share(up(_measuring), _measuring)
 			var part := own / _share(_before_at, _measuring) if own > 0.0 and not _went_up else 1.0
-			if at > 0.0:
-				_cost[_measuring] = maxf(_cost[_measuring], minf(pow(1.0 + change / at, part) - 1.0, own * PRICED if own > 0.0 else INF))
+			_cost[_measuring] = maxf(_cost[_measuring], minf(pow(ratio, part) - 1.0, own * PRICED if own > 0.0 else INF))
 			# Load that reads no lower a step down than before it came is no spike, unless the known price of the way back
 			# fits over it.
-			if not _went_up and _before > 0.0 and change <= 0.0 and _spiked_from >= 0 and not _way_fits(_spiked_from, budget_ms):
+			if not _went_up and _before > 0.0 and _before <= _average and _spiked_from >= 0 and not _way_fits(_spiked_from, budget_ms):
 				_drop_way_back(budget_ms)
 			_measuring = -1
 		var line := budget_ms * LINE
@@ -1212,6 +1219,7 @@ class Governor:
 			# frames alone would price the step at the stall's load.
 			if shown:
 				_before = 0.0 if _measuring < 0 and _averaged < AVERAGE_SECONDS / 2.0 else _average
+				_before_median = Quality.median(_recent)
 				_before_at = level
 			var to := mini(level + (2 if missed or frame_ms > budget_ms * SEVERE else 1), floor)
 			while _idle.has(to) and to < floor:
@@ -1226,6 +1234,7 @@ class Governor:
 			_move(to)
 		elif level > 0 and _calm >= _climb_wait() and _since_missed >= MISSED_SECONDS:
 			_before = _average
+			_before_median = Quality.median(_recent)
 			_measuring = level
 			_went_up = true
 			_up_from = level
@@ -1284,6 +1293,7 @@ class Governor:
 	func _restart() -> void:
 		pass_by()
 		_average = 0.0
+		_recent.clear()
 		_interval = 0.0
 		_averaged = 0.0
 		_unfit = 0.0
