@@ -54,13 +54,17 @@ if [ -n "$corpus" ]; then
   # The game names a worn avatar by its file's hash.
   (cd "$corpus" && sha256sum corpus-*.glb) > "$out/corpus.sha256"
 fi
-python3 - "$source" "$players" > "$out/stress.json" <<'PY'
+python3 - "$source" "$players" "${2:-}" > "$out/stress.json" <<'PY'
 import json, sys
 steps = json.load(open(sys.argv[1]))
 players = int(sys.argv[2])
 if players > 1:
     first = next(i for i, step in enumerate(steps) if step.get("op") == "label")
     steps.insert(first + 1, {"op": "until", "players": players, "seconds": 180})
+if sys.argv[3] == "--deck":
+    # Some 32 to 38 s after Steam launches a game, its web interface takes seven of a Deck's eight cores for tens of
+    # milliseconds, holding the game off its core for up to 11.
+    steps[:0] = [{"op": "label", "name": "-"}, {"op": "wait", "seconds": 45}]
 print(json.dumps(steps))
 PY
 if [ -z "$replay" ]; then
@@ -166,10 +170,10 @@ if [ "${2:-}" = --android ]; then
   fi
   # Unworn, the Guardian's lost-tracking dialog is drawn beside the game at the cost of its GPU time. Level 4 is the
   # highest clock sustained warm; left free the GPU moves between 525 and 587 MHz as it warms, and runs stop comparing.
-  held_props="guardian_pause=1 cpuLevel=4 gpuLevel=4"
+  held_props=(guardian_pause=1 cpuLevel=4 gpuLevel=4)
   # Not the values read at the start: those of a bench killed before its restore would outlive every later one, and
   # leave a wearer no Guardian.
-  default_props="guardian_pause=0 cpuLevel= gpuLevel="
+  default_props=(guardian_pause=0 cpuLevel= gpuLevel=)
   set_props() {
     local kv
     for kv in "$@"; do adb shell "setprop debug.oculus.${kv%%=*} '${kv#*=}'"; done
@@ -179,7 +183,7 @@ if [ "${2:-}" = --android ]; then
     set +e
     [ -z "$logcat_pids" ] || adb shell "kill $logcat_pids 2> /dev/null"
     adb shell am broadcast -a com.oculus.vrpowermanager.automation_disable > /dev/null
-    set_props $default_props
+    set_props "${default_props[@]}"
     adb shell am force-stop "$pkg"
     adb shell "rm -rf $files/replay"
     [ -z "$saves" ] || "$here/quest-install.sh" --restore "$saves" "$apk"
@@ -194,7 +198,7 @@ if [ "${2:-}" = --android ]; then
   fi
   [ -z "${CAIRNFOLD_GUEST_AVATAR:-}" ] || adb push "$CAIRNFOLD_GUEST_AVATAR" "$dir/guest.vrm" > /dev/null
   [ -z "${CAIRNFOLD_CONTROL_AVATAR:-}" ] || adb push "$CAIRNFOLD_CONTROL_AVATAR" "$dir/control.vrm" > /dev/null
-  set_props $held_props
+  set_props "${held_props[@]}"
   adb shell am broadcast -a com.oculus.vrpowermanager.prox_close > /dev/null
   for _ in $(seq 30); do
     shows vrpowermanager 'State: HEADSET_MOUNTED' && break

@@ -11,6 +11,7 @@ import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 REPORT = (SCRIPTS / "bench.sh").read_text().split('python3 - "$out" "$device" "$record" "$players" <<\'PY\'', 1)[1].split("\n", 1)[1].rsplit("\nPY", 1)[0]
+SCENE = (SCRIPTS / "bench.sh").read_text().split('> "$out/stress.json" <<\'PY\'\n', 1)[1].split("\nPY", 1)[0]
 sys.path.insert(0, str(SCRIPTS))
 import trend  # noqa: E402
 
@@ -296,6 +297,15 @@ class BenchmarkRendering(unittest.TestCase):
                              (10.0, 900, {"eyetracking": 0.0, "vrcompositor": 2.0}))
             self.assertRegex(result.stdout, r"hold .* 10\.00 +900 +- +2\.10")
 
+
+    def test_only_a_deck_judges_nothing_until_steam_has_settled(self):
+        demo = SCRIPTS.parent / "demo/stress.json"
+        steps = json.loads(demo.read_text())
+        for device in ["--deck", "--pc", "--android", ""]:
+            with self.subTest(device=device):
+                made = json.loads(subprocess.run([sys.executable, "-c", SCENE, str(demo), "1", device], capture_output=True, text=True, check=True).stdout)
+                settling = [{"op": "label", "name": "-"}, {"op": "wait", "seconds": 45}] if device == "--deck" else []
+                self.assertEqual(made, settling + steps)
 
     def test_a_deck_phase_holds_by_its_longest_frame_past_its_first_second(self):
         def second(frames, longest):
