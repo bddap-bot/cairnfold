@@ -48,6 +48,7 @@ func _initialize() -> void:
 	_refreshes_the_runtime_holds_after_a_stall_keep_no_step()
 	_a_climb_undone_at_once_does_not_price_its_step_by_the_stall()
 	_a_step_is_priced_without_the_file_or_the_spike_beside_it()
+	_a_stall_as_a_step_is_climbed_to_prices_none_under_it()
 	_refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back()
 	_a_stall_on_the_way_back_from_another_keeps_the_step_it_took()
 	_a_turn_to_a_dearer_view_that_fits_gives_its_step_back()
@@ -705,6 +706,23 @@ func _a_step_is_priced_without_the_file_or_the_spike_beside_it() -> void:
 	_feed(g, BUDGET * 0.942, 2)
 	check(g.level == 3, "a spike takes the step, not to %d" % g.level)
 	check(_feed_until(g, BUDGET * 0.659, 72 * 10, 1) == 1, "which a dearer view under the line gives back within 10 s, priced at %.3f" % g._cost[3])
+
+
+## Measured on a Steam Frame: a stall 0.2 s after the climb from 1 to 0 took the ladder to 3 and priced the step from 3 at
+## 0.245, not its 0.19, so a turn to a dearer view minutes later stood at step 3 for want of 0.06 ms.
+func _a_stall_as_a_step_is_climbed_to_prices_none_under_it() -> void:
+	var g := _governed_at(1)
+	_feed_until(g, BUDGET * 0.528, 72 * 10, 0)
+	_feed(g, BUDGET * 0.812, 14)
+	_feed_dt(g, BUDGET * 0.87, 2, DT * 2.0)
+	check(g.level == 3, "the stall takes the step, not to %d" % g.level)
+	_feed_until(g, BUDGET * 0.444, 72 * 10, 1)
+	_feed(g, BUDGET * 0.528, 72 + 8)
+	check(g.level == 1 and absf(g._cost[3] - 0.189) < 0.01, "the step under it is priced by its own climb: %.3f at step %d" % [g._cost[3], g.level])
+	_feed(g, BUDGET * 0.62, 72 * 60)
+	_feed(g, BUDGET * 0.93, 2)
+	check(g.level == 3, "a turn's spike takes the step, not to %d" % g.level)
+	check(_feed_until(g, BUDGET * 0.659, 72 * 10, 1) == 1, "a view it fits gives the step back within 10 s, not step %d" % g.level)
 
 
 func _refreshes_held_through_a_load_past_the_line_leave_no_quick_way_back() -> void:

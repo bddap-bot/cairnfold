@@ -1215,15 +1215,16 @@ class Governor:
 				for i in range(level, _up_from):
 					_calm_needed[i] = minf(maxf(_calm_needed[i], CALM_SECONDS_MAX) * 2.0, REGRET_MAX) if _sticky.has(i) else minf(_calm_needed[i] * 2.0, CALM_SECONDS_MAX)
 			_since_up = INF
+			var to := mini(level + (2 if missed or frame_ms > budget_ms * SEVERE else 1), floor)
+			while _idle.has(to) and to < floor:
+				to += 1
 			# A step down before the last one's second was in leaves the average from before both. An average of a stall's
 			# frames alone would price the step at the stall's load.
 			if shown:
 				_before = 0.0 if _measuring < 0 and _averaged < AVERAGE_SECONDS / 2.0 else _average
-				_before_median = Quality.median(_recent)
+				# A climb undone within its second, past where it began, tells nothing of the steps under that.
+				_before_median = 0.0 if _measuring > 0 and _went_up and to > _up_from else Quality.median(_recent)
 				_before_at = level
-			var to := mini(level + (2 if missed or frame_ms > budget_ms * SEVERE else 1), floor)
-			while _idle.has(to) and to < floor:
-				to += 1
 			for i in range(level, to):
 				if _sticky.has(i):
 					_calm_needed[i] = maxf(_calm_needed[i], CALM_SECONDS_MAX)
