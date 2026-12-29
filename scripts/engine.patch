@@ -719,7 +719,7 @@
  	void update_sizes(NamedTexture &p_named_texture);
  	void free_named_texture(NamedTexture &p_named_texture);
  
-+	// Textures a configuration change released, kept where the configuration asks (keep_released_textures) for a later
++	// Textures a configuration change released, kept while keep_released_textures holds, for a later
 +	// one asking for the same texture: allocating a viewport's buffers, MSAA ones above all, costs tens of milliseconds of
 +	// kernel time on some drivers, so a viewport switching back and forth between configurations allocates each once.
 +	struct PooledTexture {
@@ -770,15 +770,17 @@
  
  	// Clear weight_buffer / blur textures.
  	for (WeightBuffers &weight_buffer : weight_buffers) {
-@@ -167,6 +181,7 @@
- 	anisotropic_filtering_level = p_config->get_anisotropic_filtering_level();
- 	use_taa = p_config->get_use_taa();
- 	use_debanding = p_config->get_use_debanding();
-+	keep_released_textures = p_config->get_keep_released_textures();
+@@ -152,6 +166,9 @@
+ 	render_target = p_config->get_render_target();
+ 	force_hdr = texture_storage->render_target_is_using_hdr(render_target);
  
- 	ERR_FAIL_COND_MSG(view_count == 0, "Must have at least 1 view");
- 
-@@ -222,6 +237,7 @@
++	// One target size takes a few 3D scales and sample counts; a window dragged through sizes keeps none of them.
++	keep_released_textures = p_config->get_keep_released_textures() || target_size == p_config->get_target_size();
++
+ 	target_size = p_config->get_target_size();
+ 	internal_size = p_config->get_internal_size();
+ 	view_count = p_config->get_view_count();
+@@ -222,6 +239,7 @@
  	use_taa = false;
  	use_debanding = false;
  	view_count = 1;
@@ -786,7 +788,7 @@
  
  	// cleanout any old buffers we had.
  	cleanup();
-@@ -334,8 +350,18 @@
+@@ -334,8 +352,18 @@
  	// Add a new entry..
  	NamedTexture &named_texture = named_textures[key];
  	named_texture.format = p_texture_format;
@@ -806,7 +808,7 @@
  
  	Array arr = { p_context, p_texture_name };
  	RD::get_singleton()->set_resource_name(named_texture.texture, String("RenderBuffer {0}/{1}").format(arr));
-@@ -372,6 +398,7 @@
+@@ -372,6 +400,7 @@
  	NamedTexture &view_texture = named_textures[view_key];
  
  	view_texture.format = named_texture.format;

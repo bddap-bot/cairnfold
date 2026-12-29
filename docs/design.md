@@ -2214,12 +2214,14 @@ build budget, fitted at the bottom step (`Budget.fit_step`), prices that frame. 
   top step, the start and every rung that changes what is drawn into (`Quality.primed`), so their pipelines are compiled and
   what they draw into allocated then, not mid-play. The frames are counted as drawn, not by the GPU timer, which reads
   nothing for 45 s on a Quest 2 with its data cleared. The engine keeps them (`scripts/engine.patch`): the scene
-  buffers an XR viewport's reconfiguration releases go to a pool a later configuration takes them back from, and
-  OpenXR's main swapchains are kept for each size used in the session. Allocating them mid-play stalled the main
+  buffers a viewport's reconfiguration releases go to a pool a later configuration takes them back from, emptied when a
+  flat view changes size, and OpenXR's main swapchains are kept for each size used in the session. Allocating them mid-play stalled the main
   thread: on the Frame two steps up into 4x MSAA spent 24 and 26 ms in the driver's `texture_create`, a step to the
   full swapchain stalled 28 ms, and five pinned cycles of the ladder's steps each had a 33 to 91 ms frame at the step
   into 4x MSAA. With both kept, three governed runs of the stress scene took 138 steps up and none made a late
-  frame, for about 310 MB more video memory at its peak (820 against 508 MB).
+  frame, for about 310 MB more video memory at its peak (820 against 508 MB). A flat 1280 by 800
+  view holds 71 MB more. Without its pool, a step from 0.85 to the whole 3D scale 33 minutes into the stress scene
+  took 10 ms of a Steam Deck's main thread and made one 26 ms frame.
 - MSAA is never off: no rung has fewer than 2x samples, and a test holds every step to it.
 - Fixed foveation (`XR_FB_foveation`) is a knob only where the runtime supports it and the eyes are not tracked
   (`is_foveation_supported`, `is_eye_gaze_interaction_supported`); the view's VRS mode is XR only then. Elsewhere
