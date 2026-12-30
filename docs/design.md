@@ -2763,7 +2763,7 @@ The governor (`Quality.Governor`) is Valve's adaptive quality with slower recove
   shows; a frame a quarter over, or a refresh missed among frames over the line, steps down two. Three frames then pass
   unjudged while the timer catches up.
 - Down before frames run late: the frame time averaged over one second over the line steps
-  down one. The average starts again after each step, and the first second after it only
+  down. The average starts again after each step, and the first second after it only
   measures what the step saved. A step taken on a full second's average, the last one's knobs settled, goes as many levels as the last one's
   saving says the frame is still over by, or at 0.04 of the period a level where none is measured, a jump that never
   crosses one that pops: a level a second, a Quest 2 turned to the meadow from the air spent 6 s over the line on the
