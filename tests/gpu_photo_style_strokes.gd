@@ -25,7 +25,9 @@ func _run() -> void:
 		{"op": "painting", "easel": 0, "strokes": strokes},
 	])
 	var e: Easels.Easel = main.easels.find(main.easels.easels.keys()[0])
-	await until(func() -> bool: return not e.canvas.wet(), "the strokes dry")
+	# Paint dries in frames, which a loaded host draws at any rate.
+	while e.canvas.wet():
+		await process_frame
 
 	var frame := e.canvas_frame()
 	var view_height := Brushwork.METRES.y * FILL

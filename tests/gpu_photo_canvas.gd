@@ -19,7 +19,9 @@ func _run() -> void:
 	var easels: Array = main.easels.easels.keys()
 	easels.sort()
 	easels = easels.map(main.easels.find)
-	await until(func() -> bool: return easels.all(func(e: Easels.Easel) -> bool: return not e.canvas.wet()), "the paintings dry")
+	# Paint dries in frames, which a loaded host draws at any rate.
+	while easels.any(func(e: Easels.Easel) -> bool: return e.canvas.wet()):
+		await process_frame
 
 	var close := await _shoot([0, 1.45, 4.85], [0, 1.3, 0])
 	var covers := easels.map(func(e: Easels.Easel) -> float: return PhotoTool.coverage(close.lens, e.canvas_frame()))
