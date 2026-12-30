@@ -2,10 +2,12 @@ import os
 from pathlib import Path
 import shlex
 import shutil
+import signal
 import struct
 import subprocess
 import tempfile
 import textwrap
+import time
 import unittest
 import zipfile
 
@@ -14,10 +16,11 @@ script = Path(__file__).resolve().parents[1] / 'scripts/quest-install.sh'
 # Pushes are closed to the game as a Quest 3's shell makes them; no `am`, so a restore that starts the game fails.
 # FAKE_FAIL names the adb call that fails, or with `corrupt` a push that lands other bytes; FAKE_REFUSE=N refuses the
 # first N pushes as a freshly installed app's folder does; FAKE_UPDATE is what `install -r` over an installed build
-# prints, refused unless it is Success.
+# prints, refused unless it is Success. FAKE_HANG is the text of the adb call that never returns, or
+# with `once erased` a clear or uninstall that erases and never returns.
 FAKE_ADB = textwrap.dedent('''\
     #!/usr/bin/env python3
-    import os, shlex, shutil, subprocess, sys
+    import os, shlex, shutil, subprocess, sys, time
     root = os.environ['FAKE_QUEST']
     files_of = lambda pkg: root + '/sdcard/Android/data/' + pkg + '/files'
     on_device = lambda path: root + path
@@ -25,6 +28,11 @@ FAKE_ADB = textwrap.dedent('''\
     fail = os.environ.get('FAKE_FAIL', '')
     with open(root + '/adb.log', 'a') as log:
         log.write(' '.join(args) + '\\n')
+    def hang():
+        open(root + '/hung', 'w').close()
+        time.sleep(600)
+    if os.environ.get('FAKE_HANG', '\\n') in ' '.join(args):
+        hang()
     if args[0] == 'install':
         update = os.environ['FAKE_UPDATE']
         if '-r' in args and os.path.exists(root + '/installed') and update != 'Success':
@@ -34,6 +42,8 @@ FAKE_ADB = textwrap.dedent('''\
     elif args[0] == 'uninstall':
         os.remove(root + '/installed')
         shutil.rmtree(files_of(args[1]), ignore_errors=True)
+        if os.environ.get('FAKE_HANG') == 'once erased':
+            hang()
     elif args[0] == 'pull':
         if fail == 'pull':
             sys.exit(1)
@@ -72,6 +82,8 @@ FAKE_ADB = textwrap.dedent('''\
         sys.exit('error: closed')
     elif args[:3] == ['shell', 'pm', 'clear']:
         shutil.rmtree(files_of(args[3]))
+        if os.environ.get('FAKE_HANG') == 'once erased':
+            hang()
         if fail == 'clear':
             sys.exit(42)
     elif args[:3] == ['shell', 'dumpsys', 'package']:
@@ -87,7 +99,7 @@ FAKE_ADB = textwrap.dedent('''\
                                  args[1:3] in (['am', 'broadcast'], ['am', 'force-stop'])):
         pass
     elif args[0] == 'shell':
-        sys.exit(subprocess.run(['sh', '-c', ' '.join(args[1:]).replace('/sdcard', root + '/sdcard')]).returncode)
+        sys.exit(subprocess.run(['sh', '-c', ' '.join(args[1:]).replace('/sdcard', root + '/sdcard').replace('/data/local/tmp', root + '/data/local/tmp')]).returncode)
     else:
         sys.exit('fake adb: ' + ' '.join(args))
     ''')
@@ -137,6 +149,7 @@ class QuestInstallKeepsSaves(unittest.TestCase):
         (self.files / 'check/bench').mkdir(parents=True)
         (self.files / 'check/bench/drive.sh').write_text('true')
         (self.files / 'launch.args').write_text('--bench')
+        (self.quest / 'data/local/tmp').mkdir(parents=True)
         (self.quest / 'installed').touch()
         self.saves = self.root / 'saves'
         self.env = dict(os.environ, PATH=f'{bin}:{os.environ["PATH"]}', FAKE_QUEST=str(self.quest),
@@ -150,7 +163,7 @@ class QuestInstallKeepsSaves(unittest.TestCase):
         env = {'FAKE_UPDATE': 'Failure [INSTALL_FAILED_VERSION_DOWNGRADE]', **env}
         return subprocess.run([str(script), str(path)], env=dict(self.env, **env), capture_output=True, text=True)
 
-    def test_cold_bench_checks_before_clear_and_restores_the_saves_and_default_props_once_it_clears(self):
+    def cold_bench(self):
         scripts = self.root / 'scripts'
         scripts.mkdir()
         for name in ('bench.sh', 'records.sh', 'quest-install.sh'):
@@ -166,11 +179,117 @@ class QuestInstallKeepsSaves(unittest.TestCase):
         git('add', 'scripts', 'demo')
         git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qm', 'fixture')
         version = git('rev-parse', '--short', 'HEAD')
-        path = apk(self.root / 'bench.apk', self.files.parent.name, version=version)
-        env = {k: v for k, v in self.env.items() if not k.startswith('CAIRNFOLD_')}
+        apk(self.root / 'bench.apk', self.files.parent.name, version=version)
+        env = {k: v for k, v in self.env.items() if not k.startswith('CAIRNFOLD_') or k == 'CAIRNFOLD_QUEST_SAVES'}
         env.update(CAIRNFOLD_COLD='1', FAKE_VERSION=version, FAKE_UPDATE='Success')
         scene.write_text('[{}]')
         git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qam', 'different scene')
+        return scene, [scripts / 'bench.sh'], env
+
+    def killed(self, command, sent, **env):
+        """Runs `command` until the adb call FAKE_HANG names, then kills its whole process group."""
+        run = subprocess.Popen(command, env=dict(self.env, **env), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        until = time.monotonic() + 60
+        while not (self.quest / 'hung').exists():
+            self.assertLess(time.monotonic(), until, 'the adb call never came')
+            self.assertIsNone(run.poll(), 'it ended before the adb call')
+            time.sleep(0.01)
+        os.killpg(run.pid, sent)
+        run.wait(timeout=60)
+        (self.quest / 'hung').unlink()
+
+    def held(self):
+        return {str(p.relative_to(self.files)): p.read_bytes() for p in self.files.rglob('*')
+                if p.is_file() and p.relative_to(self.files).parts[0] in ('avatars', 'gardens')}
+
+    def test_the_next_run_puts_back_the_saves_a_killed_one_left_off(self):
+        scene, bench, env = self.cold_bench()
+        scene.write_text('[]')
+        path = str(self.root / 'bench.apk')
+        saves = self.held()
+        self.assertIn('avatars/Wren.vrm', saves)
+        cold = [*bench, self.root / 'out', '--android', path]
+        downgrade = dict(env, FAKE_UPDATE='Failure [INSTALL_FAILED_VERSION_DOWNGRADE]')
+        kills = {'a cold bench': (cold, dict(env, FAKE_HANG='/bench.json')),
+                 'a cold bench clearing': (cold, dict(env, FAKE_HANG='once erased')),
+                 'an uninstalling install': ([script, path], dict(downgrade, FAKE_HANG='once erased'))}
+        backup = [script, '--backup', self.root / 'copy', path]
+        for killed, (command, how) in kills.items():
+            with self.subTest(killed=killed):
+                self.killed(command, signal.SIGKILL, **how)
+                self.assertEqual(self.held(), {})
+                following = backup if killed == 'a cold bench' else [script, path]
+                run = subprocess.run(following, env=env, capture_output=True, text=True)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertEqual(self.held(), saves)
+                self.assertEqual(list((self.quest / 'data/local/tmp').iterdir()), [])
+        self.assertEqual((self.root / 'copy/avatars/Wren.vrm').read_bytes(), b'vrm')
+
+    def owe(self, garden=b'owed'):
+        owed = self.root / 'owed'
+        (owed / 'gardens').mkdir(parents=True)
+        (owed / 'gardens/1.save').write_bytes(garden)
+        note = self.quest / 'data/local/tmp/quest-owed-io.github.bddapbot.cairnfold'
+        note.write_text(f'{owed}\n')
+        return owed, note
+
+    def run_script(self, *args, **env):
+        return subprocess.run([script, *args], env=dict(self.env, **env), capture_output=True, text=True)
+
+    def test_every_step_puts_back_owed_saves_and_copies_off_what_they_go_over(self):
+        path = apk(self.root / 'old.apk', self.files.parent.name)
+        other = self.root / 'other/avatars/Moth.vrm'
+        other.parent.mkdir(parents=True)
+        other.write_bytes(b'moth')
+        steps = {'update': ([path], 'Success'), 'refused': ([path], 'Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]'), 'downgrade': ([path], 'Failure [INSTALL_FAILED_VERSION_DOWNGRADE]'),
+                 'clear': (['--clear', path], ''), 'settle': (['--settle', path], ''),
+                 'backup': (['--backup', self.root / 'copy', path], ''), 'restore': (['--restore', self.root / 'other', path], '')}
+        for step, (args, update) in steps.items():
+            with self.subTest(step=step):
+                shutil.rmtree(self.root / 'owed', ignore_errors=True)
+                shutil.rmtree(self.saves, ignore_errors=True)
+                (self.files / 'gardens').mkdir(parents=True, exist_ok=True)
+                (self.files / 'gardens/1.save').write_bytes(b'since')
+                note = self.owe()[1]
+                run = self.run_script(*args, FAKE_UPDATE=update)
+                self.assertEqual(run.returncode, int(step == 'refused'), run.stderr)
+                self.assertIn('am force-stop', (self.quest / 'adb.log').read_text())
+                (self.quest / 'adb.log').unlink()
+                copies = {p.read_bytes(): p for p in self.saves.glob('*/gardens/1.save')}
+                self.assertIn(str(copies[b'since'].parents[1]), run.stderr)
+                if step == 'clear':
+                    self.assertEqual(note.read_text(), f"{copies[b'owed'].parents[1]}\n")
+                else:
+                    self.assertEqual((self.files / 'gardens/1.save').read_bytes(), b'owed')
+                    self.assertFalse(note.exists())
+        self.assertEqual((self.root / 'copy/gardens/1.save').read_bytes(), b'owed')
+        self.assertEqual((self.files / 'avatars/Moth.vrm').read_bytes(), b'moth')
+
+    def test_a_run_killed_before_it_erased_anything_owes_nothing(self):
+        path = apk(self.root / 'old.apk', self.files.parent.name)
+        self.killed([script, '--clear', path], signal.SIGKILL, FAKE_HANG='pm clear')
+        (self.files / 'gardens/1.save').write_bytes(b'a garden since')
+        run = self.install(FAKE_UPDATE='Success')
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual((self.files / 'gardens/1.save').read_bytes(), b'a garden since')
+        self.assertEqual(list((self.quest / 'data/local/tmp').iterdir()), [])
+
+    def test_a_debt_that_cannot_be_read_or_paid_stops_the_next_clear(self):
+        path = apk(self.root / 'old.apk', self.files.parent.name)
+        owed, note = self.owe()
+        run = self.run_script('--clear', path, FAKE_FAIL='shell')
+        self.assertIn('could not tell', run.stderr)
+        shutil.rmtree(owed)
+        gone = self.run_script('--clear', path)
+        self.assertIn(str(owed), gone.stderr)
+        self.assertIn(f'adb shell rm /data/local/tmp/{note.name}', gone.stderr)
+        for run in run, gone:
+            self.assertNotEqual(run.returncode, 0)
+        self.assertNotIn('pm clear', (self.quest / 'adb.log').read_text())
+        self.assertTrue(note.exists())
+
+    def test_cold_bench_checks_before_clear_and_restores_the_saves_and_default_props_once_it_clears(self):
+        scene, bench, env = self.cold_bench()
         for failure in ('tree', 'clear', 'stage', 'wake'):
             with self.subTest(failure=failure):
                 env['FAKE_FAIL'] = failure
@@ -182,7 +301,7 @@ class QuestInstallKeepsSaves(unittest.TestCase):
                 leaked = {'guardian_pause': '1', 'cpuLevel': '4', 'gpuLevel': '4'}
                 for name, value in leaked.items():
                     (self.quest / f'debug.oculus.{name}').write_text(value)
-                run = subprocess.run([scripts / 'bench.sh', self.root / failure, '--android', path],
+                run = subprocess.run([*bench, self.root / failure, '--android', self.root / 'bench.apk'],
                                      env=env, capture_output=True, text=True, timeout=600)
                 if failure == 'tree':
                     self.assertEqual(run.returncode, 1, run.stderr)

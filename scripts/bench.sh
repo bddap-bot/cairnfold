@@ -178,11 +178,6 @@ if [ "${2:-}" = --android ]; then
   adb shell "logcat -b all -d -v threadtime -v epoch > $log; true" && adb pull "$log" "$out/logcat-before.txt" > /dev/null 2>&1 || true
   rig=$(adb shell getprop ro.product.model | tr -d '\r' | tr 'A-Z ' 'a-z-')
   "$here/quest-install.sh" "$apk"
-  saves=
-  if [ "${CAIRNFOLD_COLD:-0}" = 1 ]; then
-    saves=$out/saves
-    "$here/quest-install.sh" --backup "$saves" "$apk"
-  fi
   # Unworn, the Guardian's lost-tracking dialog is drawn beside the game at the cost of its GPU time. Level 4 is the
   # highest clock sustained warm; left free the GPU moves between 525 and 587 MHz as it warms, and runs stop comparing.
   held_props=(guardian_pause=1 cpuLevel=4 gpuLevel=4)
@@ -201,11 +196,11 @@ if [ "${2:-}" = --android ]; then
     set_props "${default_props[@]}"
     adb shell am force-stop "$pkg"
     adb shell "rm -rf $files/replay"
-    [ -z "$saves" ] || "$here/quest-install.sh" --restore "$saves" "$apk"
+    "$here/quest-install.sh" --settle "$apk"
     stop
   }
   trap restore_headset EXIT
-  [ -z "$saves" ] || adb shell pm clear "$pkg" > /dev/null
+  [ "${CAIRNFOLD_COLD:-0}" != 1 ] || "$here/quest-install.sh" --clear "$apk"
   adb shell "rm -rf $dir $files/replay"
   adb push "$out/stress.json" "$files/bench.json" > /dev/null
   if [ -n "$replay" ]; then

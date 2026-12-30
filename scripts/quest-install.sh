@@ -3,9 +3,13 @@
 #   quest-install.sh APK            an install adb refuses (a downgrade, another key) takes an uninstall, which erases
 #                                   the files folder: the saves go under $CAIRNFOLD_QUEST_SAVES first and back after
 #   quest-install.sh --backup|--restore DIR [APK]   copies the saves of APK's package (else the game's) to DIR, or back
+#   quest-install.sh --clear APK    clears the app's data, its saves copied under $CAIRNFOLD_QUEST_SAVES and owed back
+#   quest-install.sh --settle APK   puts back the saves the device is owed, if any
 #   quest-install.sh --package APK  prints the package every step acts on, so a renamed build leaves the game be
 #   quest-install.sh --version APK  prints the build revision before installation
 # All but --package refuse a non-Quest APK: the Lepton APK shares the Quest build's package and version code.
+# A copy is owed from before its saves are erased until they are back, noted on the device, where neither a clear nor an
+# uninstall reaches: after a run killed in between, every step above but --package and --version first puts them back.
 # A failed read of the device stops the run before any uninstall. A save is only an entry of $game_paths, never what
 # the shell pushes beside them (bench output, launch arguments).
 set -euo pipefail
@@ -60,10 +64,15 @@ elif [ "$1" = --version ]; then
 fi
 case $1 in
   --backup | --restore) apk=${3:-} ;;
+  --clear | --settle) apk=$2 ;;
   *) apk=$1 ;;
 esac
 [ -z "$apk" ] || pkg=$(manifest "$apk" quest)
 files=/sdcard/Android/data/$pkg/files
+owed=/data/local/tmp/quest-owed-$pkg
+# Beside the saves, so gone once they are erased: a debt noted by a run that died before erasing is none.
+unerased=$files/saves-unerased
+copies=${CAIRNFOLD_QUEST_SAVES:-$HOME/.local/state/cairnfold/quest-saves}
 
 backup() {
   local dir=$1
@@ -97,8 +106,8 @@ restore() {
   for entry in $game_paths; do
     [ -z "$(find "$dir/$entry" -type f -print -quit 2> /dev/null)" ] || entries+=("$entry")
   done
-  [ ${#entries[@]} -gt 0 ] || { trap - EXIT; return 0; }
   stranded "$dir"
+  [ ${#entries[@]} -gt 0 ] || { adb shell "rm -f $owed" < /dev/null || exit 1; trap - EXIT; return 0; }
   retried() {
     until "$@"; do
       tries=$((tries - 1))
@@ -115,25 +124,65 @@ restore() {
   sums() { tr -d '\r' | LC_ALL=C sort; }
   [ "$(adb shell "cd $files && sha256sum $listed" < /dev/null | sums)" = \
     "$(cd "$dir" && find "${entries[@]}" -type f -exec sha256sum {} + | sums)" ] || exit 1
+  adb shell "rm -f $owed" < /dev/null || exit 1
   trap - EXIT
   echo "quest-install: saves restored from $dir" >&2
 }
 
+new_copy() {
+  mkdir -p "$copies"
+  copy=$(realpath "$(mktemp -d "$copies/$(date -u +%Y%m%dT%H%M%SZ).XXXX")")
+}
+
+owe() {
+  new_copy
+  backup "$copy"
+  hardlink -q -t "$copies" > /dev/null || echo "quest-install: copies of the saves left unlinked" >&2
+  adb shell "{ [ ! -d $files ] || touch $unerased; } && echo $(printf %q "$copy") > $owed" < /dev/null
+}
+
+# What the device came to hold since the erase is copied off first, as the owed saves go over it.
+settle() {
+  local debt
+  debt=$(adb shell "if [ -e $unerased ]; then rm -f $owed $unerased; fi; cat $owed 2> /dev/null; echo ." < /dev/null | tr -d '\r') || debt=
+  case $debt in
+    .) return 0 ;;
+    *$'\n.') debt=${debt%$'\n.'} ;;
+    *) echo "quest-install: adb could not tell whether the device is owed saves; stopping" >&2; exit 1 ;;
+  esac
+  [ -d "$debt" ] ||
+    { echo "quest-install: the device is owed the saves in $debt, which is not here; stopping. To give them up: adb shell rm $owed" >&2; exit 1; }
+  echo "quest-install: putting back the saves a clear or an uninstall erased, from $debt" >&2
+  # A running game would write what it holds over them.
+  adb shell am force-stop "$pkg" < /dev/null
+  new_copy
+  backup "$copy"
+  rmdir --ignore-fail-on-non-empty "$copy"
+  [ ! -d "$copy" ] || echo "quest-install: they go over the saves made since, now only in $copy" >&2
+  restore "$debt"
+}
+
 case $1 in
-  --backup) backup "$2"; exit 0 ;;
-  --restore) restore "$2"; exit 0 ;;
+  --backup) settle; backup "$2"; exit 0 ;;
+  --restore) settle; restore "$2"; exit 0 ;;
+  --settle) settle; exit 0 ;;
+  --clear)
+    settle
+    owe
+    adb shell pm clear "$pkg" > /dev/null
+    exit 0 ;;
 esac
 if failed=$(adb install -r -g "$1" 2>&1); then
+  settle
   exit 0
 fi
+settle
 case $failed in
   *INSTALL_FAILED_VERSION_DOWNGRADE* | *INSTALL_FAILED_UPDATE_INCOMPATIBLE*)
-    saves=${CAIRNFOLD_QUEST_SAVES:-$HOME/.local/state/cairnfold/quest-saves}/$(date -u +%Y%m%dT%H%M%SZ)
-    backup "$saves"
-    hardlink -q -t "${saves%/*}" > /dev/null || echo "quest-install: copies of the saves left unlinked" >&2
-    stranded "$saves"
+    owe
+    stranded "$copy"
     adb uninstall "$pkg" > /dev/null
     adb install -g "$1" > /dev/null
-    restore "$saves" ;;
+    restore "$copy" ;;
   *) echo "$failed" >&2; exit 1 ;;
 esac
