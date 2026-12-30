@@ -1721,6 +1721,11 @@ func _face(s: Dictionary) -> void:
 	await _frames(2)
 
 
+## Other players' figures, each hidden until its first pose places it.
+func _others() -> Array:
+	return main.session.avatars.values().filter(func(a: Avatar) -> bool: return a.visible)
+
+
 ## `players` counts another player once their figure stands here, so a step after it can face them.
 ## A flock comes to a dish on its own only a minute or two after the ducks, so `fed` brings one near. Without
 ## `seconds` the wait has no limit: how long another player takes to start and catch up is the machine's load.
@@ -1737,7 +1742,7 @@ func _until(s: Dictionary) -> void:
 		var wearing: bool = not s.has("wearing") or (main.session.worn_key != "" and main.session.worn_key == main.session.files.get(s.wearing, {}).get("key", ""))
 		var digested_seq := _digested_seq(dir.path_join(s.seq_of + ".json")) if s.has("seq_of") else 0
 		var answered: bool = not s.get("answered", false) or w.answered()
-		if files_ready and wearing and selected and digested_seq >= 0 and w.seq >= digested_seq and answered and w.seq >= s.get("seq", 0) and main.session.players() >= s.get("players", 0) and main.session.avatars.size() >= s.get("players", 1) - 1 and worn >= s.get("worn", 0) and main.session.previews.values().filter(func(p: Avatar.Worn) -> bool: return p != null).size() >= s.get("previewed", 0) and main.wildlife.fish.swimming.size() >= s.get("swimming", 0) and (not s.has("fed") or main.wildlife.feeding(s.fed == "dish") > 0) and (not s.get("frenzy", false) or _frenzied()) and digested and (not s.get("heard", false) or main.session.nearby.keys().any(func(k: String) -> bool: return k.ends_with(":%d" % _host_port(s)))):
+		if files_ready and wearing and selected and digested_seq >= 0 and w.seq >= digested_seq and answered and w.seq >= s.get("seq", 0) and main.session.players() >= s.get("players", 0) and _others().size() >= s.get("players", 1) - 1 and worn >= s.get("worn", 0) and main.session.previews.values().filter(func(p: Avatar.Worn) -> bool: return p != null).size() >= s.get("previewed", 0) and main.wildlife.fish.swimming.size() >= s.get("swimming", 0) and (not s.has("fed") or main.wildlife.feeding(s.fed == "dish") > 0) and (not s.get("frenzy", false) or _frenzied()) and digested and (not s.get("heard", false) or main.session.nearby.keys().any(func(k: String) -> bool: return k.ends_with(":%d" % _host_port(s)))):
 			_waiting = {}
 			return
 		# A flock lands anywhere along its perch, maybe out of sight of the seeds, so one already full is left to come over.
@@ -1778,7 +1783,7 @@ func _digest(s: Dictionary) -> void:
 		var h: Vector3 = main.rig.head.global_position
 		out.ground = {"feet": main.rig.global_position.y, "terrain": main.world.terrain.height_at(h.x, h.z), "head": h.y, "x": h.x, "z": h.z, "yaw": rad_to_deg(main.rig.global_rotation.y), "held": [Hand.Tool.keys()[main.rig.left.tool], Hand.Tool.keys()[main.rig.right.tool]]}
 	out.sun = main.look.time
-	out.avatars = main.session.avatars.values().filter(func(a: Avatar) -> bool: return a.visible).size()
+	out.avatars = _others().size()
 	out.avatar_choices = main.session._looks.values().map(func(v: Array) -> int: return v[0])
 	out.avatar_choices.append(main.session.avatar)
 	out.avatar_choices.sort()
@@ -2457,7 +2462,7 @@ func _markers(_s: Dictionary) -> void:
 		balls.append(mi)
 		add_child(mi)
 	while is_inside_tree():
-		var shown: Array = main.session.avatars.values().filter(func(a: Avatar) -> bool: return a.visible)
+		var shown: Array = _others()
 		for mi in balls:
 			mi.visible = not shown.is_empty()
 		if not shown.is_empty():
