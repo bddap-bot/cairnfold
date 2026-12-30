@@ -3,8 +3,8 @@ extends SceneTree
 ## scripts/test.sh reads the `tests:` and `FAIL:` lines and runs under `--fixed-fps 60`, so a frame is 1/60 s and
 ## deltas, timers and Driver steps count frames, not the host's clock.
 
-## Seconds of host time.
-const HANG := 120
+## Seconds of host time, past what a loaded host takes: paint that dries in 40 s alone took over 120 beside other GPU work.
+const HANG := 300
 
 var failures := 0
 var main: Main
