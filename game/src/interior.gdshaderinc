@@ -34,6 +34,11 @@ const float ROOM_BACK = -0.6;
 // Such a move's length squared where it starts at most half a metre past the centre line, as the wall's own stones do.
 const float ROOM_IN_WALL = 4.0;
 
+// Godot scales ambient light by AO and the sun by mix(1, AO, AO_LIGHT_AFFECT), unclamped, so an affect over 1 takes the
+// sun below the sky's share: any pair of shares fits. AO stays this far under 1 where the sun is shut out, for the affect
+// to stay within half precision.
+const float ROOM_SKY_MAX = 0.98;
+
 #ifdef ROOMLESS
 const float room_in = 0.0;
 #define ROOM_HERE
@@ -44,7 +49,15 @@ const float room_in = 0.0;
 varying flat int room_row;
 varying float room_in;
 #define ROOM_HERE vec2 room_here = room_of(world_pos, world_nrm); room_row = int(room_here.x + 0.5); room_in = room_here.y
-#define TAKE_ROOM(sky) float sun_share = interior_light(world_pos, world_nrm, room_row, room_in); vec2 room_ao = interior_ao(sun_share, sky); AO = room_ao.x; AO_LIGHT_AFFECT = room_ao.y; EMISSION += ALBEDO * interior_ambient(sun_share, sky, world_nrm)
+#define SHARE_ROOM(sky, most) float sun_share = interior_light(world_pos, world_nrm, room_row, room_in); AO = min(sky, most); AO_LIGHT_AFFECT = (1.0 - sun_share) / max(1.0 - AO, 1e-3)
+#ifdef CEILING
+// Godot lights a face by the sky it looks at, down at the ground's colour; a ceiling sees its room's lit floor and walls.
+// Only what ceilings are drawn with pays for it: on every stone and wall it cost a Quest 2 10 ms at the ladder's top
+// beside a plastered wall.
+#define TAKE_ROOM(sky) SHARE_ROOM(sky, sun_share); EMISSION += ALBEDO * (sky - AO) * sky_ambient * sky_horizon
+#else
+#define TAKE_ROOM(sky) SHARE_ROOM(sky, mix(ROOM_SKY_MAX, 1.0, sun_share))
+#endif
 #endif
 
 vec2 room_uv(vec2 xz) {
@@ -144,16 +157,4 @@ float interior_light(vec3 p, vec3 n, int vertex_row, float vertex_in) {
 		lit = max(lit, clamp(0.5 - opening_edge(at, plane.w, size.x, size.y) / ROOM_EDGE, 0.0, 1.0));
 	}
 	return lit;
-}
-
-// Godot scales ambient by AO and the sun by mix(1, AO, AO_LIGHT_AFFECT), so both are exact while the sun's share is at
-// least the sky's; below, AO is the sun's share and interior_ambient gives the rest of the sky's light back.
-vec2 interior_ao(float lit, float sky) {
-	return lit >= sky ? vec2(sky, (1.0 - lit) / max(1.0 - sky, 1e-3)) : vec2(lit, 1.0);
-}
-
-// `n` world space. A downward face sees the room's lit floor and walls, not the darker ground outside.
-vec3 interior_ambient(float lit, float sky, vec3 n) {
-	vec3 seen = mix(sky_horizon, sky_zenith, max(n.y, 0.0));
-	return lit >= sky ? vec3(0.0) : (sky - lit) * sky_ambient * seen;
 }

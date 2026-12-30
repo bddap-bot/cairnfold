@@ -3081,33 +3081,38 @@ through the gaps between the tiles.
 ![Inside a house with an arched door at four hours, morning to dusk (rows): before and after these, looking along the walls (first two columns) and up at the roof (last two)](interior.jpg)
 
 Its cost on the Quest 2 is the runtime's GPU ms a frame over 37 phases of the stress scene, from the meadow through the
-ducks, against the shaders as they were before the pass, the older lookup of the rooms' sun among them (the driver's
-`shader` op puts them back):
+ducks, on and off in turn within one run (two pairs a phase), against the shaders as they were before the pass, the older
+lookup of the rooms' sun among them (the driver's `shader` op puts them back):
 
-| Phases, at the step each settles at | Median | Range |
-| --- | --- | --- |
-| Standing and under water, 20, on and off in turn within one run of the build before far chunks were baked in the world's frame | -0.03 | -0.15 to 0.17 |
-| From the air, 17, two runs of the build after it against one run without the pass | 0.08 | -0.29 to 1.15 |
+| Ladder | Median | Range | The same shaders against themselves |
+| --- | --- | --- | --- |
+| At the step each phase settles at | -0.08 | -0.73 to 0.24 | -0.06 to 0.06 (8 phases) |
+| Held at its top, where the empty meadow alone takes 39 to 55 ms | -0.28 | -7.69 to 1.98 | -1.14 to 1.60 (7 phases) |
 
-At those steps one phase's figure moves by up to 0.7 ms between two runs of one build. From the air one phase stands
-clear of that, the 20 m garden (r20) at 1.15. With the ladder held at its top, where the empty meadow alone takes 39 to
-55 ms and a frame has 11.1, the median is -0.04 and two runs of one build differ by up to 4.7 ms. There standing close
-to long or plastered walls costs 6 to 12 ms on top of 59 to 97 (r15, r20, r25, r15-tall, plaster and plaster-village,
-`ground`), nearly all of it, in r15-tall, the read in each near stone's vertices. A read per pixel instead took that back
-at the top and cost 5 ms more at step 5, where the headset starts, so the read stays with the vertices.
+The 1.98 is winter over the village (`winter/village-aerial`), whose two pairs read 3.14 and 0.81; measured again it is
+-0.34. Compare within a run only: between two runs of one build a phase moves by up to 1.35 ms at the settled steps and 8.45
+at the top, and one shader can flip between two readings 5 ms apart. A shader drawn for the first time also reads low
+until its pipelines are built, its pieces missing from view.
 
-What it costs is reads in the vertices of masonry, one at a time by that op:
+What it cost, one at a time by that op:
 
 - Finding where a wall's read moves to, with up to a dozen reads of the room field a vertex and branches a Quest 2 pays
   for when they never run, was most of the 9 to 15 ms it cost to stand among houses. It is one baked texel
   (`Interior.moves`).
+- Ambient light added back as emission, where a room's sun reaches less than its sky, cost 10 ms beside a plastered wall
+  at the top of the ladder, on every stone, in a room or not. `AO` and `AO_LIGHT_AFFECT` hold both shares by themselves (`TAKE_ROOM`);
+  only what ceilings are drawn with adds it (`CEILING`), as Godot would light them with the ground's colour,
+  and thatch, which sees no room but drew 5 ms slower without it from the air at the top.
+- Two values more carried to the fragment, the sky's share and occlusion, cost 1.6 to 2.1 ms over the 20 and 25 m gardens
+  from the air at step 17. They ride in the piece's colour.
+- The ceiling's lime computed a specular highlight its roughness hides, and a blend toward the zenith's colour that no
+  face looking down takes: 1.9 ms together, standing in the plastered village at the top.
 - The two bottom steps draw their shells by shaders holding none of the rooms ("Rooms unlit at the fit step"): a uniform
   that skipped them still cost 0.5 ms over a village from the air and 1.2 over thatched houses.
-- From the air what is left is one read of the volume in each far piece's vertices, up to 0.9 ms. Baking a far
-  chunk's vertices in the world's frame repaid it at the median: each had carried its piece's frame and custom data, 64
-  bytes for the 12 it carries now, to work its place out as it was drawn. Unfiltered reads save 0.3 ms and blotch the walls and roofs.
-- The ground's height, read once and without its live humps, costs 0.2 ms over the largest garden from the air; the reads
-  of grass and of the ground itself measure nothing.
+- Baking a far chunk's vertices in the world's frame leaves each 12 bytes of custom data, where it carried its piece's
+  frame and custom data, 64 bytes, to work its place out as it was drawn.
+- The reads of the ground's height, of the lanterns' volume and of grass and terrain measure 0 to 0.3 ms each. Reading
+  small stones' light per pixel costs 2.5 to 5 ms more at the top; unfiltered reads save 0.3 and blotch the walls and roofs.
 
 Every lit surface built or grown on the ground reads it: stone, roof tiles and
 plaster, the ground, grass, flowers and trees. Near stone, plaster and thatch find their texel
@@ -3148,9 +3153,9 @@ wall's inner face is in its room and its outer face is not, however its stones a
 room's row and whether it is inside from one read of the field (`room_of`); a fragment whose triangle's corners all lie outside reads nothing, one wholly inside walks only the facing
 openings, and only a triangle across the centre line reads the field again. So a shell's triangle reaching into a room
 keeps a corner in it: a gable's cap band is cut where its slope's lining is (`tests/test_house.gd`). Godot scales the
-sun by `mix(1, AO, AO_LIGHT_AFFECT)` and ambient light by `AO`: where the sun reaches at least as far as the sky does
-(everywhere outside a room) both stay exact; inside, where it reaches less, `AO` is the sun's share and the rest of the
-sky's light Bounce gives the point comes back as emission in the sky's colours. Window glass casts no shadow, so the sun through a window lands on the floor.
+sun by `mix(1, AO, AO_LIGHT_AFFECT)`, unclamped, and ambient light by `AO`, so `AO` is the sky's share and an affect over 1
+takes the sun below it. A ceiling's `AO` is no more than the sun's share, and the rest of its sky's light comes back as
+emission in the horizon's colour. Window glass casts no shadow, so the sun through a window lands on the floor.
 
 ![Inside a stone, a plaster and a timber house and a tower (column pairs, unmasked and masked) at four hours, morning to evening (rows), with the sun's shadows off as the ladder's lowest steps draw them; brightened three times](interior-sun-off.jpg)
 
