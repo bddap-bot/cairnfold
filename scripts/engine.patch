@@ -1201,7 +1201,7 @@
  	return half(sc_packed_2());
  }
  
-+// A unorm scene buffer stores the square root of its 0-2 range: stored linearly, its 10-bit steps in dim light come out
++// A unorm scene buffer stores the square root of its 0-4 range: stored linearly, its 10-bit steps in dim light come out
 +// two to three codes apart once tonemapped. Reflection probes keep theirs linear for the shaders that sample them.
 +bool sc_scene_encoded() {
 +	return ((sc_packed_0() >> 19) & 1U) != 0;
@@ -3741,3 +3741,79 @@
  	running.set();
  
  	Ref<Thread> *ud = memnew(Ref<Thread>(this));
+--- a/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp
+@@ -811,7 +811,8 @@
+ }
+ 
+ float RenderSceneBuffersRD::get_luminance_multiplier() const {
+-	// On mobile renderer when not using HDR2D we need to scale HDR values by two
+-	// to fit 0-2 range color values into a UNORM buffer.
+-	return (force_hdr || can_be_storage) ? 1.0 : 2.0;
++	// On mobile renderer when not using HDR2D we need to scale HDR values by four
++	// to fit 0-4 range color values into a UNORM buffer: a blend over a surface lit past the range mixes with its clipped colour.
++	// A reflection probe's, without a render target, keeps the 0-2 range REFLECTION_MULTIPLIER reads it by.
++	return (force_hdr || can_be_storage) ? 1.0 : (render_target.is_null() ? 2.0 : 4.0);
+ }
+--- a/servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.cpp
++++ b/servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.cpp
+@@ -1124,7 +1124,7 @@
+ 
+ 			if (draw_sky || draw_sky_fog_only) {
+ 				// update sky half/quarter res buffers (if required)
+-				sky.update_res_buffers(rb, p_render_data->environment, time, sky_luminance_multiplier, sky_brightness_multiplier);
++				sky.update_res_buffers(rb, p_render_data->environment, time, inverse_luminance_multiplier, sky_brightness_multiplier);
+ 			}
+ 			RD::get_singleton()->draw_command_end_label(); // Setup Sky
+ 		}
+@@ -1246,7 +1246,7 @@
+ 				RID texture = RendererRD::TextureStorage::get_singleton()->render_target_get_rd_texture(rb->get_render_target());
+ 				bool convert_to_linear = !hdr_render_target;
+ 
+-				copy_effects->copy_to_drawlist(draw_list, fb_format, texture, convert_to_linear, 2.0f);
++				copy_effects->copy_to_drawlist(draw_list, fb_format, texture, convert_to_linear, rb->get_luminance_multiplier());
+ 			}
+ 		}
+ 
+@@ -2288,7 +2288,8 @@
+ 		scene_state.uniform_buffers.set_uniform_size(0u, p_render_data->scene_data->get_uniform_buffer_size_bytes());
+ 	}
+ 
+-	float luminance_multiplier = p_render_data->render_buffers.is_valid() ? p_render_data->render_buffers->get_luminance_multiplier() : 1.0;
++	// The sky's radiance keeps its 0-2 range whatever the scene buffer's.
++	float luminance_multiplier = p_render_data->render_buffers.is_valid() && p_render_data->render_buffers->get_luminance_multiplier() != 1.0 ? 2.0 : 1.0;
+ 
+ 	// Start a new setup.
+ 	scene_state.uniform_buffers.prepare_for_upload();
+@@ -3472,7 +3473,7 @@
+ 
+ 	specialization.use_lightmap_bicubic_filter = lightmap_filter_bicubic_get();
+ 	specialization.use_material_debanding = material_use_debanding_get();
+-	specialization.luminance_multiplier = 2.0f;
++	specialization.luminance_multiplier = 4.0f;
+ 	scene_shader.set_default_specialization(specialization);
+ 
+ 	base_uniforms_changed(); //also need this
+--- a/servers/rendering/renderer_rd/forward_mobile/scene_shader_forward_mobile.cpp
++++ b/servers/rendering/renderer_rd/forward_mobile/scene_shader_forward_mobile.cpp
+@@ -840,6 +840,7 @@
+ 		actions.render_mode_defines["ensure_correct_normals"] = "#define ENSURE_CORRECT_NORMALS\n";
+ 		actions.render_mode_defines["cull_front"] = "#define DO_SIDE_CHECK\n";
+ 		actions.render_mode_defines["cull_disabled"] = "#define DO_SIDE_CHECK\n";
++		actions.render_mode_defines["blend_mul"] = "#define BLEND_MUL_USED\n";
+ 		actions.render_mode_defines["particle_trails"] = "#define USE_PARTICLE_TRAILS\n";
+ 		actions.render_mode_defines["depth_prepass_alpha"] = "#define USE_OPAQUE_PREPASS\n";
+ 
+--- a/servers/rendering/renderer_rd/shaders/forward_mobile/scene_forward_mobile.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_mobile/scene_forward_mobile.glsl
+@@ -2300,6 +2300,10 @@
+ 	out_color.rgb = mix(out_color.rgb, fog.rgb, fog.a);
+ #endif // !FOG_DISABLED
+ 
++#ifdef BLEND_MUL_USED
++	// The colour behind is stored over the buffer's range already; divided by it too, this one would darken the product by it.
++	out_color.rgb *= sc_luminance_multiplier();
++#endif
+ 	out_color.rgb = scene_encode(out_color.rgb);
+ #ifdef PREMUL_ALPHA_USED
+ 	out_color.rgb *= premul_alpha;

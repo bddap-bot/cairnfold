@@ -20,7 +20,7 @@ const DAUB_TEXELS := 10.0
 var tone := Basis.IDENTITY
 ## Of the view's height, Kuwahara's reach; above zero, the view is painted.
 var reach := 0.0
-## Above zero, the toned light `t` is lifted toward white, drawn as t(1 + lift)/(t + lift): the smaller, the stronger.
+## Above zero, the toned light `t`, twice white being 1, is lifted toward white, drawn as t(1 + lift)/(t + lift): the smaller, the stronger.
 var lift := 0.0
 ## Where this view's top left corner lies in its picture, in texels: a photo's tiles lay one picture's daubs.
 var origin := Vector2.ZERO

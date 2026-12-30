@@ -21,10 +21,11 @@ const int BOXES = 1;
 const int KUWAHARA = 3;
 const int DAUBS = 4;
 
-// The scene's colour is held as the square root of its light (scripts/engine.patch, scene_encode).
+// The scene's colour is held as the square root of its light over four times white (scripts/engine.patch, scene_encode);
+// the pass works over twice white.
 vec3 light(vec2 at) {
 	vec3 c = texture(seen, at).rgb;
-	return c * c;
+	return 2.0 * c * c;
 }
 
 // `tone` rows map linear rgb to rgb; `brush`: Kuwahara's reach as a share of the view (x, y), the lift
@@ -158,5 +159,5 @@ void main() {
 		toned = toned * (1.0 + lift) / (toned + lift);
 	}
 	// A box keeps its unevenness where the view keeps its alpha.
-	colour = vec4(sqrt(toned), DRAW == KUWAHARA ? 1.0 : texture(seen, uv).a);
+	colour = vec4(sqrt(toned * 0.5), DRAW == KUWAHARA ? 1.0 : texture(seen, uv).a);
 }
