@@ -2764,9 +2764,10 @@ The governor (`Quality.Governor`) is Valve's adaptive quality with slower recove
   unjudged while the timer catches up.
 - Down before frames run late: the frame time averaged over one second over the line steps
   down one. The average starts again after each step, and the first second after it only
-  measures what the step saved. The next step of the same descent goes as many levels as that saving says the
-  frame is still over by, a jump that never crosses one that pops: a level a second, a Quest 2 turned to the meadow from
-  the air spent 6 s over the line on the way to the step that holds it.
+  measures what the step saved. A step taken on a full second's average, the last one's knobs settled, goes as many levels as the last one's
+  saving says the frame is still over by, or at 0.04 of the period a level where none is measured, a jump that never
+  crosses one that pops: a level a second, a Quest 2 turned to the meadow from the air spent 6 s over the line on the
+  way to the step that holds it.
 - Up slowly: two seconds with the frame time, averaged over one second, under the line by
   what the step up costs step up one, so a step up does not take the frame time back over
   the line it left. A step's cost is the change in that average across a step between the
@@ -5835,7 +5836,8 @@ stays as the shot the camera's screen shows). The sun's atlas grows to
 `PhotoTool.PHOTO_SHADOWS` for the photo and back after it; the engine keeps each size of atlas it has made
 (`scripts/engine.patch`): making the photo's on the Steam Frame held the render thread 16 to 26 ms, a missed refresh
 under the cover that sent the runtime to every other refresh for a second after it lifted. The photo's atlas is made at
-load instead, as the photo's pipelines are compiled (`PhotoTool._ready`), and stays: 128 MiB at 8192 texels a side and
+load instead, as the photo's pipelines are compiled (`PhotoTool._ready`, drawn again after 0.5 s and then twice as
+long each time, up to 8 s, until nothing is missing: every frame, it drew the garden twice through a fresh install's first minute on a Quest 2), and stays: 128 MiB at 8192 texels a side and
 16 bits, beside the eyes' 32 MiB. The tiles' view is made then and stays too: made at the shutter 22 minutes into a
 session, with a Steam Deck's video memory full and its free memory in small pieces, it held one frame 91 ms, and three
 tiles after it 28 ms each. The photo is drawn in

@@ -1373,7 +1373,8 @@ class Governor:
 	const SPIKES := 4
 	## A step up waits this long after a missed refresh: a hitch is often a scene changing the average has not caught.
 	const MISSED_SECONDS := 1.0
-	## Half the gap between the line and the Steam Frame's cliff at 0.88, the floor of an unmeasured step's cost.
+	## Half the gap between the line and the Steam Frame's cliff at 0.88, the floor of an unmeasured step's cost, and what
+	## one is taken to save.
 	const UNMEASURED := 0.04
 	## A step's measured cost is past this many times its share only as a stall's: 4x MSAA with the dearest avatar measured took 1.6.
 	const PRICED := 2.0
@@ -1580,8 +1581,9 @@ class Governor:
 			_since_up = INF
 			var to := mini(level + (2 if missed or frame_ms > budget_ms * SEVERE else 1), floor)
 			# A level a second took a Quest 2 turned to a meadow from the air 6 s, all over the line, to reach the step that holds.
-			if descending and _averaged >= AVERAGE_SECONDS and _saved > line * MEASURED:
-				to = maxi(to, mini(level + ceili((_average - line) / _saved), mini(_unpopped(), floor)))
+			if settled and _averaged >= AVERAGE_SECONDS:
+				var saves := _saved if descending and _saved > line * MEASURED else budget_ms * UNMEASURED
+				to = maxi(to, mini(level + ceili((_average - line) / saves), mini(_unpopped(), floor)))
 			while _idle.has(to) and to < floor:
 				to += 1
 			# A step down before the last one's second was in leaves the average from before both. An average of a stall's

@@ -171,9 +171,10 @@ func _frames_past_the_cliff_step_down_at_once() -> void:
 	for i in 60:
 		g.step(BUDGET * (PAST_CLIFF + 0.06 - 0.002 * i), BUDGET, DT)
 	check(g.level == 1, "frames past it falling as they jitter take no more before the step's second is in: %d" % g.level)
-	check(_feed(g, BUDGET * PAST_CLIFF, 20) == 2, "they do once it is")
+	var at := _feed(g, BUDGET * PAST_CLIFF, 20)
+	check(at > 1, "they do once it is")
 	_feed(g, BUDGET * 1.1, Quality.Governor.SETTLE_FRAMES)
-	check(_feed(g, BUDGET * 1.1, 2) == 3, "and frames over budget step on before it")
+	check(_feed(g, BUDGET * 1.1, 2) == at + 1, "and frames over budget step on before it, from %d to %d" % [at, g.level])
 	g = Quality.Governor.new(10)
 	check(_feed(g, BUDGET * PAST_CLIFF, 2) == 1, "from the first frames too")
 	_feed(g, BUDGET * 0.5, 72 * 2)
@@ -1043,9 +1044,14 @@ func _a_step_down_goes_as_far_as_the_last_ones_saving_says() -> void:
 	var reads := func(level: int) -> float: return BUDGET * (0.945 - 0.025 * (level - 6))
 	var g := _governed_at(6)
 	var seconds := 0.0
+	var met := []
 	while reads.call(g.level) > BUDGET * Quality.Governor.LINE and seconds < 10.0:
+		var was := g.level
 		g.step(reads.call(g.level), BUDGET, DT)
 		seconds += DT
+		if g.level != was:
+			met.append(g.level)
+	check(met == [7, 10, 12], "a first frame's step, one by what an unmeasured step saves, one by what it saved: %s" % [met])
 	check(seconds < 2.5, "the line is met once one step has shown its saving, after %.1f s" % seconds)
 	check(g.level == 12, "no further than it takes, to %d" % g.level)
 	var before := g.level

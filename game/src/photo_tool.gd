@@ -19,6 +19,7 @@ const TILE_MARGIN := 24
 const PHOTO_MSAA := Viewport.MSAA_8X
 const PHOTO_SHADOWS := 8192
 const PHOTO_FADE := 0.05
+const WARM_SECONDS_MAX := 8.0
 const VIEW_SIZE := Vector2i(1600, 1200)
 const FOV := 55.0
 const SHOT_HOLD := 1.2
@@ -106,15 +107,28 @@ func _ready() -> void:
 	_aim(vp, rig.head.global_transform, FOV, Quality.PHOTO_MASK)
 	var flat := Canvas.flat([null, null, null], false, Vector2i(8, 8))
 	add_child(flat)
-	_shadows(PHOTO_SHADOWS)
-	await _draw_complete(vp, true)
+	await _warm(vp)
 	_photo = _photo_view(tiles()[0].grow(TILE_MARGIN).size)
 	_aim(_photo, rig.head.global_transform, FOV, Quality.PHOTO_MASK)
-	await _draw_complete(_photo, true)
-	_shadows()
+	await _warm(_photo)
 	_busy = false
 	vp.queue_free()
 	flat.queue_free()
+
+
+## Each drawing is of the whole garden: drawn every frame of a fresh install's first minute, while its pipelines
+## compile, it took a Quest 2 past its frame. Each also shows the eyes the photo's shadows and blobs for that frame, so
+## they grow rare.
+func _warm(vp: SubViewport) -> void:
+	var wait := 0.5
+	while true:
+		_shadows(PHOTO_SHADOWS)
+		var whole := await _draw(vp, true)
+		_shadows()
+		if whole:
+			return
+		await get_tree().create_timer(wait, true, false, true).timeout
+		wait = minf(wait * 2.0, WARM_SECONDS_MAX)
 
 
 ## The sun's shadow atlas at `size` texels a side, or at the eyes' own size.
@@ -734,18 +748,22 @@ func render(at: Transform3D, fov: float, mask: int, kind := PhotoStyle.Kind.PLAI
 ## A viewport can finish a frame while its pipelines are still compiling; reading it then would save missing geometry
 ## or shadows.
 func _draw_complete(vp: SubViewport, finest := false) -> void:
-	while true:
-		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-		await RenderingServer.frame_pre_draw
-		var issued := Engine.get_frames_drawn()
-		var undo := draw_finest() if finest else Callable()
-		await RenderingServer.frame_post_draw
-		if undo.is_valid():
-			undo.call()
-		while Engine.get_frames_drawn() <= issued:
-			await get_tree().process_frame
-		if Quality.nothing_skipped(vp.get_viewport_rid()):
-			return
+	while not await _draw(vp, finest):
+		pass
+
+
+## Whether `vp`, drawn once, left nothing out.
+func _draw(vp: SubViewport, finest: bool) -> bool:
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_pre_draw
+	var issued := Engine.get_frames_drawn()
+	var undo := draw_finest() if finest else Callable()
+	await RenderingServer.frame_post_draw
+	if undo.is_valid():
+		undo.call()
+	while Engine.get_frames_drawn() <= issued:
+		await get_tree().process_frame
+	return Quality.nothing_skipped(vp.get_viewport_rid())
 
 
 ## Asynchronous, so the asking frame does not stall.
