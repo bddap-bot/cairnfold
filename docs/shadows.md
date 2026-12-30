@@ -53,18 +53,22 @@ wall's shadow across a cart's floor at arm's length shows no stair steps; a stoc
 keeps the single map. The engine reads each hard shadow with several bilinear compares: at a light's
 blur of one, four tiling a box with the blur its half-width in texels; past 1.25, nine laying a
 5x5-texel tent, each offset in depth along the receiver's slope so a tilted face does not shade
-itself. An edge a few degrees off the map's grid steps one texel every dozen, and four compares
-leave that step as a tooth, about a pixel deep on a floor at arm's length and several on a wall the
-sun grazes; the tent spans it. The slope is a plane's, so a flat stone whose receiver bends shows
-thin dark dashes where its mesh's triangles meet. The engine therefore takes it before the normal
-bias, which turns with a rounded stone's normals, and the stone shader brings a bulge back to its
-face's plane as it lifts a hollow out to it. Only the ladder's top step draws the nine
-(`Quality.Step.soft_shadows`, `Look.SHADOW_BLUR_SOFT`), as a pipeline variant of its own, since a
-branch on the blur cost the four an eighth more. On a Quest 2 that step, which also draws the
-reflections, takes 37 ms of GPU time a frame on open meadow against 22 for the step below, 72
-against 46 before a stone gable, and 88 to 93 against 60 above a village (`demo/soft-shadows.json`).
-The stone shader lifts a point on a sunward face a few centimetres past its own box (`FACE_CLEAR`),
-whose depth the near cascades' small bias does not clear.
+itself. The offset only goes towards the light, and at most 0.003 of its cascade's depth: a
+hillside facet nearly edge-on to the sun has a plane that, within the tent's reach, runs far under
+the next facet one way and far over the ridge that shades it the other. Followed all the way it
+draws dark bands across sunlit slopes and pale triangles in shaded ones. An edge a few degrees off
+the map's grid steps one texel every dozen, and four compares leave that step as a tooth, about a
+pixel deep on a floor at arm's length and several on a wall the sun grazes; the tent spans it. The
+slope is a plane's, so a flat stone whose receiver bends shows thin dark dashes where its mesh's
+triangles meet. The engine therefore takes it before the normal bias, which turns with a rounded
+stone's normals, and the stone shader brings a bulge back to its face's plane as it lifts a hollow
+out to it. Only the ladder's top step draws the nine (`Quality.Step.soft_shadows`,
+`Look.SHADOW_BLUR_SOFT`), as a pipeline variant of its own, since a branch on the blur cost the
+four an eighth more. On a Quest 2 that step, which also draws the reflections, takes 37 ms of GPU
+time a frame on open meadow against 22 for the step below, 72 against 46 before a stone gable, and
+88 to 93 against 60 above a village (`demo/soft-shadows.json`). The stone shader lifts a point on a
+sunward face a few centimetres past its own box (`FACE_CLEAR`), whose depth the near cascades'
+small bias does not clear.
 
 ## Flicker in a headset
 

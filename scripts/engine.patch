@@ -1659,18 +1659,22 @@
  	Iterator end() {
 --- a/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
 +++ b/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
-@@ -280,13 +280,44 @@
+@@ -280,13 +280,48 @@
  	return fract(magic.z * fract(dot(pos, magic.xy)));
  }
  
 +// A hard shadow under a 5x5-texel tent laid by nine bilinear compares. `receiver` holds the screen derivatives of the
-+// receiver's place in the map; each compare follows the plane they span, so a tilted face does not shade itself.
++// receiver's place in the map; each compare follows the plane they span, so a tilted face does not shade itself, but
++// only towards the light and a little way: where a mesh bends, the plane of a face nearly edge-on to the light runs far
++// under its neighbours one way, where compares would find them in the way, and far over what shades it the other.
 +half sample_directional_shadow_wide(texture2D shadow, vec3 coord, mat2x3 receiver) {
 +	vec2 texel = scene_data_block.data.directional_shadow_pixel_size;
 +	float det = receiver[0].x * receiver[1].y - receiver[0].y * receiver[1].x;
++	// In units of `most`, so the bound below is a saturate, which costs nothing.
++	const float most = 0.003;
 +	vec2 slope = vec2(0.0);
 +	if (abs(det) > 1e-30) {
-+		slope = vec2(receiver[0].z * receiver[1].y - receiver[1].z * receiver[0].y, receiver[1].z * receiver[0].x - receiver[0].z * receiver[1].x) / det;
++		slope = vec2(receiver[0].z * receiver[1].y - receiver[1].z * receiver[0].y, receiver[1].z * receiver[0].x - receiver[0].z * receiver[1].x) / (det * most);
 +	}
 +	vec2 at = coord.xy / texel + 0.5;
 +	vec2 base = floor(at);
@@ -1681,7 +1685,7 @@
 +	for (int i = 0; i < 3; i++) {
 +		for (int j = 0; j < 3; j++) {
 +			vec2 read = (base - 0.5 + vec2(offset[i].x, offset[j].y)) * texel;
-+			lit += weight[i].x * weight[j].y * textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(read, coord.z + dot(read - coord.xy, slope), 1.0));
++			lit += weight[i].x * weight[j].y * textureProj(sampler2DShadow(shadow, shadow_sampler), vec4(read, coord.z + most * clamp(dot(read - coord.xy, slope), 0.0, 1.0), 1.0));
 +		}
 +	}
 +	return half(lit * (1.0 / 144.0));
