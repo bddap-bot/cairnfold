@@ -22,24 +22,20 @@ func _run() -> void:
 		finish()
 		return
 	files.sort()
-	var exported := 0
 	var worn := 0
 	for n in files.size():
-		var path := dir.path_join(files[n])
-		if not FileAccess.file_exists(path):
-			print("corpus %d: no exported model yet" % (n + 1))
-			continue
-		exported += 1
-		worn += 1 if await _wears("corpus %d" % (n + 1), path) else 0
+		worn += 1 if await _wears("corpus %d" % (n + 1), dir.path_join(files[n])) else 0
 		# The game's frames free what a player took off; here nothing does, and a worn model holds up to 330 MB.
 		Avatar.reap(true)
 		AvatarModel.release_freed()
-	print("worn: %d of %d exported" % [worn, exported])
-	check(exported > 0, "the corpus holds an exported model")
+	print("worn: %d of %d" % [worn, files.size()])
 	finish()
 
 
 func _wears(label: String, path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		check(false, "%s: its link leads to a model" % label)
+		return false
 	var bytes := FileAccess.get_file_as_bytes(path)
 	var size := bytes.size() / 1048576.0
 	var started := Time.get_ticks_msec()
