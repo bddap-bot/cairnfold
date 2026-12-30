@@ -518,7 +518,8 @@ density, and no build the player can make may bring the frame rate down.
   a garden the build budget admits.
   `CAIRNFOLD_PLAYERS=8 CAIRNFOLD_WAVE=1` fills the session with flat-screen
   companions playing the recorded wave throughout the tour, including its final
-  `avatars/wave` view.
+  `avatars/wave` view. On a PC the companions run on the same machine, so they get half its cores and the game
+  measured the other half: beside its main thread on a core, they slow it by half.
 - Each run records its phases under `perf/HEADSET/SCENE/`, named by the build measured; `scripts/trend.py` prints the
   latest run of each beside the median of the three before and the best, marking a rise of a quarter and 2 ms; on a
   named scene a GPU-time rise fails it, and bench.sh runs it on the scene it recorded.
@@ -2758,7 +2759,7 @@ nears 0.88 of the period, staying there for seconds after the frames have room a
 line is 0.80 of the period, under 0.88 by that gap and the average's lag behind a build. The
 rate is read from the runtime every frame, since it reports the shell's rate for the first
 frames of a session. Any later knob takes its place on the same ladder, cheapest loss per
-millisecond first, so one signal still maps to one position.
+millisecond first, so one signal still maps to one position, but for a file it makes room for ("People past the headset").
 
 The governor (`Quality.Governor`) is Valve's adaptive quality with slower recovery:
 
@@ -2831,64 +2832,94 @@ by GPU utilisation (https://developers.meta.com/horizon/documentation/unity/dyna
 Directive (verbatim): "I do want cairnfold to be performant, so do optimize it, but an inefficient mesh isn't cairnfolds concern. And editing the mesh on import is not reasonably part of our importers scope."
 
 A player's own avatar file keeps every triangle, bone and blend shape its author made, so one can cost a headset more
-than it has. Each player's file, the wearer's own included, is drawn the dearest of its ways the headset's measured headroom takes
-(`Avatar.ways`, `Quality.way`): as its creator made it, its glTF-drawn materials lit a pixel with their normal maps and
-emission and its meshes casting shadows; then plain, those materials lit once a vertex without normal maps or emission
-(`AvatarImport.plain`; on a Quest 2 one VRM 3.6 m off cost 0.39 ms more with normal maps and 0.21 ms more with
-emission, and three across the meadow 0.6 ms more lit a pixel, docs/multiplayer.md "A player's own avatar") and casting
-no shadow; then the lighter avatar its creator made for the purpose (`Avatar.FALLBACK`, read with the file), the
-same two ways; and last the built-in avatar in the file's colour. No device or platform picks a way: one headset draws a
-file whole and another its fallback because their frames measured so. Each way is priced by what its own frames
+than it has. Each player's file, the wearer's own included, is drawn the dearest of its ways the headset's measured
+headroom takes (`Avatar.ways`, `Quality.way`): as its creator made it, its glTF-drawn materials lit a pixel with their
+normal maps and emission and its meshes casting shadows; then plain, those materials lit once a vertex without normal
+maps or emission (`AvatarImport.plain`; on a Quest 2 one VRM 3.6 m off cost 0.39 ms more with normal maps and 0.21 ms
+more with emission, and three across the meadow 0.6 ms more lit a pixel, docs/multiplayer.md "A player's own avatar")
+and casting no shadow; then the lighter avatar its creator made for the purpose (`Avatar.FALLBACK`, read with the file),
+the same two ways; and last the built-in avatar in the file's colour. No device or platform picks a way: one headset
+draws a file whole and another its fallback because their frames measured so. Each way is priced by what its own frames
 measure (`Quality.watch`, `Quality.People`), dearest first, a cheaper way priced only once the dearer is past the
 headroom, and a figure drawn a cheaper way is offered the dearer ones again each time the headroom is measured afresh.
 Building a figure can take seconds and freeing one tenths of a second, so both are done on worker threads (`Worn.ready`,
 `Avatar.let_go`), and a built-in avatar stands until a figure is built.
-A way not yet priced first stands as the built-in avatar while a copy of it is drawn alone off the view, in a world of its own, framed
-from its eyes to its hips as near as the eye's field holds, at an eighth, a quarter and half of the width that
-covers as many of its pixels as the eyes do together (`Quality._draw_off_view`, `People.probe`). What that view takes
-with nothing in it, timed once at each size it is drawn (`Quality.less_empty`), is no part of the price. At the whole width
-it takes a Steam Frame 1.5 ms, which with a file and the garden held 15 refreshes, so the price there is reckoned from the
-last two widths, a part fixed and a part a pixel: over 445 pricings on the Frame, a median 0.27 ms over the
-price drawn, 0.85 at the 95th percentile and 2.05 under it at the 5th; one of the 445 let in a file the drawn price
-refused, which its measuring in view then judges. The cost only grows
-with the width, so a width past the headroom refuses it before the view draws it, and a file is tried again only once
-the headroom passes what it took. One priced at the whole width keeps that price until
-the ladder steps, and is measured in view alone once the headroom holds it. A narrow width saves only the file's work a pixel; its work a vertex is paid at every
-width, so two readings in a row past three times the headroom refuse it without waiting for the median: off the view the
-file is drawn alone, so no spike of the garden's reads as its cost. Its sun casts a shadow there where the view's does and the way
-casts one. A file within the headroom at the full width, and
-still within it when its figures are offered again, once a window holds no frame it was drawn beside, is drawn whole while the headroom under the governor's line is held
-for it, one file at a time; its cost a figure is the median time of twelve frames running with the figure in view
-from its eyes to its hips and nothing skipped for a pipeline still compiling, after four for the GPU's timer to show it,
-less the median of the frames before it was let in with what files let in just before it take. A file whose cost the
-headroom does not hold stands as a built-in avatar in that file's colour at once, until a cheaper way is priced. Every window of frames after the
-headroom is measured afresh, each figure standing in for a file is offered again, and a priced file is let in at its
-cost, against the headroom less what files let in too lately for the frames to show take. Off the view a file's pipelines may still be compiling, and up to 720 such frames do not
-count toward the 360 a file is given. A measuring left unfinished
-(the figure gone, or the step or density map changed under it) leaves its
-file unpriced, sitting out twice as many offers each time, so the others are measured meanwhile. Neither a file's
-triangles nor the primitives it draws track that cost on a Quest 2, where a file's GPU time a primitive differs from the
-garden's several times over.
 
-A price has two parts, the GPU's milliseconds and the main thread's, each held to its own headroom under the same line,
-since a file can fit one and not the other; the main thread's line is the lower, as nothing the ladder cuts frees it (`People.MAIN`). Off the view the main thread's part is the figure's own evaluation and its
-view's draw; in view, what the main thread's time on a CPU, which holds no wait for the display or the GPU, takes over the
-frames before, and never under what it took off the view. A figure not in view long enough within ten windows takes its GPU price off it. Only the GPU's part refuses a file on two dear readings, since a first evaluation is dear.
+**Which gives way.** Where a file in view and the ladder's step do not both fit, the step gives way first: the ladder
+steps down for the file, as far as the last step that keeps every pixel of the eyes and every reach of the garden (step
+3 today, `Quality.for_files`). The sky's reflections, the soft shadow edges, the foveation and 4x MSAA go before a
+person is drawn as someone else. A file that still does not fit then gives way: it is held out, and the ladder climbs
+back as from a spike. The step is asked for before the file is drawn, once a measuring (`Governor.give_way`). Where the
+ladder is already lower, as when play starts, a file is let in by the headroom there and asks for none. Nothing a step
+down cuts but the last frees the main thread, so a file past that line is held out at every step. A file once let in is
+load like any other: it is not judged again as its figure comes nearer, and the ladder steps down for it as far as it
+must.
+
+Headroom is the line, 0.8 of the refresh period, less the median of the last 36 frames and less what files let in too
+lately to show in them take. The main thread's line is 0.875 of the GPU's (`People.MAIN`). A file standing in is offered
+again once each such window nothing is being measured in.
+
+**The scene judges a file.** Where a price and the frames disagree, the frames decide, since a price errs both ways:
+reckoned at the eyes' whole width, 445 pricings on the Frame read a median 0.27 ms over the price drawn there, 0.85 at
+the 95th percentile and 2.05 under at the 5th; against the drawn price one wrongly let a file in and 20 wrongly refused
+one. And drawn alone a file takes more than it adds to the scene, where it covers what it stands before.
+
+A way not yet priced first stands as the built-in avatar while a copy of it is drawn alone off the view, in a world of
+its own, framed from its eyes to its hips, at an eighth of the eyes' width and at a quarter, or half where it stands
+wider than that (`Quality._draw_off_view`, `People.probe`). This readies its pipelines and reckons what it takes where
+it stands, a part fixed and a part by the pixels it covers there (`Quality._width`, `People.reckoned`), which sizes the
+step asked for. What that view takes with nothing in it, timed once at each size it is drawn (`Quality.less_empty`), is
+no part of the price. It refuses another player's file only where the scene could not take it: where posing it alone is
+past the main thread's headroom, or it reads past three times the GPU's (`People.DEAR`), two frames in a row being
+enough. Its sun casts a shadow there where the view's does and the way casts one.
+
+It is then drawn in the scene, one file at a time, once the last 36 frames were all drawn after that. Its cost a figure
+is the median time of twelve frames running with the figure in view from its eyes to its hips and nothing skipped for a
+pipeline still compiling, after four for the GPU's timer to show it, less the median of the frames before it, to which
+what files let in too lately to show there take is added. Once most of the twelve must be past the GPU's line, or the
+main thread's, no more are drawn, and the ladder is not stepped by them. Where the view turned to dearer scenery as the
+file was tried, the frames after the figure is gone show it, and that is taken off what it took
+(`People._read_without`). A figure whose frames pass the line stands as a built-in avatar in that file's colour at once,
+until a cheaper way is priced; another of the same file, further off and let in before it, stays.
+
+What a file took in the scene where it held the line is its price for figures standing up to a quarter wider, at that
+step or a lower one: another such is let in by it unmeasured. What it took where it was refused is no part of that
+price, though it sizes the step asked for next, and one reading may be of a spike, so it is read once more, off the view
+or in the scene as it was before; refused twice in the scene (`File.agreed`), it is held out while the headroom is under
+the lower of the two; refused twice off the view, while it is under the least the scene could take. A figure further
+off, or a lower step, may take less of the GPU, so there it is tried again; no step a file asks for frees the main
+thread, so what refused it there holds at every step. Each try refused sits out eight offers, then sixteen, and so on to 128
+(`People.RETRY`), unless the headroom comes to hold what it took. Off the view a file's pipelines may still be
+compiling, and up to 720 such frames do not count toward the 360 a file is given. A measuring left unfinished (the
+figure gone, or the step or density map changed under it) leaves its file unpriced, sitting out twice as many offers
+each time, so the others are measured meanwhile. The bench's record names each file held out, what each of its ways
+takes, where that was read and the headroom it was held to (`People.held_out`), which `scripts/files_drawn.py` judges.
+Neither a file's triangles nor the primitives it draws track that cost on a Quest 2, where a file's GPU time a primitive
+differs from the garden's several times over.
+
+A price has two parts, the GPU's milliseconds and the main thread's, each held to its own headroom, since a file can fit
+one and not the other. Off the view the main thread's part is the figure's own evaluation and its view's draw, whose
+lowest frame is the least it can take, since that thread slows to half for seconds at a time; in view, what the main
+thread's time on a CPU, which holds no wait for the display or the GPU, takes over the frames before, and never under
+that. A figure not in view long enough within ten windows keeps its reckoned GPU price. Only the GPU's part refuses a
+file on two dear readings, since a first evaluation is dear.
 
 The wearer's own file is worn whole the moment it is put on and priced while it is, off the view as they see it looking
-down at it, since it never stands whole in their view. Past the headroom it is drawn the next way, and their GPU price is
-kept from the others' headroom, whose frames hold it only while they look. A change of way is not a change of avatar: the
-world stays fitted to the file's eyes, and the expressions they chose and who holds their PhysBones carry over
+down at it, since it never stands whole in their view. Past the headroom it is drawn the next way, no step giving way to
+what they seldom look at. It gives way itself to another player's file that waits for main-thread time it takes
+(`People._gives_way`): on a PC with eight players one body of 3 ms kept the other seven out. Back in once that file
+fits or is held out, it gives way again only after eight offers, then sixteen, and so on to 128. Its GPU price is kept from
+the others' headroom, whose frames hold it only while they look. A change of way is not a change of avatar: the world
+stays fitted to the file's eyes, and the expressions they chose and who holds their PhysBones carry over
 (`Quality.own_way`, `Rig.redraw`).
 
-A file no way of which the headroom takes stands as the
-built-in avatar (`Avatar.drawn`), as VRChat draws an avatar past a Quest's limits as a fallback. The headroom is the step's own, so a
-file that would fit only with the garden cut is not let in. The ladder's last rung (`Step.files` false) draws every
-player's own file that way; built-in avatars are drawn as they are. The colour is the
-file's base colours averaged by primitive, each its material's factor times its base colour image's mean over the texels
-its alpha covers, read with the file (`AvatarImport.colour`). The stand-in drops the file's skinning, PhysBones and expressions
-with its triangles, so it frees the CPU's share too. PhysBones are grabbed by their number in the file, so neither a
-built-in's nor a fallback's are anyone's to grab, by a visitor who sees the wearer's file whole either.
+A file no way of which the headroom takes stands as the built-in avatar (`Avatar.drawn`), as VRChat draws an avatar past
+a Quest's limits as a fallback. The ladder's last rung (`Step.files` false) draws every player's own file that way;
+built-in avatars are drawn as they are. The colour is the file's base colours averaged by primitive, each its material's
+factor times its base colour image's mean over the texels its alpha covers, read with the file (`AvatarImport.colour`).
+The stand-in drops the file's skinning, PhysBones and expressions with its triangles, so it frees the CPU's share too.
+PhysBones are grabbed by their number in the file, so neither a built-in's nor a fallback's are anyone's to grab, by a
+visitor who sees the wearer's file whole either.
 
 The rung corrects a file let in at a price that proved low: the governor reaches it only with frames still over
 below every other cut, as with any other step. Stepping back up prices and redraws everyone at once, so it waits as a

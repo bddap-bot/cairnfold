@@ -308,7 +308,7 @@ func _process(delta: float) -> void:
 		_redraw_own()
 		for id: int in _wearing:
 			if _wearing[id] != "":
-				_dress(id, _scenes[_wearing[id]], _wearing[id], _way(_wearing[id]))
+				_dress(id, _scenes[_wearing[id]], _wearing[id], _way(id, _wearing[id]))
 	var faces: Array[Vector3] = []
 	for a: Avatar in avatars.values():
 		if a.visible:
@@ -603,18 +603,18 @@ func _worn_by_peer(key: String, _bytes: PackedByteArray, scene: Avatar.Worn, id:
 	print("session: player %d wears %s" % [id, key])
 	_wearing[id] = key
 	_scenes.get_or_add(key, scene)
-	_dress(id, _scenes[key], key, _way(key))
+	_dress(id, _scenes[key], key, _way(id, key))
 	_prune()
 
 
 ## Players drawn the way `key` stand in built-in bodies, its price past the headroom (People.refused), until a cheaper
 ## way is priced. This player's own body is drawn the next way of its file.
-func refuse(key: String) -> void:
-	if rig.body.way != null and rig.body.way.key == key:
+func refuse(key: String, tried := false) -> void:
+	if quality.refuses(rig.body, key, tried):
 		_redraw_own()
 	for id: int in avatars.keys():
 		var a: Avatar = avatars[id]
-		if a.way != null and a.way.key == key and _scenes.has(a.source):
+		if quality.refuses(a, key, tried) and _scenes.has(a.source):
 			_dress(id, _scenes[a.source], a.source, null)
 
 
@@ -629,8 +629,8 @@ func reoffer() -> void:
 				_dress(id, _scenes[a.source], a.source, way)
 
 
-func _way(key: String) -> Avatar.Way:
-	return quality.way(key, _scenes[key]) if quality != null else Avatar.ways(_scenes[key], key)[0]
+func _way(id: int, key: String) -> Avatar.Way:
+	return quality.way(key, _scenes[key], avatars.get(id)) if quality != null else Avatar.ways(_scenes[key], key)[0]
 
 
 func _dress(id: int, scene: Avatar.Worn, key: String, way: Avatar.Way) -> void:
@@ -827,6 +827,7 @@ func _redraw_own() -> void:
 			return
 	if _own_key != "" and (way.key if way != null else "") != now:
 		print("session: this player's avatar drawn %s" % Avatar.said(way))
+		quality.people.redrawn(now)
 		rig.redraw(Avatar.drawn(_own, colour, _own_key, way, avatar))
 
 

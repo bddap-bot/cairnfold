@@ -348,6 +348,7 @@ class BenchmarkRendering(unittest.TestCase):
 
     def test_a_pc_phase_holds_by_its_longest_frame_and_keeps_how_each_avatar_was_drawn(self):
         drawn = [{"file": name, "own": False, "way": "the file whole", "core_ms": ms} for name, ms in (("a1", 0.3), ("/x/corpus-2.glb", 5.0))]
+        drawn.append({"file": "/x/corpus-3.glb", "own": False, "way": "as a built-in body", "core_ms": 0.1, "held_out": [["", 2.0, 3.5, 4.0, 1.5, "in the scene"], ["#plain", 1.0, 3.4, 4.0, 1.5, "off the view"]]})
         second = {"label": "corpus/1", "p50": 16.7, "p99": 16.8, "max": 16.8, "late": 0, "draws": 1, "prims": 1, "viewport_gpu_ms": 4.0, "context": {"avatars": drawn}}
         for longest, code in [(16.8, 0), (33.4, 1)]:
             with self.subTest(longest=longest), tempfile.TemporaryDirectory(dir=".") as folder:
@@ -358,9 +359,12 @@ class BenchmarkRendering(unittest.TestCase):
                 (out / "stress.json").write_text("[]")
                 result = report(out, "pc")
                 self.assertEqual(result.returncode, code, result.stderr)
+                self.assertIn("2 of 3 from their files", result.stdout)
+                self.assertIn("corpus-3.glb whole 2.0 ms of 4.0 GPU, 3.5 of 1.5 main thread, in the scene", result.stdout)
+                self.assertIn("corpus-3.glb #plain 1.0 ms of 4.0 GPU, 3.4 of 1.5 main thread, off the view", result.stdout)
                 phase = json.loads((out / "record.json").read_text())["phases"]["corpus/1"]
                 self.assertEqual(([(a["file"], a["core_ms"]) for a in phase["avatars"]], phase["gpu_ms"], phase["longest_ms"]),
-                                 ([("corpus-1.glb", 0.3), ("corpus-2.glb", 5.0)], 4.0, longest))
+                                 ([("corpus-1.glb", 0.3), ("corpus-2.glb", 5.0), ("corpus-3.glb", 0.1)], 4.0, longest))
 
     def test_the_corpus_scene_stands_each_file_alone_in_number_order(self):
         with tempfile.TemporaryDirectory(dir=".") as folder:

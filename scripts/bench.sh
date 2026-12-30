@@ -93,6 +93,21 @@ stop() {
   [ -z "$measured" ] || kill -- "-$measured" 2>/dev/null || true
 }
 trap stop EXIT
+# half first|last: that half of the physical cores this may run on, as taskset -c takes them.
+half() {
+  python3 - "$1" <<'PYTHON'
+import os, sys
+from pathlib import Path
+cores = {}
+for cpu in sorted(os.sched_getaffinity(0)):
+    cores.setdefault(Path(f"/sys/devices/system/cpu/cpu{cpu}/topology/core_cpus_list").read_text(), []).append(str(cpu))
+cores = list(cores.values())
+at = len(cores) // 2
+print(",".join(",".join(c) for c in (cores[:at] or cores if sys.argv[1] == "first" else cores[at:])))
+PYTHON
+}
+# join CMD... -- ADDR: the other players, for the measured instance whose log CMD prints. `others`: what each runs under.
+others=()
 join() {
   local cmd=() addr port='' spots=("6 6" "10 2" "14 -2" "-6 8" "-10 4" "-12 -4" "2 12") wait=180 g x z
   # A folder of avatars takes minutes to reach the measured device.
@@ -125,7 +140,7 @@ print(json.dumps(steps))
 PYTHON
     local flat=()
     [ "${CAIRNFOLD_WAVE:-0}" != 1 ] || flat=(--flat)
-    (cd "$out" && exec timeout 1500 godot4 --headless --max-fps 72 --path "$here/../game" --xr-mode off -- --desktop "${flat[@]}" --join "$addr:$port" \
+    (cd "$out" && exec "${others[@]}" timeout 1500 godot4 --headless --max-fps 72 --path "$here/../game" --xr-mode off -- --desktop "${flat[@]}" --join "$addr:$port" \
       --port 7536 --avatar "$g" "${guest_avatar[@]}" --script "$out/guest$g.json") > "$out/guest$g.log" 2>&1 < /dev/null &
     guests+=($!)
   done
@@ -299,7 +314,13 @@ elif [ "${2:-}" = --pc ]; then
   same "$build"
   [ -z "$corpus" ] || sed -i "s|corpus:|$corpus/|g" "$out/stress.json"
   mkdir -p "$out/home"
-  XDG_DATA_HOME=$out/home setsid "${@:4}" timeout --foreground "$limit" "$out/cairnfold/cairnfold" --audio-driver Dummy --xr-mode off -- --desktop --flat --posed-hands \
+  alone=()
+  if [ "$players" -gt 1 ]; then
+    # The other players' machines are not the one measured: beside its main thread on a core they slow it by half.
+    alone=(taskset -c "$(half last)")
+    others=(taskset -c "$(half first)")
+  fi
+  XDG_DATA_HOME=$out/home setsid "${alone[@]}" "${@:4}" timeout --foreground "$limit" "$out/cairnfold/cairnfold" --audio-driver Dummy --xr-mode off -- --desktop --flat --posed-hands \
     --script "$out/stress.json" --metrics "$out/metrics.json" --capture-dir "$out" --garden "$out/gardens" --seed "$seed" \
     ${hosting:+--port "$hosting"} "${extra[@]}" > "$out/godot.log" 2>&1 &
   measured=$!
@@ -362,6 +383,7 @@ record=$here/../perf/$rig/$scene/$(date -u +%Y%m%dT%H%M%SZ)-${build:0:7}.json
 failed=
 PYTHONPATH=$here python3 - "$out" "$device" "$record" "$players" <<'PY' || failed=1
 import bisect, hashlib, json, os, re, sys
+from files_drawn import said
 from past_budget import past_budget
 out, device, record, players = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
 hashes = os.path.join(out, "corpus.sha256")
@@ -591,6 +613,12 @@ for name, secs in phases.items():
         else:
             row += " OVER"
             over.append(name)
+    files = [a for a in summary[name].get("avatars", []) if a["file"]]
+    if files:
+        standing = [a for a in files if a["way"].startswith("as a built-in")]
+        row += f"  {len(files) - len(standing)} of {len(files)} from their files"
+        for a in standing:
+            row += "".join(f"\n    {a['file']} {said(way)}" for way in a.get("held_out", []))
     if name in foreign:
         row += f"  pid {', '.join(sorted(foreign[name]))} rendered, {len(left_out)} s left out"
     if name in off_view:

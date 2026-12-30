@@ -1649,9 +1649,9 @@ func _drawn(view: SubViewport) -> bool:
 	return true
 
 
-func _refuse(key: String) -> void:
+func _refuse(key: String, tried: bool) -> void:
 	for i in _stood.size():
-		if _stood[i].way != null and _stood[i].way.key == key:
+		if main.quality.refuses(_stood[i], key, tried):
 			_restand(i, null)
 
 
@@ -1694,7 +1694,7 @@ func _process(_delta: float) -> void:
 		_posed_frames = 0
 		for i in _stood.size():
 			var was := _stood[i]
-			_stood[i] = _stand(i, was.transform, main.quality.way(_figure_path, _figures_read[i]))
+			_stood[i] = _stand(i, was.transform, main.quality.way(_figure_path, _figures_read[i], was))
 			was.queue_free()
 	if _still:
 		return

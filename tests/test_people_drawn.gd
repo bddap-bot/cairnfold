@@ -34,6 +34,32 @@ func _run() -> void:
 	session._dress(7, file, "file", Avatar.ways(file, "file")[1])
 	session.reoffer()
 	check((session.avatars[7] as Avatar).way.key == "file", "a figure drawn plain is drawn whole where the headroom lets that in")
+	var q := main.quality
+	session.refuse("file", true)
+	check(not (session.avatars[7] as Avatar).stand_in, "a figure not the one measured stays drawn")
+	q.people._files["file#plain"] = priced(Vector2(2.0, 3.0), false)
+	q.people._files["file#plain#own"] = priced(Vector2(4.0, 5.0), false)
+	(q.people._files["file#plain"] as Quality.People.File).hold(Vector2(1.0, 1.0))
+	(q.people._files["file#plain#own"] as Quality.People.File).hold(Vector2(1.0, 1.0))
+	var said: Array = main.metrics.context.call().avatars.filter(func(d: Dictionary) -> bool: return d.file == "file")
+	check(said.size() == 1 and said[0].held_out.size() == 1 and said[0].held_out[0][1] == 2.0, "the metrics name what holds another player's file out, not its wearer's own body: %s" % [said])
+	q.people._files.clear()
+	var stands := (session.avatars[7] as Avatar)
+	q.budget_ms = 1000.0 / 72.0
+	q.people.trial = null
+	for i in Quality.People.FRAMES * 2:
+		q.people.measure(Vector2(2.0, 2.0))
+	stands.global_position = Vector3(500, 0, 0)
+	session._way(7, "file")
+	check(q.people.trial != null and q.people.trial.width < 0.1, "a player far off is offered their file at the width they stand at: %s" % (q.people.trial.width if q.people.trial != null else -1.0))
+	q.people.trial = null
+	q.people._files.clear()
+	session._files = not q.files()
+	session._process(0.0)
+	check(q.people.trial != null and q.people.trial.width < 0.1, "and as files are drawn again: %s" % (q.people.trial.width if q.people.trial != null else -1.0))
+	q.people.trial = null
+	q.people._files.clear()
+	q.budget_ms = 0.0
 	await _its_wearers_own_body_is_drawn_as_dear_as_it_is_priced(file)
 	finish()
 
@@ -77,17 +103,33 @@ func _its_wearers_own_body_waits_for_its_figures(file: Avatar.Worn) -> void:
 	q.budget_ms = 1000.0 / 72.0
 	for i in Quality.People.FRAMES * 2:
 		q.people.measure(Vector2(2.0, 2.0))
-	q.people._floors = {"mine#own": Vector2(20.0, 0.0)}
-	q.people._costs = {"mine#plain#own": Vector2(0.5, 0.5)}
+	q.people._files = {"mine#own": priced(Vector2(20.0, 0.0), false), "mine#plain#own": priced(Vector2(0.5, 0.5))}
 	unbuilt.call()
 	main.session.refuse("mine#own")
 	check(main.rig.body.stand_in, "a refused body is gone at once, a built-in standing until the next way's figures are built")
 	check(q.people._let_in.is_empty(), "taking no headroom from others meanwhile")
 	await until(func() -> bool: return body.call() == "mine#plain#own", "the next way is drawn once they are")
-	q.people._floors = {}
-	q.people._costs["mine#own"] = Vector2(1.0, 1.0)
+	q.people._files["mine#own"] = priced(Vector2(1.0, 1.0))
 	unbuilt.call()
 	main.session.reoffer()
 	check(body.call() == "mine#plain#own", "a body that fits stays while a dearer way's figures are built")
 	await until(func() -> bool: return body.call() == "mine#own", "and is drawn that way once they are")
+	var waits := priced(Vector2(0.5, 0.5), false)
+	waits.reads_off(Vector2(0.5, 0.5), 0.5, 1.0, 0, true)
+	q.people._files["theirs"] = waits
+	file.fallback = null
+	q.people.trial = null
+	for i in Quality.People.FRAMES * 2:
+		waits.offered = q.people._round
+		q.people.measure(Vector2(2.0, 10.0))
+	check(main.rig.body.stand_in, "and gives way to a player whose file waits for the main thread's time it takes: %s" % q.people.why)
+	check(q.people._files["mine#own"].sits > 0, "not to again at once")
 	q.budget_ms = 0.0
+
+
+func priced(ms: Vector2, fitted := true) -> Quality.People.File:
+	var f := Quality.People.File.new()
+	f.reads(ms, 1.0, 0, Quality.People.Read.OFF_VIEW)
+	f.fitted = fitted
+	f.held = not fitted
+	return f
