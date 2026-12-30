@@ -357,10 +357,16 @@ The core steps every PhysBone by VRChat's semantics on a fixed timestep: immobil
 stretch and squish, colliders of every shape, and grabbing with its filters. Every game steps every avatar's
 PhysBones itself, the wearer's and each other player's, from the poses it has, so no PhysBone state travels.
 
-Every tracked hand pushes chains. Each frame every avatar is given the hands and fingers of every other avatar in
-view (`Avatar.hands_of`, `Session._grip_input`), the descriptor's hand and finger colliders as that avatar is posed,
-and the core pushes each chain whose collision filter admits their owner, as it does with the wearer's own, so a poke
-moves hair, ears or a tail.
+Every tracked hand pushes chains. Each frame every avatar is given the hands and fingers of every other shown avatar
+(`Avatar.exchange`, `Session._grip_input`), the descriptor's hand and finger colliders as that avatar is posed, and the
+core pushes each chain whose collision filter admits their owner, as it does with the wearer's own, so a poke moves
+hair, ears or a tail.
+
+The same exchange carries sockets. A plug is a mesh its avatar's file marks to bend, and a socket a point, on the same
+avatar or another, that it may bend into. The core bends a plug through sockets within reach of its base that it can
+turn into, as the tags of both allow. A hidden avatar shares neither hands nor sockets. No plug or socket state travels:
+each game works the bend out from the poses it has. Nor do the choices a player makes in the expression menu, so a
+socket or plug switched there changes only in that player's own game.
 
 The wearer grants grabs. An empty hand takes the nearest movable bone within 12 cm on a free chain whose grab
 filter allows that player (`allowSelf` for the wearer, `allowOthers` for anyone else). The root stays anchored.

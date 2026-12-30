@@ -52,6 +52,7 @@ func _run() -> void:
 	_blended_mtoon_mixes_in_linear_light()
 	_read_skins_bind_only_weighed_bones()
 	_hidden_avatars_pause()
+	_a_plug_bends_into_another_avatars_socket()
 	_a_folded_hand_reaches_the_skeleton()
 	check(Avatar.read("not a vrm".to_utf8_buffer()) == null, "a file that is not glTF reads as nothing")
 	_read_limits_follow_memory()
@@ -1138,6 +1139,52 @@ func _hidden_avatars_pause() -> void:
 	root.add_child(shown)
 	check(shown.can_process(), "an avatar added where it is seen processes")
 	shown.free()
+
+
+func _a_plug_bends_into_another_avatars_socket() -> void:
+	var plug := Avatar.open(Avatar.read(_sps(true)), Color.WHITE)
+	var host := Avatar.open(Avatar.read(_sps(false)), Color.WHITE)
+	var avatars := {1: plug, 2: host}
+	for a: Avatar in avatars.values():
+		root.add_child(a)
+		a.stand()
+	plug.position = Vector3(0, 0, -0.1)
+	var bend := func(a: Avatar) -> float:
+		for _i in 2:
+			Avatar.exchange(avatars)
+			for b: Avatar in avatars.values():
+				if b.is_visible_in_tree():
+					b.evaluate(1.0 / 60.0)
+		var table: Variant = (a.find_child("Plug", true, false) as MeshInstance3D).get_surface_override_material(0).get_shader_parameter("sps_frame")
+		check(table is Vector4, "%s's plug draws with the bending shader" % a.name)
+		return table.x if table is Vector4 else NAN
+	check(bend.call(plug) > 0.0, "a plug with no socket of its own bends into another avatar's socket in reach")
+	check(bend.call(host) > 0.0, "and the other avatar's own plug bends into its own socket")
+	host.hide()
+	check(bend.call(plug) == 0.0 and plug.others.is_empty(), "a hidden avatar's socket bends no one's plug")
+	host.show()
+	Avatar.exchange(avatars)
+	check(plug.others.is_empty(), "nor does one shown again before it is evaluated where it stands")
+	var holder := Node3D.new()
+	root.add_child(holder)
+	host.reparent(holder)
+	holder.hide()
+	check(bend.call(plug) == 0.0 and plug.others.is_empty(), "nor does one under a hidden node")
+	holder.show()
+	host.position = Vector3(0, 0, 5)
+	check(bend.call(plug) == 0.0 and not plug.others.is_empty(), "nor does one out of reach")
+	plug.free()
+	holder.free()
+
+
+## The synthetic plug and socket fixture, its socket's renderer off when `without_socket`.
+func _sps(without_socket: bool) -> PackedByteArray:
+	var bytes := FileAccess.get_file_as_bytes(avatar_file("sps.glb"))
+	var json := Glb.json(bytes)
+	for r: Dictionary in json.extensions.AW_avatar.renderers:
+		if (json.nodes[int(r.node)].name as String).begins_with("Socket"):
+			r.enabled = r.enabled and not without_socket
+	return Glb.pack(json, Glb.bin(bytes))
 
 
 func _a_folded_hand_reaches_the_skeleton() -> void:

@@ -29,6 +29,7 @@ var _figure_path := ""
 var _files := true
 var _still := false
 var _posing := false
+var _together := false
 var _posed_usec := 0
 var _posed_frames := 0
 var _flora_units := {}
@@ -1531,6 +1532,7 @@ func _figures(s: Dictionary) -> void:
 	_stood.clear()
 	_posing = s.get("posture", false)
 	_still = s.get("still", false)
+	_together = s.get("together", false)
 	_posed_usec = 0
 	_posed_frames = 0
 	var bespoke: bool = s.get("bespoke", false)
@@ -1550,7 +1552,7 @@ func _figures(s: Dictionary) -> void:
 		var foot := main.world.terrain.ground(at[0], at[1])
 		# Read after the file is: the step may start drawing files while it reads, and figures stood then are priced once.
 		_files = main.quality.files()
-		_stood.append(_stand(i, Transform3D(Basis.looking_at(Vector3(-foot.x, 0, -foot.z)), foot), main.quality.way(_figure_path, scene)))
+		_stood.append(_stand(i, Transform3D(Basis.looking_at(Vector3(-foot.x, 0, -foot.z)), foot), _way(i)))
 
 
 ## Each other player in turn wears the next of `files`, read as one they sent is, once the one before is.
@@ -1670,6 +1672,14 @@ func _restand(i: int, way: Avatar.Way) -> void:
 	print("driver: figure %d stood again %s" % [i, Avatar.said(way)])
 
 
+## Figures standing `together` are drawn whole whatever the headroom, and share hands and sockets as players do, so a
+## bench can measure what a headset with little to spare would draw as built-ins.
+func _way(i: int) -> Avatar.Way:
+	if _together and _figure_path != "":
+		return Avatar.ways(_figures_read[i], _figure_path)[0]
+	return main.quality.way(_figure_path, _figures_read[i])
+
+
 func _stand(i: int, at: Transform3D, way: Avatar.Way) -> Avatar:
 	var a := Avatar.drawn(_figures_read[i], Color.WHITE, _figure_path, way)
 	a.transform = at
@@ -1687,7 +1697,7 @@ func _stand(i: int, at: Transform3D, way: Avatar.Way) -> Avatar:
 func _process(_delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	var start := Time.get_ticks_usec()
-	if not _stood.is_empty() and main.quality.files() != _files:
+	if not _stood.is_empty() and not _together and main.quality.files() != _files:
 		_files = main.quality.files()
 		print("driver: figures stood again, %s, %.1f us per avatar pose before over %d frames" % ["each in its file where the headroom takes it" if _files else "as built-in bodies", float(_posed_usec) / maxi(_posed_frames * _stood.size(), 1), _posed_frames])
 		_posed_usec = 0
@@ -1709,6 +1719,11 @@ func _process(_delta: float) -> void:
 	if not _stood.is_empty():
 		_posed_usec += Time.get_ticks_usec() - start
 		_posed_frames += 1
+	if _together:
+		var by_player := {}
+		for i in _stood.size():
+			by_player[i + 1] = _stood[i]
+		Avatar.exchange(by_player)
 
 
 func _face(s: Dictionary) -> void:

@@ -265,9 +265,9 @@ var stand_in := false
 var restart := false
 var evaluator: AvatarEvaluator
 var menu: AvatarMenu
-## The host's name for this avatar's player, naming its hands to the avatars around it.
+## The host's name for this avatar's player, naming its hands and sockets to the avatars around it.
 var player := 0
-## The other avatars' AvatarHands, for the next frame.
+## The other avatars' AvatarHands and AvatarSockets, for the next frame.
 var others: Array = []
 var capsules: Array[PackedVector4Array] = [PackedVector4Array(), PackedVector4Array()]
 ## Per held PhysBone, [peer, side, model node] and for tracked hands the capsule start index and fraction along it.
@@ -1426,9 +1426,21 @@ static func _parts(t: Transform3D) -> Array:
 	return [t.origin, Quaternion.IDENTITY, scale]
 
 
-## This avatar's hand colliders and body contact senders after its last frame, for the avatars around it.
-func hands_of() -> AvatarHands:
-	return evaluator.hands(player)
+## Sets each avatar's `player` to its key and gives it the hand colliders, body contact senders and sockets every other
+## shown one had after its last frame; one not evaluated since it was built or shown again is not yet where it stands.
+static func exchange(avatars: Dictionary) -> void:
+	var shown := {}
+	for id: int in avatars:
+		var a: Avatar = avatars[id]
+		a.player = id
+		if a._evaluated and a.is_visible_in_tree():
+			shown[id] = [a.evaluator.hands(id), a.evaluator.sockets(id)]
+	for id: int in avatars:
+		var offered: Array = []
+		for other: int in shown:
+			if other != id:
+				offered.append_array(shown[other])
+		(avatars[id] as Avatar).others = offered
 
 
 func physbone_count() -> int:

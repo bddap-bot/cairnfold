@@ -966,7 +966,7 @@ func _held(items: Array) -> void:
 
 
 ## Grips first, chosen by the owner of the PhysBone gripped (`_hold_physbone`); then every avatar's PhysBones follow the
-## hands holding them and feel the hands of every other avatar.
+## hands holding them and feel the hands of every other avatar, and its plugs bend into their sockets.
 func _grip_input() -> void:
 	var mine := multiplayer.get_unique_id()
 	var active := not get_tree().paused
@@ -1004,15 +1004,9 @@ func _grip_input() -> void:
 		var holder: Array = rig.body.holders[physbone]
 		if _grip_hand(holder[0], holder[1], holder) == null:
 			rig.body.holders.erase(physbone)
-	var hands := {}
+	Avatar.exchange(choices)
 	for id: int in choices:
 		var a: Avatar = choices[id]
-		a.player = id
-		if a.visible:
-			hands[id] = a.hands_of()
-	for id: int in choices:
-		var a: Avatar = choices[id]
-		a.others = hands.keys().filter(func(other: int) -> bool: return other != id).map(func(other: int) -> AvatarHands: return hands[other])
 		var at := {}
 		for physbone: int in a.holders:
 			var holder: Array = a.holders[physbone]
