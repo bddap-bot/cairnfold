@@ -43,6 +43,8 @@ const SKY_SPOTS := [Vector3(0.18, -0.25, -0.3), Vector3(0.18, 0.1, -0.2), Vector
 ## Radians off the sun's arc, nearest first.
 const SKY_OFF_ARC := [0.25, -0.25, 0.6, -0.6, 1.0, -1.0]
 const SKY_AIMS := 12
+## Longer than `_pet` takes to lay its hand on the sheep it chose, which may lie down or walk off as its timer ends.
+const PET_REACH_S := 4.0
 
 
 func _init(owner: Main, script: Array) -> void:
@@ -2975,7 +2977,7 @@ func _pet(s: Dictionary) -> void:
 	var sheep: Node3D = null
 	var elapsed := 0.0
 	while elapsed < 120.0:
-		var settled := herds.all().filter(func(a: Node3D) -> bool: return a.state in [Grazers.State.GRAZE, Grazers.State.STAND] and a.upright() > 0.99)
+		var settled := herds.all().filter(func(a: Node3D) -> bool: return a.state in [Grazers.State.GRAZE, Grazers.State.STAND] and a.timer > PET_REACH_S and a.upright() > 0.99)
 		if not settled.is_empty():
 			settled.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.position.distance_to(_eye) < b.position.distance_to(_eye))
 			sheep = settled[0]
