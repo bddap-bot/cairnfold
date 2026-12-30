@@ -1,5 +1,7 @@
 extends "res://../tests/support/suite.gd"
 
+const AvatarScene = preload("res://addons/avatar_workshop/avatar_scene.gd")
+
 ## Provenance: tests/avatars/README.md.
 const SAMPLES := ["crimsom-1.0.vrm", "crimsom-0.x.vrm", "godette-0.x.vrm", "twist-1.0.vrm"]
 ## Metres from the source's own skin a vertex may land, bent at elbows and knees.
@@ -884,14 +886,15 @@ func _headless_leaves_the_eyes_clear(worn: Avatar.Worn, what: String) -> void:
 	var own := Avatar.Way.new("own", worn, false, true)
 	var first := (worn.packed.scene as PackedScene).instantiate()
 	var skinned := first.find_children("*", "MeshInstance3D", true, false).filter(func(mi: MeshInstance3D) -> bool: return mi.skin != null)
-	var spaces: Dictionary = worn.packed.spaces
-	worn.packed.spaces = {}
 	for mi: MeshInstance3D in skinned:
-		worn.packed.spaces[first.get_path_to(mi)] = Transform3D(Basis.IDENTITY, Vector3(1, 2, 3))
+		mi.set_meta(AvatarScene.ROOT_BONE, 1)
+	var scene: PackedScene = worn.packed.scene
+	worn.packed.scene = PackedScene.new()
+	worn.packed.scene.pack(first)
 	first.free()
 	while not worn.ready(own):
 		OS.delay_msec(1)
-	worn.packed.spaces = spaces
+	worn.packed.scene = scene
 	var a := Avatar.open(worn, Color.WHITE, "", own)
 	root.add_child(a)
 	var whole := a._model.find_children("*", "MeshInstance3D", true, false)
@@ -913,7 +916,7 @@ func _headless_leaves_the_eyes_clear(worn: Avatar.Worn, what: String) -> void:
 	var off := 0.0
 	var reach := [INF, INF]
 	var meshes := whole.filter(func(mi: MeshInstance3D) -> bool: return mi.visible and mi.skin != null and mi not in swaying)
-	check(seen.size() == meshes.size() and seen.all(func(mi: MeshInstance3D) -> bool: return mi.get("instance_shader_parameters/root_space_y") == Vector4(0, 1, 0, 2)), "%s: the eyes' copies are placed by the model's root as its meshes are" % what)
+	check(seen.size() == meshes.size() and seen.all(func(mi: MeshInstance3D) -> bool: return mi.get_meta(AvatarScene.ROOT_BONE, -1) == 1), "%s: the eyes' copies are placed by the model's root bone as its meshes are" % what)
 	for k in seen.size():
 		var mi: MeshInstance3D = meshes[k]
 		var p := _skinned(a, seen[k])[1]

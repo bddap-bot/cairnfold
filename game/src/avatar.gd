@@ -942,10 +942,8 @@ func _copy(mi: MeshInstance3D, skin: Skin) -> MeshInstance3D:
 		copy.set_surface_override_material(i, mi.get_surface_override_material(i))
 	for i in mi.get_blend_shape_count():
 		copy.set_blend_shape_value(i, mi.get_blend_shape_value(i))
-	var space: Variant = _packed.spaces.get(_model.get_path_to(mi))
-	if space is Transform3D:
-		for row in 3:
-			copy.set_instance_shader_parameter(["root_space_x", "root_space_y", "root_space_z"][row], Vector4(space.basis.x[row], space.basis.y[row], space.basis.z[row], space.origin[row]))
+	if mi.has_meta(AvatarScene.ROOT_BONE):
+		copy.set_meta(AvatarScene.ROOT_BONE, mi.get_meta(AvatarScene.ROOT_BONE))
 	return copy
 
 
