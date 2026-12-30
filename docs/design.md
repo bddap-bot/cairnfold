@@ -2618,6 +2618,24 @@ clump charged before measured. Packed beside the eye on this build
 `scripts/paired.py --price` refuses a phase whose median frame took over 1.5 refresh periods, as the fit leaves such
 views out, and a pair not pinned at one step. Trees and bushes keep their charges.
 
+### The soft valley
+
+b08c8e95 rebuilt the fells, ground, grass, flowers, crowns, clouds and laid shadows ([direction.md](direction.md)), so it
+moved what every benched scene costs: a reading from before it and one from after it are not to be compared as one
+build's. The start of that work (6250790), main just under it (ecb915b) and it, on one Quest 2 at the fit step in the
+order start, under, it, it, under, start, GPU ms a frame, each run's mean over the views of
+[one scene](../perf/quest-2/soft-valley/play.scene) ([records](../perf/quest-2/soft-valley/)):
+
+| Views | 6250790 | ecb915b | b08c8e95 |
+| --- | --- | --- | --- |
+| All 33 | 5.75, 5.62 | 5.43, 5.67 | 5.41, 5.44 |
+| 11 from the air | 6.21, 6.20 | 5.80, 6.03 | 6.00, 6.00 |
+| 11 standing on open ground | 5.24, 4.84 | 4.81, 5.17 | 4.62, 4.66 |
+| 11 among the builds | 5.81, 5.83 | 5.69, 5.82 | 5.61, 5.65 |
+
+The room (`Budget.CAPACITY_MS`) and the prices stand, unfitted since: the scene's gardens fill the same share of it on
+all three builds, to 0.02 at full room, and their dearest view reads 7.04 and 7.46, 6.89 and 6.80, 7.13 and 7.28 ms.
+
 ### Grass at the fit step
 
 At the build budget's full room the meadow's grass was the dearest thing in view after masonry: hiding every blade
