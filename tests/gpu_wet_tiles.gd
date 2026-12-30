@@ -42,9 +42,18 @@ func _run() -> void:
 	await play([{"op": "view", "eye": [-28.7, ground + 11.0, 29.2], "at": [-28.7, ground, 29]}])
 	Engine.time_scale = 0.0
 	var meadow := _meadow()
-	var marked := await drawn()
-	_draw_all(meadow, 1)
-	var full := await drawn()
+	var tiles := meadow._chunks.map(func(c: Meadow.Chunk) -> PackedByteArray: return c.marked)
+	var marked: Image
+	var apart := 0
+	# A stand-in pipeline draws the first frames of a view while the shader's own compiles, and rounds otherwise.
+	for i in 5:
+		for n in tiles.size():
+			meadow._chunks[n].show(tiles[n])
+		marked = await drawn()
+		_draw_all(meadow, 1)
+		apart = pixels_apart(marked, await drawn(), 1.5 / 255.0)
+		if apart == 0:
+			break
 	_draw_all(meadow, 0)
 	var plain := await drawn()
 	Engine.time_scale = 1.0
@@ -52,5 +61,5 @@ func _run() -> void:
 	var near := _nearest_wet_row(terrain)
 	check(near % Terrain.TILE == 0, "the pond's near shore runs along a tile's edge: row %d" % near)
 	check(pixels_apart(marked, plain) > 300, "the pond's bank and the stone draw only in the full shader: %d pixels" % pixels_apart(marked, plain))
-	check(pixels_apart(marked, full, 1.5 / 255.0) == 0, "every tile drawn in the full shader changes no pixel of the tiles the meadow marks: %d apart" % pixels_apart(marked, full, 1.5 / 255.0))
+	check(apart == 0, "every tile drawn in the full shader changes no pixel of the tiles the meadow marks: %d apart" % apart)
 	finish()

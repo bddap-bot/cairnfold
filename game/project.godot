@@ -41,8 +41,8 @@ sculpture_layer={
 "value": 0
 }
 view_grade={
-"type": "vec2",
-"value": Vector2(1, 1)
+"type": "vec3",
+"value": Vector3(1, 1, 1)
 }
 lamp_volume={
 "type": "sampler3D",
@@ -96,11 +96,15 @@ ground_humps={
 "type": "mat4",
 "value": Projection(0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0)
 }
-ground_mask={
+shade_tint={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+ground_shade={
 "type": "sampler2D",
 "value": ""
 }
-flora_grass={
+ground_mask={
 "type": "sampler2D",
 "value": ""
 }
@@ -179,6 +183,14 @@ season_winter={
 detail={
 "type": "sampler2D",
 "value": ""
+}
+turf={
+"type": "sampler2D",
+"value": "res://textures/turf.png"
+}
+leaves={
+"type": "sampler2D",
+"value": "res://textures/leaves.png"
 }
 
 [xr]

@@ -19,6 +19,8 @@ const SHADOW_SPLITS: Array[float] = [4.0, 12.0, 40.0]
 ## of nine instead (scripts/engine.patch), and a wider blur only adds depth bias.
 const SHADOW_BLUR := 1.0
 const SHADOW_BLUR_SOFT := 1.5
+## The share of the sun's light a laid shadow keeps back.
+const SHADE_DEPTH := 0.85
 const SPLIT_BY_DISTANCE := "rendering/lights_and_shadows/directional_shadow/split_by_distance"
 const STANDING := 2.0
 const FOG_BEGIN := 18.0
@@ -36,6 +38,9 @@ const ADAPT_SECONDS := 0.7
 ## dawn; the night's keys (Daylight.KEYS) stay as they are.
 const NIGHT_FLOOR := 0.12
 const NIGHT_MOST := 4.0
+## AgX's contrast by day, and once the light is low, when a steeper curve sinks the ground to black under the sky.
+const DAY_CONTRAST := 1.4
+const DARK_CONTRAST := 1.1
 
 static var _absorb: GradientTexture1D
 
@@ -71,13 +76,22 @@ static func build(parent: Node, ground: Terrain) -> Look:
 	parent.add_child(look)
 	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = preload("res://src/sky.gdshader")
-	var clouds := FastNoiseLite.new()
-	clouds.seed = 21
-	clouds.noise_type = FastNoiseLite.TYPE_PERLIN
-	clouds.frequency = 0.012
-	clouds.fractal_octaves = 5
-	clouds.fractal_gain = 0.55
-	sky_mat.set_shader_parameter("clouds", Meshes.noise_texture(clouds, 512))
+	var billows := FastNoiseLite.new()
+	billows.seed = 21
+	billows.frequency = 0.014
+	billows.fractal_octaves = 4
+	billows.fractal_gain = 0.42
+	sky_mat.set_shader_parameter("billows", Meshes.noise_texture(billows, 256))
+	var puffs := FastNoiseLite.new()
+	puffs.seed = 4
+	puffs.noise_type = FastNoiseLite.TYPE_CELLULAR
+	puffs.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+	puffs.frequency = 0.04
+	puffs.fractal_octaves = 3
+	puffs.fractal_gain = 0.45
+	var puffed := Meshes.noise_texture(puffs, 256)
+	puffed.invert = true
+	sky_mat.set_shader_parameter("puffs", puffed)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_128
@@ -93,7 +107,6 @@ static func build(parent: Node, ground: Terrain) -> Look:
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_energy = 1.0
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.04
 	var we := WorldEnvironment.new()
 	we.environment = env
 	parent.add_child(we)
@@ -176,6 +189,7 @@ func set_time(t: float) -> void:
 	env.ambient_light_energy = l.ambient
 	RenderingServer.global_shader_parameter_set(&"window_night", Daylight.lit(t) * Lamps.NIGHT_GLOW)
 	env.adjustment_saturation = l.saturation
+	env.tonemap_agx_contrast = lerpf(DARK_CONTRAST, DAY_CONTRAST, smoothstep(-8.0, 14.0, Daylight.elevation(t)))
 	_exposure = l.exposure * night_adapted(l)
 	_grade()
 	_tint_fog(l)
@@ -186,8 +200,20 @@ func set_time(t: float) -> void:
 	RenderingServer.global_shader_parameter_set(&"sky_haze", linear(l.fog))
 	RenderingServer.global_shader_parameter_set(&"sky_ambient", l.ambient)
 	light_avatars()
+	shade_ground()
 	bounce.set_sun(toward, l.sun * l.energy)
 	interior.to_light = toward
+
+
+## Where the sun casts no shadow the ground takes the one laid by Bounce: what is left of its light out of the sun.
+func shade_ground() -> void:
+	var tint := Vector3.ONE
+	if not sun.shadow_enabled:
+		var l := Daylight.light(time)
+		var from_sky: Vector3 = (linear(l.horizon) + linear(l.zenith)) * 0.5 * l.ambient
+		var from_sun: Vector3 = linear(l.sun) * l.energy * maxf(Daylight.toward_light(time).y, 0.0)
+		tint = Vector3.ONE - from_sun / (from_sky + from_sun) * SHADE_DEPTH
+	RenderingServer.global_shader_parameter_set(&"shade_tint", tint)
 
 
 ## Gives avatars' toon materials the sky's mean, the one ambient light they draw by, and the sun that tints their matcaps
@@ -274,10 +300,10 @@ func adapt(sky: float, delta: float) -> void:
 		_grade()
 
 
-## Sets the view's exposure, and hands it and the saturation to what undoes them (icon.gdshader).
+## Sets the view's exposure, and hands it, the saturation and the contrast to what undoes them (icon.gdshader).
 func _grade() -> void:
 	env.tonemap_exposure = _exposure * _adapt
-	RenderingServer.global_shader_parameter_set("view_grade", Vector2(env.tonemap_exposure, env.adjustment_saturation))
+	RenderingServer.global_shader_parameter_set("view_grade", Vector3(env.tonemap_exposure, env.adjustment_saturation, DAY_CONTRAST / env.tonemap_agx_contrast))
 
 
 func _exit_tree() -> void:
@@ -313,6 +339,7 @@ func _paint_sky() -> void:
 	var l := Daylight.light(time)
 	sky_mat.set_shader_parameter("sun_dir", Daylight.toward_sun(time))
 	sky_mat.set_shader_parameter("moon_dir", Daylight.toward_moon(time))
+	sky_mat.set_shader_parameter("light_dir", Daylight.toward_light(time))
 	sky_mat.set_shader_parameter("zenith", l.zenith)
 	sky_mat.set_shader_parameter("horizon", l.horizon)
 	sky_mat.set_shader_parameter("sun_glow", l.glow)

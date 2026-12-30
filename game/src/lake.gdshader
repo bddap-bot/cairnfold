@@ -5,11 +5,12 @@ render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://src/horizon.gdshaderinc"
 
 uniform vec3 deep : source_color = vec3(0.08, 0.27, 0.34);
-// Mountains.ridge_image: r the near range's ridge over the water, g the far's, round the circle.
+// Mountains.ridge_image: each range's ridge over the water, nearest in r, round the circle.
 uniform sampler2D ridges : filter_linear, repeat_enable;
 uniform float level;
-uniform vec2 radii;
+uniform vec3 radii;
 uniform float top;
+uniform vec3 haze;
 
 varying vec3 wp;
 
@@ -18,11 +19,11 @@ void vertex() {
 }
 
 // x: how far along the level ray the circle lies; y: the ridge's height there.
-vec2 ridge_ahead(vec2 p, vec2 d, float radius, vec2 range) {
+vec2 ridge_ahead(vec2 p, vec2 d, float radius, vec3 range) {
 	float b = dot(p, d);
 	float t = -b + sqrt(max(b * b - dot(p, p) + radius * radius, 0.0));
 	vec2 q = p + d * t;
-	float h = dot(texture(ridges, vec2(atan(q.y, q.x) / TAU + 0.5 / float(textureSize(ridges, 0).x), 0.5)).rg, range) * top;
+	float h = dot(texture(ridges, vec2(atan(q.y, q.x) / TAU + 0.5 / float(textureSize(ridges, 0).x), 0.5)).rgb, range) * top;
 	return vec2(t, h);
 }
 
@@ -39,16 +40,20 @@ void fragment() {
 
 	vec2 d = normalize(r.xz + vec2(1e-5));
 	float climb = r.y / max(length(r.xz), 1e-4);
-	vec2 near = ridge_ahead(s, d, radii.x, vec2(1.0, 0.0));
-	vec2 far = ridge_ahead(s, d, radii.y, vec2(0.0, 1.0));
-	vec3 light = sun_light * 0.45 + mix(sky_horizon, sky_zenith, 0.5) * sky_ambient * 0.5;
+	vec3 light = sun_light * 0.45 + mix(sky_horizon, sky_zenith, 0.5) * sky_ambient * 0.6;
+	vec3 fells = fell_ground(0.3, 0.7) * light;
+	vec3 air = far_air(vec3(d.x, 0.0, d.y));
+	// The slopes ahead face back over the water.
+	vec3 late = late_light(max(dot(vec3(-d.x, 0.0, -d.y), sun_toward) * 0.8 + 0.2, 0.0));
 	vec3 seen = mix(sky_horizon, sky_zenith, pow(clamp(r.y, 0.0, 1.0), 0.55));
-	seen = climb * far.x < far.y ? mix(mix(slope, stone, climb * far.x / far.y) * light, sky_haze, 0.55) : seen;
-	seen = climb * near.x < near.y ? mix(mix(slope, stone, climb * near.x / near.y) * light, sky_haze, 0.35) : seen;
+	for (int k = 2; k >= 0; k--) {
+		vec2 ahead = ridge_ahead(s, d, radii[k], vec3(float(k == 0), float(k == 1), float(k == 2)));
+		seen = climb * ahead.x < ahead.y ? mix(fells, air, haze[k]) + late : seen;
+	}
 
 	vec3 body = (SCULPTED ? SCULPTURE : deep) * (sun_light * max(sun_toward.y, 0.0) * 0.5 + mix(sky_horizon, sky_zenith, 0.6) * sky_ambient * 0.6);
 	float gloss = SCULPTED ? 0.0 : 1.0;
 	vec3 col = mix(body, seen * 0.85, fresnel * gloss);
 	col += sun_light * pow(max(dot(r, sun_toward), 0.0), 400.0) * 3.0 * gloss;
-	ALBEDO = mix(col, sky_haze, mix(0.2 * smoothstep(0.0, radii.x - 300.0, dist), 1.0, fog_veil));
+	ALBEDO = mix(col, mix(far_air(-v), sky_haze, fog_veil), mix(0.3 * smoothstep(0.0, radii.x - 300.0, dist), 1.0, fog_veil));
 }

@@ -94,6 +94,7 @@ func _ready() -> void:
 	stair_tool = StairTool.new(rig, tool, world)
 	add_child(stair_tool)
 	tool.masonry.placed.connect(look.bounce.place)
+	flora.crowned.connect(look.bounce.lay_crowns)
 	boulders = Boulders.new()
 	boulders.terrain = world.terrain
 	builds.add_child(boulders)

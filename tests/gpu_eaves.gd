@@ -12,11 +12,12 @@ static func _mean(image: Image, box: Rect2) -> float:
 	return sum / ((to.x - from.x) * (to.y - from.y))
 
 
-static func _lit(image: Image) -> int:
+## Pixels brighter in `image` than in `without` by more than the eye would find.
+static func _lit(image: Image, without: Image) -> int:
 	var n := 0
 	for y in image.get_height():
 		for x in image.get_width():
-			var c := image.get_pixel(x, y)
+			var c := image.get_pixel(x, y) - without.get_pixel(x, y)
 			if maxf(maxf(c.r, c.g), c.b) > 8.0 / 255.0:
 				n += 1
 	return n
@@ -51,23 +52,29 @@ func _run() -> void:
 
 
 func _sealed_storeys_keep_the_sun_out() -> void:
-	await play([{"op": "layer", "name": "sun"}])
 	await light_settled(0.4)
 	var storey_floor: float = main.tool.walls[2].layout.samples[0].y
 	var lit := []
 	for at: Vector3 in [Vector3(25, 0, -2.5), Vector3(28.5, 0, 0), Vector3(21.5, 0, -2.5)]:
-		await play([{"op": "view", "eye": [25, storey_floor + 2.55, 0], "at": [at.x, storey_floor + 1.55, at.z]}])
-		lit.append(_lit(await drawn()))
+		await play([{"op": "layer", "name": "sun", "mode": "off"}, {"op": "view", "eye": [25, storey_floor + 2.55, 0], "at": [at.x, storey_floor + 1.55, at.z]}])
+		var without := await drawn()
+		await play([{"op": "layer", "name": "sun"}])
+		lit.append(_lit(await drawn(), without))
 	check(lit.max() == 0, "no sun reaches an upper storey's walls where they stand on the storey below: %s pixels lit" % [lit])
 
 
 func _a_lit_window_lights_the_ground_more_than_its_wall() -> void:
-	await play([{"op": "fit", "what": "opening", "index": 0, "s": 3.5, "y": 1.7}, {"op": "fit", "what": "lantern", "index": 0, "s": 1.5, "y": 1.6, "side": 1.0}])
+	await play([{"op": "fit", "what": "opening", "index": 0, "s": 3.5, "y": 1.7}])
 	await laid()
 	await light_settled(0.0)
 	await play([{"op": "view", "eye": [0, 1.6, -8], "at": [0, 1.4, -2.5], "ground": true}])
+	var dark := await drawn()
+	await play([{"op": "fit", "what": "lantern", "index": 0, "s": 1.5, "y": 1.6, "side": 1.0}])
+	await laid()
+	await light_settled(0.0)
 	var night := await drawn()
-	var left := _mean(night, Rect2(0.3125, 0.4375, 0.125, 0.15625))
-	var right := _mean(night, Rect2(0.5625, 0.4375, 0.125, 0.15625))
-	var ground := _mean(night, Rect2(0.25, 0.6875, 0.5, 0.21875))
-	check(ground > 2.0 * maxf(left, right), "a lit window lights the ground before it more than the wall beside it: %.4f under %.4f and %.4f" % [ground, left, right])
+	var gained := func(box: Rect2) -> float: return _mean(night, box) - _mean(dark, box)
+	var left: float = gained.call(Rect2(0.3125, 0.4375, 0.125, 0.15625))
+	var right: float = gained.call(Rect2(0.5625, 0.4375, 0.125, 0.15625))
+	var ground: float = gained.call(Rect2(0.25, 0.6875, 0.5, 0.21875))
+	check(ground > 2.0 * maxf(left, right), "a lit window lights the ground before it more than the wall beside it: by %.4f against %.4f and %.4f" % [ground, left, right])

@@ -98,12 +98,6 @@ func _a_wipe_empties_every_layer_and_undo_brings_it_all_back() -> void:
 	var terrain: Terrain = world.terrain
 	check(terrain.first() and terrain._steep == terrain._steeps(), "the ground's steepness is the first ground's")
 	check([flora.grass, flora.flowers].all(func(pool: Flora.Pool) -> bool: return range(pool.kept).all(func(i: int) -> bool: return pool.plants[i].rock == terrain.rock_at(pool.plants[i].anchor.x, pool.plants[i].anchor.z))), "each meadow plant stands on rock or off it as the ground has it")
-	var cover := flora.grass.cover
-	cover.flush(flora.grass)
-	var flushed := cover.image.get_data()
-	cover._whole = true
-	cover.flush(flora.grass)
-	check(cover.image.get_data() == flushed, "the grass's far cover is what a whole repaint draws")
 	check(flora.grass._painted_grid.is_empty() and flora.flowers._painted_grid.is_empty(), "only the meadow's own plants are found near")
 	check(world.palette.season == season, "the garden keeps its season")
 	var wiped := _picture()
@@ -188,29 +182,21 @@ func _the_meadow_goes_bare_and_back_whole() -> void:
 	world.restore({"seq": world.seq, "cmds": []})
 
 
-## Showing a bare meadow's scenery only to hide it again, and repainting all its grass, held a Steam Deck's frame.
+## Showing a bare meadow's scenery only to hide it again held a Steam Deck's frame.
 func _a_bare_meadow_wipes_without_drawing_its_scenery() -> void:
 	var flora: Flora = main.flora_tool.flora
-	var cover := flora.grass.cover
 	_wipe(1)
 	var hidden: Dictionary = world.state.groups[0].hidden.duplicate()
 	check(hidden.size() == flora.meadow_scenery.size() and not world.units.has("tree") and not world.units.has("bush"), "a wipe hides all the meadow's scenery and counts none of it")
 	var picture := _picture()
 	var units := world.units.duplicate()
 	_drawn_whole(flora, func() -> void: _wipe(1), "wiping a bare garden")
-	check(not cover._whole, "and does not repaint all the grass's cover")
 	world._order({"op": "show", "plants": {0: PackedInt32Array([flora.meadow_trees[0]])}, "on": true}, 1)
 	await play([{"op": "paint", "tool": "grass", "points": [[4, -10], [8, -10]], "radius": 1.5, "seconds": 0.3}])
 	await _settled()
 	check(flora.grass.size() > flora.grass.kept and flora.groups[0][flora.meadow_trees[0]].shown(), "grass is painted and a meadow tree shown")
-	cover.flush(flora.grass)
 	_wipe(1)
 	check(_picture() == picture and world.units == units and world.state.groups[0].hidden == hidden, "a wipe after a meadow tree is shown and grass painted leaves the bare meadow as it was")
-	cover.flush(flora.grass)
-	var flushed := cover.image.get_data()
-	cover._whole = true
-	cover.flush(flora.grass)
-	check(cover.image.get_data() == flushed, "and its grass's cover as a whole repaint draws it")
 
 
 func _place_everything() -> void:

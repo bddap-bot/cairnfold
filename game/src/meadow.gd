@@ -10,10 +10,10 @@ const GRASS_RADIUS := 36.0
 const FLOWERS := 3200
 const TREES := 46
 const BUSHES := 60
-const GROUND := {&"earth": Color(0.45, 0.38, 0.27), &"trodden": Color(0.52, 0.45, 0.33), &"tilled": Color(0.29, 0.21, 0.14), &"sand": Color(0.8, 0.71, 0.54)}
+const GROUND := {&"earth": Color(0.45, 0.38, 0.27), &"trodden": Color(0.62, 0.53, 0.39), &"tilled": Color(0.29, 0.21, 0.14), &"sand": Color(0.8, 0.71, 0.54)}
 ## 0 root to 1 tip: the blade tone the ground takes (terrain.gdshader), so roots melt into it, not dark tufts.
 const CANOPY := 0.6
-const GRASS := {&"root_color": Color(0.10, 0.24, 0.06), &"tip_lush": Color(0.45, 0.68, 0.18), &"tip_dry": Color(0.80, 0.78, 0.34), &"cool_clump": Color(0.82, 0.96, 0.90), &"warm_clump": Color(1.10, 1.02, 0.82), &"canopy": CANOPY}
+const GRASS := {&"root_color": Color(0.13, 0.23, 0.08), &"tip_lush": Color(0.42, 0.57, 0.20), &"tip_dry": Color(0.62, 0.64, 0.30), &"cool_clump": Color(0.90, 0.98, 0.94), &"warm_clump": Color(1.06, 1.01, 0.88), &"canopy": CANOPY}
 
 var flora: Flora
 ## Past LOD_M[n] from the eye across the ground, a chunk draws at Terrain.LODS[n + 1].
@@ -163,6 +163,8 @@ func _process(_delta: float) -> void:
 			c.step(level)
 
 
+## Saved gardens name these plants by number, so how many there are, their order and the draws they take of `rng` are
+## the save's format (Flora.meadow_digest); where each stands and how it looks is not.
 func _plants() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
@@ -172,7 +174,7 @@ func _plants() -> void:
 		var p := _scatter(rng, GRASS_RADIUS * 0.95)
 		while not FloraLayout.flowery(p) and rng.randf() < 0.85:
 			p = _scatter(rng, GRASS_RADIUS * 0.95)
-		flora.add_flower(p, rng)
+		flora.add_flower(FloraLayout.gathered(p, flora.terrain.height_at), rng)
 	for t in TREES:
 		var ang := rng.randf() * TAU
 		var r := rng.randf_range(24.0, 58.0)

@@ -277,14 +277,8 @@ func _a_sudden_move_startles_it_a_short_way(g: Glade, b: Birds.Bird, each: Calla
 	var hand: Node3D = g.rig.hands[0]
 	var at := b.node.position
 	var startled := at + Vector3(0.3, 0.1, 0)
-	var farthest := at
-	for site in g.wildlife.birds.sites:
-		for p in site.points():
-			var d := p.distance_to(at)
-			if d <= Birds.STARTLE_TO.y and p.distance_to(startled) >= Birds.STARTLE * 1.5 and d > farthest.distance_to(at):
-				farthest = p
 	var eye := g.rig.head.global_transform
-	g.rig.head.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), farthest + Vector3.UP * 0.5)
+	g.rig.head.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), at + Vector3.UP * 3.0)
 	hand.global_position = at + Vector3(1.2, 0.2, 0)
 	g.run(1.0, each)
 	_move(g, hand, hand.global_position, startled, 3.0, each)
@@ -295,17 +289,35 @@ func _a_sudden_move_startles_it_a_short_way(g: Glade, b: Birds.Bird, each: Calla
 	var moved := b.node.position.distance_to(at)
 	check(b.state != Birds.State.LEAVE and b in g.birds(), "it stays in the garden")
 	check(moved <= Birds.STARTLE_TO.y + 0.01 and b.node.position.distance_to(from) > Birds.STARTLE, "a short way off, %.2f m, out of reach" % moved)
-	var landed := b.node.position.distance_to(at)
-	var unseen_nearer := 0
-	for site in g.wildlife.birds.sites:
-		for p in site.points():
-			var d := p.distance_to(at)
-			if d >= Birds.STARTLE_TO.x and d < landed - 0.01 and p.distance_to(from) >= Birds.STARTLE * 1.5 and g.wildlife.birds._clear(p, b) and not g.wildlife._in_sight(p):
-				unseen_nearer += 1
-	check(g.wildlife._in_sight(b.node.position) and unseen_nearer > 0, "and in sight, though %d perches out of it lie nearer" % unseen_nearer)
+	_it_would_rather_stay_in_sight(g, b)
 	g.rig.head.global_transform = eye
 	hand.global_position = AWAY
 	g.run(1.0, each)
+
+
+func _it_would_rather_stay_in_sight(g: Glade, b: Birds.Bird) -> void:
+	var birds := g.wildlife.birds
+	var head: Node3D = g.rig.head
+	var eye := head.global_transform
+	var claims := birds.birds.map(func(o: Birds.Bird) -> Vector3: return o.spot)
+	for o in birds.birds:
+		o.spot = AWAY
+	head.global_transform = Transform3D(Basis.looking_at(Vector3.UP, Vector3.FORWARD), AWAY * -1.0)
+	var nearest: Vector3 = birds._short_way(b, AWAY)[1]
+	var further := 0
+	for site in birds.sites:
+		for p in site.points():
+			var d := p.distance_to(b.node.position)
+			if d > nearest.distance_to(b.node.position) + 0.01 and d <= Birds.STARTLE_TO.y:
+				head.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), p + Vector3.UP * 0.1)
+				if g.wildlife._in_sight(nearest):
+					continue
+				further += 1
+				check(g.wildlife._in_sight(birds._short_way(b, AWAY)[1]), "a perch in sight before a nearer one out of it")
+	check(further > 0, "%d perches lie further" % further)
+	head.global_transform = eye
+	for i in claims.size():
+		birds.birds[i].spot = claims[i]
 
 
 func _seeds_held_out_draw_one_onto_the_hand(g: Glade, each: Callable) -> void:
@@ -447,12 +459,15 @@ func _another_players_dish_draws_one(g: Glade, each: Callable) -> void:
 		g.run(STEP, each)
 		for b in g.birds():
 			if b.state == Birds.State.DECIDE and b.node.hand == dish and b.node._gaze.z > 0.9:
-				var aim := b.node.transform.basis * (Basis(Vector3.UP, b.node._gaze.x) * Basis(Vector3.RIGHT, b.node._gaze.y) * Vector3.FORWARD)
-				looked[0] = maxf(looked[0], aim.dot((b.node.position + b.node.transform.basis * Conure.NECK).direction_to(dish.eyes)))
+				var aim := Basis(Vector3.UP, b.node._gaze.x) * Basis(Vector3.RIGHT, b.node._gaze.y) * Vector3.FORWARD
+				var to: Vector3 = b.node.transform.basis.inverse() * (dish.eyes - b.node.position) - Conure.NECK
+				var flat := Vector2(to.x, to.z).length()
+				to.y = flat * tan(clampf(atan2(to.y, flat), -Conure.GAZE_TURN.y, Conure.GAZE_TURN.y))
+				looked[0] = maxf(looked[0], aim.dot(to.normalized()))
 		if not on.call().is_empty():
 			break
 	check(on.call().size() == 1, "a conure comes to another player's dish, %d" % on.call().size())
-	check(looked[0] > 0.95, "having looked at that player first, %.2f" % looked[0])
+	check(looked[0] > 0.95, "having looked at that player first, as far as its neck turns, %.2f" % looked[0])
 	g.run(2.0, each)
 	if not on.call().is_empty():
 		var b: Birds.Bird = on.call()[0]

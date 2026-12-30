@@ -19,7 +19,6 @@ func _run() -> void:
 	_painted_grass_thins_with_distance()
 	_painted_plants_are_drawn_by_the_square()
 	_painted_flowers_draw_to_the_water_reach()
-	_ground_paints_far_grass()
 	_rock_holds_no_grass_or_flowers()
 	_blob_detail_changes_only_what_is_drawn()
 	_crowns_cast_one_shade_each()
@@ -317,7 +316,7 @@ func _flowers_vary_by_patch() -> void:
 		for p in FloraLayout.brush(Vector3(rng.randf_range(-20, 20), 0, rng.randf_range(-20, 20)), 1.2, 150, rng, Terrain.new().height_at):
 			colours[FloraLayout.flower_color(p)] = true
 		kinds += colours.size()
-	check(kinds >= 80, "a stroke paints a few colours, %.1f on average" % (kinds / 20.0))
+	check(kinds > 20 and kinds < 50, "a stroke paints one drift, its edge meeting the next: %.1f colours on average" % (kinds / 20.0))
 	var pts := FloraLayout.brush(Vector3(-2, 0, 3), 2.0, 600, _rng(9), Terrain.new().height_at)
 	var same := 0
 	var near := 0
@@ -459,6 +458,8 @@ func _crowns_cast_one_shade_each() -> void:
 	var flora := Flora.new(Terrain.new(), Ground.new())
 	root.add_child(flora)
 	var tree := flora.add_tree(Vector3.ZERO, 9)
+	var laid: Array[PackedVector4Array] = []
+	flora.crowned.connect(func(crowns: PackedVector4Array) -> void: laid.append(crowns))
 	flora.add_bush(Vector3(6, 0, 0), _rng(11))
 	flora._shade_crowns()
 	check(flora.crown_shade.visible_instance_count == 2, "one shade blob for the tree and one for the bush: %d" % flora.crown_shade.visible_instance_count)
@@ -480,6 +481,12 @@ func _crowns_cast_one_shade_each() -> void:
 		p.draw(true)
 	flora._shade_crowns()
 	check(flora.crown_shade.visible_instance_count == 2, "and casts it again when shown back")
+	var stood := laid[-1][0]
+	flora.move(tree[0], Vector3(-4, 0, 0))
+	check(laid[-1].size() == 2 and is_equal_approx(laid[-1][0].x, stood.x - 4.0), "a moved tree's laid shade goes with it")
+	flora._bare = true
+	flora._lay_shades()
+	check(laid[-1].size() == 1, "a broadleaf bare for the winter lays none")
 	flora.queue_free()
 
 
@@ -572,43 +579,6 @@ func _painted_flowers_draw_to_the_water_reach() -> void:
 	flora.queue_free()
 
 
-func _ground_paints_far_grass() -> void:
-	var flora := Flora.new(Terrain.new(), Ground.new())
-	root.add_child(flora)
-	var rng := _rng(92)
-	var pool := flora.grass
-	var cover := pool.cover
-	pool.keep()
-	var at := Vector3(4.1, 0, 5.1)
-	var t := Terrain.grid_point(at.x, at.z)
-	var p := flora.add_grass(at, rng)
-	cover.flush(pool)
-	check(cover.image.get_pixelv(t) == cover.looks[p.slot] and cover.looks[p.slot].a == 1.0, "a clump paints its square")
-	p.set_shown(false)
-	cover.flush(pool)
-	check(cover.image.get_pixelv(t).a == 0.0, "a mown clump leaves its square bare")
-	p.set_shown(true)
-	cover.flush(pool)
-	check(cover.image.get_pixelv(t).a == 1.0, "and paints it again shown back")
-	p.draw(false)
-	cover.flush(pool)
-	check(cover.image.get_pixelv(t).a == 0.0, "a clump a tool's preview hides is hidden far off too")
-	p.draw(true)
-	var twin := flora.add_grass(at + Vector3(0.01, 0, 0.01), rng)
-	twin.set_shown(false)
-	cover.flush(pool)
-	check(cover.image.get_pixelv(t) == cover.looks[p.slot], "a square shows whichever clump there still stands")
-	pool.reset()
-	cover.flush(pool)
-	check(cover.image.get_pixelv(t).a == 0.0, "reset leaves only the kept clumps painted")
-	var kept := flora.add_grass(at, rng)
-	pool.keep()
-	pool.reset()
-	cover.flush(pool)
-	check(cover.image.get_pixelv(t) == cover.looks[kept.slot], "kept clumps stay painted through a reset")
-	flora.queue_free()
-
-
 func _rock_holds_no_grass_or_flowers() -> void:
 	var terrain := Terrain.new()
 	var flora := Flora.new(terrain, Ground.new())
@@ -623,21 +593,15 @@ func _rock_holds_no_grass_or_flowers() -> void:
 		for i in cells.size.x:
 			cliff[j * cells.size.x + i] += i * 1.5
 	var grass := flora.add_grass(spot, rng)
-	var cover := flora.grass.cover
-	var t := Terrain.grid_point(spot.x, spot.z)
 	check(not grass.rock, "grass stands on the meadow")
 	var rock := terrain.write(cells, cliff)
 	check(terrain.rock_at(at.x, at.y), "ground rising 1.5 m a metre is rock, %.2f steep" % terrain.steep_at(at.x, at.y))
 	flora.rerock(rock)
 	check(grass.rock, "ground pulled into a cliff takes the grass on it")
-	cover.flush(flora.grass)
-	check(cover.image.get_pixelv(t).a == 0.0, "far off too")
 	var flower := flora.add_flower(spot, rng)
 	check(flower.rock, "a flower painted on rock does not stand")
 	flora.rerock(terrain.write(cells, was))
 	check(not grass.rock and not flower.rock, "both come back as the ground is laid gentle again")
-	cover.flush(flora.grass)
-	check(cover.image.get_pixelv(t).a == 1.0, "and the far grass with them")
 	check(not terrain.write(cells, was).has_area(), "gentle ground written gentle turned nowhere")
 	var edge := was.duplicate()
 	for j in cells.size.y:

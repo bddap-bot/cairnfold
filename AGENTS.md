@@ -1,7 +1,7 @@
 # Working on Cairnfold
 
 Read [docs/design.md](docs/design.md) first; it holds the element inventory, the
-controls and the build order.
+controls and the build order. [docs/direction.md](docs/direction.md) is the look, sound and feel every change is held to.
 
 - Clean room: never use, inspect or derive anything from Tiny Glade's files.
   Public talks and store material may inform the feel; every asset is generated
@@ -24,6 +24,7 @@ controls and the build order.
   and the pencil scratch by `scripts/charcoal.py` from `game/audio/charcoal/source.json`
   (CC0 only, never generated audio); change the script or the list and regenerate, keep
   timbres soft (see "Sound" in the design document).
+- `game/textures/` is drawn by `scripts/turf.py`; change the script and rerun it.
 - Generators stay pure data (like `WallLayout`), tested headless in `tests/`.
 - Delete comments that restate code; keep only a why the code cannot show.
 - A `##` doc block heads the function it describes: a new function goes above the preceding

@@ -5,9 +5,10 @@
 #include "res://src/bounce.gdshaderinc"
 #include "res://src/meadow.gdshaderinc"
 #include "res://src/stone_ground.gdshaderinc"
-#include "res://src/flora_lod.gdshaderinc"
 #include "res://src/detail.gdshaderinc"
 #include "res://src/noise.gdshaderinc"
+// scripts/turf.py: r a mat of blades, half light on average; a the mottling of bare ground.
+global uniform sampler2D turf : filter_linear_mipmap, repeat_enable;
 
 // mediump: the Quest 2 is bound by ground fragments and runs it at twice the rate. Positions and UVs stay highp, 160 m
 // at millimetres; the stone path keeps full precision to divide by a cover that can be tiny.
@@ -21,10 +22,7 @@ uniform mediump vec3 cliff_light : source_color = vec3(0.80, 0.74, 0.63);
 uniform mediump vec3 cliff_dark : source_color = vec3(0.34, 0.32, 0.30);
 // Terrain.ROCK.
 uniform mediump vec2 rock_steep;
-global uniform sampler2D flora_grass : filter_nearest, repeat_disable;
-const float FACTOR_RANGE = 2.0;
-uniform bool far_grass = true;
-// Quality.FULL_LAYER: a camera seeing it draws every clump whole, so the ground paints none.
+// Quality.FULL_LAYER: a camera seeing it draws the sun's own shadows, so the ground lays none.
 uniform uint full_layer;
 // The share of its snow a path or paving is trodden clear of.
 const mediump float TRODDEN = 0.65;
@@ -34,7 +32,8 @@ varying mediump float steep;
 // Per vertex: the volumes hold a probe a grid cell, as the vertices lie.
 varying mediump vec3 given;
 varying mediump float sky_seen;
-varying mediump vec3 meadow_lush;
+// a: how far the vertex stands in a laid shadow.
+varying mediump vec4 lush_shaded;
 varying mediump vec3 meadow_dry;
 #ifndef PLAIN
 varying mediump float pond;
@@ -66,14 +65,8 @@ void vertex() {
 #ifndef PLAIN
 	pond = pond_near(world_pos.xz);
 #endif
-	float dist = distance(world_pos, CAMERA_POSITION_WORLD);
-	bool painted = far_grass && (CAMERA_VISIBLE_LAYERS & full_layer) == 0u;
-	// As grass.gdshader's `gone`.
-	float sunk = painted ? (1.0 - survivors) * smoothstep(lod_begin, lod_begin + lod_band, dist) + survivors * smoothstep(draw_reach * survivors_from - sink, draw_reach, dist) : 0.0;
-	vec4 clump = textureLod(flora_grass, grid_uv(world_pos.xz), 0.0);
-	vec3 tuft = 1.0 + (FACTOR_RANGE * clump.rgb - clump.a) * sunk;
-	meadow_lush = blade_color(blade_top(0.0, 0.5), canopy) * tuft;
-	meadow_dry = blade_color(blade_top(1.0, 0.5), canopy) * tuft;
+	lush_shaded = vec4(blade_color(blade_top(0.0, 0.5), canopy), (CAMERA_VISIBLE_LAYERS & full_layer) != 0u ? 0.0 : laid_shade(bounce_at));
+	meadow_dry = blade_color(blade_top(1.0, 0.5), canopy);
 }
 
 vec3 cliff(highp vec3 p, float along, float rock, vec3 under, vec3 green, float d, float fine, out float laid, out float tilt) {
@@ -112,11 +105,13 @@ vec3 cliff(highp vec3 p, float along, float rock, vec3 under, vec3 green, float 
 
 void fragment() {
 	mediump float d = texture(detail, world_xz * 0.07).r;
-	mediump float fine = texture(detail, world_xz * 0.45).r;
+	mediump vec4 mat = texture(turf, world_xz * 0.62);
+	mediump float blades = mat.r;
+	mediump float fine = mat.a;
 	// COLOR.r is the grass's dryness.
-	mediump vec3 meadow = mix(meadow_lush, meadow_dry, patched(clamp(COLOR.r + (d - 0.5) * 0.8, 0.0, 1.0)));
-	mediump vec3 grass = meadow * (0.85 + fine * 0.3);
-	mediump float s = steep + (fine - 0.5) * 0.06;
+	mediump vec3 meadow = mix(lush_shaded.rgb, meadow_dry, clamp(COLOR.r + (d - 0.5) * 0.8, 0.0, 1.0));
+	mediump vec3 grass = meadow * (0.5 + blades);
+	mediump float s = steep + (blades - 0.5) * 0.06;
 	mediump vec3 c = mix(grass, earth, smoothstep(0.2, 0.32, s));
 	vec4 cover = ground_cover(world_xz);
 	float rocky = smoothstep(rock_steep.x, rock_steep.y, s);
@@ -166,7 +161,9 @@ void fragment() {
 	if (season_winter > 0.0) {
 		ALBEDO = mix(ALBEDO, SNOW * (0.94 + fine * 0.06), snow_cover(1.0 - s, sky_seen, d) * lying * (1.0 - TRODDEN * clamp(max(cover.r, max(cover.g, cover.a)), 0.0, 1.0)));
 	}
+	EMISSION = ALBEDO * given;
+	// After the light given back: a laid shadow holds off the sun or moon, not a lantern.
+	ALBEDO *= mix(vec3(1.0), shade_tint, lush_shaded.a);
 	ROUGHNESS = 1.0;
 	AO = sky_seen;
-	EMISSION = ALBEDO * given;
 }

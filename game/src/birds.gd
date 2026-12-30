@@ -419,9 +419,17 @@ func _startle(b: Bird, from: Vector3) -> void:
 
 
 func _short_flight(b: Bird, from: Vector3) -> bool:
+	var to := _short_way(b, from)
+	if to.is_empty():
+		return false
+	_fly_to(b, to[0], to[1], State.FLY)
+	return true
+
+
+## The site and point of the free perch nearest `b` but out of reach of `from`, one in sight before any out of it.
+func _short_way(b: Bird, from: Vector3) -> Array:
 	var at := b.node.position
-	var best := Vector3.INF
-	var best_site: Site = null
+	var best := []
 	var best_score := INF
 	for site in sites:
 		for p in site.points():
@@ -431,12 +439,8 @@ func _short_flight(b: Bird, from: Vector3) -> bool:
 			var score := d + (0.0 if wildlife._in_sight(p) else STARTLE_TO.y)
 			if score < best_score:
 				best_score = score
-				best = p
-				best_site = site
-	if best == Vector3.INF:
-		return false
-	_fly_to(b, best_site, best, State.FLY)
-	return true
+				best = [site, p]
+	return best
 
 
 func _rig() -> Rig:

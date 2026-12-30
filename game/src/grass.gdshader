@@ -13,13 +13,13 @@ uniform float backlight = 1.0;
 uniform float gust_brighten = 0.22;
 uniform float far_begin = 8.0;
 uniform float far_end = 20.0;
-// x spread, y height of survivors across the LOD band, so they hold the meadow's cover.
-uniform vec2 survivor_scale = vec2(2.0, 1.25);
+// How much wider the clumps kept past the LOD band stand.
+uniform float survivor_spread = 1.6;
 // Quality.FULL_LAYER.
 uniform uint full_layer;
 uniform float accent_share = 0.05;
-uniform float accent_height = 1.6;
-uniform vec3 accent_tip : source_color = vec3(0.62, 0.82, 0.22);
+uniform float accent_height = 1.45;
+uniform vec3 accent_tip : source_color = vec3(0.62, 0.70, 0.30);
 uniform float hand_radius = 0.35;
 uniform vec3 hand_left;
 uniform vec3 hand_right;
@@ -75,14 +75,13 @@ void vertex() {
 		vec4 bounce = textureLod(bounce_volume, at, 0.0);
 		given = vec4(given_back(at, bounce), bounce.a);
 		float worn = max(bare(root.xz), bank(depth) * (1.0 - weed));
-		// An unscaled clump's blades stand about 0.2 m.
-		float stretch = mix(1.0, clamp(depth * weed_reach / (0.2 * size), 1.0, weed_stretch), weed);
+		// An unscaled clump's blades stand about 0.15 m.
+		float stretch = mix(1.0, clamp(depth * weed_reach / (0.15 * size), 1.0, weed_stretch), weed);
 		float wide = (1.0 - worn * 0.5) * mix(1.0, weed_narrow, weed);
 		float buried = 1.0 - season_winter * (1.0 - weed);
 		VERTEX = root + (VERTEX - root) * vec3(wide, (1.0 - worn) * mix(1.0, accent_height, accent) * stretch, wide) * buried;
 		float lod = full ? 0.0 : smoothstep(lod_begin, lod_begin + lod_band, dist);
-		vec2 grown = mix(vec2(1.0), survivor_scale, lod * step(rank, survivors));
-		VERTEX = root + (VERTEX - root) * grown.xyx;
+		VERTEX.xz = root.xz + (VERTEX.xz - root.xz) * mix(1.0, survivor_spread, lod * step(rank, survivors));
 
 		gust = wind_gust(root.xz) * (1.0 - weed);
 		float swell = TIME * TAU / current_period + dot(root.xz, vec2(0.9, 0.6)) - tip * 1.6;
@@ -93,9 +92,14 @@ void vertex() {
 
 		far = smoothstep(far_begin, far_end, dist);
 		if (!full) {
+			vec3 shade = mix(vec3(1.0), shade_tint, laid_shade(at));
+			COLOR.rgb *= shade;
+			// A laid shadow holds off the sun or moon, not a lantern.
+			given.rgb /= SCULPTED ? vec3(1.0) : shade;
 			VERTEX = mix(VERTEX, root, smoothstep(gone - sink, gone, dist));
 		}
-		NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.35 + 0.5 * far));
+		// The sward takes the light as one field: blades lit each by its own facing read as loose shards.
+		NORMAL = vec3(0.0, 1.0, 0.0);
 		if (depth > DROWNS && (weed == 0.0 || rank >= weed_keep)) {
 			VERTEX = vec3(INSTANCE_CUSTOM.z, ground, INSTANCE_CUSTOM.w);
 		}
@@ -108,9 +112,8 @@ void fragment() {
 	// A blade rises from the ground's own tone, so through thin grass its root melts into the ground, not a dark tuft.
 	float c = mix(mix(canopy, 1.0, tip), canopy, far);
 	ALBEDO = SCULPTED ? SCULPTURE : mix(blade_color(top, c), mix(weed_root, top, t), weed) * COLOR.rgb * (1.0 + gust_brighten * gust * t * (1.0 - far));
-	// Back faces arrive with the normal flipped, which would turn the up-bent normal downward and shade them dark.
-	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
-	NORMAL -= 2.0 * min(dot(NORMAL, up), 0.0) * up;
+	// Back faces arrive with the normal flipped.
+	NORMAL = VIEW_MATRIX[1].xyz;
 	ROUGHNESS = 0.9;
 	BACKLIGHT = SCULPTED ? vec3(0.0) : top * backlight * t * (1.0 - 0.5 * far) * (1.0 - weed);
 	TAKE_GIVEN;

@@ -3,7 +3,10 @@ extends RefCounted
 
 const ROUND := 0.6
 ## In blob radii.
-const BLOB_LUMP := 0.35
+const BLOB_LUMP := 0.22
+## Tufts over the lumps: how far one stands out, in blob radii, and how much lighter it is than the hollows by it.
+const TUFT := 0.09
+const TUFT_LIGHT := 0.5
 ## A bare trunk's boughs: how many ring its top, the sides of each tube, how many times over each forks into twigs,
 ## and the height over the trunk's middle, in trunk heights, past which a vertex is a bough's.
 const BOUGHS := 5
@@ -198,27 +201,25 @@ static func grass_clump(blades: int, seed: int, wide := 1.0) -> ArrayMesh:
 		var dir := Vector3(cos(ang), 0, sin(ang))
 		var side := Vector3(-dir.z, 0, dir.x)
 		var root := Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
-		var h := rng.randf_range(0.12, 0.27)
+		var h := rng.randf_range(0.09, 0.21)
 		var w := rng.randf_range(0.016, 0.026) * wide
 		var lean := dir * rng.randf_range(0.04, 0.14)
 		var top := root + Vector3.UP * h + lean
-		var nrm := side.cross(top - root).normalized()
 		# One triangle a blade: on the Quest 2 the meadow costs by the triangles it rasterises.
 		var pts := [root - side * w, top, root + side * w]
 		var uvs := [Vector2(0, 0), Vector2(0.5, 1), Vector2(1, 0)]
-		# Edge normals tilt outward, so a flat blade shades as if rounded across its width.
-		var rounded := [nrm - side * 0.7, nrm, nrm + side * 0.7]
 		for k in 3:
-			st.set_normal(rounded[k].normalized())
+			st.set_normal(Vector3.UP)
 			st.set_uv(uvs[k])
 			st.add_vertex(pts[k])
 	return st.commit()
 
 
-const STALK := Color(0.25, 0.45, 0.12)
+const STALK := Color(0.28, 0.42, 0.16)
 const EYE := Color(1.0, 0.78, 0.25)
 ## To the head, unscaled.
 const FLOWER_HEIGHT := 0.22
+const PETAL := 0.062
 
 
 ## Height of a flower's sword leaves' lower shoulders, which the flower shader stands just under a pond's surface.
@@ -239,18 +240,15 @@ static func flower(petals: int, head := Color.WHITE, leaves := false) -> ArrayMe
 			st.add_vertex(p)
 	var c := Vector3(0, h, 0)
 	for i in petals:
-		var a0 := TAU * i / petals
-		var a1 := TAU * (i + 0.5) / petals
-		var a2 := TAU * (i + 1) / petals
-		var r := 0.06
-		var eye := c + Vector3(0, 0.008, 0)
-		var tip := c + Vector3(cos(a1), 0.004, sin(a1)) * r
-		for tri in [[eye, c + Vector3(cos(a0), 0, sin(a0)) * r * 0.5, tip], [eye, tip, c + Vector3(cos(a2), 0, sin(a2)) * r * 0.5]]:
-			for p: Vector3 in tri:
-				st.set_color(EYE if p == eye else head)
-				st.set_uv(Vector2(1, 1 if p == eye else 0))
-				st.set_normal(Vector3.UP)
-				st.add_vertex(p)
+		# One triangle a petal, as the meadow holds thousands.
+		var a0 := TAU * (i + 0.09) / petals
+		var a1 := TAU * (i + 0.91) / petals
+		var eye := c + Vector3(0, -0.004, 0)
+		for p: Vector3 in [eye, c + Vector3(cos(a0), 0.10, sin(a0)) * PETAL, c + Vector3(cos(a1), 0.24, sin(a1)) * PETAL]:
+			st.set_color(EYE if p == eye else head)
+			st.set_uv(Vector2(1, 1 if p == eye else 0))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(p)
 	for i in 3 if leaves else 0:
 		var a := TAU * i / 3 + 0.4 * i
 		var out := Vector3(cos(a), 0, sin(a))
@@ -278,12 +276,16 @@ static func blob(seed: int, subdiv := 2) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var noise := FastNoiseLite.new()
 	noise.seed = seed
-	noise.frequency = 2.2
+	noise.frequency = 1.3
+	var tufts := FastNoiseLite.new()
+	tufts.seed = seed + 1
+	tufts.frequency = 3.2
 	var colors := PackedColorArray()
 	for u in sphere:
-		var v := u * (1.0 + noise.get_noise_3dv(u) * BLOB_LUMP)
+		var tuft := tufts.get_noise_3dv(u)
+		var v := u * (1.0 + noise.get_noise_3dv(u) * BLOB_LUMP + tuft * TUFT)
 		verts.append(v)
-		var shade := clampf(0.55 + v.y * 0.45, 0.35, 1.0)
+		var shade := clampf(0.5 + v.y * 0.4, 0.32, 0.86) * (1.0 + tuft * TUFT_LIGHT)
 		colors.append(Color(shade, shade, shade))
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = sphere

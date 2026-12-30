@@ -15,7 +15,7 @@ func _run() -> void:
 	_the_ranges_read_as_far_from_anywhere_in_the_garden(verts)
 	_the_eye_and_the_sun_reach_past_them(verts)
 	_every_face_faces_the_garden(verts, normals, indices)
-	_slopes_shade_smoothly_and_ridges_crisply(verts, indices)
+	_slopes_shade_as_one_soft_fold(verts, normals, indices)
 	_the_sun_rises_and_sets_through_a_pass()
 	print("mountains: %d triangles, %d vertices" % [indices.size() / 3, verts.size()])
 	_the_lake_stands_under_the_meadow_and_over_the_feet(verts)
@@ -54,7 +54,7 @@ func _every_face_faces_the_garden(verts: PackedVector3Array, normals: PackedVect
 	var away := 0
 	for i in range(0, indices.size(), 3):
 		var front := _front(verts, indices, i)
-		if front.dot(Mountains.SEEN_FROM - verts[indices[i]]) <= 0.0:
+		if front.dot(Vector3(0, 40, 0) - verts[indices[i]]) <= 0.0:
 			away += 1
 		for k in 3:
 			if front.dot(normals[indices[i + k]]) <= 0.0:
@@ -62,29 +62,19 @@ func _every_face_faces_the_garden(verts: PackedVector3Array, normals: PackedVect
 	check(away == 0, "%d triangles or their corners' normals face away from the garden" % away)
 
 
-func _slopes_shade_smoothly_and_ridges_crisply(verts: PackedVector3Array, indices: PackedInt32Array) -> void:
-	var crease := cos(deg_to_rad(Mountains.CREASE))
-	var corners_at := {}
-	for i in indices.size():
-		var p := verts[indices[i]]
-		corners_at.get_or_add(p, []).append(i)
-	var shared := 0
-	var crisp := 0
-	var blurred := 0
-	for p: Vector3 in corners_at:
-		for i: int in corners_at[p]:
-			for j: int in corners_at[p]:
-				if i / 3 >= j / 3:
-					continue
-				var sharp := _front(verts, indices, i - i % 3).dot(_front(verts, indices, j - j % 3)) < crease
-				crisp += 1 if sharp else 0
-				if indices[i] == indices[j]:
-					shared += 1
-					blurred += 1 if sharp else 0
-	check(blurred == 0, "%d corners smooth over a sharp fold" % blurred)
-	check(crisp > 0, "no fold is sharp enough to keep an edge")
-	check(shared > 4 * crisp, "%d corner pairs share a normal, %d keep an edge" % [shared, crisp])
-	check(verts.size() < indices.size() / 2, "%d vertices for %d corners" % [verts.size(), indices.size()])
+func _slopes_shade_as_one_soft_fold(verts: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array) -> void:
+	var corners := {}
+	var points := 0
+	for p in verts:
+		if p.y > Mountains.FOOT + 0.01:
+			points += 1
+			corners[p] = true
+	check(corners.size() == points, "%d vertices stand on %d points: a split one would draw a crease" % [points, corners.size()])
+	var sharp := 0
+	for i in range(0, indices.size(), 3):
+		for k in 3:
+			sharp += 1 if normals[indices[i + k]].dot(normals[indices[i + (k + 1) % 3]]) < 0.6 else 0
+	check(sharp == 0, "along %d edges the shade turns more than 53°" % sharp)
 
 
 func _the_sun_rises_and_sets_through_a_pass() -> void:

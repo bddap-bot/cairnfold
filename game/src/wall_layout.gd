@@ -121,9 +121,9 @@ const IRON := Color(0.16, 0.15, 0.14)
 ## By day; at night `glow`.
 const GLASS := Color(0.12, 0.17, 0.22)
 const PLASTER := Color(0.86, 0.8, 0.68)
-const STONE := Color(0.66, 0.61, 0.53)
+const STONE := Color(0.683, 0.611, 0.498)
 const MORTAR := Color(0.32, 0.29, 0.25)
-const TOP_TONE := Color(0.30, 0.32, 0.37)
+const TOP_TONE := Color(0.55, 0.53, 0.53)
 const TOP_KINDS: Array[String] = ["cap", "cope", "merlon"]
 ## How far mortar stands back from the stones' faces.
 const JOINT := 0.07
@@ -1798,7 +1798,7 @@ func _lay_pales(a: float, b: float, rng: RandomNumberGenerator) -> void:
 
 
 static func stone_color(rng: RandomNumberGenerator) -> Color:
-	var warm := rng.randf_range(-0.05, 0.05)
+	var warm := rng.randf_range(-0.0375, 0.0375)
 	return Color(STONE.r + warm, STONE.g, STONE.b - warm * 1.5) * rng.randf_range(0.82, 1.08)
 
 

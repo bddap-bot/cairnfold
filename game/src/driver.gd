@@ -1183,8 +1183,6 @@ func _flora_far(s: Dictionary) -> void:
 	var on: bool = s.get("mode", "on") != "off"
 	for pool: Flora.Pool in [flora.flowers, flora.ghost_flowers]:
 		pool.far_live.visible = on
-	for mat in flora.ground_mats:
-		mat.set_shader_parameter(&"far_grass", on)
 
 
 ## Draws each of `shaders` with `edits`, a list of [from, to] by the file in src/ it changes; without edits, as shipped.

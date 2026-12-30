@@ -6,14 +6,19 @@
 uniform float roughness = 1.0;
 #ifdef BACKLIT
 #include "res://src/noise.gdshaderinc"
+// scripts/turf.py: a mat of leaves, half on average, so it scales a colour without changing it.
+global uniform sampler2D leaves : filter_linear_mipmap, repeat_enable;
 uniform vec3 backlight : source_color = vec3(0.0);
 // Share of a grass blade's give at the blob's height; the blob moves as one, so the crown sways rather than ripples.
 const float CROWN_GIVE = 0.12;
 // Normals lean out from the trunk so the faces between blobs light as the outside does and the crown shades as one.
 const float CROWN_ROUND = 0.8;
-// Meshes.BLOB_LUMP, in blob radii.
+// Meshes.BLOB_LUMP and TUFT, in blob radii.
 uniform float crown_lump;
-const vec3 CROWN_SHADE = vec3(0.8, 0.92, 1.15);
+const vec3 CROWN_SHADE = vec3(0.62, 0.78, 0.95);
+// Repeats of the leaves a metre, doubled for the flattening.
+const float LEAF_SCALE = 0.42;
+varying vec2 leaf_uv;
 #endif
 
 #ifdef FLOWER
@@ -31,7 +36,7 @@ uniform float stem;
 instance uniform float planted = 0.0;
 uniform float water_reach = 60.0;
 uniform float lily_depth = 0.35;
-uniform float lily_pad = 2.6;
+uniform float lily_pad = 3.1;
 uniform float lily_drift = 0.04;
 uniform float emergent_height = 0.5;
 uniform float leaf_rise = 0.4;
@@ -75,9 +80,12 @@ void vertex() {
 	VERTEX.y += ground;
 #ifdef BACKLIT
 	vec2 out_of_crown = VERTEX.xz - INSTANCE_CUSTOM.zw;
+	// A blob flattened to a disc about its top, so leaves show no seam; they stretch only on its underside.
+	vec3 facing = normalize(NORMAL);
+	leaf_uv = facing.xz / (1.0 + max(facing.y, -0.6)) * length(MODEL_MATRIX[0].xyz) * LEAF_SCALE + MODEL_MATRIX[3].xz + MODEL_MATRIX[3].y;
 	// A lump's own rise, before the crown rounds it: the rounding tilts a wide bush's every face sideways.
-	float lump_up = NORMAL.y;
-	NORMAL = normalize(NORMAL + CROWN_ROUND * vec3(out_of_crown.x, 0.0, out_of_crown.y) / max(length(out_of_crown), 0.3));
+	float lump_up = facing.y;
+	NORMAL = normalize(facing + CROWN_ROUND * vec3(out_of_crown.x, 0.0, out_of_crown.y) / max(length(out_of_crown), 0.3));
 	VERTEX += wind_push(INSTANCE_CUSTOM.zw, wind_gust(INSTANCE_CUSTOM.zw)) * CROWN_GIVE * max(MODEL_MATRIX[3].y, 0.0);
 	if (IN_SHADOW_PASS) {
 		// The coarse shadow blob (Flora.crown_shade) casts from a lump's depth back along the sun's rays: its lumps,
@@ -107,7 +115,7 @@ void vertex() {
 	vec3 off = VERTEX - root;
 	float rise = off.y / size;
 	// Head vertices (UV.x 1) lie within a small disc about the stalk's top; the eye is UV.y 1.
-	vec2 pad = off.xz * mix(1.0, lily_pad * mix(1.0, 1.8, step(length(off.xz), 0.045 * size)), UV.x);
+	vec2 pad = off.xz * mix(1.0, lily_pad, UV.x);
 	off.xz = mix(off.xz * mix(1.0, iris_bloom, iris * UV.x), pad, lily);
 	// The surface stands 2 cm over the root (FloraLayout.brush).
 	float head = mix(size * stem, mix(depth + emergent_height * size, depth + 0.03, lily), wet);
@@ -168,6 +176,11 @@ void fragment() {
 	ROUGHNESS = roughness;
 	TAKE_GIVEN;
 #ifdef BACKLIT
-	BACKLIGHT = SCULPTED ? vec3(0.0) : seasoned(backlight, season_foliage);
+	float leaf = texture(leaves, leaf_uv).r;
+	if (!SCULPTED) {
+		ALBEDO *= 0.45 + 1.1 * leaf;
+	}
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX[1].xyz + VIEW_MATRIX[0].xyz) * (leaf - 0.5) * 0.7);
+	BACKLIGHT = SCULPTED ? vec3(0.0) : seasoned(backlight, season_foliage) * leaf * 2.0;
 #endif
 }

@@ -345,7 +345,7 @@ shader_parameter/backlight = null
 shader_parameter/gust_brighten = null
 shader_parameter/far_begin = null
 shader_parameter/far_end = null
-shader_parameter/survivor_scale = null
+shader_parameter/survivor_spread = null
 shader_parameter/full_layer = null
 shader_parameter/accent_share = null
 shader_parameter/accent_height = null
@@ -652,13 +652,6 @@ shader_parameter/canopy = null
 shader_parameter/stone_look = null
 shader_parameter/stone_light = null
 shader_parameter/stone_dark = null
-shader_parameter/draw_reach = null
-shader_parameter/draw_fade = null
-shader_parameter/lod_begin = null
-shader_parameter/lod_band = null
-shader_parameter/survivors = null
-shader_parameter/survivors_from = null
-shader_parameter/sink = null
 shader_parameter/earth = null
 shader_parameter/trodden = null
 shader_parameter/tilled = null
@@ -667,7 +660,6 @@ shader_parameter/bed = null
 shader_parameter/cliff_light = null
 shader_parameter/cliff_dark = null
 shader_parameter/rock_steep = null
-shader_parameter/far_grass = null
 shader_parameter/full_layer = null
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_bjh2j"]
@@ -683,13 +675,6 @@ shader_parameter/canopy = null
 shader_parameter/stone_look = null
 shader_parameter/stone_light = null
 shader_parameter/stone_dark = null
-shader_parameter/draw_reach = null
-shader_parameter/draw_fade = null
-shader_parameter/lod_begin = null
-shader_parameter/lod_band = null
-shader_parameter/survivors = null
-shader_parameter/survivors_from = null
-shader_parameter/sink = null
 shader_parameter/earth = null
 shader_parameter/trodden = null
 shader_parameter/tilled = null
@@ -698,7 +683,6 @@ shader_parameter/bed = null
 shader_parameter/cliff_light = null
 shader_parameter/cliff_dark = null
 shader_parameter/rock_steep = null
-shader_parameter/far_grass = null
 shader_parameter/full_layer = null
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_o2ajl"]
@@ -739,7 +723,6 @@ shader_parameter/ripples = null
 shader_parameter/rippling = null
 shader_parameter/shallow = null
 shader_parameter/deep = null
-shader_parameter/foam_color = null
 shader_parameter/wave_strength = null
 
 [resource]

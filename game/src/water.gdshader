@@ -19,8 +19,7 @@ uniform vec4 ripples[RIPPLES];
 uniform bool rippling = false;
 uniform vec3 shallow : source_color = vec3(0.30, 0.68, 0.58);
 uniform vec3 deep : source_color = vec3(0.03, 0.19, 0.29);
-uniform vec3 foam_color : source_color = vec3(0.96, 0.98, 0.94);
-uniform float wave_strength = 0.22;
+uniform float wave_strength = 0.13;
 global uniform vec3 sky_overhead;
 // cos of Snell's window, sqrt(1 - 1/1.333^2) (48.6 degrees); past it the surface mirrors the water below.
 const float WINDOW_COS = 0.661;
@@ -33,7 +32,7 @@ void vertex() {
 
 void fragment() {
 	vec2 s = wp.xz;
-	// Bilinear depth suffices far from shore, where neither foam nor the fade reads it.
+	// Bilinear depth suffices far from shore, where the fade does not read it.
 	float depth = water_depth_at(s) - drop;
 	if (depth < 0.45) {
 		depth = level - drop - grid_smooth(ground_height, s);
@@ -73,16 +72,6 @@ void fragment() {
 		vec3 col = mix(shallow, deep, body);
 		float alpha = mix(0.2, 0.93, body);
 
-		float foam = 0.0;
-		if (depth < 0.3) {
-			float grain = texture(detail, s * 0.6 + TIME * vec2(0.01, -0.008)).r;
-			// Depth is a spline over 1 m ground triangles, so the surface fades over the last few centimetres and the
-			// foam line sits just inside where it meets the ground.
-			float shore = smoothstep(0.03, 0.08, depth) * smoothstep(0.16, 0.09, depth + (grain - 0.5) * 0.05);
-			float lines = smoothstep(0.86, 0.98, sin(depth * 48.0 - TIME * 1.2 + grain * 4.0) * 0.5 + 0.5) * smoothstep(0.3, 0.1, depth);
-			foam = clamp(max(shore * 0.8, lines * 0.55) * smoothstep(0.35, 0.65, grain + shore * 0.25), 0.0, 1.0);
-		}
-
 		float fresnel = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0);
 		alpha = mix(alpha, 0.95, fresnel * 0.7);
 		float gloss = 1.0;
@@ -96,20 +85,18 @@ void fragment() {
 			sheet = mix(sheet, SNOW, smoothstep(ICE_RIM, 0.04, depth + (texture(detail, s * 0.6).r - 0.5) * 0.12));
 			col = mix(col, sheet, season_winter);
 			alpha = mix(alpha, 0.9, season_winter);
-			foam *= 1.0 - season_winter;
 			gloss = mix(1.0, 0.45 * (1.0 - cloud * 0.7), season_winter);
 		}
 		if (SCULPTED) {
 			col = SCULPTURE;
 			gloss = 0.0;
 		}
-		col = mix(col, foam_color, foam);
-		alpha = max(alpha, foam * 0.9) * smoothstep(0.0, 0.07, depth);
+		alpha *= smoothstep(0.0, 0.12, depth);
 
 		vec3 lit = col * (sun_light * max(dot(n, sun_toward), 0.0) + mix(sky_horizon, sky_zenith, 0.6) * sky_ambient * 0.65);
 		vec3 sky = mix(sky_horizon, sky_zenith, pow(clamp(r.y, 0.0, 1.0), 0.55));
-		lit = mix(lit, sky, (0.04 + 0.96 * fresnel) * (1.0 - foam) * gloss);
-		lit += sun_light * pow(max(dot(r, sun_toward), 0.0), 1500.0) * 4.0 * (1.0 - foam) * gloss;
+		lit = mix(lit, sky, (0.04 + 0.96 * fresnel) * gloss);
+		lit += sun_light * pow(max(dot(r, sun_toward), 0.0), 600.0) * 1.5 * gloss;
 
 		ALBEDO = lit;
 		ALPHA = alpha;

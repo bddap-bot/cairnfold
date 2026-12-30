@@ -9,16 +9,16 @@ const PAINTED_GRASS := 12000
 const GRASS_CELL := 8.0
 ## Past GRASS_LOD_BEGIN + GRASS_LOD_BAND only the GRASS_SURVIVORS share of clumps (FloraLayout.thin_rank) is drawn;
 ## those sink in turn from GRASS_SURVIVORS_FROM of the reach, so the meadow thins instead of ending at a ring.
-const GRASS_LOD_BEGIN := 4.0
+const GRASS_LOD_BEGIN := 3.0
 const GRASS_LOD_BAND := 4.0
-const GRASS_SURVIVORS := 0.25
+const GRASS_SURVIVORS := 0.15
 const GRASS_SURVIVORS_FROM := 0.5
 ## Fewer, wider blades: the Quest 2 pays more for near blades' slivers than for their pixels (docs/design.md).
 const CLUMP_BLADES := 3
-const CLUMP_WIDE := 2.33
+const CLUMP_WIDE := 1.5
 ## Past it land flowers draw as far patches (flora_far.gdshader).
 const FLOWER_NEAR := 12.0
-const PETALS := 4
+const PETALS := 5
 const PAINTED_MOSS := 256
 const PAINTED_FLOWERS := 4000
 const PLACED_TREES := 64
@@ -33,6 +33,8 @@ const SOLID_CELL := 8.0
 const SOLID_POOL_CELL := INF
 
 signal grown
+## Every crown shown, as Bounce.lay_crowns takes them.
+signal crowned(crowns: PackedVector4Array)
 
 
 ## Slots filled before `keep()` are the meadow's own, baked per `cell` and never recycled; later slots replace the
@@ -50,7 +52,6 @@ class Pool:
 	var capacity: int
 	var far: MultiMesh
 	var far_live: MultiMeshInstance3D
-	var cover: FloraCover
 	## The shaders tell placed plants from the meadow's own by it.
 	var planted := 0.0
 	var material: Material
@@ -138,8 +139,6 @@ class Pool:
 		if plants[i] != null and plants[i].current():
 			if indexed:
 				_unindex(i)
-			if cover != null:
-				cover.touch(plants[i].anchor)
 		var ground := terrain.height_at(anchor.x, anchor.z)
 		xform.origin.y -= ground
 		anchor.y -= ground
@@ -164,9 +163,6 @@ class Pool:
 		plants[i].rock = rock
 		if indexed:
 			_index(i, anchor)
-		if cover != null:
-			cover.looks[i] = FloraCover.look(color, custom)
-			cover.touch(anchor)
 		return plants[i]
 
 	func _patch(j: int) -> void:
@@ -332,8 +328,6 @@ class Pool:
 		capacity -= kept
 		_count = 0
 		_patch_of.fill(null)
-		if cover != null:
-			cover.keep(self)
 
 	## As MultiMesh.buffer lays out `slots`' instances, each its transform's three basis rows, each ending in an origin
 	## component, then its colour and custom data. A slot past the plants is left zero.
@@ -402,10 +396,6 @@ class Pool:
 			fresh.fill(_stamp)
 			stamps = stamps.slice(0, kept) + fresh + stamps.slice(end)
 			_painted_grid = {}
-		if cover != null:
-			cover.restore_kept()
-			for slot: int in _off_kept:
-				cover.touch(plants[slot].anchor)
 		for p: Patch in _patches.values():
 			p.slots.clear()
 			p.survivors = 0
@@ -459,8 +449,6 @@ class Pool:
 			_patch(slot - kept)
 		if far != null:
 			far.set_instance_transform(slot, xform)
-		if cover != null:
-			cover.touch(plants[slot].anchor)
 
 	func repose(p: Plant, xform: Transform3D, color: Color) -> void:
 		if not p.current():
@@ -484,8 +472,6 @@ class Pool:
 			return
 		if indexed:
 			_unindex(p.slot)
-		if cover != null:
-			cover.touch(p.anchor)
 		p.anchor += by
 		p.xform.origin += by
 		_set_rock(p, soil and terrain.rock_at(p.anchor.x, p.anchor.z))
@@ -512,7 +498,7 @@ class Pool:
 		if p.slot < kept:
 			_cover_cell(p.slot)
 
-	## On the ground as first laid, kept plants stand as kept but for `_off_kept`: visiting all 22000 kept clumps after a
+	## On the ground as first laid, kept plants stand as kept but for `_off_kept`: visiting every kept clump after a
 	## wipe held a Steam Deck's frame.
 	func reground(area: Rect2) -> void:
 		if not soil or not area.has_area():
@@ -689,6 +675,9 @@ class Solid:
 	var home: Vector3
 	## Its instance in `crown_shade`, or -1.
 	var shade := -1
+	## Its shade blob as Bounce.lay_crowns takes it.
+	var crown := Vector4()
+	var sheds := false
 
 	func _init(p: Array[Plant]) -> void:
 		parts = p
@@ -786,8 +775,6 @@ var grass_reach: float = Quality.ladder[0].grass_m:
 	set(m):
 		grass_reach = m
 		grass_mat.set_shader_parameter(&"draw_reach", m)
-		for mat in ground_mats:
-			mat.set_shader_parameter(&"draw_reach", m)
 var flower_reach: float = Quality.ladder[0].flowers_m:
 	set(m):
 		flower_reach = m
@@ -841,7 +828,6 @@ func _init(ground: Terrain, laid: Ground) -> void:
 	ghost_flowers = Pool.new(self, bloom, Commands.MAX_STROKE * 2, flower_mat, false)
 	for pool in [grass, flowers, ghost_grass, ghost_flowers]:
 		pool.soil = true
-	grass.cover = FloraCover.new(grass.plants.size())
 	flower_far = _far_material()
 	for pool in [flowers, ghost_flowers]:
 		pool.far_with(flower_far)
@@ -863,7 +849,7 @@ func _init(ground: Terrain, laid: Ground) -> void:
 	trunks.overhang = maxf(_bare_trunk.get_aabb().end.y - trunks.mesh.get_aabb().end.y, out * spread)
 	var leaf_mat := _plant_material(preload("res://src/leaf.gdshader"), 1.0)
 	leaf_mat.set_shader_parameter("backlight", Color(0.25, 0.35, 0.08))
-	leaf_mat.set_shader_parameter("crown_lump", Meshes.BLOB_LUMP)
+	leaf_mat.set_shader_parameter("crown_lump", Meshes.BLOB_LUMP + Meshes.TUFT)
 	for step in Quality.ladder:
 		_blobs.get_or_add(step.blob_detail, Meshes.blob(4, step.blob_detail))
 	# Crowns may hide a whole village from the air, and draw cheaper than the masonry they then spare.
@@ -903,7 +889,7 @@ func _far_material() -> ShaderMaterial:
 func paint_ground(mats: Array[ShaderMaterial]) -> void:
 	ground_mats = mats
 	for mat in mats:
-		_grass_lod(mat)
+		Quality.full_detail(mat)
 
 
 func _grass_lod(mat: ShaderMaterial) -> void:
@@ -927,8 +913,8 @@ func _process(_delta: float) -> void:
 	if Palette.wintry() != _bare:
 		_bare = Palette.wintry()
 		trunks.draw_with(_bare_trunk if _bare else trunks.mesh)
+		_lay_shades()
 	_shade_crowns()
-	grass.cover.settle(grass)
 	var eye := get_viewport().get_camera_3d()
 	if eye != null:
 		grass.cull(eye.global_position, grass_reach)
@@ -950,6 +936,16 @@ func _shade_crowns() -> void:
 		_place_shade(solid)
 		n += 1
 	crown_shade.visible_instance_count = n
+	_lay_shades()
+
+
+## A broadleaf bare for the winter lays none.
+func _lay_shades() -> void:
+	var crowns := PackedVector4Array()
+	for solid: Solid in _solids.values():
+		if solid.shade >= 0 and not (_bare and solid.sheds):
+			crowns.append(solid.crown)
+	crowned.emit(crowns)
 
 
 func _shade_seen() -> int:
@@ -957,10 +953,14 @@ func _shade_seen() -> int:
 
 
 func _place_shade(solid: Solid) -> void:
-	crown_shade.set_instance_transform(solid.shade, shade_of(solid.parts))
+	var at := shade_of(solid.parts)
+	crown_shade.set_instance_transform(solid.shade, at)
 	crown_shade.set_instance_custom_data(solid.shade, Color(0, 0, solid.parts[0].anchor.x, solid.parts[0].anchor.z))
 	var blob: Plant = solid.parts[-1]
-	crown_shade.set_instance_color(solid.shade, Color(Color.WHITE, blob.pool.colour_of(blob.slot).a))
+	var leaves: float = blob.pool.colour_of(blob.slot).a
+	crown_shade.set_instance_color(solid.shade, Color(Color.WHITE, leaves))
+	solid.crown = Vector4(at.origin.x, at.origin.y, at.origin.z, at.basis.x.length())
+	solid.sheds = leaves == FloraLayout.SHED
 
 
 func shade_of(parts: Array) -> Transform3D:
@@ -1115,6 +1115,7 @@ func _refit(key: Vector2i, solid: Solid, synced: bool) -> void:
 		_shaded = _shade_seen()
 		if solid.shade >= 0:
 			_place_shade(solid)
+		_lay_shades()
 
 
 func home_of(first: Plant) -> Vector3:

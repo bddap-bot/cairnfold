@@ -523,6 +523,7 @@ func frame(ms: float, delta: float, work := 0.0, drawn := true) -> void:
 	_settled = _flora.approach(at, delta)
 	if _look != null and _look.sun.shadow_enabled != at.shadows:
 		_look.sun.shadow_enabled = at.shadows
+		_look.shade_ground()
 	if rooms != at.rooms:
 		rooms = at.rooms
 		Interior.lit = rooms

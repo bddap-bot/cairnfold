@@ -986,7 +986,7 @@ static func _flowers(root: Node3D) -> void:
 	var spots := [Vector3(0, 0, 0), Vector3(0.09, 0, 0.05), Vector3(-0.07, 0, 0.07)]
 	var sizes := [1.15, 0.8, 0.9]
 	for i in 3:
-		piece(root, Meshes.flower(6, FloraLayout.FLOWER_COLORS[[4, 7, 1][i]]), Transform3D(Basis(Vector3.UP, i * 1.3).scaled(Vector3.ONE * sizes[i] * 0.17), spots[i] * 0.17), _vertex_mat("flower", 0.8, true))
+		piece(root, Meshes.flower(Flora.PETALS, FloraLayout.FLOWER_COLORS[[0, 3, 1][i]]), Transform3D(Basis(Vector3.UP, i * 1.3).scaled(Vector3.ONE * sizes[i] * 0.17), spots[i] * 0.17), _vertex_mat("flower", 0.8, true))
 
 
 static func _grass(root: Node3D) -> void:
@@ -1126,7 +1126,7 @@ static func decoration(layout: DecorationLayout, look := 0) -> Node3D:
 		var surface := SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for f in layout.flowers:
-			surface.append_from(Meshes.flower(6, f.color), 0, f.xform)
+			surface.append_from(Meshes.flower(Flora.PETALS, f.color), 0, f.xform)
 		var flower := MeshInstance3D.new()
 		flower.mesh = surface.commit()
 		flower.material_override = _vertex_mat("decoration_flowers", 0.8, true)

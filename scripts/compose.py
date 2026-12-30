@@ -204,6 +204,31 @@ def reverb(x, wet):
     return x * (1 - wet) + _convolve(x, IR) * wet * 1.4
 
 
+def _valley(seconds, first, seed):
+    """The open air's answer: a few soft returns off trees and slopes, then a dark tail."""
+    g = np.random.default_rng(seed)
+    t = _t(seconds)
+    tail = _fft_lowpass(g.standard_normal(len(t)), 1100) * np.exp(-6.9 * t / seconds) * np.clip((t - first) / 0.05, 0, 1)
+    ir = tail / np.sqrt((tail**2).sum())
+    for at in first * np.array([1.0, 1.9, 3.1, 4.3]):
+        if at < seconds:
+            ir[int(at * SR)] += g.uniform(0.25, 0.5) * np.exp(-2.5 * at / seconds)
+    return _fft_lowpass(ir, 1400)
+
+
+NEAR = _valley(0.55, 0.035, 71)
+FAR = _valley(1.8, 0.16, 73)
+
+
+def outdoors(x, ir, wet):
+    """`x` heard in the valley: what `ir` answers lies under it and dies away after it."""
+    x = np.concatenate([x, np.zeros(len(ir))])
+    out = x + _convolve(x, ir) * wet
+    fade = int(0.08 * SR)
+    out[-fade:] *= np.linspace(1, 0, fade)
+    return out
+
+
 class Section:
     """`season` names the Palette season whose piece it belongs to; a winter section carries the festive stem."""
 
@@ -397,16 +422,21 @@ def _rattle(seconds, count, low, g=rng):
     return out
 
 
+# B, C#, E and F# stand in both motifs' keys, so stones laid in any order make a tune under the music.
+STONE_NOTES = ("F#4", "B4", "C#5", "E5", "F#5")
+WOOD_NOTES = ("B3", "C#4", "E4")
+
+
 def effects():
     fx = {}
-    for i in range(5):
-        fx[f"stone{i}"] = _clack(rng.uniform(520, 820), rng.uniform(28, 40), rng.uniform(0.5, 1.0))
+    for i, name in enumerate(STONE_NOTES):
+        fx[f"stone{i}"] = _clack(hz(note(name)), 26, 0.6)
     for i in range(3):
         fx[f"settle{i}"] = _rattle(1.0, 9, 0.8)
     for i in range(2):
         fx[f"arch{i}"] = _rattle(1.2, 22, 1.0)
         fx[f"crumble{i}"] = _rattle(1.8, 40, 0.65)
-    return {k: _fft_lowpass(v, 3200) for k, v in fx.items()}
+    return {k: outdoors(_fft_lowpass(v, 3200), NEAR, 0.3) for k, v in fx.items()}
 
 
 def meadow(seconds=48.0):
@@ -466,9 +496,9 @@ def birds():
         phrase = []
         for _ in range(brng.integers(1, 4)):
             phrase += [_bird(), np.zeros(int(brng.uniform(0.15, 0.5) * SR))]
-        calls[f"song{i}"] = _fft_lowpass(np.concatenate(phrase), 3600)
+        calls[f"song{i}"] = outdoors(_fft_lowpass(np.concatenate(phrase), 3600), FAR, 0.45)
     for i in range(3):
-        calls[f"hoot{i}"] = _hoot(brng.uniform(330, 420))
+        calls[f"hoot{i}"] = outdoors(_hoot(brng.uniform(330, 420)), FAR, 0.45)
     return calls
 
 
@@ -655,6 +685,10 @@ def _whoosh(seconds, centre):
     return lo * env + hi * env**2 * 0.6
 
 
+# Actions struck in the garden; the rest are the hand's own, heard close and dry, or too dense for a tail.
+OUTDOORS = ("lift", "wood", "soil", "thud", "sweep", "flutter")
+
+
 def actions():
     fx = {}
     for i in range(3):
@@ -666,7 +700,7 @@ def actions():
     for i in range(4):
         fx[f"scrape{i}"] = _grains(0.22, 14, 0.025, 100, 650) * np.hanning(int(0.22 * SR))
     for i in range(3):
-        fx[f"wood{i}"] = _knock(crng.uniform(260, 340))
+        fx[f"wood{i}"] = _knock(hz(note(WOOD_NOTES[i])))
     for i in range(3):
         fx[f"tock{i}"] = _knock(crng.uniform(520, 600), 0.15, 60.0) * 0.8
     for i in range(4):
@@ -719,7 +753,8 @@ def actions():
         fx[f"page{i}"] = swish + _grains(0.32, 6, 0.012, 250, 750, 0.7) * 0.3
     for name, (a, b) in (("roll0", (440, 560)), ("cut0", (560, 440))):
         fx[name] = _knocks(0.22, _knock(a, 0.1, 80.0), _knock(b, 0.1, 80.0) * 0.8, 0.08)
-    return {k: _fft_lowpass(v, 1800, 4) for k, v in fx.items()}
+    dark = {k: _fft_lowpass(v, 1650, 4) for k, v in fx.items()}
+    return {k: outdoors(v, NEAR, 0.3) if k.rstrip("0123456789") in OUTDOORS else v for k, v in dark.items()}
 
 
 def write_ogg(path, x, quality=3):

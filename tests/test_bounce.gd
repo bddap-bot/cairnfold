@@ -22,6 +22,7 @@ func _init() -> void:
 	_floating_stretches_fog()
 	_a_roof_overhead_hides_the_sky()
 	_a_doorway_lets_the_sky_in()
+	_builds_and_crowns_lay_their_shadow_away_from_the_sun()
 	finish()
 
 
@@ -77,6 +78,21 @@ func _built(walls: Array, sun := EAST_LOW) -> Bounce:
 		b.place(i + 1, walls[i], PackedInt32Array([Wall.kinds()[Wall.Part.STONE].stride()]))
 	b.finish()
 	return b
+
+
+func _builds_and_crowns_lay_their_shadow_away_from_the_sun() -> void:
+	var b := _built([_wall(Vector2(0, -5), Vector2(0, 5))], Vector3(1, 1, 0).normalized())
+	b.lay_crowns(PackedVector4Array([Vector4(20, 3, 20, 2)]))
+	var laid := func() -> PackedByteArray: return Bounce.shadows(b._bottoms, b._tops, Bounce.grounds(terrain.read(Terrain.ALL)), b._crowns, b._sun)
+	var shade: PackedByteArray = laid.call()
+	var at := func(x: float, z: float) -> float:
+		var c := Bounce.column(x, z)
+		return shade[c.y * Bounce.CELLS + c.x] / 255.0
+	check(at.call(-1.5, 0) > 0.5 and at.call(2.5, 0) == 0.0, "a wall shades the ground away from the sun, not toward it: %.2f, %.2f" % [at.call(-1.5, 0), at.call(2.5, 0)])
+	check(at.call(-6.5, 0) == 0.0, "no farther than it is high")
+	check(at.call(17, 20) > 0.5 and at.call(23, 20) == 0.0, "and so does a crown")
+	b.lay_crowns(PackedVector4Array())
+	check(laid.call() != shade, "which goes with its tree")
 
 
 func _open_meadow_sees_the_whole_sky() -> void:

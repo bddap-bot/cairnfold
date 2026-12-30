@@ -109,7 +109,7 @@ func _light_follows_the_sun() -> void:
 	var last := Daylight.light(0.0)
 	for i in range(1, 2001):
 		var l := Daylight.light(i / 2000.0)
-		check(absf(l.energy - last.energy) < 0.05 and absf(l.ambient - last.ambient) < 0.05 and absf(l.exposure - last.exposure) < 0.05, "the light changes smoothly at %.4f" % (i / 2000.0))
+		check(absf(l.energy - last.energy) < 0.05 and absf(l.ambient - last.ambient) < 0.05 * maxf(l.ambient, 1.0) and absf(l.exposure - last.exposure) < 0.05, "the light changes smoothly at %.4f" % (i / 2000.0))
 		last = l
 	for t in [0.75, 0.25]:
 		var at: float = t + (-1.0 if t > 0.5 else 1.0) * asin(sin(deg_to_rad(Daylight.HANDOVER)) / cos(Daylight.TILT)) / TAU

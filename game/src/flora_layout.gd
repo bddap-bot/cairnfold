@@ -3,16 +3,16 @@ extends RefCounted
 
 ## Dim enough that full sun leaves them coloured.
 const FLOWER_COLORS := [
-	Color(0.86, 0.85, 0.80), Color(0.80, 0.58, 0.14), Color(0.80, 0.40, 0.24),
-	Color(0.78, 0.40, 0.52), Color(0.66, 0.20, 0.38), Color(0.48, 0.34, 0.72),
-	Color(0.34, 0.20, 0.58), Color(0.20, 0.30, 0.72), Color(0.30, 0.48, 0.76),
+	Color(0.86, 0.84, 0.78), Color(0.88, 0.62, 0.10), Color(0.80, 0.26, 0.16),
+	Color(0.80, 0.36, 0.50), Color(0.46, 0.30, 0.72), Color(0.22, 0.36, 0.78),
 ]
-## Metres across a one-colour patch, so a stroke paints a few colours in patches.
-const FLOWER_CLUMP := 1.3
+## Metres across a drift of one colour: near ones read as flowers, far ones as colour lying on the land.
+const FLOWER_CLUMP := 5.0
+const FLOWER_GATHER := 0.48
 const BLOBS := 8
 const GRASS_CLUMP := 0.7
 const CLUMP_LEAN := 0.5
-const GREENS := [Color(0.16, 0.34, 0.08), Color(0.24, 0.42, 0.1), Color(0.14, 0.30, 0.12), Color(0.32, 0.46, 0.12)]
+const GREENS := [Color(0.20, 0.34, 0.10), Color(0.27, 0.40, 0.12), Color(0.17, 0.31, 0.13), Color(0.34, 0.43, 0.14)]
 
 static var _patches := _noise(9, 0.06)
 static var _beds := _noise(17, 0.08)
@@ -32,6 +32,14 @@ static func dryness(p: Vector3) -> float:
 static func flower_color(p: Vector3) -> Color:
 	var k := int(clump_trait(clump(p, FLOWER_CLUMP), Trait.COLOUR, FLOWER_CLUMP) * FLOWER_COLORS.size())
 	return FLOWER_COLORS[mini(k, FLOWER_COLORS.size() - 1)]
+
+
+## Drawn in toward the middle of its drift, so open grass lies between one colour and the next.
+static func gathered(p: Vector3, height: Callable) -> Vector3:
+	var middle := clump(p, FLOWER_CLUMP)
+	var x := lerpf(middle.x, p.x, FLOWER_GATHER)
+	var z := lerpf(middle.z, p.z, FLOWER_GATHER)
+	return Vector3(x, height.call(x, z) - SINK, z)
 
 
 ## A flower blooms while this is under the season's share in bloom (plant.gdshaderinc reads it per instance).
@@ -110,7 +118,7 @@ static func brush(center: Vector3, radius: float, count: int, rng: RandomNumberG
 enum Species { OAK, FIR, POPLAR, BIRCH, BEECH }
 ## Scale range: below it a crown sinks into the grass, past it a blob's facets read as flat plates.
 const SCALES := Vector2(0.4, 3.0)
-const BARK := {Species.OAK: Color(0.36, 0.27, 0.2), Species.FIR: Color(0.3, 0.21, 0.16), Species.POPLAR: Color(0.42, 0.38, 0.3), Species.BIRCH: Color(0.86, 0.84, 0.79), Species.BEECH: Color(0.47, 0.46, 0.43)}
+const BARK := {Species.OAK: Color(0.34, 0.24, 0.16), Species.FIR: Color(0.3, 0.21, 0.16), Species.POPLAR: Color(0.42, 0.38, 0.3), Species.BIRCH: Color(0.86, 0.84, 0.79), Species.BEECH: Color(0.47, 0.46, 0.43)}
 ## How far a bare tree's boughs reach out from its trunk, in trunk heights, carried in its bark colour's alpha: as wide
 ## as its crown, and none on a fir, which keeps its needles.
 const BOUGH_SPREAD := {Species.OAK: 0.5, Species.FIR: 0.0, Species.POPLAR: 0.13, Species.BIRCH: 0.5, Species.BEECH: 0.85}

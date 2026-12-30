@@ -1157,15 +1157,15 @@ longest frame in ms, two runs of main (d64f3924) before and two after, the garde
 - Digging forced every stroke still growing to grow at once, so its plants stood on the old ground: 68 of an 80 ms
   frame after a grass stroke. A stroke's spots now keep only where they are across the ground and take its height as
   each plant grows.
-- The grass cover (FloraCover) found each changed texel's plants by a radius search of their grid squares, every
-  quarter second while a stroke grew: 10 to 25 ms frames. It now reads each square under the changed texels once.
+- A grid of the clumps' colours for the far ground found each changed texel's plants by a radius search, every quarter
+  second while a stroke grew: 10 to 25 ms frames. The grid is gone ("Distant grass and flowers").
 - A grown stroke hid its ghost a plant at a time, 17 ms for 1900 plants, though the ghosts go together once the last
   stroke has grown; that case now clears them in one call.
 
 What is left, measured: letting go of a grass stroke works out all its spots and which fall on bare ground in that
 frame (`Flora.grow`, 17 of the frame's 37 ms in the debug build), one 28 ms frame; a dig fills its pond on the main
-thread when the fill looks small (`World.AHEAD`), and pouring it in applies the fill and repaints the grass cover, two
-or three frames of 23 to 28 ms; working the fill out ahead of every dig instead let the next dig find the ground not
+thread when the fill looks small (`World.AHEAD`), and pouring it in applies the fill, two or three frames of 23 to
+28 ms when a repaint of the grass's colour grid, since deleted, went with it; working the fill out ahead of every dig instead let the next dig find the ground not
 yet dug and refuse its pond. Deleting is at the line: its frame is 20 to 21 ms, of which the bench driver stepping
 its script (`Driver._run`) is 6 in the debug build. The house with no room was late in 1 of 9 runs, 26 ms, which no
 profiled run caught.
@@ -2437,17 +2437,14 @@ the eye turns.
 
 ### Distant grass and flowers
 
-Past their meshes' reach flowers draw as one camera-facing triangle each, in their
+Past their meshes' reach flowers draw as one triangle each, flattened as a bloom facing the sky is, in their
 petal colour, and grass as the ground's own colour. `Flora.Pool` derives the far
 flowers from the same placement, colour and custom attributes as the near ones;
 painting, recycling, mowing, undo and ghost clearing write both, and the far layer is
-one batch per pool. `FloraCover` keeps, for each ground vertex, a clump standing in the
-square around it, as the factor its tint and shade make of the ground's grass colour;
-`terrain.gdshader` reads it once a vertex and multiplies it into the meadow colours
-the vertex hands its fragments, as far in as the clumps there have sunk away by
-`grass.gdshader`'s LOD band and survivors. Mown, hidden and recycled clumps reach it
-within a quarter second; a reset or a filled disc repaints it whole. Full-detail
-photos omit both and draw the original meshes.
+one batch per pool. Full-detail photos omit the far flowers and draw the original meshes. The ground takes no
+tint from the clumps that have sunk away over it: a grid of their colours, read once a ground vertex, cost the Quest 2
+0.1 to 0.35 ms from the air for a mottle that the mat of blades (`turf.png`) hides, and its read now pays for the
+laid shadows' (`ground_shade`).
 
 Measured on the Quest 2 against the bare meadow from the air (6.91 ms with no far
 layer, the same run toggling it off and on, or five samples of a phase a build):
@@ -2463,9 +2460,7 @@ layer, the same run toggling it off and on, or five samples of a phase a build):
 22,000 meadow clump triangles cost 1.9 ms and the 3,200 flower triangles 0.1; with
 the far grass shader's output pinned to a point its vertices alone cost 0.5 ms. The
 ground's fragments bound the Quest 2, so anything they do costs: the factor read once
-a fragment cost 0.2 ms bare and 0.4 under the full pool. A vertex is a metre apart, so
-the distant meadow takes each clump's tint a metre across rather than in its own
-patch. Writing the grass's sink as a shared include function cost the full pool a
+a fragment cost 0.2 ms bare and 0.4 under the full pool. Writing the grass's sink as a shared include function cost the full pool a
 further 0.25 ms (11.57 against 11.29 ms with every far layer off), so `grass.gdshader`
 computes it inline.
 
@@ -2576,10 +2571,9 @@ grass changed.
   air, and the 60 bushes (24 draws, 4,600 triangles) 0.36. One MultiMesh a pool saved 0.35 and 0.37 ms from the air
   and 0.20 and 0.33 standing in two runs; 32 m squares saved 0.30 and 0.11.
 - **Grass**: a clump drew five blades 1.4 times as wide instead of seven, the
-  far clump's three kept blades as wide as before. Near grass reads as fewer, broader blades.
-- **Flowers**: four petals instead of six (`Flora.PETALS`), and land flowers hand off to their far patches from 12 m
-  instead of 18 (`Flora.FLOWER_NEAR`). Heads read as four-pointed stars; the band from 12 to 18 m shows colour patches
-  a little sooner.
+  far clump's three kept blades as wide as before.
+- **Flowers**: five petals of one triangle each, broad end out (`Flora.PETALS`), and land flowers hand off to their far
+  patches from 12 m (`Flora.FLOWER_NEAR`), flecks that lie flat from the side and open only from above.
 - **Bounce a vertex** (image nearly unchanged): plants read bounce and lantern light once a vertex from the ground they
   stand on (`given_over`), as grass does, not once a fragment: 0.17 ms from the air and 0.27 standing in two
   interleaved pairs.
@@ -2653,11 +2647,9 @@ standing in the meadow and nothing among the builds (an earlier build, 5.54 to 5
 | Thinning from 4 m | 6.46, 6.47 | 10.99, 10.86 |
 | Hidden | 4.67 | 9.95 |
 
-Both now run: a clump draws three blades 2.33 times a blade's width at every distance, the three its far form kept
-before (`Flora.CLUMP_BLADES`, `CLUMP_WIDE`), and three clumps in four sink away from 4 m instead of 8
-(`Flora.GRASS_LOD_BEGIN`). The far widening, which grew a near clump's kept blades into its far form, has nothing left
-to do and is gone. Near grass reads as fewer, broader blades and the meadow thins sooner; its colour and cover are
-as they were.
+A clump draws three blades at every distance (`Flora.CLUMP_BLADES`), narrower since the ground's own mat of blades
+carries the cover (`CLUMP_WIDE`), and most clumps sink away from 3 m
+(`Flora.GRASS_LOD_BEGIN`).
 
 Before and after on one Quest 2 (the second, which reads about a millisecond above the first), interleaved, App= ms a
 frame at the fit step, standing among a garden built to its full room (`demo/fill-profile.json`, each view's two
@@ -2704,6 +2696,8 @@ A crown is lit and shaded as one soft mass, at no measured cost
   only in its outline (`Meshes.blob`).
 - Normals then lean out from the trunk (`CROWN_ROUND` in `plant.gdshaderinc`), so the faces
   between a crown's blobs light as its outside does.
+- A blob is lumpy twice over: broad lumps, and tufts on them that stand out lighter than the hollows between
+  (`Meshes.TUFT`), all in its mesh and its vertex colours.
 - A blob's underside takes a cool tint (`CROWN_SHADE`), so the shade under a crown reads cool.
 - Each blob sways as one in the wind every plant shares, by its height above the ground
   (`CROWN_GIVE`), so the crown sways rather than ripples.
@@ -2712,7 +2706,7 @@ A crown is lit and shaded as one soft mass, at no measured cost
   into the shadow map. The ground keeps the crown's shade ([before, after](crown-shade.jpg)),
   blobs no longer shade one another in patches, and the shade stays the same shape when the
   ladder changes blob detail.
-- That blob casts from a lump's depth (`Meshes.BLOB_LUMP`) behind its sunlit surface, along
+- That blob casts from a lump's depth (`Meshes.BLOB_LUMP` and `TUFT`) behind its sunlit surface, along
   the sun's rays. Its lumps are not the drawn blobs' lumps, and cast where they stand they laid
   hatching and stair-steps a shadow-map texel wide across the crown's lit side, changing as the
   head moved. Moved along the rays, the shade on the ground keeps its shape. On the Steam Frame
@@ -2947,24 +2941,28 @@ the 64 s calm a step back up waits for.
 
 ## Look on a mobile budget
 
-The original's look rests on soft global illumination, warm sun, painterly
+[docs/direction.md](direction.md) says what the garden should look, sound and feel like and why; this section is how it
+is drawn. The original's look rests on soft global illumination, warm sun, painterly
 colour and dense, touchable detail. On a mobile GPU in stereo at the headset's refresh rate we get it by:
 
 - **Light:** one directional light with four-split shadows: the warm sun by day, the cool moon by
   night, handed over in the dark of twilight so the swap is unseen; sky ambient
-  from a hand-tuned sky shader (zenith-to-horizon gradient, sun and moon glow, stars at night, painted noise
-  clouds); a probe volume of the light the builds give back (see "Bounce light"
+  from a hand-tuned sky shader (zenith-to-horizon gradient, sun and moon glow, stars at night, heaped
+  clouds lit from the sun's side, from a two-channel noise texture: broad billows and the puffs on them); a probe volume of the light the builds give back (see "Bounce light"
   below) on top of baked per-instance occlusion (lower courses darker); wrap-lambert
   diffuse for soft terminators; foliage backlight for the glowing-leaf look.
 - **Atmosphere:** depth fog with aerial perspective and sun scatter, tinted towards
-  the sky, so distant hills fade and the near meadow stays saturated.
+  the sky, so distant hills fade and the near meadow stays saturated. The fells and the lake take the sky's own blue
+  with distance, warmed toward the sun (`far_air`).
 - **Horizon:** the ground's own mesh runs a bank `Terrain.BANK` out from every point of the meadow's edge, read
   from the heights as they stand so it follows the ground as it is reshaped, down to `Terrain.BANK_FOOT`; from that
-  foot, vertex for vertex, a lake bed runs out under the water to two rings of stone-faced mountains, 260 to 1300 m
-  out (`Mountains`): one indexed mesh of about 8k triangles in one
-  draw, its top rows cut finer (`Mountains.DETAIL`) so the skyline breaks into crags, its normals smoothed across every fold gentler than `Mountains.CREASE` so the slopes
-  shade softly while ridges and crags keep their edge, unshaded, lit and hazed in its own
-  shader from the hour's light, casting no shadow.
+  foot, vertex for vertex, a lake bed runs out under the water to three ranges of folded fells, 260 to 1400 m
+  out (`Mountains`): one indexed mesh of about 10k triangles in one
+  draw, its normals shared so every slope shades as one soft fold, unshaded, lit and hazed in its own
+  shader from the hour's light, bracken lying in patches over the turf and cloud shadows across them, casting
+  no shadow. While the sun is low its colour lies on every slope that faces it, however far, so the fells glow at both
+  ends of the day. Wide faint gradients band in the 10-bit scene buffer, so the sky and the fells dither
+  (`grain.gdshaderinc`).
   They are real geometry far enough off that both eyes and every step through the garden
   see them as distant. The ridges dip where the sun crosses them low, so it rises and sets
   through a pass. The eyes' far clip (`Rig.FAR`) and the sun's disc stand beyond them.
@@ -2978,6 +2976,10 @@ colour and dense, touchable detail. On a mobile GPU in stereo at the headset's r
   plain it replaced from the garden and from the air: on a Quest 2 (`perf/quest-2/edge/20261023T03*`, two
   rounds of each build, GPU ms a frame) it adds 256 primitives and one draw, and costs 0.00 ms
   standing (10.66 both) and +0.14 ms from 22 m up (11.02 to 11.16).
+- **Laid shadows:** from the ladder's step that draws no sun shadows down, the ground takes a soft shadow of every build
+  and crown instead, so nothing floats. The worker that solves bounce light runs each built column and each crown out
+  from the sun over the 1 m ground grid (`Bounce.shadows`), a byte a cell; the ground and the grass read it once a
+  vertex and keep the sky's share of the light there (`Look.shade_ground`). It costs no pass, no draw and no varying.
 - **Sun shadows:** one stabilized orthogonal map reaches 256 m, covering the garden
   without a fade inside it. Godot's Mobile renderer selects cascades and fades
   shadows by view depth: a fixed distant tree used to lose its shade when looked at
@@ -3001,11 +3003,13 @@ colour and dense, touchable detail. On a mobile GPU in stereo at the headset's r
   under a sky darker than 0.12 luminance the exposure rises with the dark, up to 4 times, so in the moonless hours
   before dawn (00:24 to 05:18) the builds still read while the sky, stars and meadow stay night-dark; with the moon or the sun up it changes nothing. It is set with the hour, nothing a frame.
   On the desktop renderer at 02:24 the view of a house and a wall averages 0.2 of 255 without it, 4.0 with it.
-- **Grading:** AgX tonemapping, mild saturation and contrast lift. No glow: its
+- **Grading:** AgX tonemapping, steeper by day (`Look.DAY_CONTRAST`) and gentler once the light is low
+  (`Look.DARK_CONTRAST`), so the ground reads at dusk and by moonlight; mild saturation. No glow: its
   extra passes cost the Quest 2 9 ms of its 13.9 (see "Quest 2 measurements").
 - **Detail:** everything repeated is a MultiMesh: stones, grass clumps, flowers,
   foliage. Stones are rounded, lumpy boxes with per-stone colour, so walls read as
-  individual pieces. Grass is geometry (no alpha test) to stay cheap on tiled GPUs;
+  individual pieces. The sward is a texture of blades on the ground (`turf.png`) and the crowns' leaves one on their
+  blobs (`leaves.png`), both drawn by `scripts/turf.py`. Standing grass is geometry (no alpha test) to stay cheap on tiled GPUs;
   see "Grass" below.
 
 ### Bounce light
@@ -3265,6 +3269,11 @@ went over by it.
 
 ### Grass
 
+The meadow is two things: a mat of blades drawn on the ground (`turf.png`, read in `terrain.gdshaderinc`, a 512-texel tile 1.6 m across, whose second
+channel is the mottling of bare earth, sand and rock, so one read serves both), which
+gives cover at every distance, and standing tufts near the eye, which give it depth and wind. The mat's palette is the
+blades', so tufts rise out of the ground they stand on and need only feather it near the eye.
+
 What games known for their grass do, ranked by how much each adds to the look
 for what it costs. Costs are for tiled Adreno GPUs in stereo, the Quest 2's the
 tightest: grass there is mostly vertex work (0.20 M indexed vertices for the
@@ -3279,7 +3288,7 @@ defined once: tunables as uniforms in `grass.gdshader` and, for the wind every p
 | --- | --- | --- | --- | --- |
 | 1 | Root-to-tip gradient with root occlusion (Ghost of Tsushima) | Depth: blades read as a lit canopy over a shaded base instead of flat green | A mix per fragment | Replaced: a blade's gradient starts at the ground's own tone (`canopy`), not the dark root, because the meadow is thin: through gaps between clumps each dark base read as a dark tuft on the lighter ground. Blades now rise out of the ground and brighten toward their tips |
 | 2 | Clumping (Ghost of Tsushima: Voronoi clumps share height, facing, lean and tint) | Tufts and bare gaps instead of an even carpet | None per frame: computed on the CPU when a plant is placed (`FloraLayout.clump`) | Done |
-| 3 | Rounded normals (Ghost of Tsushima: edge normals tilt outward) | A flat blade shades as if curved across its width | None: baked into the clump mesh | Done |
+| 3 | Rounded normals (Ghost of Tsushima: edge normals tilt outward) | A flat blade shades as if curved across its width | None: baked into the clump mesh | Not taken: every blade's normal points up, so tufts take the light as one field with the ground, not as loose shards |
 | 4 | Opaque geometry blades, no alpha cards | Stable edges under head motion; alpha-tested cards shimmer in a headset, and standalone-headset developers report alpha to coverage as too expensive for grass | Vertices instead of overdraw; keeps the tiler's early depth | Kept |
 | 5 | Wind as a travelling wave (Ghost of Tsushima, Breath of the Wild) | Gusts visible as bands rolling across the meadow, tips brightening as they bend | A few sines per vertex, no texture fetch | Done (`wind.gdshaderinc`): flowers sway in the same field, a perched butterfly with its flower |
 | 6 | Per-clump colour variation | Warm and cool tufts break up large areas | A mix and a multiply per fragment from per-instance data | Done (`warm_clump`, `cool_clump`) |
@@ -3288,10 +3297,10 @@ defined once: tunables as uniforms in `grass.gdshader` and, for the wind every p
 | 9 | Grass parts around the hands | The meadow responds to touch: reaching into it pushes blades aside and down | Two distance tests per vertex; two uniforms set per frame | Done (`hand_radius`) |
 | 10 | Per-blade Bezier curves with more segments | Smooth arcs instead of a straight blade | Vertex count grows with segments | Dropped: a blade is one triangle (row 16) |
 | 11 | View-space thickening (Tsushima: widen blades seen edge-on) | No vanishing slivers; less thin-geometry aliasing | A few vertex operations, but needs each blade's facing per vertex | Not yet |
-| 12 | Distance LOD: fewer, wider, sparser clumps far away | The meadow reads to its far edge at less cost than a 24 m full-detail reach | From 4 m out, over 4 m (`Flora.GRASS_LOD_BEGIN`, `GRASS_LOD_BAND`), three clumps in four sink into the ground, each at its own distance by its rank (`FloraLayout.thin_rank`); the survivors spread twice as wide and stand a quarter taller to hold the cover. Every clump draws the same three wide blades near and far (`Flora.CLUMP_BLADES`). The meadow's grass is baked into 8 m cells, each also holding its survivors alone: a cell wholly past 8 m draws that instead, so the sunk three quarters bin none. Nothing pops: by the distance a cell switches, what it stops drawing has already sunk away | Done |
+| 12 | Distance LOD: fewer, wider, sparser clumps far away | The meadow reads to its far edge at less cost than a 24 m full-detail reach | From 3 m out, over 4 m (`Flora.GRASS_LOD_BEGIN`, `GRASS_LOD_BAND`), all but 15 clumps in a hundred (`GRASS_SURVIVORS`) sink into the ground, each at its own distance by its rank (`FloraLayout.thin_rank`); the survivors spread half as wide again (`survivor_spread`), the mat under them holding the cover. Every clump draws the same three blades near and far (`Flora.CLUMP_BLADES`). The meadow's grass is baked into 8 m cells, each also holding its survivors alone: a cell wholly past the band draws that instead, so the sunk bin none. Nothing pops: by the distance a cell switches, what it stops drawing has already sunk away | Done |
 | 13 | Draw reach and ground | Survivors sink away one at a time from half of `Flora.grass_reach` (60 m at full quality, less down the ladder) out to it, so the meadow thins into the ground instead of ending at a ring of growing blades. The ground takes its colour from the blades' own palette (`meadow.gdshaderinc`, set from `Meadow.GRASS`) at the tone far blades converge on, and its lush and dry patches from the same field as the blades' (`FloraLayout.dryness`, baked into the terrain mesh), so where the blades thin the ground carries on the meadow they were | Cells wholly out of reach are not drawn | Done |
-| 14 | Colour patches in a few flat tones | The meadow reads as broad lush, mid and straw patches with soft edges rather than one smooth wash, on the blades and the ground alike | Two saturated ramps on the dryness the blades and ground already share (`patched` in `meadow.gdshaderinc`): per vertex on blades, per fragment on the ground; computing it per vertex on the ground blurred the patches away | Done |
-| 15 | Accent tufts | One clump in twenty, the warmest-tinted, stands 1.6 times as tall with fresher green tips, breaking up the carpet | A step and a mix per vertex from per-instance data already there | Done |
+| 14 | Colour drifting between lush and straw | The meadow's greens turn into one another over metres, on the blades and the ground alike | The dryness the blades and ground already share, mixed linearly: per vertex on blades, per fragment on the ground | Done |
+| 15 | Accent tufts | One clump in twenty, the warmest-tinted, stands taller with paler tips, breaking up the carpet | A step and a mix per vertex from per-instance data already there | Done |
 | 16 | One triangle a blade | A blade is a straight tapering spike, leaning and bending whole in the wind, instead of a three-triangle blade bent at its middle | A blade is 1 triangle and 3 vertices instead of 3 and 5. `demo/grass-cost.json` (blades hidden and shown in turn, pinned at full quality, 15 one-second samples each way) put the meadow's blades at 3.60, 3.95 and 3.40 ms on the Quest 2 from a standing, a downward and a kneeling eye, and at 2.69, 3.46 and 2.62 ms after | Done |
 
 Directive (verbatim): "I don't... love how the grass pops into being. Depending on how far I am from it... I mean, I do love the nice frame rates, but... I wish I could see distant grass and distant shadows"
@@ -3404,11 +3413,11 @@ Stage numbers refer to the build order at the end.
 | Boulders | Not in Tiny Glade | The boulder tool's trigger sets one down where it points, each a new shape from its own seed (`BoulderLayout`): a squat ellipsoid cut by six to ten fracture planes and a flat bed, its edges worn round by a soft minimum and its faces pitted by noise, so no two are alike and none is a ball. The seed alone is stored, with where it stands and its turn, so a boulder loads and networks the same everywhere. One hand's grip carries it, turning it every way with the hand, and two size it by their span, from 0.08 times up without bound (`WallTool.Sizing`, as for trees and openings, each of which one hand carries); its far-mesh distance grows with it. Directive (verbatim): "During that grab and move, boulders position and 3D orientation both map to the boulder, not just position and 2D orientation like when placing houses." Wherever it is let go over the ground it drops straight down until some point of it meets the ground, then sinks a fifth of how far it reaches below its centre (`BoulderLayout.rest`), so it rests whichever way it is turned; pushed into the ground it stays as deep as it was let go, down to the depth that leaves 15% of its height showing, so a ray still finds it to grip, delete or restyle and a mostly buried one still reads as a stone (directive (verbatim): "Let's allow players to mostly bury a boulder. It need not snap up after placing it halfway underground."); its depth is stored with it, and a ray meeting its buried part through the ground meets nothing; it rides the ground as it is reshaped, rising on a hill pulled under it and sinking into a hollow, and undoing the ground edit sets it back; the colour tool paints it any stone swatch, and the style tool gives it any of painted stone's styles (see "Ground materials"). It draws in wall stone, near as 1280 triangles and past 30 m times its scale as 80; the delete beam, the teleport ray and a hand stop at its own surface, and a player over it stands on its top. The budget counts a boulder by its scale squared (a metre-wide one a unit, a pebble a quarter) up to `Budget.BOULDER_MOST_US`, the most one costs however large (see "Boulder cost by size"), so the room alone bounds how many giants a garden holds, never how big one grows. A unit costs `Budget.COSTS.boulder`, the Quest 2's crowd price `demo/costs.json` fits (its records under "Build budget"), charged the same on every device as every budget cost is | 7 (done) |
 | Cart rides | None | A tap of the stairs tool on a flight, landing or plank bridge sets a cart there and further taps couple carts into a train; rails run along the stairs and landings joined end to end; a teleport into a cart rides it, the right stick setting the pace (see "Cart rides") | 30 (done) |
 | Terrain | Stroke-drawn hills with editable height and steepness; steep means rocky | Not a tool: a grip on the ground, whatever the hand holds, grabs it where it points (a pond's bed under its water too) and the hand pulls it up into a hill or pushes it into a hollow; farther ground grabs a wider hill, and taller hills widen so their flanks stay walkable. Grass, flowers, trees and walls follow the ground live; earth and then stone ground show on steep slopes | 7 (shaping done) |
-| Water | Dug holes with a flat surface and normal-map waves | The pond tool fills the hollow beside the point it is aimed at up to that point's height, at most to just below its rim, with depth-tinted water, shore foam and ripples where a hand breaks it (see "Water") | 7 (water done) |
+| Water | Dug holes with a flat surface and normal-map waves | The pond tool fills the hollow beside the point it is aimed at up to that point's height, at most to just below its rim, with depth-tinted water and ripples where a hand breaks it (see "Water") | 7 (water done) |
 | Water life and winter | Fish and lilypads in ponds; in winter ponds freeze, snow lies on roofs, wall tops and the ground, and trees stand bare | Fish come to every pond deep enough (see "Wildlife") and lilypads float on it in rafts, placed by the pond's own ground. The meadow's winter swatch freezes ponds to still, frosted ice with the fish showing under it, lays snow on whatever faces up under the open sky (roofs, wall tops, sills, benches, the ground, less on paths) and bares the broadleaved trees to their boughs; firs and bushes keep their leaves (see "Water life and winter") | 24 (done) |
 | Global illumination | Software ray-traced GI at quarter resolution, SH-encoded and denoised | Mobile budget: baked per-instance occlusion, sky ambient, and a one-metre probe volume of sky seen and sunlight bounced off sunlit stone, solved again on a worker when a build settles or the sun moves (see "Bounce light") | 2 (done) |
 | Shadows | Soft sun shadows with temporal filtering, contact shadows | One stabilized shadow map across the garden; occlusion darkening at wall feet and corners from the probe volume | 1 (done), 2 (done) |
-| Sky and clouds | Hand-tuned colour timelines per glade; clouds as pre-lit sprites on a cylinder | Sky shader gradient and painted noise clouds; zenith, horizon, sun and moon glow, stars, cloud light, fog colour, exposure and saturation follow the sun's elevation through one timeline of keys (`Daylight`), night included | 1 (done), 8 (done) |
+| Sky and clouds | Hand-tuned colour timelines per glade; clouds as pre-lit sprites on a cylinder | Sky shader gradient and heaped noise clouds lit from the sun's side; zenith, horizon, sun and moon glow, stars, cloud light, fog colour, exposure and saturation follow the sun's elevation through one timeline of keys (`Daylight`), night included | 1 (done), 8 (done) |
 | Fog | Froxel fog with density and height controls | Depth fog with aerial perspective and sun scatter, thinning as the eye lifts; the weather tool thickens or thins it and lays a layer on the ground, clinging to it or standing high (see "Weather") | 1 (done), 2 (done), 25 (done) |
 | Snowfall | Falling snow in winter | In a winter the weather tool, aimed at the sky, sets how hard it snows: flakes fall through the world round the head (see "Weather") | 25 (done) |
 | Post | Tilt-shift depth of field, custom tonemapper, grading, bloom | AgX tonemap and grading (done); no glow on any headset (see "Grading"). No depth of field: in a headset your eyes focus for themselves | 1 (done) |
@@ -4044,8 +4053,8 @@ icons had split three ways: those with plain materials were drawn unshaded and s
 paling toward white; the trees, bushes and stone fittings, drawn as multimeshes, and everything with a shader of its
 own (stone ground, the book, stairs, windows, flags) still took the moon, the ambient sky and the lanterns' bounce,
 and went near black. Now one rule draws every surface of an icon (`Hand.unlit`) in one look (`icon.gdshaderinc`):
-its colour, shaded by a light fixed to the eye so its form reads, with no fog, and with the view's exposure and
-saturation divided back out (the global `view_grade`, which `Look` sets beside the exposure), so an icon looks the
+its colour, shaded by a light fixed to the eye so its form reads, with no fog, and with the view's exposure,
+saturation and contrast taken back out (the global `view_grade`, which `Look` sets beside the exposure), so an icon looks the
 same at noon, under the moon and on a moonless night. A plain material gives its colour, picture and vertex colours
 (`icon.gdshader`); the two surfaces that paint themselves, stone ground and the book's cover, each have a twin that
 paints the same and ends in that look (`stone_disc_icon.gdshader`, `book_icon.gdshader`); any other shader gives its
@@ -4763,10 +4772,10 @@ Swapping shaders on the lake in view ([1](../perf/quest-2/water-variants/2026102
 [2](../perf/quest-2/water-variants/20261025T201128Z-77e89da.json),
 [3](../perf/quest-2/water-variants/20261025T230328Z-6ad5e4e.json)) found Godot's lighting in the transparent pass the
 largest part, about 0.9 ms of it; a flat colour blended over the bed costs 0.5 ms, so the rest is the surface's own
-arithmetic, not its texture reads (one wave map in place of two, or noise in place of the foam's texture, saved
+arithmetic, not its texture reads (one wave map in place of two saved
 nothing measurable). So the water lights itself from the hour's light as the far lake does (`daylight.gdshaderinc`),
 skips the ripple loop while no ring is live, and away from any shore reads its depth from the shared depth texture,
-keeping the spline where the foam and the fade at the shoreline read it. On this build
+keeping the spline where the fade at the shoreline reads it. On this build
 ([run](../perf/quest-2/water-variants/20261026T031917Z-1b1aa1f.json)) the surface alone costs 0.9 to 1.0 ms from the
 air, 0.2 to 0.3 ms less than the old surface swapped in on the same lake; the lake over the meadow adds 1.6 ms from the
 air and 2.1 to 2.6 ms from the shore, where the meadow beyond it is cheap and the bed under the water is not: hidden,
@@ -4791,7 +4800,7 @@ in its lake phases played alone, the longest frame putting the lake is 21.3 to 2
 ground inside it is dug 15.8 to 16.0 ms, none: under two refresh periods of 13.9 ms each.
 
 The look follows the usual recipe for stylised water (Sea of Thieves' blend of deep and shallow
-colour, the common stylised-water shaders' depth bands and shore foam), adapted so nothing reads
+colour, the common stylised-water shaders' depth bands), adapted so nothing reads
 the frame back, which on a tiled GPU costs a full-frame resolve per eye:
 
 - **One shared level:** pond depths go to shaders as a texture on the ground grid
@@ -4801,8 +4810,8 @@ the frame back, which on a tiled GPU costs a full-frame resolve per eye:
   touching no instance. A tree or bush never stands in water: the ground or pond edit that covers its root
   takes it out as the delete tool would, out of the budget, the save and every player's garden, and undoing
   that edit stands it back up. The flora tool plants none where water stands.
-- **Colour:** clear turquoise in the shallows to deep teal, opacity rising with depth; a broken foam
-  line at the shore and faint foam bands drifting toward it.
+- **Colour:** clear turquoise in the shallows to deep teal, opacity rising with depth, clearing to nothing at the
+  shore.
 - **Ripples:** two scrolling normal maps for the breeze, plus up to twelve rings where a hand dips in
   or moves through the surface.
 - **Reflections:** the sky between horizon and zenith and the sun's glint through the rippled normal,
@@ -4988,7 +4997,7 @@ the winter roof and wall top](winter.jpg)).
   ivy and the crowns kept through the winter (firs, bushes) turn a muted evergreen, and those crowns take snow on their
   upper lumps, each asked with its lump's own rise before the crown rounds it. Painted moss asks it with its mound's
   slope alone, as the other plants do.
-- **Ice:** a frozen pond lies still (no waves, ripples or shore foam): clear dark ice over the deep, frosted in patches
+- **Ice:** a frozen pond lies still (no waves or ripples): clear dark ice over the deep, frosted in patches
   and toward the shore, with fine cracks, snow drifted onto its edge, and a duller mirror of the sky. A hand rings no
   ripple from it and its lapping stops. The fish swim on under it in their own colours, read through ice less frosted over the deep: as it freezes they
   hurry to one spot, the pond's deepest water clear of its pads, and school within `Fish.SCHOOL` of it, so a pond's
@@ -5198,9 +5207,13 @@ sound costs no frame time.
   near 2 kHz, fills the dark. All of them fade out as the head rises 6 to 25 m over the ground and go silent
   under water, so the birds keep to the hour and the place.
 - Effects: every player action's sound and feel come from one table (see "Action feedback").
+- In tune: laid stones ring on F#, B, C# and E and timber on B, C# and E (`STONE_NOTES`, `WOOD_NOTES`), notes both motifs'
+  keys hold, so a wall going up plays along with whatever section is on. Their cues vary pitch by under 1% for it.
+- One valley: what is struck in the garden and every bird carries a short dark answer of the open air, mixed into the
+  clip (`outdoors`), so it costs nothing to play. The hand's own sounds (the wheel, a page, the shutter) stay dry.
 - Teleport sounds: a quick cloth swish and a cloth rustle landing, CC0 recordings cut by `scripts/fx_recordings.py`
   from the files `game/audio/fx/sources.json` lists with their page, author and licence: the first half second of
-  each, low-passed at 1.8 kHz like the synthesised effects.
+  each, low-passed at 1.8 kHz.
 - Animal calls: recordings of real conures, ducks, ducklings, sheep, deer and foxes, all CC0, cut
   by `scripts/animals.py` from the recordings `game/audio/animals/sources.json` lists
   with their page, author and licence (`nix-shell --run 'python3 scripts/animals.py'`).
@@ -5281,7 +5294,7 @@ and the table's `every` thins those into a texture: the stroke of a wall clacks 
 house scrapes every 0.12 m it moves, painting rustles at most seven times a second.
 
 The new sounds are synthesised beside the stones and water by `actions()` in `scripts/compose.py`, from noise,
-small wooden bodies and the music's own felt pluck in B major, and low-passed at 1.8 kHz. `tests/test_cues.py`
+small wooden bodies and the music's own felt pluck in B major, and low-passed at 1.65 kHz. `tests/test_cues.py`
 holds every clip's energy above 2, 3 and 4 kHz to no more than the stone and water sounds' (`REFERENCE` in tests/test_cues.py)
 and its spectral centroid to under one and a half times theirs. Stretching a building creaks like a cartoon wooden bow:
 stick-slip pulses quickening through a small wooden body, its pitch rising with how far the stretch has gone

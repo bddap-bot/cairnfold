@@ -24,11 +24,10 @@ void vertex() {
 	if (drowned(INSTANCE_CUSTOM.zw) || INSTANCE_CUSTOM.r >= season_bloom) {
 		cover = 0.0;
 	}
-	float width = mix(0.13, 0.22, smoothstep(18.0, 50.0, dist));
+	float width = mix(0.11, 0.24, smoothstep(12.0, 50.0, dist));
 	vec3 centre = root + vec3(0.0, stem * size * cover, 0.0);
-	// The plant's own facing keeps distant blooms from forming identical upright markers.
-	vec2 turn = MODEL_MATRIX[0].xz / max(length(MODEL_MATRIX[0].xz), 0.001);
-	vec2 petal = vec2(turn.x * VERTEX.x - turn.y * VERTEX.y, turn.y * VERTEX.x + turn.x * VERTEX.y);
+	// A bloom faces the sky, so from the side it is a fleck lying on the grass, and only from above a whole one.
+	vec2 petal = VERTEX.xy * vec2(1.0, mix(0.5, 1.0, abs(INV_VIEW_MATRIX[2].y)));
 	vec3 world = centre + (INV_VIEW_MATRIX[0].xyz * petal.x + INV_VIEW_MATRIX[1].xyz * petal.y) * width * PATCH_SCALE * size * sqrt(fade) * cover;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(world, 1.0);
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;

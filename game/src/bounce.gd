@@ -6,6 +6,9 @@ extends Bake
 ## light; RGB is sunlight thrown back by the sunlit stone it sees, added to it. Inside a closed room both also hold the
 ## room's interreflected light.
 ##
+## The same worker lays every build's and crown's shadow on the ground (ground_shade), which the ground takes where the
+## sun casts none (Look.shade_ground).
+##
 ## Builds are read as a height field, one span per column (bottom, top, mean colour): walls, towers and houses stand
 ## straight up, and an overhang leaves the air under it open.
 
@@ -26,6 +29,9 @@ const HANGING := 0.5
 ## metre out between layers a metre apart, so a probe less than a layer over the roof would light it. A roof's
 ## covering reads over them (read_over_cover).
 const OVER_ROOF := 0.5
+## Metres a laid shadow runs at most, so a sun at the horizon leaves the meadow light.
+const SHADE_REACH := 24.0
+const SOFT: PackedByteArray = [16, 32, 16, 32, 64, 32, 16, 32, 16]
 
 var texture := ImageTexture3D.new()
 ## Owner id -> the columns it fills: column -> [bottom, top, colour]. Worker-side while a solve runs.
@@ -41,6 +47,10 @@ var _enclosed: Array[Rect2] = []
 var _sun := Vector3.UP
 var _relight := false
 var _layers: Array[Image] = []
+var shade := ImageTexture.create_from_image(Image.create(CELLS, CELLS, false, Image.FORMAT_R8))
+## Trees and bushes as ellipsoids: the middle's x, its height over the ground, its z, and half the crown's width.
+var _crowns := PackedVector4Array()
+var _crowns_moved := false
 
 
 func _init() -> void:
@@ -58,6 +68,7 @@ func _init() -> void:
 
 func install() -> void:
 	RenderingServer.global_shader_parameter_set(&"bounce_volume", texture)
+	RenderingServer.global_shader_parameter_set(&"ground_shade", shade)
 	RenderingServer.global_shader_parameter_set(&"bounce_grid", Vector3(-Terrain.SIZE * 0.5, Terrain.SIZE, LAYERS))
 
 
@@ -136,19 +147,26 @@ func enclose(rooms: Lamps.Rooms, moved: Array[Rect2]) -> void:
 	_enclosed.append_array(moved)
 
 
+func lay_crowns(crowns: PackedVector4Array) -> void:
+	_crowns = crowns
+	_crowns_moved = true
+
+
 func _next() -> Callable:
 	if _ground_moved():
 		_relight = true
-	if _pending.is_empty() and not _relight and _enclosed.is_empty():
+	if _pending.is_empty() and not _relight and _enclosed.is_empty() and not _crowns_moved:
 		return Callable()
-	var job := {"pending": _pending, "sun": _sun, "relight": _relight, "heights": terrain.read(Terrain.ALL), "rooms": _rooms, "enclosed": _enclosed}
+	var job := {"pending": _pending, "sun": _sun, "relight": _relight, "heights": terrain.read(Terrain.ALL), "rooms": _rooms, "enclosed": _enclosed, "crowns": _crowns}
 	_pending = {}
 	_relight = false
 	_enclosed = []
+	_crowns_moved = false
 	return _work.bind(job)
 
 
 func _take(out: Dictionary) -> void:
+	shade.update(Image.create_from_data(CELLS, CELLS, false, Image.FORMAT_R8, out.shade))
 	if out.has("layers"):
 		var area: Rect2i = out.area
 		for k in LAYERS:
@@ -181,15 +199,17 @@ func _work(job: Dictionary) -> Dictionary:
 		for z in range(a.y, b.y + 1):
 			for x in range(a.x, b.x + 1):
 				changed[Vector2i(x, z)] = true
+	var ground := grounds(job.heights)
+	var laid := shadows(_bottoms, _tops, ground, job.crowns, job.sun)
 	if changed.is_empty():
-		return {}
+		return {"shade": laid}
 	var area := Rect2i(changed.keys()[0], Vector2i.ONE)
 	for c in changed:
 		area = area.expand(c).expand(c + Vector2i.ONE)
 	area = area.grow(REACH + SUN_WALK).intersection(AREA)
-	var ground := grounds(job.heights)
 	var result := solve(_bottoms, _tops, _colors, ground, job.sun, area)
 	enclose_probes(result, ground, job.rooms, _colors, job.sun)
+	result.shade = laid
 	return result
 
 
@@ -408,6 +428,62 @@ static func solve(bottoms: PackedFloat32Array, tops: PackedFloat32Array, colors:
 				px[o + 2] = clampi(roundi(bounce.b), 0, 255)
 				px[o + 3] = clampi(roundi(sky * 255.0), 0, 255)
 	return {"area": area, "layers": layers}
+
+
+## A byte a ground cell, 255 in full shadow: every column's and crown's shadow run out from the sun, soft over a cell.
+static func shadows(bottoms: PackedFloat32Array, tops: PackedFloat32Array, ground: PackedFloat32Array, crowns: PackedVector4Array, sun: Vector3) -> PackedByteArray:
+	var hard := PackedByteArray()
+	hard.resize(CELLS * CELLS)
+	var soft := PackedByteArray()
+	soft.resize(CELLS * CELLS)
+	if sun.y <= 0.0:
+		return soft
+	var flat := Vector2(sun.x, sun.z)
+	var away := -flat.normalized() if flat.length() > 0.01 else Vector2.ZERO
+	var rise := sun.y / maxf(flat.length(), 0.01)
+	for at in CELLS * CELLS:
+		if tops[at] == -INF:
+			continue
+		var from := Vector2(at % CELLS + 0.5, at / CELLS + 0.5)
+		var run := 0.0
+		while run <= SHADE_REACH:
+			var q := Vector2i((from + away * run).floor())
+			if not AREA.has_point(q):
+				break
+			var to := q.y * CELLS + q.x
+			if tops[at] - rise * run * Terrain.STEP <= ground[to]:
+				break
+			if bottoms[at] - rise * run * Terrain.STEP <= ground[to] + HANGING:
+				hard[to] = 255
+			if away == Vector2.ZERO:
+				break
+			run += 0.7
+	var along := sqrt(1.0 + 1.0 / (rise * rise))
+	for crown in crowns:
+		var run := crown.y / rise
+		if run > SHADE_REACH:
+			continue
+		var middle := Vector2(crown.x, crown.z) + away * run
+		var long := crown.w * minf(along, 3.0)
+		var a := column(middle.x - long, middle.y - long).max(Vector2i.ZERO)
+		var b := column(middle.x + long, middle.y + long).min(AREA.end - Vector2i.ONE)
+		for j in range(a.y, b.y + 1):
+			for i in range(a.x, b.x + 1):
+				var out := column_centre(i, j) - middle
+				if Vector2(out.dot(away) * crown.w / long, out.cross(away)).length() < crown.w:
+					hard[j * CELLS + i] = 255
+	for at in CELLS * CELLS:
+		if hard[at] == 0:
+			continue
+		var i := at % CELLS
+		var j := at / CELLS
+		# Clear of the edge cells, which the bank beyond the grid reads.
+		if i < 2 or j < 2 or i > CELLS - 3 or j > CELLS - 3:
+			continue
+		for k in SOFT.size():
+			var to := at + (k / 3 - 1) * CELLS + k % 3 - 1
+			soft[to] = mini(soft[to] + SOFT[k], 255)
+	return soft
 
 
 ## Adds `band` to the disjoint `hidden` bands and returns how much of it was not hidden already.

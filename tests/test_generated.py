@@ -36,6 +36,11 @@ class Generated(unittest.TestCase):
             godot("scripts/mocap.gd", out)
             self.assertSameFiles(out, ROOT / "game/animations", ["wave.tres", "poses.json"])
 
+    def test_turf_draws_the_ground_and_the_leaves(self):
+        with tempfile.TemporaryDirectory() as out:
+            run("python3", "scripts/turf.py", out)
+            self.assertSameFiles(out, ROOT / "game/textures", ["turf.png", "leaves.png"])
+
     def test_shaders_lists_the_materials_listed(self):
         def materials(path):
             return [line for line in path.read_text().splitlines() if not line.startswith("shader_parameter/")]
