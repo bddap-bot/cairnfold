@@ -2767,7 +2767,7 @@ The signal is the GPU time of the frame the viewport just rendered
 (`RenderingServer.viewport_get_measured_render_time_gpu`, GPU timestamps around the
 viewport's passes): the same on every headset and blind to CPU hitches, which no graphics
 knob would cure. On the Quest 2 it reads about 1 ms above the runtime's `App=` time, and
-frames hold 72 Hz until it reaches the whole refresh period. On the Steam Frame it reads about
+frames hold 72 Hz until it reaches the whole refresh period. On the Steam Frame it reads 0.15 to
 0.3 ms under the fdinfo time, and the runtime drops the game to every other refresh once that
 nears 0.88 of the period, staying there for seconds after the frames have room again, so the
 line is 0.80 of the period, under 0.88 by that gap and the average's lag behind a build. The
@@ -2832,8 +2832,30 @@ The play area on the Quest 2 resolves to LOCAL space when no boundary is set, as
 headset lies unworn after a restart; `metrics.json` records it (`info.play_area`) with the
 head's height each second (`head_m`).
 
-Worn on the Steam Frame the viewport's GPU timer reads 0.15 ms under the kernel's fdinfo
-time for the game process (see "Frame measurements").
+### On the Steam Frame
+
+`demo/tour.json` governed on 0b16ebd8, the headset unworn with the standby pause off, 72 Hz: medians of a phase after its
+first two seconds, over three runs.
+
+| Phase | Frames a second | `gpu_ms` a frame | `viewport_gpu_ms` | Step held |
+| --- | --- | --- | --- | --- |
+| Meadow, standing | 72 to 73 | 9.5 | 9.3 | 0 |
+| Meadow, from the air | 72 to 73 | 8.0 | 7.8 | 1 |
+| Every flora pool full, from the air | 72 to 73 | 9.4 to 9.6 | 9.2 to 9.3 | 1 |
+| Every flora pool full, standing | 72 to 73 | 10.3 to 10.5 | 10.1 to 10.3 | 1 |
+| Walls over a 10 m disc, from the air | 72 to 73 | 10.1 to 10.2 | 9.8 to 10.0 | 1 |
+
+From the air over the meadow the ladder steps 0 to 1 in about two seconds and stays, with no late frame but those of the
+script's own photo. As the flora and the walls are laid at once it goes to 3, and is back at 1 within five seconds.
+
+The viewport's timer reads 0.22 ms under fdinfo's time for the game (0.19 to 0.24 over nine in ten of 488 seconds at the full rate;
+0.15 worn, see "Frame measurements"), within the gap the governor's line allows for, so the line stays at 0.80.
+
+Every step the tour takes keeps the grass's whole reach, so its edge never moves there. Pinned through steps 5 to 9 and
+back, which pull the reach from 60 to 24 m, the meadow standing, from 8 m up and from the air shows no edge in eye captures
+either side of a step ([above, step 8 then 9 from 8 m up; below, 5 then 9 from the air](ladder-grass.jpg)). A reader not told
+which pairs held a step found no boundary in any, and the missing far tufts only when zoomed in. Step 0 to 1 does show side
+by side: without the sky's reflections the meadow is less hazy and its shadows are crisper.
 
 Sources: Alex Vlachos, "Advanced VR Rendering Performance", GDC 2016
 (https://gdcvault.com/play/1023522/Advanced-VR-) and the adaptive quality code it describes
