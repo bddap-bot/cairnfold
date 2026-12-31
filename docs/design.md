@@ -2866,11 +2866,14 @@ Building a figure can take seconds and freeing one tenths of a second, so both a
 steps down for the file, as far as the last step that keeps every pixel of the eyes and every reach of the garden (step
 3 today, `Quality.for_files`). The sky's reflections, the soft shadow edges, the foveation and 4x MSAA go before a
 person is drawn as someone else. A file that still does not fit then gives way: it is held out, and the ladder climbs
-back as from a spike. The step is asked for before the file is drawn, once a measuring (`Governor.give_way`). Where the
-ladder is already lower, as when play starts, a file is let in by the headroom there and asks for none. Nothing a step
-down cuts but the last frees the main thread, so a file past that line is held out at every step. A file once let in is
-load like any other: it is not judged again as its figure comes nearer, and the ladder steps down for it as far as it
-must.
+back as from a spike. No step is climbed to while a file is being tried, nor given up for the first 36 frames its figure
+stands in view with pipelines still compiling: a reading ends with the step it was taken under, and the file would be
+tried again, its late frames with it. The step is asked for (`Governor.give_way`) before the file is drawn off the view,
+all the ladder can give where the headroom is less and the file not read yet, or what it took there before, and once more before it is drawn in the
+scene if what it read there takes more. Where the ladder is already lower, as when play starts, a file is let in by the headroom there
+and asks for none. Nothing a step down cuts but the last frees the main thread, so a file past that line is held out at
+every step. A file once let in is load like any other: it is not judged again as its figure comes nearer, and the ladder
+steps down for it as far as it must.
 
 Headroom is the line, 0.8 of the refresh period, less the median of the last 36 frames and less what files let in too
 lately to show in them take. The main thread's line is 0.875 of the GPU's (`People.MAIN`). A file standing in is offered
@@ -2884,11 +2887,14 @@ one. And drawn alone a file takes more than it adds to the scene, where it cover
 A way not yet priced first stands as the built-in avatar while a copy of it is drawn alone off the view, in a world of
 its own, framed from its eyes to its hips, at an eighth of the eyes' width and at a quarter, or half where it stands
 wider than that (`Quality._draw_off_view`, `People.probe`). This readies its pipelines and reckons what it takes where
-it stands, a part fixed and a part by the pixels it covers there (`Quality._width`, `People.reckoned`), which sizes the
-step asked for. What that view takes with nothing in it, timed once at each size it is drawn (`Quality.less_empty`), is
-no part of the price. It refuses another player's file only where the scene could not take it: where posing it alone is
-past the main thread's headroom, or it reads past three times the GPU's (`People.DEAR`), two frames in a row being
-enough. Its sun casts a shadow there where the view's does and the way casts one.
+it stands, a part fixed and a part by the pixels it covers there (`Quality._width`, `People.reckoned`). It is shown
+there in one frame of four (`People.EVERY`), the view empty in the others, and the ladder steps down meanwhile as at any time: drawn in every frame at step 0,
+a file on the Frame took the game past its refresh, the runtime halved its rate, the GPU's clock fell from 903 to about
+150 MHz with it, and at that clock the garden alone took 13 ms, so the rate stayed halved for 30 s. What that view takes with nothing in it, timed once at each size it is drawn (`Quality.less_empty`), is
+no part of the price. A file not read yet is read there with no room left on the main thread too, as long as that thread
+makes the refresh and the GPU can be brought under its line, so what holds it out is a price. It refuses another player's file only where the scene could not take
+it: where posing it alone is past the main thread's headroom, or it reads past three times the GPU's (`People.DEAR`),
+two frames in a row being enough. Its sun casts a shadow there where the view's does and the way casts one.
 
 It is then drawn in the scene, one file at a time, once the last 36 frames were all drawn after that. Its cost a figure
 is the median time of twelve frames running with the figure in view from its eyes to its hips and nothing skipped for a
@@ -2905,18 +2911,23 @@ price, though it sizes the step asked for next, and one reading may be of a spik
 or in the scene as it was before; refused twice in the scene (`File.agreed`), it is held out while the headroom is under
 the lower of the two; refused twice off the view, while it is under the least the scene could take. A figure further
 off, or a lower step, may take less of the GPU, so there it is tried again; no step a file asks for frees the main
-thread, so what refused it there holds at every step. Each try refused sits out eight offers, then sixteen, and so on to 128
-(`People.RETRY`), unless the headroom comes to hold what it took. Off the view a file's pipelines may still be
-compiling, and up to 720 such frames do not count toward the 360 a file is given. A measuring left unfinished (the
-figure gone, or the step or density map changed under it) leaves its file unpriced, sitting out twice as many offers
-each time, so the others are measured meanwhile. The bench's record names each file held out, what each of its ways
-takes, where that was read and the headroom it was held to (`People.held_out`), which `scripts/files_drawn.py` judges.
-Neither a file's triangles nor the primitives it draws track that cost on a Quest 2, where a file's GPU time a primitive
-differs from the garden's several times over.
+thread, so what refused it there holds at every step. Each try refused sits out eight offers, then sixteen, and so on to
+128 (`People.RETRY`), unless the headroom comes to hold what it took. One whose own frames missed the refresh, or read
+off the view with the main thread past 0.8 of it, sits out 128, over a minute, from the first: a dozen such frames left
+the Frame at half its rate for one to three seconds after, and a file read four times over within half a minute read 9.3
+to 9.5 ms each time. One refused off the view is read again before that only in a headroom a quarter larger
+(`People.GROWN`), as what is left swings by less, or once its figure stands at four fifths of the width it was refused
+at or less. Off the view and in the scene a file's pipelines may still be compiling, and up to 720 such frames do not count toward
+the 360 a file is given. One in view in the scene that was never drawn whole there is left unmeasured: let in by what it
+read off the view, it took the Frame to 18 ms once its pipelines were done. A measuring left unfinished (the figure gone, or the step or density map changed under it) leaves
+its file unpriced, sitting out twice as many offers each time, so the others are measured meanwhile. The bench's record
+names each file held out, what each of its ways takes, where that was read and the headroom it was held to
+(`People.held_out`), which `scripts/files_drawn.py` judges. Neither a file's triangles nor the primitives it draws track
+that cost on a Quest 2, where a file's GPU time a primitive differs from the garden's several times over.
 
 A price has two parts, the GPU's milliseconds and the main thread's, each held to its own headroom, since a file can fit
 one and not the other. Off the view the main thread's part is the figure's own evaluation and its view's draw, whose
-lowest frame is the least it can take, since that thread slows to half for seconds at a time; in view, what the main
+lowest frame but one is the least it can take, since that thread slows to half for seconds at a time; in view, what the main
 thread's time on a CPU, which holds no wait for the display or the GPU, takes over the frames before, and never under
 that. A figure not in view long enough within ten windows keeps its reckoned GPU price. Only the GPU's part refuses a
 file on two dear readings, since a first evaluation is dear.

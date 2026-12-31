@@ -41,7 +41,7 @@ class FilesDrawn(unittest.TestCase):
             (["", 3.1, 1.0, 1.0, 3.0, "off the view"], False, 0),
             (["", 0.1, 3.1, 1.0, 3.0, "off the view"], False, 0),
             (["", 2.0, 1.0, 1.0, 3.0, "off the view"], True, 0),
-            (["", 0.0, 0.0, -0.1, 3.0, "unmeasured"], False, 0),
+            (["", 0.0, 0.0, -0.1, 3.0, "unmeasured"], False, 1),
             (["", 0.0, 0.0, 0.1, 3.0, "unmeasured"], False, 1),
         ]:
             with self.subTest(way=way, own=own):

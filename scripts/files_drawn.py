@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """files_drawn.py RECORD [--base RECORD]: judges an avatar bench record (perf/*/avatar-c*/) by the files it draws. Exits 1 if
 
-  - a file is held out with no way of it named, or though a way of it fits the headroom the record names;
+  - a file is held out with no way of it named, or one not measured, or though a way of it fits the headroom the record names;
   - it is held out by what it took off the view, where that is no proof: another player's file is judged there only by the main
     thread's time, which it takes anywhere, and past DEAR times the GPU's headroom;
   - a phase has more late frames than --base's, or one of its phases is missing. Neither count takes in the stretch while
@@ -22,6 +22,8 @@ def figures(record: dict) -> list[tuple]:
 
 def refuses(way: list, own: bool) -> bool:
     _, gpu_ms, cpu_ms, gpu_room, cpu_room, where = way
+    if where == "unmeasured":
+        return False
     if where == "off the view" and not own:
         gpu_ms /= DEAR
     return gpu_ms > gpu_room or cpu_ms > cpu_room

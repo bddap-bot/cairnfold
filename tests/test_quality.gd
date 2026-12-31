@@ -92,6 +92,11 @@ func _initialize() -> void:
 	_a_file_refused_in_the_scene_asks_for_a_step_by_what_it_took_there()
 	_what_was_read_at_a_dearer_step_holds_no_file_out_at_a_lower()
 	_a_dearer_second_reading_brings_no_early_retry()
+	_a_file_is_read_while_the_main_thread_makes_the_refresh()
+	_a_try_that_missed_the_refresh_waits_the_longest()
+	_a_file_dear_off_the_view_is_not_drawn_again_as_the_headroom_swings()
+	_a_figure_gone_further_off_is_tried_again()
+	_a_turn_that_missed_the_refresh_is_no_dear_file()
 	_the_wearers_own_body_gives_way_to_a_player_it_keeps_out()
 	_what_a_file_once_took_off_the_view_brings_no_steady_reading()
 	_the_wearers_own_body_is_held_to_what_it_mostly_takes()
@@ -103,6 +108,7 @@ func _initialize() -> void:
 	_offers_sat_out_stop_doubling()
 	_a_file_refused_in_the_scene_is_measured_there_again()
 	_a_file_is_drawn_the_dearest_way_its_headroom_takes()
+	_a_file_still_compiling_in_the_scene_is_not_priced()
 	_a_file_is_drawn_off_the_view_while_its_figure_stands_in()
 	_dear_frames_refuse_a_file_without_the_median()
 	_a_read_let_go_while_its_figure_is_built_leaves_none()
@@ -1512,6 +1518,25 @@ func _a_turn_of_the_view_is_no_part_of_a_files_price() -> void:
 	check(q.trial != null and q._files.cold.least(1.0, 0, false).y == 3.0, "nor does the main thread running slow as it was read: %s" % q.why)
 
 
+func _a_turn_that_missed_the_refresh_is_no_dear_file() -> void:
+	var line := 10.0
+	for after: Array in [[10.0, Quality.People.RETRY], [5.2, Quality.People.RETRY_MAX]]:
+		var p := Quality.People.new()
+		_settle(p, Vector2(5.0, 0.0))
+		_let_in(p, "f", line)
+		_try(p, 14.0, Quality.Map.TRIAL_FRAMES)
+		check(p.trial == null and p._files.f.sits == Quality.People.RETRY_MAX, "a try past the refresh: %s" % p.why)
+		_settle(p, Vector2(after[0], 0.0))
+		check(p._files.f.sits <= after[1] and p._files.f.sits > after[1] - 3, "with frames of %.1f after it waits about %d offers, not %d" % [after[0], after[1], p._files.f.sits])
+	var often := Quality.People.new()
+	_settle(often, Vector2(5.0, 0.0))
+	_let_in(often, "f", line)
+	often._files.f.next = 64
+	_try(often, 11.0, Quality.Map.TRIAL_FRAMES)
+	_settle(often, Vector2(5.1, 0.0))
+	check(often._files.f.sits > 60, "one refused before keeps the wait it has come to, not %d offers" % often._files.f.sits)
+
+
 func _one_bad_reading_holds_no_file_out_for_good() -> void:
 	var line := 10.0
 	var most := line * Quality.People.MAIN
@@ -1580,6 +1605,7 @@ func _one_bad_reading_holds_no_file_out_for_good() -> void:
 	check(not f.agreed and fits_by.call(p, Quality.People.RETRY_MAX, Vector2(8.0, 0.0)), "two readings of the GPU's at two steps do not agree: %s" % p.why)
 	# Nor does one of the main thread's agree with one of the GPU's.
 	p = Quality.People.new()
+	p.measure(Vector2(2.0, 1.0))
 	p._files = {"f": Quality.People.File.new()}
 	for ms: Vector2 in [Vector2(9.0, 0.5), Vector2(0.1, 2.5)]:
 		p.trial = Quality.People.Trial.new("f", Vector2(2.0, 2.0), Vector2.ZERO, 0.4, false)
@@ -1588,6 +1614,7 @@ func _one_bad_reading_holds_no_file_out_for_good() -> void:
 	check(not p._files.f.agreed and fits_by.call(p, Quality.People.RETRY_MAX, Vector2(3.0, most - 2.0)), "a reading past each line does not hold it at both: %s" % p.why)
 	# Of two at one step the lower holds.
 	p = Quality.People.new()
+	p.measure(Vector2(2.0, 1.0))
 	p.trial = Quality.People.Trial.new("f", Vector2(1.0, 5.0), Vector2.ZERO, 0.4, false)
 	p._files = {"f": Quality.People.File.new()}
 	p._past_off_view(Vector2(3.5, 0.5), 0.4, true)
@@ -1619,7 +1646,8 @@ func _a_file_refused_in_the_scene_asks_for_a_step_by_what_it_took_there() -> voi
 	settle.call()
 	p.gives = 3.0
 	_let_in(p, "f", line, 0.5)
-	check(p.trial.shown and p.wants == 0.0, "reckoned within the headroom, it asks for no step: %s" % p.why)
+	check(p.trial.shown and not p._files.f.asked, "reckoned within the headroom, it asks for no step once read: %s" % p.why)
+	p.wants = 0.0
 	_try(p, line + 1.0, Quality.Map.TRIAL_FRAMES)
 	for n in Quality.People.RETRY + 4:
 		settle.call()
@@ -1696,7 +1724,12 @@ func _the_wearers_own_body_gives_way_to_a_player_it_keeps_out() -> void:
 	p._files = {"me#own": _priced({"me#own": Vector2(0.5, 3.0)})["me#own"]}
 	settle.call(most + 0.5)
 	check(p.stays("me#own", line), "with no one held out it stays past the line: %s" % p.why)
-	check(not p.admit("f", line) and p.trial == null, "a player's file finds no room beside it: %s" % p.why)
+	check(not p.admit("f", line) and p.trial != null and p.trial.off_view(), "a player's file finds no room beside it, and is read off the view: %s" % p.why)
+	for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
+		if p.trial != null:
+			p.probe(Vector2(0.1, 1.0), true)
+	check(p.trial == null and p.held_out("f", false)[0][2] == 1.0 and p.held_out("f", false)[0][5] == "off the view", "it is held out by that price: %s" % [p.held_out("f", false)])
+	settle.call(most + 0.5)
 	check(not p.stays("me#own", line), "so it gives way: %s" % p.why)
 	check(not p.stays("me#own", line), "and still does while its next way is built: %s" % p.why)
 	p.redrawn("me#own")
@@ -1724,6 +1757,128 @@ func _the_wearers_own_body_gives_way_to_a_player_it_keeps_out() -> void:
 	p._files.f.where = Quality.People.Read.SCENE
 	p._files.f.taken = Vector2(0.5, 4.0)
 	check(p.stays("me#own", line), "nor does one its room is not enough for: %s" % p.why)
+
+
+func _a_file_is_read_while_the_main_thread_makes_the_refresh() -> void:
+	var line := 10.0
+	var period := line / Quality.Governor.LINE
+	for frame: Array in [[Vector2(2.0, period - 0.1), true], [Vector2(2.0, period + 0.1), false], [Vector2(line + 0.1, 1.0), false]]:
+		var p := Quality.People.new()
+		for i in Quality.People.FRAMES + 1:
+			p.measure(frame[0])
+		check(not p.admit("f", line) and (p.trial != null) == frame[1], "a frame of %s reads a file off the view: %s" % [frame[0], frame[1]])
+
+
+func _a_try_that_missed_the_refresh_waits_the_longest() -> void:
+	var line := 10.0
+	var period := line / Quality.Governor.LINE
+	# The offers until "f", refused in the scene as the frame took `ms`, is tried again.
+	var waits := func(ms: Vector2) -> int:
+		var p := Quality.People.new()
+		for i in Quality.People.FRAMES + 1:
+			p.measure(Vector2(8.0, 0.0))
+		_let_in(p, "f", line)
+		for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
+			if p.trial != null:
+				p.measure(ms, true)
+		check(p.trial == null, "a frame of %s refuses it: %s" % [ms, p.why])
+		for n in 2 * Quality.People.RETRY_MAX:
+			for i in Quality.People.FRAMES + 1:
+				p.measure(Vector2(8.0, 0.0))
+			p.admit("f", line)
+			if p.trial != null:
+				return n
+		return -1
+	for ms: Vector2 in [Vector2(period - 0.1, 0.0), Vector2(8.0, period - 0.1)]:
+		var n: int = waits.call(ms)
+		check(n >= Quality.People.RETRY - 1 and n <= Quality.People.RETRY + 1, "refused in time for the refresh, it is tried again after %d offers" % n)
+	for ms: Vector2 in [Vector2(period + 0.1, 0.0), Vector2(8.0, period + 0.1)]:
+		var n: int = waits.call(ms)
+		check(n >= Quality.People.RETRY_MAX - Quality.People.RETRY and n <= Quality.People.RETRY_MAX + 1, "refused past it, after %d" % n)
+
+
+func _a_file_dear_off_the_view_is_not_drawn_again_as_the_headroom_swings() -> void:
+	var line := 10.0
+	var most := line * Quality.People.MAIN
+	# "f" refused off the view with 2 ms of the GPU's line left, its frame `drawn` ms.
+	var refused := func(own: bool, drawn: Vector2) -> Quality.People:
+		var p := Quality.People.new()
+		_settle(p, Vector2(8.0, most - 2.0))
+		p.admit("f", line, Vector2.ZERO, own, 0.4)
+		for i in 2 * (Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES):
+			if p.trial != null and p.trial.off_view():
+				p.probe(drawn, true)
+		check(p.trial == null and p._files.f.sits > 0, "%s off the view is refused: %s" % [drawn, p.why])
+		return p
+	# Whether it is read again at once with `frame` and at `width`.
+	var again := func(p: Quality.People, frame: Vector2, width: float, own := false) -> bool:
+		_settle(p, frame)
+		p.admit("f", line, Vector2.ZERO, own, width)
+		return p.trial != null
+	var dear := Vector2(7.0, 0.5)
+	var p: Quality.People = refused.call(false, dear)
+	check(p._files.f.sits == Quality.People.RETRY_MAX, "beside a frame it makes miss the refresh it waits the longest, not %d" % p._files.f.sits)
+	check(not again.call(p, Vector2(7.6, most - 2.0), 0.4), "0.4 ms more brings no early reading: %s" % p.why)
+	check(is_equal_approx(p.held_out("f", false)[0][3], 2.0), "it is held to the headroom it was read in: %s" % [p.held_out("f", false)])
+	check(not again.call(p, Vector2(7.6, 1.0), 0.4), "nor does the main thread's room, which did not refuse it: %s" % p.why)
+	check(again.call(p, Vector2(7.4, most - 2.0), 0.4), "a quarter more does: %s" % p.why)
+	p = refused.call(false, dear)
+	check(again.call(p, Vector2(8.0, most - 2.0), 0.1), "or its figure further off: %s" % p.why)
+	p = refused.call(false, dear)
+	p.gives = 2.0
+	check(again.call(p, Vector2(8.0, most - 2.0), 0.4), "or what the ladder can free: %s" % p.why)
+	for frame: Array in [[1.0, Quality.People.RETRY], [2.5, Quality.People.RETRY_MAX]]:
+		p = Quality.People.new()
+		_settle(p, Vector2(2.0, most - 1.0))
+		p.admit("f", line)
+		for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
+			p.probe(Vector2(0.1, 0.2 + frame[0]), true)
+		check(p.trial == null and p._files.f.sits == frame[1], "read with the main thread at %.2f of its %.1f ms it waits %d offers, not %d" % [most - 0.8 + frame[0], line, frame[1], p._files.f.sits])
+	# Refused by two dear frames at the second rung, wider than it stands.
+	p = Quality.People.new()
+	_settle(p, Vector2(8.0, most - 2.0))
+	p.admit("f", line, Vector2.ZERO, false, 0.4)
+	for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
+		p.probe(Vector2(0.4, 0.5), true)
+	for i in Quality.People.DEAR_FRAMES:
+		p.probe(Vector2(10.0, 0.5), true)
+	check(p.trial == null and p._files.f.taken_width == 0.5, "refused at the second rung: %s" % p.why)
+	check(not again.call(p, Vector2(7.7, most - 2.0), 0.4), "it has not gone further off: %s" % p.why)
+	# Reckoned past the period at the whole width, drawn well inside it.
+	p = Quality.People.new()
+	_settle(p, Vector2(8.0, most - 2.0))
+	p.admit("f", line, Vector2.ZERO, true)
+	for at: float in [0.5, 2.0]:
+		for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
+			if p.trial != null:
+				p.probe(Vector2(at, 0.5), true)
+	check(p.trial == null and p._files.f.taken.x > 5.0 and p._files.f.sits == Quality.People.RETRY, "one only reckoned that dear waits %d offers: %s" % [p._files.f.sits, p.why])
+	# The wearer's own body is refused by the median of the main thread's time.
+	p = Quality.People.new()
+	_settle(p, Vector2(2.0, most - 2.7))
+	p.admit("f", line, Vector2.ZERO, true)
+	for i in 2 * (Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES):
+		if p.trial != null:
+			p.probe(Vector2(0.1, 2.5 if i % 8 == 0 else 3.2), true)
+	check(p.trial == null and p._files.f.main_refused, "a wearer's own body is refused by the main thread: %s" % p.why)
+	check(again.call(p, Vector2(2.0, most - 6.7), 1.0, true), "and read again as that thread frees: %s" % p.why)
+
+
+func _a_figure_gone_further_off_is_tried_again() -> void:
+	var f := Quality.People.File.new()
+	f.refuse(Vector2(9.0, 1.0), 0.9, 1, Quality.People.Read.SCENE)
+	f.from = 0.9
+	f.sit_out(Quality.People.RETRY_MAX, true)
+	var room := Vector2(5.0, 5.0)
+	check(not f.goes_early(0.9, 1, room, room), "where it stood it waits")
+	check(f.goes_early(0.3, 1, room, room) and f.goes_early(0.3, 0, room, room), "at a third of the width it may fit, the ladder climbed back too")
+	check(not f.goes_early(0.9, 0, Vector2(20.0, 5.0), room), "where it stood a dearer step reads nothing new")
+	check(f.next == 2 * Quality.People.RETRY, "a dear try makes the next failure wait no longer than any other's, not %d" % f.next)
+
+
+func _settle(p: Quality.People, ms: Vector2) -> void:
+	for i in Quality.People.FRAMES + 1:
+		p.measure(ms)
 
 
 func _a_dearer_second_reading_brings_no_early_retry() -> void:
@@ -1849,7 +2004,9 @@ func _a_figure_is_priced_where_it_stands() -> void:
 	q.governor._average = 8.0
 	q.governor.level = 0
 	q.way("f", read, a)
-	check(q.people.gives > 0.0 and is_equal_approx(q.people.trial.width, 0.1), "it is offered a step and priced at that width: %f, %f" % [q.people.gives, q.people.trial.width])
+	check(q.governor.level == Quality.for_files and is_equal_approx(q.people.trial.width, 0.1), "it is given the step and priced at that width: %d, %f" % [q.governor.level, q.people.trial.width])
+	q.governor._average = 8.0
+	q.governor.level = 0
 	q.people.trial = null
 	q.people._files.clear()
 	place.call(3.0 * tall)
@@ -1864,6 +2021,7 @@ func _a_figure_is_priced_where_it_stands() -> void:
 	q.people.trial = null
 	q.people._files.clear()
 	q.governor.level = 0
+	q.governor._average = 8.0
 	q.people._let_in.clear()
 	var f := Quality.People.File.new()
 	f.reads_off(Vector2(3.6, 0.0), 0.0, 0.1, 0, true)
@@ -1878,7 +2036,8 @@ func _a_figure_is_priced_where_it_stands() -> void:
 	q._watched_under = [q.step(), q.map.on]
 	q._warm = Quality.WARMUP_S + 1.0
 	q._primed = q._priming.size() * Quality.PRIME_FRAMES
-	q.trying = func() -> bool: return true
+	q.standing = func() -> bool: return true
+	q.all_drawn = func() -> bool: return true
 	q.frame(8.0, DT)
 	check(q.people.trial != null and is_equal_approx(q.people.trial.width, 0.1), "a file is priced at the width its figure stands at as it is measured")
 	q._flora.free()
@@ -1952,7 +2111,27 @@ func _a_step_gives_way_to_a_file() -> void:
 	for i in Quality.People.FRAMES:
 		p.measure(Vector2(line - 0.5, 0.0))
 	p.gives = 3.0
-	check(not p.admit("f", line) and p.trial != null and p.wants == 0.0, "a file is priced against what the ladder can free: %s" % p.why)
+	check(not p.admit("f", line) and p.trial != null and p.trial.off_view() and p.wants == 3.0, "a file is priced against what the ladder can free, which it gives before the file is drawn off the view: %.2f, %s" % [p.wants, p.why])
+	p.wants = 0.0
+	var again := Quality.People.new()
+	for i in Quality.People.FRAMES:
+		again.measure(Vector2(line - 0.5, 0.0))
+	again.gives = 3.0
+	again._files["read"] = Quality.People.File.new()
+	again._files.read.reads_off(Vector2(1.5, 0.0), 0.0, 1.0, 0, false)
+	check(not again.admit("read", line) and is_equal_approx(again.wants, 1.0), "one read off the view before asks for what it took there: %.2f, %s" % [again.wants, again.why])
+	again.trial = null
+	again.wants = 0.0
+	again._files["main"] = Quality.People.File.new()
+	again._files.main.reads_off(Vector2(1.5, 1.0), 1.0, 1.0, 0, false)
+	again._files.main.refuse(Vector2(1.5, 1.0), 1.0, 0, Quality.People.Read.PART, true)
+	check(not again.admit("main", line) and again.trial != null and again.wants == 0.0, "one the main thread refused asks for no step, which would not free it: %.2f, %s" % [again.wants, again.why])
+	again.trial = null
+	again.gives = 0.3
+	check(not again.admit("roomy", line) and again.trial != null and again.wants == 0.0, "nor one that has more room than the ladder can give: %.2f, %s" % [again.wants, again.why])
+	again.gives = 3.0
+	again.trial = null
+	check(not again.admit("mine", line, Vector2.ZERO, true) and again.trial != null and again.wants == 0.0, "the wearer's own body asks for none: %.2f" % again.wants)
 	for r in 2:
 		_off(p, 1.5, Quality.Map.TRIAL_FRAMES)
 	_clean(p)
@@ -2100,13 +2279,68 @@ func _a_file_past_the_headroom_off_the_view_is_never_drawn_in_it() -> void:
 	for i in Quality.People.FRAMES * 3:
 		p.measure(Vector2(10.0, 0.0))
 	check(not p.admit("compiling", line) and p.trial.off_view(), "another goes off the view: %s" % p.why)
-	for i in Quality.People.COMPILING + Quality.People.PATIENCE - 1:
+	for i in Quality.People.COMPILING / Quality.People.EVERY + Quality.People.PATIENCE - 1:
 		p.probe(Vector2(0.1, 0.0), false)
 		p.measure(Vector2(10.0, 0.0))
 	check(p.trial != null, "one whose pipelines compile there is waited for: %s" % p.why)
 	p.probe(Vector2(0.1, 0.0), false)
 	p.measure(Vector2(10.0, 0.0))
 	check(p.trial == null and refused.back() == "compiling", "but not without end: %s" % p.why)
+
+
+func _a_file_still_compiling_in_the_scene_is_not_priced() -> void:
+	var line := 10.0
+	var p := Quality.People.new()
+	for i in Quality.People.FRAMES + 1:
+		p.measure(Vector2(line - 4.0, 0.0))
+	_let_in(p, "f", line)
+	check(p.trial != null and p.trial.shown, "a file is let in to the scene: %s" % p.why)
+	for i in Quality.People.COMPILING + Quality.People.PATIENCE:
+		p.measure(Vector2(line - 3.0, 0.0), false, true)
+	check(p.trial != null and p.trial.shown, "one with draws left out as it stands in view is waited for: %s" % p.why)
+	p.measure(Vector2(line - 3.0, 0.0), false, true)
+	check(p.trial == null and p.cost("f") == Vector2.ZERO and p._files.f.held, "and held out unpriced, not let in by what it took off the view: %s" % p.why)
+	var away := Quality.People.new()
+	for i in Quality.People.FRAMES + 1:
+		away.measure(Vector2(line - 4.0, 0.0))
+	_let_in(away, "f", line)
+	for i in Quality.People.COMPILING:
+		away.measure(Vector2(line - 3.0, 0.0), false, true)
+	for i in Quality.People.PATIENCE + 1:
+		away.measure(Vector2(line - 4.0, 0.0))
+	check(away.trial == null and away.cost("f") == Vector2.ZERO, "nor once the view turns off it, never drawn whole: %s" % away.why)
+	var glimpsed := Quality.People.new()
+	for i in Quality.People.FRAMES + 1:
+		glimpsed.measure(Vector2(line - 4.0, 0.0))
+	_let_in(glimpsed, "f", line)
+	glimpsed.measure(Vector2(line - 4.0, 0.0), true)
+	for i in Quality.People.COMPILING + Quality.People.PATIENCE + 1:
+		glimpsed.measure(Vector2(line - 3.0, 0.0), false, true)
+	check(glimpsed.trial == null and glimpsed.cost("f") == Vector2.ZERO, "nor by one whole frame as the view turned to it: %s" % glimpsed.why)
+	var empty := Quality.People.new()
+	for i in Quality.People.FRAMES + 1:
+		empty.measure(Vector2(line - 4.0, 0.0))
+	empty.admit("f", line)
+	for r in 2:
+		for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
+			empty.probe(Vector2(0.1, 0.1 if i == 9 else 2.0), true)
+	check(is_equal_approx(empty._files.f.off.y, 2.0), "one reading of a frame without it is not the least it takes of the main thread: %s" % empty._files.f.off)
+	var seldom := Quality.People.new()
+	for i in Quality.People.FRAMES + 1:
+		seldom.measure(Vector2(line - 4.0, 0.0))
+	_let_in(seldom, "f", line)
+	for i in Quality.People.PATIENCE * 2:
+		seldom.measure(Vector2(line - 4.0, 0.0), false, i % 100 == 0)
+	check(seldom.trial == null, "glimpsed now and then, it is not waited for anew each time")
+	var late := Quality.People.new()
+	for i in Quality.People.FRAMES + 1:
+		late.measure(Vector2(line - 4.0, 0.0))
+	_let_in(late, "f", line)
+	for i in Quality.People.COMPILING + Quality.People.PATIENCE - Quality.Map.SETTLE_FRAMES - 2:
+		late.measure(Vector2(line - 3.0, 0.0), false, true)
+	for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
+		late.measure(Vector2(line - 3.0, 0.0), true)
+	check(late.trial == null and is_equal_approx(late.cost("f").x, 1.0), "one whole at the last has the frames it is read in: %s" % late.why)
 
 
 func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
@@ -2154,9 +2388,38 @@ func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
 			now[0] += int(1e6 / 36.0)
 			q.frame(q.budget_ms * 1.1 + 0.001 * (i % 2), DT * 2.0)
 	over.call()
-	check(q._off_view != null and q.governor.level == Quality.START, "frames it holds up beside the scene's take no step, not to %d" % q.governor.level)
-	check(q.governor._settle == Quality.Governor.SETTLE_FRAMES, "and the timer settles after them")
+	check(q._off_view != null and q.governor.level > Quality.START, "a scene past the line while a file is drawn off the view takes a step")
+	q.governor.level = Quality.START
+	q.governor._restart()
+	for i in int(Quality.Governor.CALM_SECONDS * 4.0 * 72.0):
+		q.people.trial.waited = 0
+		now[0] += int(1e6 / 72.0)
+		q.frame(2.0 + 0.001 * (i % 2), DT)
+	check(q._off_view != null and q.governor.level == Quality.START, "no step is climbed to in the room it is measured in, not to %d" % q.governor.level)
 	q.pin = Quality.START
+	run.call(1)
+	var drawn := 0
+	for i in Quality.People.EVERY * 5:
+		now[0] += int(1e6 / 72.0)
+		q.frame(8.01 + 0.001 * (i % 2), DT)
+		drawn += int(q._off_camera.cull_mask != 0)
+	q._off_avatar.visible = true
+	q.people.trial.start_over()
+	q._empty[q._off_under] = Vector2.ZERO
+	q.people.trial.settle = 0
+	for n in 2:
+		while q._off_since != 0:
+			q._read_off_view(Vector2(q._off_ms, 0.0), true)
+		var had: int = q.people.trial.frames.size()
+		var skipped: int = q.people.trial.skipped
+		# The engine tells of the frame that showed it in the next, and the timer reads it two later.
+		for read_ms: Array in [[0.02, n == 0], [0.03, n != 0], [0.9, n != 0], [0.04, n != 0]]:
+			q._read_off_view(Vector2(read_ms[0] + n * 0.001, 0.0), read_ms[1])
+		if n == 0:
+			check(q.people.trial.frames.size() == had + 1 and is_equal_approx(q.people.trial.frames[-1].x, 0.9) and q.people.trial.skipped == skipped, "a frame that shows it is read as the dearest until the next, whole by the frame after it: %s" % q.people.trial.frames)
+		else:
+			check(q.people.trial.frames.is_empty() and q.people.trial.skipped == skipped + Quality.People.EVERY, "and one that left a draw out as such: %s" % q.people.trial.frames)
+	check(drawn == 5, "it is shown there in one frame of %d: %d of %d" % [Quality.People.EVERY, drawn, Quality.People.EVERY * 5])
 	for r in 2:
 		for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
 			q.people.probe(Vector2(0.1, 0.0), true)
@@ -2417,7 +2680,13 @@ func _the_ladder_is_not_stepped_by_a_file_tried_in_the_scene() -> void:
 	q.people.trial.limit = Vector2(100.0, 100.0)
 	q._watched_under = [q.step(), q.map.on]
 	var whole := [true]
-	q.trying = func() -> bool: return whole[0]
+	q.standing = func() -> bool: return whole[0]
+	var drawn := [false]
+	q.all_drawn = func() -> bool: return drawn[0]
+	for i in 6:
+		q.frame(q.budget_ms * 1.3 + 0.001 * (i % 2), DT)
+	check(q.governor.level == 0 and q.people.trial != null and q.people.trial.frames.is_empty(), "nor do those whose pipelines still compile, which are no reading, not to %d" % q.governor.level)
+	drawn[0] = true
 	for i in 6:
 		q.frame(q.budget_ms * 1.3 + 0.001 * (i % 2), DT)
 	check(q.governor.level == 0 and q.people.trial != null, "frames of a file tried in view take no step, not to %d" % q.governor.level)
@@ -2425,10 +2694,56 @@ func _the_ladder_is_not_stepped_by_a_file_tried_in_the_scene() -> void:
 	for i in 6:
 		q.frame(q.budget_ms * 1.3 + 0.001 * (i % 2), DT)
 	check(q.governor.level > 0, "those it is out of view in do")
+	q.governor = Quality.Governor.new(Quality.rungs().size() - 1)
+	whole[0] = true
+	drawn[0] = false
+	_try_anew(q, figure)
+	for i in Quality.People.FRAMES:
+		q.frame(q.budget_ms * 1.3 + 0.001 * (i % 2), DT)
+	check(q.governor.level == 0 and q.people.trial != null, "a figure compiling keeps its step for %d frames, not to %d" % [Quality.People.FRAMES, q.governor.level])
+	for i in 6:
+		q.frame(q.budget_ms * 1.3 + 0.001 * (i % 2), DT)
+	check(q.governor.level > 0, "and those still compiling after %d" % Quality.People.FRAMES)
+	_try_anew(q, figure)
+	q._undrawn = Quality.People.FRAMES + 1
+	q.governor = Quality.Governor.new(Quality.rungs().size() - 1)
+	q._watched_under = [q.step(), q.map.on]
+	drawn[0] = true
+	for i in 6:
+		q.frame(q.budget_ms * 1.3 + 0.001 * (i % 2), DT)
+	check(q.governor.level == 0 and q.people.trial != null, "once drawn whole it is read at its step however long it compiled, not at %d" % q.governor.level)
+	whole[0] = false
+	_a_file_not_yet_whole_in_view_is_climbed_under_by_none(q, figure)
 	figure.free()
 	q._flora.free()
 	q.view.free()
 	q.free()
+
+
+func _try_anew(q: Quality, figure: Avatar) -> void:
+	q.people.trial = Quality.People.Trial.new("file", Vector2(100.0, 100.0))
+	q.people.trial.rung = q.people.trial.rungs.size()
+	q.people.trial.shown = true
+	q.people.trial.limit = Vector2(100.0, 100.0)
+	figure.way = Avatar.Way.new("file", Avatar.Worn.new(), false)
+	q._watched = null
+	q.watch(figure)
+
+
+func _a_file_not_yet_whole_in_view_is_climbed_under_by_none(q: Quality, figure: Avatar) -> void:
+	var now := [q._tick]
+	q.clock = func() -> int: return now[0]
+	var calm := func(frames: int) -> int:
+		for i in frames:
+			now[0] += roundi(DT * 1e6)
+			q.frame(q.budget_ms * 0.3 + 0.001 * (i % 2), DT)
+		return q.governor.level
+	q.governor = Quality.Governor.new(Quality.rungs().size() - 1, PackedInt32Array(), 5)
+	_try_anew(q, figure)
+	check(calm.call(Quality.People.PATIENCE - 1) == 5 and q.people.trial != null, "a file let in and not yet whole in view keeps its step and its try, not step %d" % q.governor.level)
+	q.people.trial = null
+	q._watched = null
+	check(calm.call(72 * 10) < 5, "without one the same calm is climbed after")
 
 
 func _the_headroom_leaves_out_what_is_drawn_off_the_view() -> void:

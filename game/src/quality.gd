@@ -137,9 +137,19 @@ var people := People.new()
 ## The figure whose file People measures, and the step and density map it is measured under.
 var _watched: Avatar
 var _watched_under := []
+## Frames the figure being measured stood in view with something not drawn yet.
+var _undrawn := 0
 ## The way of drawing a file People measures off the view, drawn alone in a world of its own, and the GPU time last read
 ## of it.
 var _off_way: Avatar.Way
+var _off_camera: Camera3D
+## What that camera sees as it shows the file.
+var _off_mask := 0
+## Frames since it was last shown there, and whether that frame drew all of it.
+var _off_since := 0
+var _off_whole := false
+## The dearest read there since.
+var _off_most := Vector2.ZERO
 var _off_view: SubViewport
 var _off_avatar: Avatar
 var _off_sun: DirectionalLight3D
@@ -294,8 +304,10 @@ func refuses(a: Avatar, key: String, tried: bool) -> bool:
 	return a.way != null and a.way.key == key and (not tried or a == _watched)
 
 
-## Whether the figure People measures stands whole in the frame, all drawn.
-var trying := func() -> bool: return _whole_in_view(_watched) and nothing_skipped(view.get_viewport_rid())
+## Whether the figure People measures stands whole in the frame.
+var standing := func() -> bool: return _whole_in_view(_watched)
+## Whether the last frame drew all it was given.
+var all_drawn := func() -> bool: return nothing_skipped(view.get_viewport_rid())
 
 
 ## Starts the measuring of figure `a`'s file where People.admit has just let it in to be measured, at the step and
@@ -304,6 +316,7 @@ func watch(a: Avatar) -> void:
 	if people.trial != null and a.way != null and a.way.key == people.trial.key and _watched == null:
 		_watched = a
 		_watched_under = [step(), map.on]
+		_undrawn = 0
 		a.tree_exited.connect(func() -> void: _watched = null if _watched == a else _watched, CONNECT_ONE_SHOT)
 
 
@@ -423,6 +436,7 @@ func admit(way: Avatar.Way, freed := Vector2.ZERO, stands: Avatar = null) -> boo
 	if people.wants > 0.0:
 		var was_at := governor.level
 		governor.give_way(people.wants, for_files)
+		people.step = step()
 		people.wants = 0.0
 		if governor.level != was_at:
 			print("quality: step %d to %d, for %s" % [was_at, governor.level, people.why])
@@ -465,6 +479,7 @@ func frame(ms: float, delta: float, work := 0.0, drawn := true) -> void:
 	if budget_ms > 0.0 and fresh:
 		# The runtime may report the shell's rate for the first frames, so the budget follows it every frame.
 		budget_ms = _budget()
+		var stands := false
 		var tried := false
 		if _warm > WARMUP_S and not priming() and not covered.call():
 			var measuring := people.trial
@@ -472,10 +487,13 @@ func frame(ms: float, delta: float, work := 0.0, drawn := true) -> void:
 				people.abandon("its figure gone")
 			elif measuring != null and measuring.shown and _watched_under != [step(), map.on]:
 				people.abandon("the step or the density map changed under it")
-			tried = people.trial != null and _watched != null and trying.call()
+			stands = people.trial != null and _watched != null and standing.call()
+			tried = stands and all_drawn.call()
+			_undrawn += int(stands and not tried)
 			if tried:
 				people.trial.width = clampf(_width(_watched), 0.01, 1.0)
-			people.measure(Vector2(frame_ms, work - (_off_avatar.core_ms if _off_avatar != null and _off_avatar.visible else 0.0)), tried)
+			people.step = step()
+			people.measure(Vector2(frame_ms, work - (_off_avatar.core_ms if _off_avatar != null and _off_avatar.visible else 0.0)), tried, stands and not tried)
 			if people.trial != null and people.trial.off_view():
 				_draw_off_view(people.trial)
 			elif measuring != null and measuring.shown and people.trial == null:
@@ -487,16 +505,22 @@ func frame(ms: float, delta: float, work := 0.0, drawn := true) -> void:
 			_off_view.queue_free()
 			_off_view = null
 			_off_sun = null
+			_off_camera = null
 			_off_avatar = null
 			_off_way = null
 		_warm += delta
 		if pin < 0 and _warm > WARMUP_S:
 			var was := governor.level
-			# A file priced off the view loads the GPU beside the scene for a few seconds, and one tried in the scene goes
-			# again within a few frames if it passes the line.
-			if _off_view != null or tried:
+			# A file tried in the scene goes again within a few frames if it passes the line, once its pipelines are compiled: a
+			# step taken for what is drawn of it before then would throw its reading away. One still compiling after that long
+			# is load like any other, and so is the scene while a file is drawn off the view: with no step taken then, a Steam
+			# Frame whose rate that halved, its GPU's clock falling with it, stayed there for 30 s.
+			if stands and (tried or _undrawn <= People.FRAMES):
 				governor.pass_by()
 			else:
+				# A climb would take the room a file is measured in, and throw away the reading of one let in to the scene.
+				if people.trial != null:
+					governor.stay()
 				governor.step(frame_ms, budget_ms, dt, _settled, not covered.call())
 			if governor.level != was:
 				print("quality: step %d to %d, the GPU at %.1f ms of %.1f, %s, at %.3f s" % [was, governor.level, frame_ms, budget_ms, governor.why, now / 1e6])
@@ -566,6 +590,10 @@ func _draw_off_view(trial: People.Trial) -> void:
 		else:
 			var middle := a.eyes.origin - Vector3(0, a.eye_height * 0.2, 0)
 			camera.look_at_from_position(middle + Vector3.FORWARD * a.eye_height * 0.3 / tan(_fov() / 2.0), middle)
+		_off_camera = camera
+		_off_mask = camera.cull_mask
+		_off_whole = false
+		_show_off_view(false)
 		add_child(_off_view)
 		RenderingServer.viewport_set_measure_render_time(_off_view.get_viewport_rid(), true)
 		_off_ms = 0.0
@@ -575,7 +603,6 @@ func _draw_off_view(trial: People.Trial) -> void:
 	var size := Vector2i((eyes * view.scaling_3d_scale * trial.rungs[trial.rung]).max(Vector2.ONE))
 	var under := [size, view.msaa_3d, _look != null and _look.sun.shadow_enabled and not _off_way.plain]
 	var rid := _off_view.get_viewport_rid()
-	var ms := RenderingServer.viewport_get_measured_render_time_gpu(rid)
 	if under != _off_under:
 		_off_under = under
 		# Its samples first: sized first, it is allocated whole twice.
@@ -586,16 +613,43 @@ func _draw_off_view(trial: People.Trial) -> void:
 		_empty_frames.clear()
 		_off_avatar.visible = _empty.has(under)
 		trial.start_over()
-	elif ms > 0.0 and ms != _off_ms:
-		var taken: Variant = less_empty(Vector2(ms, RenderingServer.viewport_get_measured_render_time_cpu(rid)), under)
+		_off_most = Vector2.ZERO
+	_read_off_view(Vector2(RenderingServer.viewport_get_measured_render_time_gpu(rid), RenderingServer.viewport_get_measured_render_time_cpu(rid)), nothing_skipped(rid))
+
+
+## Shows the file to the view it is drawn in off the view, or nothing: the engine times no view that is not drawn in the
+## next frame too.
+func _show_off_view(shown: bool) -> void:
+	_off_camera.cull_mask = _off_mask if shown else 0
+	if _off_sun != null:
+		_off_sun.visible = shown
+	_off_since = 0 if shown else _off_since + 1
+
+
+## Takes `ms`, what the timer reads this frame of the view a file is drawn in off the view, and `whole`, whether the frame
+## before drew all it was given there. The timer reads a frame two or three after it, and of one that shows the file far
+## more than of the others, so the dearest of those from one showing to the next is that one's.
+func _read_off_view(ms: Vector2, whole: bool) -> void:
+	if _off_since == 0:
+		_off_whole = whole
+	if ms.x > _off_most.x and ms.x != _off_ms:
+		_off_most = ms
+	_off_ms = ms.x
+	if _off_since < People.EVERY - 1:
+		_show_off_view(false)
+		return
+	var most := _off_most
+	_off_most = Vector2.ZERO
+	if most.x > 0.0:
+		var taken: Variant = less_empty(most, _off_under)
 		if taken == null:
-			trial.start_over()
-			_off_avatar.visible = _empty.has(under)
+			people.trial.start_over()
+			_off_avatar.visible = _empty.has(_off_under)
 		else:
-			var said := people.probe(taken + Vector2(0.0, _off_avatar.core_ms), nothing_skipped(rid))
+			var said := people.probe(taken + Vector2(0.0, _off_avatar.core_ms), _off_whole)
 			if said != "":
 				print("quality: %s" % said)
-	_off_ms = ms
+	_show_off_view(true)
 
 
 ## `ms` of a view drawn `under` some settings, less what it takes empty, or null while `ms` is of it empty, to learn that.
@@ -648,6 +702,9 @@ class People:
 	## Frames off the view that skipped some of the file, its pipelines compiling, wear PATIENCE only past this many: with a
 	## cold cache a Steam Frame took 420, and a file left there was drawn over again.
 	const COMPILING := FRAMES * 20
+	## A file is drawn off the view in one frame of this many: beside the garden it can be past the refresh, and every frame
+	## late holds a Steam Frame at half its rate, where one alone is caught up. The timer reads a frame within them.
+	const EVERY := 4
 	## Shares of the eyes' width the file is drawn at off the view: the first, then the least of the others as wide as it
 	## stands in the scene, or the last, from which what it takes there is reckoned. The whole width is not drawn: it takes
 	## a Steam Frame 1.5 ms empty, which beside the file and the garden missed refreshes.
@@ -664,6 +721,9 @@ class People:
 	## The main thread's line, of the GPU's. No step down frees the main thread, and one frame a wait held up has only its
 	## slack to catch up in: on a Steam Frame, eight players at 0.75 of the period took up to a second.
 	const MAIN := 0.875
+
+	## How much more headroom a file refused off the view waits for: what is left swings by less than this at one step.
+	const GROWN := 0.25
 
 	enum Read {NOT, PART, OFF_VIEW, SCENE}
 
@@ -699,6 +759,10 @@ class People:
 		var sits := 0
 		var next := 0
 		var early := false
+		## The headroom it was last refused off the view in, zero where it was not.
+		var short := Vector2.ZERO
+		## The share of the eyes' width its figure stood at as it was last refused.
+		var from := 0.0
 		## Whether it had the ladder step down since it was last measured.
 		var asked := false
 		## The round of offers a figure standing in for it was last offered in, and the width it stood at.
@@ -762,9 +826,13 @@ class People:
 			taken_width = share
 			taken_step = now
 
-		## Whether it may go before its offers are sat out, where the headroom is `headroom`.
-		func goes_early(share: float, now: int, headroom: Vector2) -> bool:
-			return early and (where != Read.SCENE or now >= taken_step and share <= taken_width * 1.25 and People.fits(taken, headroom))
+		## Whether it may go before its offers are sat out, where the headroom is `headroom`, `most` with what the ladder can free.
+		func goes_early(share: float, now: int, headroom: Vector2, most := headroom) -> bool:
+			var further := share * 1.25 <= from
+			if where == Read.SCENE:
+				return early and (further or now >= taken_step and share <= taken_width * 1.25) and People.fits(taken * Vector2(minf(1.0, pow(share / taken_width, 2.0)), 1.0), headroom)
+			var grown := most - short - short.abs() * GROWN
+			return early and (grown.y >= 0.0 if main_refused else grown.x >= 0.0 or further)
 
 		## Held to `headroom`, past which it was refused, or its price is.
 		func hold(headroom: Vector2) -> void:
@@ -788,7 +856,8 @@ class People:
 
 		func sit_out(offers: int, unless_it_fits: bool) -> void:
 			sits = maxi(next, offers)
-			next = mini(sits * 2, RETRY_MAX)
+			# The wait after a dear one is its own, no measure of the next.
+			next = mini(maxi(next, mini(offers, RETRY)) * 2, RETRY_MAX)
 			asked = false
 			early = unless_it_fits
 
@@ -804,6 +873,8 @@ class People:
 		var key: String
 		var before: Vector2
 		var limit: Vector2
+		## The time a frame has.
+		var period := INF
 		var settle := Map.SETTLE_FRAMES
 		var frames := PackedVector2Array()
 		var waited := 0
@@ -813,7 +884,7 @@ class People:
 		var freed: Vector2
 		## The share of the eyes' width it stands at.
 		var width: float
-		## Its time off the view at the last rung, and the main thread's lowest at this one.
+		## Its time off the view at the last rung, and the main thread's lowest but one at this one.
 		var seen := Vector2.ZERO
 		var low_cpu := INF
 		var own: bool
@@ -824,6 +895,8 @@ class People:
 		var rungs: PackedFloat32Array
 		var rung := 0
 		var shown := false
+		## Whether it stood in view with nothing left out yet.
+		var whole := false
 
 		func off_view() -> bool:
 			return rung < rungs.size()
@@ -865,6 +938,8 @@ class People:
 	var _refused: File
 	var _refused_at := Vector2.ZERO
 	var _refused_line := Vector2.ZERO
+	## The offers it would sit out had its frames made the refresh.
+	var _refused_sits := 0
 	var _idle := 0
 	func measured() -> bool:
 		return _ms.size() == FRAMES
@@ -884,7 +959,8 @@ class People:
 		return "%.2f ms of GPU and %.2f of CPU" % [ms.x, ms.y]
 
 	## `ms`, a frame's time; `in_view`, whether the figure being measured stands whole in it, all drawn.
-	func measure(ms: Vector2, in_view := false) -> void:
+	## `compiling`: it stands there with something not drawn yet.
+	func measure(ms: Vector2, in_view := false, compiling := false) -> void:
 		if _stale > 0:
 			_stale -= 1
 			if _stale == 0 and _refused != null:
@@ -901,7 +977,7 @@ class People:
 				for f: File in _files.values():
 					f.sits = maxi(f.sits - 1, 0)
 		if trial != null and trial.shown:
-			_try(ms, in_view)
+			_try(ms, in_view, compiling)
 		elif trial != null:
 			trial.waited += 1
 			if trial.waited > PATIENCE:
@@ -943,21 +1019,32 @@ class People:
 			return true
 		var least := f.least(width, step, own)
 		var again := false
-		if not fits(least, most) and not (own and f.read == Read.NOT):
+		# One not read yet is, off the view, while the main thread still makes the refresh, so it is held out by a price.
+		var period := line_ms / Governor.LINE
+		var unread := f.read == Read.NOT and (own or fits(Vector2.ZERO, most + Vector2(0.0, period - _line(line_ms).y)))
+		if not fits(least, most) and not unread:
 			f.hold(most)
 			# One reading off the view may be of a spike too.
 			again = f.read != Read.NOT and (not f.fitted or least.y > most.y) and not (f.agreed and (f.where != Read.SCENE or f.bound.y > most.y if least.y > most.y else step <= f.taken_step)) and f.sits == 0 and fits(Vector2.ZERO, most)
 			if not again:
 				why = "%s for %s, the frame at %s of a %.2f ms line" % [said(most), said(least), said(frame), line_ms]
 				return false
-		elif f.sits > 0 and not f.goes_early(width, step, room):
+		elif f.sits > 0 and not f.goes_early(width, step, room, most):
 			why = "waiting %d offers after its last measuring" % f.sits
-			f.hold(room)
+			f.hold(f.short if f.short != Vector2.ZERO and f.where != Read.SCENE else room)
 			return false
 		trial = Trial.new(key, most, freed, width, own)
+		trial.period = period
 		if f.read >= Read.OFF_VIEW and not again:
 			trial.rung = trial.rungs.size()
 			return _show(f, line_ms, room, most, freed, width)
+		# The step gives way before it is drawn there too, beside the garden: for one not read yet, where the ladder can give
+		# more than it leaves; else for what the file took there. What the main thread refused no step makes room for.
+		if not own and fits(Vector2.ZERO, most):
+			if f.read == Read.NOT:
+				wants = gives if room.x < gives else 0.0
+			elif not (f.where != Read.NOT and f.main_refused):
+				wants = clampf(f.off.x - room.x, 0.0, gives)
 		why = "to be measured off the view%s, a headroom of %s" % [" again" if again else "", said(most)]
 		return false
 
@@ -970,6 +1057,7 @@ class People:
 				return false
 			why = "a file past the headroom left by the time it was offered, %s of %s" % [said(least), said(room)]
 			f.sit_out(RETRY, not f.asked)
+			f.short = Vector2.ZERO
 			f.hold(most)
 			_refuse()
 			return false
@@ -993,6 +1081,7 @@ class People:
 		trial.before = trial.limit - room
 		trial.shown = true
 		trial.waited = 0
+		trial.skipped = 0
 		return true
 
 	## The view may have turned to dearer scenery as a file was tried: it took no more than what the frames after it are short
@@ -1001,9 +1090,13 @@ class People:
 		var after := median(_ms)
 		var took := _refused.took(_refused_at, after, _refused.taken_width).min(_refused.taken)
 		if took != _refused.taken:
+			var without_turn := _refused_at - _refused.taken + took
 			_refused.taken = took
 			_refused.bound = took.min(_refused.bound)
 			_refused.early = not fits(took, _refused_line - after)
+			# Only the turn made the frames miss the refresh.
+			if maxf(without_turn.x, without_turn.y) <= _refused_line.y / MAIN / Governor.LINE:
+				_refused.sits = mini(_refused.sits, _refused_sits)
 		_refused = null
 
 	## The ways of read `source`, own or another's, held out, each as [way, GPU ms, CPU ms, GPU room, CPU room, where those
@@ -1085,7 +1178,9 @@ class People:
 		var f: File = _files[trial.key]
 		var room := trial.limit - trial.before
 		f.refuse(took, trial.width, step, Read.SCENE)
-		f.sit_out(RETRY, not fits(took, room))
+		_refused_sits = maxi(f.next, RETRY)
+		f.sit_out(_wait(drawn), not fits(took, room))
+		f.from = trial.width
 		f.hold(room)
 		_refused = f
 		_refused_at = drawn
@@ -1101,6 +1196,7 @@ class People:
 	func abandon(reason: String) -> void:
 		var f: File = _files.get_or_add(trial.key, File.new())
 		f.sit_out(1, false)
+		f.short = Vector2.ZERO
 		f.hold(trial.room)
 		why = "a file left unmeasured, %s" % reason
 		_refuse()
@@ -1111,9 +1207,9 @@ class People:
 	func probe(ms: Vector2, drawn: bool) -> String:
 		if not drawn:
 			trial.start_over()
-			trial.skipped += 1
+			trial.skipped += EVERY
 			if trial.skipped <= COMPILING:
-				trial.waited = 0
+				trial.waited = maxi(trial.waited - EVERY, 0)
 			return ""
 		var width := trial.rungs[trial.rung]
 		trial.dear = trial.dear + 1 if _hopeless(ms.x / (DEAR if trial.own else 1.0), width) else 0
@@ -1125,48 +1221,61 @@ class People:
 			trial.settle -= 1
 			return ""
 		trial.frames.append(ms)
-		trial.low_cpu = minf(trial.low_cpu, ms.y)
 		if trial.frames.size() < Map.TRIAL_FRAMES:
 			return ""
+		# The lowest but one: a reading may be of a frame that did not show the file.
+		var cpu := Array(trial.frames).map(func(v: Vector2) -> float: return v.y)
+		cpu.sort()
+		trial.low_cpu = cpu[1]
 		var cost := median(trial.frames)
 		trial.frames.clear()
 		trial.settle = Map.SETTLE_FRAMES
 		var last := trial.rung == trial.rungs.size() - 1
+		var drawn_ms := cost.x
 		if last:
 			width = trial.width
 			cost = reckoned(trial.seen, cost, trial.rungs, width)
 		if _hopeless(cost.x, width) or (cost.y if trial.own else trial.low_cpu) > trial.room.y:
-			return _past_off_view(cost, width, last)
+			return _past_off_view(cost, width, last, drawn_ms)
 		if last:
 			_files[trial.key].reads_off(cost, trial.low_cpu, width, step, true)
 		why = "a file worth trying, off the view %s at %.3f of the eyes' width, a headroom of %s" % [said(cost), width, said(trial.room)]
 		trial.rung += 1
+		trial.waited = 0
 		trial.seen = cost
 		trial.low_cpu = INF
 		if not trial.off_view():
 			# Drawing it held up the view's own frames, so its figures are offered once the window holds none from then.
 			_stale = FRAMES
-			trial.waited = 0
 		return why
 
 	## Whether a file reading `gpu_ms` off the view at `width` of the eyes' is past any headroom it could be tried in.
 	func _hopeless(gpu_ms: float, width: float) -> bool:
 		return gpu_ms * minf(1.0, pow(trial.width / width, 2.0)) > trial.room.x * (1.0 if trial.own else DEAR)
 
-	func _past_off_view(cost: Vector2, width: float, whole: bool) -> String:
+	## `cost`, reckoned at `width` from a reading of `drawn_ms` there, or that itself.
+	func _past_off_view(cost: Vector2, width: float, whole: bool, drawn_ms := cost.x) -> String:
 		why = "a file past the headroom off the view, %s at %.3f of the eyes' width, a headroom of %s" % [said(cost), width, said(trial.room)]
 		var f: File = _files[trial.key]
 		var was := f.off.x * minf(1.0, pow(width / f.off_width, 2.0))
 		var same := step == f.taken_step
 		f.reads_off(cost, trial.low_cpu, width, step, whole)
-		f.refuse(cost, width, step, Read.OFF_VIEW if whole else Read.PART, trial.low_cpu > trial.room.y)
+		f.refuse(cost, width, step, Read.OFF_VIEW if whole else Read.PART, (cost.y if trial.own else trial.low_cpu) > trial.room.y)
 		if f.agreed and same:
 			f.off.x = minf(f.off.x, was)
 		# What it once took may fit where what it takes now does not.
-		f.sit_out(RETRY, not fits(f.least(trial.width, step, trial.own), trial.room))
+		# The main thread swings: past the line by its reading here, some of its frames miss the refresh.
+		f.sit_out(_wait(median(_ms) + Vector2(drawn_ms, cost.y + (1.0 - Governor.LINE) * trial.period)), not fits(f.least(trial.width, step, trial.own), trial.room))
+		f.short = trial.room
+		f.from = trial.width
 		f.hold(trial.room)
 		_refuse()
 		return why
+
+	## The offers a file refused as the frame took `ms` sits out: once those frames missed the refresh, the most, since a try
+	## of one so dear can leave a Steam Frame at half its rate for seconds after.
+	func _wait(ms: Vector2) -> int:
+		return RETRY_MAX if maxf(ms.x, ms.y) > trial.period else RETRY
 
 	func _line(line_ms: float) -> Vector2:
 		return Vector2(line_ms - kept_ms, line_ms * MAIN)
@@ -1190,8 +1299,20 @@ class People:
 		refused.emit(_end(), tried)
 
 	## Out of view, its settle and frames start over.
-	func _try(ms: Vector2, in_view: bool) -> void:
+	func _try(ms: Vector2, in_view: bool, compiling: bool) -> void:
 		trial.waited += 1
+		if compiling:
+			trial.skipped += 1
+			if trial.skipped <= COMPILING:
+				trial.waited -= 1
+		# A frame the view turned in tells of the one before, so one whole frame tells nothing yet.
+		if in_view and trial.settle == 0 and not trial.whole:
+			trial.whole = true
+			trial.waited = 0
+		if trial.waited > PATIENCE and trial.skipped > 0 and not trial.whole:
+			# What it takes off the view is no price of what it is about to: let in by it, a file took a Steam Frame to 18 ms.
+			abandon("its figure never drawn whole in view")
+			return
 		if trial.waited > PATIENCE:
 			# It takes the main thread's time wherever it stands.
 			var since := median(_ms).y
@@ -1686,6 +1807,10 @@ class Governor:
 		_over = 0
 		_late = false
 		_settle = SETTLE_FRAMES
+
+	## Counts calm afresh, so the next frames may step down and not up.
+	func stay() -> void:
+		_calm = 0.0
 
 	## A file let in fills the room a spike's step would climb back to, and gives it up when it goes.
 	func let_in_file() -> void:
