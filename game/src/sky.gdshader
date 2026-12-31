@@ -16,6 +16,8 @@ uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
 uniform vec3 light_dir = vec3(0.0, 1.0, 0.0);
 uniform vec3 moon_glow : source_color = vec3(0.0);
 uniform float stars = 0.0;
+global uniform float fog_veil;
+global uniform vec3 sky_haze;
 
 vec3 star_field(vec3 d) {
 	vec3 s = d * 150.0;
@@ -28,7 +30,7 @@ vec3 star_field(vec3 d) {
 }
 
 float heap(vec2 uv) {
-	return texture(billows, uv * 0.37 + 0.13).r * 0.62 + texture(puffs, uv).r * 0.38;
+	return texture(billows, uv * 0.3 + 0.13).r * 0.68 + texture(puffs, uv * 0.9).r * 0.32;
 }
 
 void sky() {
@@ -57,6 +59,10 @@ void sky() {
 			vec3 cloud = mix(bright, shade, clamp((1.0 - lit) * 0.8 + core * 0.35, 0.0, 1.0));
 			col = mix(col, cloud, a * 0.94);
 		}
+	}
+	// Mist takes the whole sky, thinnest overhead.
+	if (d.y >= 0.0) {
+		col = mix(col, sky_haze * (1.0 + 0.25 * pow(sd, 6.0)), (1.0 - pow(1.0 - fog_veil, 5.0)) * (1.0 - 0.12 * up));
 	}
 	COLOR = col + grain(d);
 }

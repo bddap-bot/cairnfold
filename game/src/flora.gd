@@ -707,6 +707,8 @@ class Plant:
 		set(on):
 			pool.drawn_at[slot] = int(on)
 	var rock := false
+	## A trunk's species until the style tool gives it another.
+	var grew_as := FloraLayout.Species.OAK
 
 	func _init(p: Pool, i: int, x: Transform3D, a: Vector3) -> void:
 		pool = p
@@ -1021,6 +1023,7 @@ func add_tree(at: Vector3, seed: int, species := FloraLayout.Species.OAK) -> Arr
 	var trunk := trunks.add(t.trunk, t.bark, at)
 	if trunk == null:
 		return parts
+	trunk.grew_as = species
 	parts.append(trunk)
 	for b in t.blobs:
 		var blob := foliage.add(b[0], b[1], at)
@@ -1349,8 +1352,7 @@ func reset(grass_only := false) -> void:
 		solid.moss = false
 		move(solid.parts[0], solid.home)
 		turn_to(solid.parts[0], 0.0)
-		if solid.species > FloraLayout.Species.OAK or solid.scale != 1.0:
-			set_look(solid.parts[0], FloraLayout.Species.OAK, 1.0)
+		set_look(solid.parts[0], solid.parts[0].grew_as, 1.0)
 		solid.as_kept = true
 	_solid_cells = _kept_solid_cells.duplicate(true)
 	for p: Pool in _pools():

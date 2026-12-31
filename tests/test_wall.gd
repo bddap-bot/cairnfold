@@ -345,7 +345,7 @@ func _settled_chunks_draw_far_stones_and_stop_ivy_at_its_reach() -> void:
 			Wall.Part.IVY:
 				check(is_equal_approx(c.instance.visibility_range_end, ks[Wall.Part.IVY].reach + ks[Wall.Part.IVY].radius()), "ivy stops at its reach")
 			Wall.Part.MORTAR:
-				check(c.far != null and c.far.multimesh.mesh == Stones.far_mesh() and c.far.material_override == ks[Wall.Part.STONE].far_material, "mortar past the near distance is a plain box in the stones' far shader")
+				check(c.far != null and c.far.multimesh.mesh == Stones.far_mesh() and c.far.material_override == ks[Wall.Part.MORTAR].far_material and [c.far.material_override, ks[Wall.Part.MORTAR].far_baked].all(func(mat: ShaderMaterial) -> bool: return mat.shader.code.contains("#define PLAIN")), "mortar past the near distance is a plain box with nothing drawn on it, baked or not")
 			Wall.Part.STONE_SHADOW:
 				check(c.far == null and c.instance.visibility_range_end == 0.0, "a stone's shadow box has no far mesh and no limit")
 	check(ks[Wall.Part.STONE].cell() < ks[Wall.Part.STONE_SHADOW].cell(), "what is cut by distance stands in finer chunks than what is drawn at every distance")
@@ -392,20 +392,22 @@ func _far_chunks_bake_into_one_mesh() -> void:
 	root.add_child(m)
 	var buf := PackedFloat32Array()
 	buf.resize(stone.stride() * 2)
-	var frames := [Transform3D(Basis(Vector3.UP, 0.5).scaled(Vector3(0.4, 0.2, 0.3)), Vector3(1.0, 2.0, 3.0)), Transform3D(Basis.IDENTITY, Vector3(5.0, 0.5, 9.0))]
+	var frames := [Transform3D(Basis(Vector3.UP, 0.5).scaled_local(Vector3(0.4, 0.2, 0.3)), Vector3(1.0, 2.0, 3.0)), Transform3D(Basis.IDENTITY, Vector3(5.0, 0.5, 9.0))]
 	for i in 2:
-		stone.write(buf, i, frames[i], Color(0.5, 0.4, 0.3, 1.0 - i), 0.9 + Masonry.FAR_ONLY * i, 2.0, Vector2(0.1 * i, -0.2))
+		stone.write(buf, i, frames[i], Color(0.5, 0.4, 0.3, 1.0 - i), 0.9 + Masonry.FAR_ONLY * i, 2.0, Vector2(4.0 * i, 0.0))
 	var parts: Array[Dictionary] = []
 	for k in ks.size():
 		parts.append(Masonry.split(buf, stone) if k == Wall.Part.STONE else {})
 	m.place(1, parts)
 	m._process(0.0)
 	var coarse: MultiMeshInstance3D = m._coarse[Vector3i(0, 0, Wall.Part.STONE)]
-	var baked := m._baked(Vector3i(0, 0, Wall.Part.STONE))
-	check(baked != null and not baked.visible and coarse.multimesh.visible_instance_count == -1, "the instances draw while the chunk bakes")
+	var both := m._baked(Vector3i(0, 0, Wall.Part.STONE))
+	var baked: MeshInstance3D = both[0]
+	check( not baked.visible and coarse.multimesh.visible_instance_count == -1, "the instances draw while the chunk bakes")
 	while not m._baking.is_empty():
 		m._process(0.0)
 	check(baked.visible and coarse.multimesh.visible_instance_count == 0 and baked.material_override == stone.far_baked, "baked, the chunk draws from its one mesh")
+	check(baked.visibility_range_begin == coarse.visibility_range_begin and both[1].mesh == baked.mesh and both[1].material_override == stone.far_plain and both[1].visibility_range_begin == baked.visibility_range_end and is_equal_approx(baked.visibility_range_end, stone.drawn + baked.get_aabb().size.length() * 0.5), "and wholly past the drawn distance from the same mesh, plain")
 	var a := baked.mesh.surface_get_arrays(0)
 	var corners: PackedVector3Array = stone.far_surface()[0]
 	check(a[Mesh.ARRAY_VERTEX].size() == corners.size() * 2 and a[Mesh.ARRAY_INDEX].size() == stone.far_surface()[2].size() * 2, "every stone's far mesh, once")
@@ -413,10 +415,14 @@ func _far_chunks_bake_into_one_mesh() -> void:
 		var v := corners.size() * i + 3
 		var x: Transform3D = frames[i]
 		check(a[Mesh.ARRAY_VERTEX][v].is_equal_approx(x * corners[3]), "stone %d's vertices stand where it does" % i)
-		var normal: Vector3 = (x.basis * (stone.far_surface()[1][3] as Vector3)).normalized()
+		var normal: Vector3 = (x.basis.orthonormalized() * (stone.far_surface()[1][3] as Vector3)).normalized()
 		check(normal.dot(a[Mesh.ARRAY_NORMAL][v]) > 0.999, "stone %d's normals face as its own do" % i)
 		var custom: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
-		check(is_equal_approx(custom[v * 3], 0.9) and is_equal_approx(custom[v * 3 + 1], 2.0) and is_equal_approx(custom[v * 3 + 2], x.origin.y), "stone %d's vertices carry its occlusion, material and middle's height" % i)
+		check(is_equal_approx(fposmod(custom[v * 3], 2.0), 0.9) and is_equal_approx(custom[v * 3 + 1], 2.0) and is_equal_approx(custom[v * 3 + 2], x.origin.y), "stone %d's vertices carry its occlusion, material and middle's height" % i)
+		check(int(custom[v * 3] * 0.5) / 8 == [1, 4][i], "stone %d's vertices carry how many pieces it draws" % i)
+		for k in corners.size():
+			var bits := int(custom[(corners.size() * i + k) * 3] * 0.5) % 8
+			check(bits == int(corners[k].x > 0.0) + 2 * int(corners[k].y > 0.0) + 4 * int(corners[k].z > 0.0), "stone %d's vertex %d tells which corner it is" % [i, k])
 		var colour: Color = a[Mesh.ARRAY_COLOR][v]
 		check(Vector4(colour.r - 0.5, colour.g - 0.4, colour.b - 0.3, colour.a - 1.0 + i).length() < 0.01, "stone %d's vertices carry its colour, glass in its alpha" % i)
 		check((baked.mesh as ArrayMesh).custom_aabb.grow(0.001).has_point(x * corners[3]), "the mesh's bounds hold stone %d where it stands" % i)

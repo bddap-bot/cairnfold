@@ -15,6 +15,7 @@ const LAYER := Vector2(0.4, 14.0)
 const SETTLE := 0.05
 ## Per metre under the layer's top, from the thinnest to the thickest.
 const LAYER_DENSITY := Vector2(0.06, 0.6)
+const SNOW_VEIL := 0.25
 ## The depth fog's density and how much of the sky it takes, from the thinnest to CLEAR to the thickest.
 const DENSITY := Vector3(0.3, 0.55, 1.0)
 const SKY_AFFECT := Vector3(0.05, 0.15, 0.85)
@@ -30,15 +31,30 @@ static func valid(w: Variant) -> bool:
 	return true
 
 
-## 0 at CLEAR and thinner, 1 at the thickest: what the far hills and lake lose to the fog besides their own haze.
+## 0 at CLEAR and thinner, 1 at the thickest: what the sky, the far hills and the lake lose to the fog besides their own
+## haze. Snow falls from a sky it has veiled itself.
 static func veil(w: Dictionary) -> float:
+	return maxf(_over_clear(w), w.snow * SNOW_VEIL)
+
+
+static func _over_clear(w: Dictionary) -> float:
 	return smoothstep(CLEAR.thick, 1.0, w.thick)
+
+
+## The share of the sun's or moon's light that comes through as a beam.
+static func beam(w: Dictionary) -> float:
+	return 1.0 - 0.75 * sqrt(veil(w))
+
+
+## The share of its colour the air loses: mist is white.
+static func whitening(w: Dictionary) -> float:
+	return 0.8 * sqrt(veil(w))
 
 
 static func _by_thickness(w: Dictionary, span: Vector3) -> float:
 	if w.thick < CLEAR.thick:
 		return lerpf(span.x, span.y, w.thick / CLEAR.thick)
-	return lerpf(span.y, span.z, veil(w))
+	return lerpf(span.y, span.z, _over_clear(w))
 
 
 ## The Environment's fog for an eye `lift` metres over the ground (`Look.fog_at_height`) in weather `w`.

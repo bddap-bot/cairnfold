@@ -11,9 +11,22 @@ const ALL := Rect2i(0, 0, VERTS, VERTS)
 const NO_HUMP := Vector4(0, 0, 1, 0)
 ## Metres either side of zero: past any hand's pull, inside what half-float heights carry.
 const RELIEF := 10000.0
-## Metres the bank runs out from the edge, down to BANK_FOOT, where Mountains' plain or lake bed begins.
+## The lake's surface: the meadow runs down under it all round, behind its hills but for the SHORES.
+const LAKE := -0.3
+## Metres the bank runs out from the edge, down to BANK_FOOT, where Mountains' lake bed begins.
 const BANK := 10.0
-const BANK_FOOT := 2.5
+const BANK_FOOT := LAKE - 2.0
+## Metres from the middle: where the hills round the meadow begin and where they stand whole, and a shore's sill with
+## them; from there a shore runs down, to be level with the meadow at BEACH.
+const HILLS := Vector2(34.0, 76.0)
+const BEACH := 92.0
+## The height the meadow comes to at a shore: high enough to hold it as a bowl, so water poured on the rim still fills
+## it, and low enough to see the lake over from the middle.
+const SILL := 0.8
+## Which way no hill stands before the lake, in radians from +x toward +z: ahead of the starting view, and where the
+## sun goes down over the water. SHORE_WIDTH: how far round each opens, from a hill's foot to its full height.
+const SHORES: Array[float] = [-1.36, 0.33]
+const SHORE_WIDTH := Vector2(0.24, 0.8)
 ## Where a command may place anything; the same on every machine, unlike bounds(), which grows with what each has shown.
 const ROOM := AABB(Vector3(-SIZE * 0.5 - BANK, -RELIEF - 30.0, -SIZE * 0.5 - BANK), Vector3(SIZE + 2.0 * BANK, 2.0 * RELIEF + 60.0, SIZE + 2.0 * BANK))
 ## Steepness (1 - normal.y) over which the terrain shader's rock rises; no grass or flower stands from .x on (Flora).
@@ -72,9 +85,29 @@ static func base_heights() -> PackedFloat32Array:
 			var z := -SIZE * 0.5 + j * STEP
 			var r := Vector2(x, z).length()
 			var rolling := noise.get_noise_2d(x, z) * 1.6 + sin(x * 0.045) * cos(z * 0.06) * 0.7
-			var rim := smoothstep(34.0, 75.0, r) * (9.0 + noise.get_noise_2d(z * 1.7, x * 1.7) * 6.0)
-			out[j * VERTS + i] = rolling + rim
+			var shore := shore_at(atan2(z, x))
+			var rim := smoothstep(HILLS.x, HILLS.y, r)
+			var hills := rim * (7.0 + noise.get_noise_2d(z * 1.7, x * 1.7) * 2.5) * (1.0 - shore)
+			out[j * VERTS + i] = lerpf(rolling, SILL * rim * smoothstep(BEACH, HILLS.y, r), shore * smoothstep(0.0, 0.5, rim)) + hills
 	return out
+
+
+## 1 toward a shore, 0 where hills stand.
+static func shore_at(azimuth: float) -> float:
+	var out := 0.0
+	for s in SHORES:
+		out = maxf(out, smoothstep(SHORE_WIDTH.y, SHORE_WIDTH.x, absf(angle_difference(azimuth, s))))
+	return out
+
+
+## Radians round the meadow from a shore to the hills across it, a little off PI: the trees moved there stand clear of
+## the others, seen from the start.
+const ACROSS := 3.24
+
+
+## `azimuth`, or across the meadow from it when that way lies open to the lake.
+static func off_shore(azimuth: float) -> float:
+	return azimuth + ACROSS if shore_at(azimuth) > 0.5 else azimuth
 
 
 func up_at(at: Vector3, e: float) -> Vector3:

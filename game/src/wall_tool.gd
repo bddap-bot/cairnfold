@@ -1123,7 +1123,7 @@ func _plant_grip(first: Flora.Plant, s: Sizing, in_hand: Callable) -> Sizing:
 			flora.move(first, placed.call())
 			flora.turn_to(first, turned_to.call())
 			if tree:
-				flora.set_look(first, g.species.get(first.index, FloraLayout.Species.OAK), g.scale.get(first.index, 1.0))
+				flora.set_look(first, g.species.get(first.index, first.grew_as), g.scale.get(first.index, 1.0))
 	return s
 
 

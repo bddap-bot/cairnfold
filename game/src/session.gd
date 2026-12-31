@@ -367,7 +367,8 @@ func beacon() -> PackedByteArray:
 
 
 ## Godot numbers a node's RPCs by name, so two builds whose networked methods differ call the wrong methods
-## on each other and every edit a visitor makes is lost: a garden is joined only by builds with the same ones.
+## on each other and every edit a visitor makes is lost: a garden is joined only by builds with the same ones, and
+## with the same ground, which a garden nobody sculpted does not send.
 static func protocol() -> int:
 	if _protocol == 0:
 		_protocol = fingerprint([World, Session], World.FORMAT)
@@ -375,7 +376,7 @@ static func protocol() -> int:
 
 
 static func fingerprint(scripts: Array[Script], format: int, lists := numbered()) -> int:
-	var parts := PackedStringArray(["format %d" % format])
+	var parts := PackedStringArray(["format %d" % format, "ground %s" % [[Terrain.HILLS, Terrain.SHORES, Terrain.SHORE_WIDTH, Terrain.SILL, Terrain.BEACH]]])
 	for i in lists.size():
 		parts.append("list %d %s" % [i, " ".join(lists[i])])
 	for s in scripts:

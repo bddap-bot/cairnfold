@@ -440,8 +440,8 @@ exception.
 Only gardens of a build with the same networked methods can be joined. Godot numbers a
 node's RPCs by name, so a build with one more or one fewer calls the wrong methods on the
 other: a visitor's digs, ponds and plants never land, and its strokes show and then vanish.
-The beacon carries a fingerprint of `World`'s and `Session`'s RPCs with their arguments' names and types, `World.FORMAT`, and the
-names in order of the lists a session message numbers: tools, cues, built-in avatars, colours,
+The beacon carries a fingerprint of `World`'s and `Session`'s RPCs with their arguments' names and types, `World.FORMAT`, the
+shape of the meadow's ground, which a garden nobody sculpted does not send, and the names in order of the lists a session message numbers: tools, cues, built-in avatars, colours,
 a held item's kind, brushes, paint media and plumages (`Session.protocol`), so a build with one
 of them reordered does not join either.
 A garden whose beacon carries another (or the constant 1 of builds before the fingerprint)

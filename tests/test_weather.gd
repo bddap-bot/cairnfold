@@ -38,6 +38,10 @@ func _thicker_fog_comes_nearer() -> void:
 		last = fog.merged({"w": w})
 	var thickest := Weather.fog(Weather.CLEAR.merged({"thick": 1.0}, true), standing)
 	var thinnest := Weather.fog(Weather.CLEAR.merged({"thick": 0.0}, true), standing)
+	var snowing := {"snow": 1.0, "thick": Weather.CLEAR.thick - 0.001}
+	var under := Weather.fog(Weather.CLEAR.merged(snowing, true), standing)
+	var over := Weather.fog(Weather.CLEAR.merged(snowing.merged({"thick": Weather.CLEAR.thick + 0.001}, true), true), standing)
+	check(absf(over.fog_density - under.fog_density) < 0.01 and absf(over.fog_sky_affect - under.fog_sky_affect) < 0.01, "falling snow leaves the fog no step to jump")
 	check(thickest.fog_depth_end < 20.0 and thickest.fog_density == 1.0, "the thickest fog closes in within 20 m: %.1f" % thickest.fog_depth_end)
 	check(thinnest.fog_depth_end > standing.fog_depth_end * 1.8, "the thinnest lets the eye see twice as far: %.0f m" % thinnest.fog_depth_end)
 	check(Weather.veil(Weather.CLEAR.merged({"thick": 1.0}, true)) == 1.0, "and the thickest hides the far hills whole")

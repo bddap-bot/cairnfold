@@ -1090,14 +1090,14 @@ func _apply(cmd: Dictionary) -> Dictionary:
 			for k: String in ["species", "scale", "moss"]:
 				if not cmd.has(k):
 					continue
-				var plain: Variant = FloraLayout.Species.OAK if k == "species" else false if k == "moss" else 1.0
+				var plain: Variant = first.grew_as if k == "species" else false if k == "moss" else 1.0
 				inverse[k] = g[k].get(cmd.index, plain)
 				if cmd[k] == plain:
 					g[k].erase(cmd.index)
 				else:
 					g[k][cmd.index] = cmd[k]
 			if flora.species_of(first) >= 0:
-				flora.set_look(first, g.species.get(cmd.index, FloraLayout.Species.OAK), g.scale.get(cmd.index, 1.0))
+				flora.set_look(first, g.species.get(cmd.index, first.grew_as), g.scale.get(cmd.index, 1.0))
 				flora.set_moss(first, g.moss.get(cmd.index, false))
 		"heights":
 			inverse = {"op": "heights", "cells": cmd.cells, "values": terrain.read(cmd.cells)}

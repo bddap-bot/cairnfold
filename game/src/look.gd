@@ -66,6 +66,8 @@ var _adapt := 1.0
 var _exposure := 1.0
 var under := false
 var weather := Weather.CLEAR.duplicate()
+var _wintry := false
+var _veil := -1.0
 var snow := Snowfall.new()
 
 
@@ -175,21 +177,38 @@ static func _disc(size: Dictionary, moon: float) -> MeshInstance3D:
 
 func set_time(t: float) -> void:
 	t = fposmod(t, 1.0)
-	if t == time:
-		return
-	time = t
-	var l := Daylight.light(t)
-	var toward := Daylight.toward_light(t)
+	if t != time:
+		time = t
+		_light()
+
+
+## The hour's light through the weather.
+func hour() -> Dictionary:
+	var l := Daylight.light(time)
+	l.energy *= Weather.beam(falling())
+	l.fog = l.fog.lerp(Color.WHITE * l.fog.v, Weather.whitening(falling()))
+	return l
+
+
+## The weather as this season shows it: snow falls, and veils the sky, in a winter only.
+func falling() -> Dictionary:
+	return weather if _wintry else weather.merged({"snow": 0.0}, true)
+
+
+func _light() -> void:
+	var l := hour()
+	var toward := Daylight.toward_light(time)
+	var clear := 1.0 - Weather.veil(falling())
 	sun.basis = Basis.looking_at(-toward)
 	for light in [sun, photo_sun]:
 		light.light_color = l.sun
 		light.light_energy = l.energy
-	disc.material_override.set_shader_parameter("tint", l.sun if toward == Daylight.toward_sun(t) else Color.BLACK)
-	moon_disc.material_override.set_shader_parameter("tint", l.moon)
+	disc.material_override.set_shader_parameter("tint", l.sun * clear if toward == Daylight.toward_sun(time) else Color.BLACK)
+	moon_disc.material_override.set_shader_parameter("tint", l.moon * clear)
 	env.ambient_light_energy = l.ambient
-	RenderingServer.global_shader_parameter_set(&"window_night", Daylight.lit(t) * Lamps.NIGHT_GLOW)
+	RenderingServer.global_shader_parameter_set(&"window_night", Daylight.lit(time) * Lamps.NIGHT_GLOW)
 	env.adjustment_saturation = l.saturation
-	env.tonemap_agx_contrast = lerpf(DARK_CONTRAST, DAY_CONTRAST, smoothstep(-8.0, 14.0, Daylight.elevation(t)))
+	env.tonemap_agx_contrast = lerpf(DARK_CONTRAST, DAY_CONTRAST, smoothstep(-8.0, 14.0, Daylight.elevation(time)))
 	_exposure = l.exposure * night_adapted(l)
 	_grade()
 	_tint_fog(l)
@@ -209,7 +228,7 @@ func set_time(t: float) -> void:
 func shade_ground() -> void:
 	var tint := Vector3.ONE
 	if not sun.shadow_enabled:
-		var l := Daylight.light(time)
+		var l := hour()
 		var from_sky: Vector3 = (linear(l.horizon) + linear(l.zenith)) * 0.5 * l.ambient
 		var from_sun: Vector3 = linear(l.sun) * l.energy * maxf(Daylight.toward_light(time).y, 0.0)
 		tint = Vector3.ONE - from_sun / (from_sky + from_sun) * SHADE_DEPTH
@@ -260,7 +279,7 @@ func submerge(on: bool) -> void:
 		_absorb.gradient = g
 	_set_fog(WATER_FOG if on else _air_fog())
 	env.adjustment_color_correction = _absorb if on else null
-	_tint_fog(Daylight.light(time))
+	_tint_fog(hour())
 
 
 func _tint_fog(l: Dictionary) -> void:
@@ -276,16 +295,27 @@ func lift_to(lift: float) -> void:
 		_set_fog(_air_fog())
 
 
+func _veil_sky() -> void:
+	var veil := Weather.veil(falling())
+	if veil == _veil:
+		return
+	_veil = veil
+	RenderingServer.global_shader_parameter_set(&"fog_veil", veil)
+	if time >= 0.0:
+		_light()
+		_sky_time = -1.0
+
+
 ## Shows `w` on this machine alone: the garden's weather, or the one a hand is shaping.
 func show_weather(w: Dictionary) -> void:
 	weather = w.duplicate()
-	RenderingServer.global_shader_parameter_set(&"fog_veil", Weather.veil(weather))
+	_veil_sky()
 	if not under:
 		_set_fog(_air_fog())
 
 
 func _air_fog() -> Dictionary:
-	return AIR_FOG.merged(Weather.fog(weather, fog_at_height(_lift)), true)
+	return AIR_FOG.merged(Weather.fog(falling(), fog_at_height(_lift)), true)
 
 
 func _set_fog(fog: Dictionary) -> void:
@@ -320,7 +350,10 @@ func _process(delta: float) -> void:
 		lift_to(at.y - terrain.shown_at(at.x, at.z))
 		var open := bounce.sky_at(at)
 		adapt(open, delta)
-		snow.fall(at, weather.snow if Palette.wintry() and not under else 0.0, open)
+		snow.fall(at, 0.0 if under else falling().snow, open)
+	if Palette.wintry() != _wintry:
+		_wintry = Palette.wintry()
+		show_weather(weather)
 	if Lamps.relaid and gather.is_valid():
 		Lamps.relaid = false
 		gather.call()

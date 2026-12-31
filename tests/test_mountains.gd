@@ -18,7 +18,8 @@ func _run() -> void:
 	_slopes_shade_as_one_soft_fold(verts, normals, indices)
 	_the_sun_rises_and_sets_through_a_pass()
 	print("mountains: %d triangles, %d vertices" % [indices.size() / 3, verts.size()])
-	_the_lake_stands_under_the_meadow_and_over_the_feet(verts)
+	_the_meadow_runs_down_into_the_lake(verts)
+	_the_islet_stands_ahead_over_the_water()
 	_the_ground_and_the_lake_bed_share_the_banks_foot(verts)
 	_the_lake_reaches_past_the_first_ridge()
 	_the_water_mirrors_the_ridges_as_they_stand()
@@ -99,21 +100,54 @@ func _the_sun_rises_and_sets_through_a_pass() -> void:
 		check(first > 0.0 and first < 8.0, "the sun first clears the ridges at %.1f° %s" % [first, "rising" if rising else "setting"])
 
 
-func _the_lake_stands_under_the_meadow_and_over_the_feet(verts: PackedVector3Array) -> void:
+func _the_meadow_runs_down_into_the_lake(verts: PackedVector3Array) -> void:
 	var half := Terrain.SIZE * 0.5
-	var lowest := INF
-	for i in Terrain.VERTS:
-		for p in [Vector2(-half + i, -half), Vector2(-half + i, half), Vector2(-half, -half + i), Vector2(half, -half + i)]:
-			lowest = minf(lowest, terrain.height_at(p.x, p.y))
-	check(Mountains.LAKE < lowest - 0.5, "the lake at %.1f m floods the meadow's edge at %.1f m" % [Mountains.LAKE, lowest])
-	var dry := 0
+	for p in Terrain.edge(0.0):
+		check(terrain.height_at(p.x, p.y) > Terrain.LAKE, "the ground's edge lies under the lake at %s" % p)
+	for azimuth: float in Terrain.SHORES:
+		var out := Vector2.from_angle(azimuth)
+		var edge := out * (half - 1.0) / maxf(absf(out.x), absf(out.y))
+		check(terrain.height_at(edge.x, edge.y) < Terrain.LAKE + 2.0 and Terrain.BANK_FOOT < Terrain.LAKE, "the bank meets the water a step from the edge")
+		var eye := Vector3(0, terrain.height_at(0, 0) + Look.STANDING, 0)
+		var far := Vector3(out.x, 0.0, out.y) * 280.0 + Vector3.UP * Terrain.LAKE
+		check(terrain.raycast(eye, (far - eye).normalized(), 100.0) == null, "standing in the middle one sees the water")
+	var sunset := Daylight.toward_sun(Daylight.sun_at(Mountains.PASS_SUN, false))
+	check(Terrain.shore_at(atan2(sunset.z, sunset.x)) > 0.9, "the sun sets over the water")
+	for k in 72:
+		var azimuth := TAU * k / 72
+		var out := Vector2.from_angle(azimuth)
+		if Terrain.shore_at(azimuth) == 0.0:
+			var top := -INF
+			for r in range(40, 78):
+				top = maxf(top, terrain.height_at(out.x * r, out.y * r))
+			check(top > Terrain.LAKE + 3.0, "hills stand before the lake elsewhere, %.1f m at %.0f°" % [top, rad_to_deg(azimuth)])
+	var over := 0
 	for p in verts:
 		var out := maxf(absf(p.x), absf(p.z)) - half
 		if out > 1.0 and out < Terrain.BANK + 1.0:
-			dry += 1 if p.y >= Mountains.LAKE else 0
-	check(Mountains.FOOT < Mountains.LAKE, "the ranges' feet stand at %.1f m, over the lake" % Mountains.FOOT)
-	check(Terrain.BANK_FOOT < Mountains.LAKE, "the bank's foot at %.1f m stands out of the lake" % Terrain.BANK_FOOT)
-	check(dry == 0, "%d points of the bank's foot stand out of the water" % dry)
+			over += 1 if p.y >= Terrain.LAKE else 0
+	check(Mountains.FOOT < Terrain.LAKE, "the ranges' feet stand at %.1f m, over the lake" % Mountains.FOOT)
+	check(over == 0, "%d points of the bank's foot stand out of the water" % over)
+
+
+func _the_islet_stands_ahead_over_the_water() -> void:
+	var at := Mountains.islet_at()
+	check(Terrain.shore_at(atan2(at.z, at.x)) == 1.0, "a shore opens toward the islet")
+	check(-at.z > absf(at.x), "ahead of the starting view, which looks down -z")
+	var a := Mountains.islet_arrays()
+	var verts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var normals: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var inward := 0
+	for i in range(0, indices.size(), 3):
+		for k in 3:
+			inward += 1 if _front(verts, indices, i).dot(normals[indices[i + k]]) <= 0.0 else 0
+	check(inward == 0, "%d corners of the islet shade against their face" % inward)
+	check(indices.size() / 3 < 700, "the islet takes %d triangles" % (indices.size() / 3))
+	var nearest := INF
+	for p in verts:
+		nearest = minf(nearest, _flat(p))
+	check(nearest - GARDEN_CORNER > STEREO_FAR - 15.0, "the islet stands %.0f m from the garden's corner" % (nearest - GARDEN_CORNER))
 
 
 func _the_ground_and_the_lake_bed_share_the_banks_foot(verts: PackedVector3Array) -> void:
@@ -136,7 +170,7 @@ func _the_lake_reaches_past_the_first_ridge() -> void:
 	var water: PackedVector3Array = Mountains.lake_arrays()[Mesh.ARRAY_VERTEX]
 	var reach := INF
 	for p in water:
-		check(is_equal_approx(p.y, Mountains.LAKE), "water at %.2f m, not the lake's %.2f m" % [p.y, Mountains.LAKE])
+		check(is_equal_approx(p.y, Terrain.LAKE), "water at %.2f m, not the lake's %.2f m" % [p.y, Terrain.LAKE])
 		if _flat(p) > Terrain.SIZE:
 			reach = minf(reach, _flat(p))
 	check(reach > Mountains.RANGES[0].radius, "the water stops %.0f m out, short of the first ridge" % reach)
@@ -151,6 +185,6 @@ func _the_water_mirrors_the_ridges_as_they_stand() -> void:
 		var noise := Mountains.noise_for(r)
 		for i in range(0, Mountains.RIDGE_SAMPLES, 7):
 			var az := TAU * i / Mountains.RIDGE_SAMPLES
-			var mirrored: float = img.get_pixel(i, 0)[k] * Mountains.TOP + Mountains.LAKE
+			var mirrored: float = img.get_pixel(i, 0)[k] * Mountains.TOP + Terrain.LAKE
 			worst = maxf(worst, absf(mirrored - Mountains.FOOT - Mountains.ridge(r, noise, az)))
 	check(worst < 0.05, "the mirrored ridge strays %.2f m from the ridge" % worst)

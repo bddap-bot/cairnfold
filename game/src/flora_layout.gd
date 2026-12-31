@@ -12,7 +12,7 @@ const FLOWER_GATHER := 0.48
 const BLOBS := 8
 const GRASS_CLUMP := 0.7
 const CLUMP_LEAN := 0.5
-const GREENS := [Color(0.20, 0.34, 0.10), Color(0.27, 0.40, 0.12), Color(0.17, 0.31, 0.13), Color(0.34, 0.43, 0.14)]
+const GREENS := [Color(0.16, 0.34, 0.08), Color(0.21, 0.39, 0.08), Color(0.12, 0.30, 0.11), Color(0.27, 0.42, 0.08)]
 
 static var _patches := _noise(9, 0.06)
 static var _beds := _noise(17, 0.08)
@@ -116,16 +116,25 @@ static func brush(center: Vector3, radius: float, count: int, rng: RandomNumberG
 
 ## Every species has BLOBS blobs, so a tree changes species in the slots it holds.
 enum Species { OAK, FIR, POPLAR, BIRCH, BEECH }
+## Metres across a grove of one kind of tree, and the kinds the meadow grows, by their share of groves.
+const GROVE := 17.0
+const GROVES: Array[Species] = [Species.OAK, Species.OAK, Species.BIRCH, Species.OAK, Species.FIR, Species.POPLAR, Species.OAK, Species.BEECH]
+
+
+static func grove(p: Vector3) -> Species:
+	return GROVES[mini(int(clump_trait(clump(p, GROVE), Trait.TINT, GROVE) * GROVES.size()), GROVES.size() - 1)]
+
+
 ## Scale range: below it a crown sinks into the grass, past it a blob's facets read as flat plates.
 const SCALES := Vector2(0.4, 3.0)
-const BARK := {Species.OAK: Color(0.34, 0.24, 0.16), Species.FIR: Color(0.3, 0.21, 0.16), Species.POPLAR: Color(0.42, 0.38, 0.3), Species.BIRCH: Color(0.86, 0.84, 0.79), Species.BEECH: Color(0.47, 0.46, 0.43)}
+const BARK := {Species.OAK: Color(0.24, 0.16, 0.10), Species.FIR: Color(0.21, 0.14, 0.10), Species.POPLAR: Color(0.29, 0.25, 0.18), Species.BIRCH: Color(0.70, 0.68, 0.62), Species.BEECH: Color(0.28, 0.26, 0.23)}
 ## How far a bare tree's boughs reach out from its trunk, in trunk heights, carried in its bark colour's alpha: as wide
 ## as its crown, and none on a fir, which keeps its needles.
 const BOUGH_SPREAD := {Species.OAK: 0.5, Species.FIR: 0.0, Species.POPLAR: 0.13, Species.BIRCH: 0.5, Species.BEECH: 0.85}
 ## A foliage blob's colour alpha: SHED on a broadleaf, whose leaves fall for the winter, KEPT on a fir or a bush.
 const SHED := 0.0
 const KEPT := 1.0
-const LEAVES := {Species.FIR: Color(0.06, 0.19, 0.12), Species.POPLAR: Color(0.36, 0.5, 0.08), Species.BIRCH: Color(0.46, 0.6, 0.2), Species.BEECH: Color(0.32, 0.09, 0.1)}
+const LEAVES := {Species.FIR: Color(0.06, 0.19, 0.12), Species.POPLAR: Color(0.25, 0.42, 0.10), Species.BIRCH: Color(0.30, 0.48, 0.12), Species.BEECH: Color(0.32, 0.09, 0.1)}
 
 
 ## {trunk: unit-height cylinder's transform, bark: Color (alpha the boughs' reach, BOUGH_SPREAD), blobs: [[Transform3D, Color (alpha SHED or KEPT)]]}.

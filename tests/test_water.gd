@@ -199,7 +199,7 @@ func _a_lake_is_worked_out_off_the_main_thread() -> void:
 	await process_frame
 	var at := world.terrain.ground(0, -72)
 	var lake := Water.deepest(Water.candidates(world.terrain, at), at.y)
-	check(lake != null and lake.cells.size() > 10000, "pointing high on the meadow's rim fills its bowl, %d grid points" % (lake.cells.size() if lake != null else 0))
+	check(lake != null and lake.cells.size() > 6500, "pointing at the meadow's rim fills its bowl, %d grid points" % (lake.cells.size() if lake != null else 0))
 	if lake == null:
 		return
 	var seq := world.seq
@@ -410,7 +410,7 @@ func _ponds_in_the_glade() -> void:
 	tool.fill(hand, rim + Vector3.UP * 5.0)
 	tool.settle()
 	await process_frame
-	check(water.ponds.size() == 1 and absf(pond.pond.level - (rim.y + 5.0)) < 1e-4 and pond.pond.box.size.x > 100 and pond.pond.cells.size() > cells * 3, "a level over the rim spills into the meadow's own basin and fills it as one pond, %d by %d" % [pond.pond.box.size.x, pond.pond.box.size.y])
+	check(water.ponds.size() == 1 and pond.pond.level > brim and pond.pond.level < Terrain.SILL and pond.pond.box.size.x > 100 and pond.pond.cells.size() > cells, "a level over the rim spills into the meadow's own basin and fills it as one pond up to the shores' sill, %.2f over %.2f, %d by %d" % [pond.pond.level, brim, pond.pond.box.size.x, pond.pond.box.size.y])
 	tool.fill(hand, rim)
 	tool.settle()
 	await process_frame

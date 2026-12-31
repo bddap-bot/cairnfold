@@ -147,8 +147,9 @@ func _a_house_grows_ivy_outside_only() -> void:
 			var leaves := IvyLayout.grow(w.snapshot())
 			check(leaves.size() > 100, "a house grows ivy outside, got %d leaves" % leaves.size())
 			check(not leaves.any(func(l): return _inside(w, l.xform.origin)), "no ivy on a roofed house's inner faces (reversed %s)" % reverse)
-	var open := IvyLayout.grow(_loop(WallLayout.Cover.OPEN, false)).filter(func(l): return not _inside(_loop(WallLayout.Cover.OPEN, false), l.xform.origin))
-	var roofed := IvyLayout.grow(_loop(WallLayout.Cover.ROOF, false))
+	var house := _loop(WallLayout.Cover.ROOF, false)
+	var open := IvyLayout.grow(_loop(WallLayout.Cover.OPEN, false)).filter(func(l): return l.side != house.inner_side())
+	var roofed := IvyLayout.grow(house)
 	check(roofed.size() == open.size() and roofed.all(func(l): return open.any(func(o): return o.xform == l.xform)), "roofing a loop leaves its outer ivy where it was")
 
 

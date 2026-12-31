@@ -13,7 +13,7 @@ const BUSHES := 60
 const GROUND := {&"earth": Color(0.45, 0.38, 0.27), &"trodden": Color(0.62, 0.53, 0.39), &"tilled": Color(0.29, 0.21, 0.14), &"sand": Color(0.8, 0.71, 0.54)}
 ## 0 root to 1 tip: the blade tone the ground takes (terrain.gdshader), so roots melt into it, not dark tufts.
 const CANOPY := 0.6
-const GRASS := {&"root_color": Color(0.13, 0.23, 0.08), &"tip_lush": Color(0.42, 0.57, 0.20), &"tip_dry": Color(0.62, 0.64, 0.30), &"cool_clump": Color(0.90, 0.98, 0.94), &"warm_clump": Color(1.06, 1.01, 0.88), &"canopy": CANOPY}
+const GRASS := {&"root_color": Color(0.10, 0.24, 0.09), &"tip_lush": Color(0.34, 0.57, 0.20), &"tip_dry": Color(0.54, 0.64, 0.27), &"cool_clump": Color(0.90, 0.98, 0.94), &"warm_clump": Color(1.06, 1.01, 0.88), &"canopy": CANOPY}
 
 var flora: Flora
 ## Past LOD_M[n] from the eye across the ground, a chunk draws at Terrain.LODS[n + 1].
@@ -178,10 +178,13 @@ func _plants() -> void:
 	for t in TREES:
 		var ang := rng.randf() * TAU
 		var r := rng.randf_range(24.0, 58.0)
-		flora.add_tree(flora.terrain.ground(cos(ang) * r, sin(ang) * r), rng.randi())
+		ang = Terrain.off_shore(ang)
+		var at := flora.terrain.ground(cos(ang) * r, sin(ang) * r)
+		flora.add_tree(at, rng.randi(), FloraLayout.grove(at))
 	for b in BUSHES:
 		var ang := rng.randf() * TAU
 		var r := rng.randf_range(14.0, 40.0)
+		ang = Terrain.off_shore(ang) if r > Terrain.HILLS.x else ang
 		flora.add_bush(flora.terrain.ground(cos(ang) * r, sin(ang) * r), rng)
 	flora.keep(rng.state)
 

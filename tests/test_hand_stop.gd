@@ -272,8 +272,10 @@ func _a_trunk_is_solid_and_its_leaves_are_brushed() -> void:
 	check(near.touch(mid) == HandStop.Surface.BARK, "a trunk is solid bark")
 	check(not near.solid(mid + Vector3(1.2, 0, 0)), "beside it is not")
 	var at := leaf.xform.translated(Vector3.UP * main.world.terrain.height_at(leaf.anchor.x, leaf.anchor.z))
-	var centre := at * leaf.pool.mesh.get_aabb().get_center()
-	check(near.passing(centre) == HandStop.Surface.LEAVES and not near.solid(centre), "leaves are brushed, not solid")
+	var box := leaf.pool.mesh.get_aabb()
+	# Out from the middle, which a poplar's trunk runs through.
+	var among := at * (box.get_center() + Vector3(box.size.x * 0.35, 0, 0))
+	check(near.passing(among) == HandStop.Surface.LEAVES and not near.solid(among), "leaves are brushed, not solid")
 
 
 func _fences_roofs_and_trunks_stop_either_hand() -> void:

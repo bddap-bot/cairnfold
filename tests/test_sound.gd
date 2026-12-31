@@ -9,6 +9,7 @@ func _init() -> void:
 	_the_shown_season_fades_in_and_the_last_out()
 	_every_effect_loads()
 	_birds_keep_the_hour_and_the_ground()
+	_the_lake_laps_at_the_nearer_shore()
 	_the_tune_recedes_quickly_and_returns_slowly()
 	finish()
 
@@ -83,6 +84,15 @@ func _birds_keep_the_hour_and_the_ground() -> void:
 			check(away >= Soundscape.AWAY.x - 0.01 and away <= Soundscape.AWAY.y + 0.01, "a bird %.1f m off across the ground" % away)
 			check(over >= Soundscape.PERCH.x - 0.01 and over <= Soundscape.PERCH.y + 0.01, "a bird %.1f m over the ground" % over)
 	check(Soundscape.song_level(noon, 12.0, false) > 0.2 and Soundscape.song_level(noon, 12.0, false) < 0.9, "fainter 12 m up")
+
+
+func _the_lake_laps_at_the_nearer_shore() -> void:
+	for toward in Terrain.SHORES:
+		var head := Vector3(cos(toward), 0.0, sin(toward)) * 70.0
+		var at := Soundscape.shore_near(head)
+		check(at.distance_to(head) < 25.0, "from 70 m out toward a shore the lake laps %.0f m off" % at.distance_to(head))
+		var past := maxf(absf(at.x), absf(at.z)) - Terrain.SIZE * 0.5
+		check(past > -5.0 and past < Terrain.BANK and is_equal_approx(at.y, Terrain.LAKE), "it laps down the bank, %.1f m past the ground's edge" % past)
 
 
 func _the_tune_recedes_quickly_and_returns_slowly() -> void:

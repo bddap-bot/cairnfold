@@ -9,7 +9,12 @@ const END := 0.6
 const MARGIN := 0.1
 const MAX_CLIMB := 3.6
 const MAX_BRANCHES := 8
-const FACE := WallLayout.THICKNESS * 0.53 + 0.02
+const FACE := WallLayout.THICKNESS * 0.51
+## A leaf hangs, turned at most this far from straight down, its tip lifted off the leaves under it, both in radians.
+const HANG := 1.1
+const LIFT := Vector2(0.12, 0.4)
+## Metres a leaf stands aside of its stem.
+const SPREAD := 0.07
 const GREENS := [Color(0.13, 0.27, 0.07), Color(0.17, 0.33, 0.08), Color(0.11, 0.24, 0.09)]
 const YOUNG := Color(0.36, 0.52, 0.14)
 
@@ -112,10 +117,10 @@ static func _nearest_opening(wall: WallLayout, s: float) -> float:
 static func _leaf(wall: WallLayout, at: Vector2, side: float, t: float, young: float, rng: RandomNumberGenerator) -> Dictionary:
 	var frame := wall.frame_at(at.x)
 	var out: Vector3 = frame.tangent.cross(Vector3.UP) * side
-	var spin := rng.randf() * TAU
-	var x: Vector3 = frame.tangent.rotated(out, spin)
-	var basis := Basis(x, out.cross(x), out).rotated(x, rng.randf_range(0.2, 0.7))
-	var size := rng.randf_range(0.12, 0.2) * lerpf(1.0, 0.65, young)
-	var origin: Vector3 = frame.point + Vector3.UP * at.y + out * (FACE + rng.randf_range(0.0, 0.03))
-	var green: Color = GREENS[rng.randi() % GREENS.size()].lerp(YOUNG, young * 0.8) * rng.randf_range(0.85, 1.15)
+	var down := Vector3.DOWN.rotated(out, rng.randf_range(-HANG, HANG))
+	var x := down.cross(out)
+	var basis := Basis(x, down, out).rotated(x, rng.randf_range(LIFT.x, LIFT.y))
+	var size := rng.randf_range(0.14, 0.23) * lerpf(1.0, 0.6, young)
+	var origin: Vector3 = frame.point + Vector3.UP * at.y + out * FACE + frame.tangent * rng.randf_range(-SPREAD, SPREAD)
+	var green: Color = GREENS[rng.randi() % GREENS.size()].lerp(YOUNG, young * 0.7) * rng.randf_range(0.8, 1.2)
 	return {"xform": Transform3D(basis.scaled_local(Vector3.ONE * size), origin), "color": green, "t": t, "s": at.x, "y": at.y, "side": side, "ground": wall.ground_at(at.x)}

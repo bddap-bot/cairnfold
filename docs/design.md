@@ -1956,14 +1956,26 @@ ms.
 ### Far masonry
 
 Past the quality step's `stone_near_m` every stone, tile, mortar bed, beam and floor board is a plain box drawn in
-`piece_far.gdshader`, which reads its light once a vertex and no detail texture. It drew only beams until the two
+`piece_far.gdshader`, which reads its light once a vertex. It drew only beams until the two
 houses above read over the governor's line; far stones and tiles had drawn in the stone shader, whose detail, moss and
 lamp reads run a fragment at a time. **Decision: one far shader for every masonry piece; the look it gives up
-is the detail texture, moss, lamp light through windows and winter snow on what stands past the near distance**, where a
-stone is a few pixels wide; glass keeps its colour and its night glow. A far shader that kept the stone shader's other
-per-vertex work (its room read stepping out of a shell, lamp light through glass, winter snow) read 11.35 to 11.40 ms
-from the air over the houses below, where the beam's shader read 9.02 to 9.20 on the same build, and 9.07 to 9.18 with
-the roof's read and the glass added: every far piece pays for each value a vertex works out, so the far shader keeps no more.
+is moss, lamp light through windows and winter snow on what stands past the near distance**; glass keeps its colour and
+its night glow.
+
+A governed garden on a Quest 2 draws most of its masonry this way, some of it a few metres off, so a far box shows what
+it is made of: one read of `detail` for its grain, a stone's dark joints and the light along its upper arris, and a row
+of tiles as its tiles, each its own shade and dark where the row over it laps it; plaster and timber stay plain. It
+costs no varying: the shader lights at the vertex (`skip_vertex_transform`), so the normal's own varying carries where
+on its box a fragment lies. What is drawn on a box eases into its mean shade by `Wall.FAR_DRAWN` past the near distance,
+and a baked chunk wholly past that draws the same mesh in a shader without it (`far_plain`), as mortar and beams do at
+any distance: a shader that only branched past the drawing cost as much as drawing it, 0.4 to 0.6 ms from the air over a
+garden of walls. A baked chunk's vertices tell their corner, and a strip its count of tiles, in whole numbers over the
+occlusion (`Masonry.bake`). Every piece looks for its light along its normal turned but not stretched (`piece_normal`):
+along one stretched with the piece, the mortar behind far stones and the tiles of a shaded roof read the dark inside,
+and showed as black slits and patches. A far shader that kept the stone shader's other per-vertex work (its room read
+stepping out of a shell, lamp light through glass, winter snow) read 11.35 to 11.40 ms from the air over the houses
+below, where the beam's shader read 9.02 to 9.20 on the same build, and 9.07 to 9.18 with the roof's read and the glass
+added: every far piece pays for each value a vertex works out, so the far shader keeps no more.
 
 Over the same two houses (`demo/long-houses-ab.json`), two interleaved pairs of runs on one Quest 2, GPU ms at the fit
 step, mean of 6 readings a view:
@@ -1989,7 +2001,7 @@ distance a row of tiles draws as one box per four (`RoofLayout.STRIP`), their co
 within it**, the two told apart by a tag on the piece's occlusion (`Masonry.NEAR_ONLY`, `FAR_ONLY`). A box a metre long
 showed what a tile hid: `Meshes.plain_box` shares its corners, whose averaged normals ran its light from dark to light
 across each face, a stripe a box; every far face now shades flat. The look this gives up is each far tile's own shade:
-a far roof reads as rows; and where a box's middle and its tiles' stand either side of the near distance, a band up to
+a far roof's tiles take shades of their row's; and where a box's middle and its tiles' stand either side of the near distance, a band up to
 half a box wide shows both or neither. Over the two houses (`demo/long-houses-ab.json`), two interleaved pairs of runs on one Quest
 2, GPU ms at the fit step, mean of 6 readings a view:
 
@@ -2710,17 +2722,22 @@ before the change, which main has since moved past, so they are not kept as reco
 A crown is lit and shaded as one soft mass, at no measured cost
 ([before, then each step in turn](crowns.jpg)):
 
-- Each foliage blob keeps its sphere's normals, so light wraps the blob and its lumps show
-  only in its outline (`Meshes.blob`).
+- Each foliage blob is an icosphere with every face drawn out to the drooping tip of a tuft, so
+  leaves break its outline, and keeps its sphere's normals, so light wraps it as one mass
+  (`Meshes.blob`): 122 vertices on the ladder's upper steps. On the lower, 42, with a tuft at each of
+  the icosahedron's twelve points: a tuft a face there was a few great shards, like crumpled paper.
+  A bush is one blob of the same: held at 122 on every step, the meadow's bushes read 0.29 ms more
+  from the air on a Quest 2.
 - Normals then lean out from the trunk (`CROWN_ROUND` in `plant.gdshaderinc`), so the faces
   between a crown's blobs light as its outside does.
-- A blob is lumpy twice over: broad lumps, and tufts on them that stand out lighter than the hollows between
-  (`Meshes.TUFT`), all in its mesh and its vertex colours.
+- A blob's tips stand out lighter than the hollows between (`Meshes.TUFT_LIGHT`), in its vertex colours.
+- The meadow's trees stand in groves of a species, most of them oaks (`FloraLayout.grove`), a tree the style tool has
+  not turned keeping its grove's (`Flora.Plant.species`).
 - A blob's underside takes a cool tint (`CROWN_SHADE`), so the shade under a crown reads cool.
 - Each blob sways as one in the wind every plant shares, by its height above the ground
   (`CROWN_GIVE`), so the crown sways rather than ripples.
 - The blobs cast no shadow. Each standing tree or bush casts its shade through one
-  once-split icosphere fitted to the box around its blobs (`Flora.crown_shade`), drawn only
+  42-vertex blob fitted to the box around its blobs (`Flora.crown_shade`), drawn only
   into the shadow map. The ground keeps the crown's shade ([before, after](crown-shade.jpg)),
   blobs no longer shade one another in patches, and the shade stays the same shape when the
   ladder changes blob detail.
@@ -3009,7 +3026,10 @@ colour and dense, touchable detail. On a mobile GPU in stereo at the headset's r
   the sky, so distant hills fade and the near meadow stays saturated. The fells and the lake take the sky's own blue
   with distance, warmed toward the sun (`far_air`).
 - **Horizon:** the ground's own mesh runs a bank `Terrain.BANK` out from every point of the meadow's edge, read
-  from the heights as they stand so it follows the ground as it is reshaped, down to `Terrain.BANK_FOOT`; from that
+  from the heights as they stand so it follows the ground as it is reshaped, down to `Terrain.BANK_FOOT` under the
+  lake. Hills hold the meadow in all round but at two shores (`Terrain.SHORES`), ahead of the starting view and where the
+  sun goes down, where the ground comes to the water over a low sill (`Terrain.SILL`): high enough that the
+  meadow holds the water poured into it, and low enough under the eye that the lake shows from the middle. From the bank's
   foot, vertex for vertex, a lake bed runs out under the water to three ranges of folded fells, 260 to 1400 m
   out (`Mountains`): one indexed mesh of about 10k triangles in one
   draw, its normals shared so every slope shades as one soft fold, unshaded, lit and hazed in its own
@@ -3020,7 +3040,9 @@ colour and dense, touchable detail. On a mobile GPU in stereo at the headset's r
   They are real geometry far enough off that both eyes and every step through the garden
   see them as distant. The ridges dip where the sun crosses them low, so it rises and sets
   through a pass. The eyes' far clip (`Rig.FAR`) and the sun's disc stand beyond them.
-  A lake stands round the meadow on every headset: water stands at `Mountains.LAKE`
+  An islet with a ruined tower and firs stands in the lake ahead of the starting view, in the ranges' one mesh and
+  draw (`Mountains.ISLET`), its window lit with the houses' at night.
+  A lake stands round the meadow on every headset: water stands at `Terrain.LAKE`
   over the bank's foot out past the first ridge, and the ranges' feet sink
   `Mountains.SUNK` under it, so the water floods their lower slopes and meets them along a
   contour. The water is one opaque, unshaded surface of 256 triangles (`lake.gdshader`) that
@@ -4561,8 +4583,7 @@ none (stairs laid after take them); painted stone or a boulder, its stone style 
 fir's dark cone, a poplar's column, a birch's pale trunk under a light open crown, a copper beech's low
 wine-red dome. Every species is the same trunk and eight foliage blobs placed differently, so a tree changes
 species in the slots it holds and a forest costs what it did: on a Quest 2, `demo/forest.json`'s full tree
-pool drew 24.3 ms of GPU a frame with every species in turn, against 25.2 ms all oaks. Planted trees and the meadow's own are oaks
-until styled. A tree's size is apart from its species: two grips grow or shrink it in the slots it holds (see "Moving and sizing a tree"),
+pool drew 24.3 ms of GPU a frame with every species in turn, against 25.2 ms all oaks. Planted trees are oaks and the meadow's own their grove's kind until styled. A tree's size is apart from its species: two grips grow or shrink it in the slots it holds (see "Moving and sizing a tree"),
 and the frame budget charges one unit per planted tree at every scale (the measured fit below). Ladders and bushes have no style. The style tool only restyles: it never cuts or fills an opening, which
 is the windows' and the arch's work. Report (verbatim): "I dont understand why the style selector is adding
 doorways. It seems the style selector seems to add archways to the house for some reason. Is that an
@@ -4798,7 +4819,8 @@ another hollow below its level, is erased, water, fish and all, as part of the g
 undoing that edit brings it back. Two ponds whose water meets become the higher one.
 
 A pond has no size limit: water fills whatever the ground holds, so pointing high on the meadow's rim
-fills the meadow's whole bowl, 135 by 147 m (13,158 grid points under water, `demo/lake.json`). What a
+fills every part of the meadow lower than its shores' sill, 6,634 grid points under water
+(`demo/lake.json`). The costs below were measured on twice that, 135 by 147 m (13,158 points). What a
 lake costs is bounded where it arises, not by its size. Its surface is one quad per run of wet squares
 along a row, so its mesh grows with its rows: 390 triangles for that lake, where a 39 m pond took 2,632
 as a quad a square. The fill works on indices and flags in packed arrays; it skips the lowest-first
@@ -5112,8 +5134,9 @@ thin fog, in fog clinging to the ground and standing high, in light and heavy sn
   (`FULL_RISE`); in a winter, aimed above the horizon, the turn sets the snowfall instead. The weather shows on the
   holder's machine as it is shaped, a soft click each tenth, and goes to every player on release.
 - **Fog:** thicker fog begins and ends nearer, sixteen times nearer for each step of thickness
-  (`Weather.NEARER`), denser and taking more of the sky; at the thickest it closes in within 20 m and veils the far
-  hills and the lake whole (`fog_veil`), and at the thinnest the eye sees twice as far as clear. The layer is the
+  (`Weather.NEARER`), denser and taking more of the sky; as it thickens it whitens (`Weather.whitening`), dims the sun's
+  beam (`Weather.beam`) and draws over the sky, its clouds and the far hills and lake alike (`fog_veil`), until at the
+  thickest it closes in within 20 m and hides them whole; falling snow veils its own sky (`Weather.SNOW_VEIL`). At the thinnest the eye sees twice as far as clear. The layer is the
   engine's height fog under one top, from 0.4 m, clinging to the ground, to 14 m (`Weather.LAYER`), denser with the
   fog, up to 0.6 a metre under its top, gathering from nothing over the first twentieth of its rise (`SETTLE`), so none
   and clinging are no step apart; it follows the world's height, so it pools in hollows and the hills and
@@ -5279,6 +5302,8 @@ sound costs no frame time.
 - Effects: every player action's sound and feel come from one table (see "Action feedback").
 - In tune: laid stones ring on F#, B, C# and E and timber on B, C# and E (`STONE_NOTES`, `WOOD_NOTES`), notes both motifs'
   keys hold, so a wall going up plays along with whatever section is on. Their cues vary pitch by under 1% for it.
+- The lake laps at whichever shore is nearer (`Soundscape.shore_near`), a 3D sound at the water's edge that fades in on
+  the walk there.
 - One valley: what is struck in the garden and every bird carries a short dark answer of the open air, mixed into the
   clip (`outdoors`), so it costs nothing to play. The hand's own sounds (the wheel, a page, the shutter) stay dry.
 - Teleport sounds: a quick cloth swish and a cloth rustle landing, CC0 recordings cut by `scripts/fx_recordings.py`
@@ -6675,11 +6700,11 @@ oak colour independently of plaster, window frames and doors.
 `demo/timber.json` captures the front, gable and lantern-lit dusk view.
 
 A timber is its own masonry part. Near, it is a plain box: the lumpy stone mesh it used to borrow cost nine
-times the triangles and read no different on a planed beam. Far, it is a plain box in `piece_far.gdshader`, as every far piece is ("Far masonry"),
-which reads its bounce and lantern light once a vertex and no detail texture, which a few pixels wide averages to
-the beam's own colour. It casts its shadow with the stones. A roofed wall's top rail sits 4 cm under the eaves so
-the box's square edge stays under the tiles. The captures match the earlier framing at all three views, near and
-from 20 to 40 m.
+times the triangles and read no different on a planed beam. Far, it is a plain box in
+`piece_far_plain.gdshader` ("Far masonry"), which reads its bounce and lantern light once a vertex and no
+detail texture, which a few pixels wide averages to the beam's own colour. It casts its shadow with the
+stones. A roofed wall's top rail sits 4 cm under the eaves so the box's square edge stays under the tiles. The
+captures match the earlier framing at all three views, near and from 20 to 40 m.
 
 Its cost was measured on Quest 2 B at the bottom quality step in the stress scene's densest village (21 two-storey
 houses with wings, radius 20, 3,906 Alsace or 4,914 Fachwerk members), swapping the frame's drawing at runtime

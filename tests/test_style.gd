@@ -126,11 +126,11 @@ func _floors_take_a_style() -> void:
 	var id := order_walls([d], 1)
 	var w: Wall = main.tool.find(id)
 	w.lay_now()
-	var inside := Vector3(-12.3, w.layout.floor_y + 1.6, 24.2)
+	var inside := Vector3(-13.2, w.layout.floor_y + 1.6, 24.2)
 	var down := Vector3(0.1, -1, -0.1).normalized()
 	var target: Dictionary = main.palette_tool.aim_style(inside, down)
 	check(target.get("restyle") == PaletteTool.Restyle.FLOOR and target.get("count") == 2, "a house's floor offers flags and planks: %s" % target)
-	check(main.palette_tool.aim_style(inside, Vector3(1, -0.1, 0).normalized()).get("restyle") == PaletteTool.Restyle.FACE, "the wall beside the floor still takes its own style")
+	check(main.palette_tool.aim_style(inside, Vector3(-1, -0.1, 0).normalized()).get("restyle") == PaletteTool.Restyle.FACE, "the wall beside the floor still takes its own style")
 	var relayed := peer_relayed({"op": "reshape", "of": "walls", "id": id, "data": {"planks": true}}, 2)
 	check(relayed.get("data", {}).get("planks") == true, "a peer takes the host's turn of a floor to planks: %s" % relayed)
 	turn_picker(target, PaletteTool.Floor.PLANKS)
@@ -220,13 +220,25 @@ func _meadow_trees_take_a_species() -> void:
 	check(flora.species_of(trunk) == FloraLayout.Species.BEECH, "a meadow tree turns a copper beech")
 	var snap := world.snapshot()
 	world.restore({"seq": 0, "cmds": []})
-	check(flora.species_of(trunk) == FloraLayout.Species.OAK, "an empty garden has it an oak again")
+	check(flora.species_of(trunk) == trunk.grew_as, "an empty garden has it as it grew again")
 	world.restore(snap)
 	check(flora.species_of(trunk) == FloraLayout.Species.BEECH, "and its save a beech")
 	world._order({"op": "tree", "group": 0, "index": i, "species": FloraLayout.Species.FIR}, 2)
 	world._order({"op": "undo"}, 2)
 	check(flora.species_of(trunk) == FloraLayout.Species.BEECH, "an undo goes back one species")
 	world.restore({"seq": 0, "cmds": []})
+	for t in flora.meadow_trees:
+		if flora.groups[0][t].grew_as != FloraLayout.Species.OAK:
+			trunk = flora.groups[0][t]
+			i = t
+	check(trunk.grew_as != FloraLayout.Species.OAK, "the meadow has groves of other trees than oaks")
+	world._order({"op": "tree", "group": 0, "index": i, "species": FloraLayout.Species.OAK}, 2)
+	snap = world.snapshot()
+	world.restore({"seq": 0, "cmds": []})
+	world.restore(snap)
+	check(flora.species_of(trunk) == FloraLayout.Species.OAK, "one of them turned an oak is saved an oak")
+	world.restore({"seq": 0, "cmds": []})
+	check(flora.species_of(trunk) == trunk.grew_as, "and grows back as its grove")
 
 
 func _trees_grow_by_the_grip() -> void:

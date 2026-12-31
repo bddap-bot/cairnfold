@@ -31,6 +31,9 @@ class Kind:
 	## Null to draw `far` in `material`.
 	var far_material: Material
 	var far_baked: Material
+	## Past `drawn` metres, for a baked chunk; null for `far_baked` at every distance.
+	var far_plain: Material
+	var drawn := 0.0
 	var _far_surface: Array = []
 	var near := 0.0
 	## Longest piece laid, metres: LOD is keyed in the mesh's own units (Meshes.lod_error), so it is the lod_bias.
@@ -337,14 +340,14 @@ func _coarse_far(key: Vector3i) -> MultiMeshInstance3D:
 		add_child(far)
 		if _bakes and k.far_baked != null:
 			k.far_surface()
-			var baked := MeshInstance3D.new()
-			baked.name = "Baked"
-			baked.top_level = true
-			baked.material_override = k.far_baked
-			baked.cast_shadow = far.cast_shadow
-			baked.layers = far.layers
-			baked.visible = false
-			far.add_child(baked)
+			for material: Material in [k.far_baked, k.far_plain] if k.far_plain != null else [k.far_baked]:
+				var baked := MeshInstance3D.new()
+				baked.top_level = true
+				baked.material_override = material
+				baked.cast_shadow = far.cast_shadow
+				baked.layers = far.layers
+				baked.visible = false
+				far.add_child(baked)
 		_coarse[key] = far
 		_coarse_ranges(key)
 		if carry != Transform3D.IDENTITY:
@@ -362,14 +365,19 @@ func set_ranges() -> void:
 
 func _coarse_ranges(key: Vector3i) -> void:
 	var kind := kinds[key.z]
-	var baked := _baked(key)
-	for g: GeometryInstance3D in [_coarse[key], baked] if baked != null else [_coarse[key]]:
+	var end := kind.reach + radius(COARSE) if kind.reach > 0.0 else 0.0
+	for g: GeometryInstance3D in [_coarse[key]] + _baked(key):
 		g.visibility_range_begin = kind.near + radius(COARSE)
-		g.visibility_range_end = kind.reach + radius(COARSE) if kind.reach > 0.0 else 0.0
+		g.visibility_range_end = end
+	if kind.far_plain != null and not _baked(key).is_empty() and _baked(key)[0].mesh != null:
+		var plain_from: float = kind.drawn + _baked(key)[0].mesh.custom_aabb.size.length() * 0.5
+		_baked(key)[0].visibility_range_end = plain_from
+		_baked(key)[1].visibility_range_begin = plain_from
 
 
-func _baked(key: Vector3i) -> MeshInstance3D:
-	return _coarse[key].get_node_or_null(^"Baked")
+## One mesh in `far_baked`, and in `far_plain` where the kind has it, each over its own distances.
+func _baked(key: Vector3i) -> Array[Node]:
+	return _coarse[key].get_children()
 
 
 func _ranges(key: Vector3i) -> void:
@@ -445,7 +453,7 @@ func flush(budget_us := INF) -> void:
 					for part: PackedFloat32Array in c.parts.values():
 						buf.append_array(part)
 		kinds[key.z].fill(_coarse[key].multimesh, buf)
-		if _baked(key) != null:
+		if not _baked(key).is_empty():
 			_show_baked(key, [])
 			if _baking.has(key):
 				_rebake[key] = buf
@@ -462,26 +470,25 @@ func _start_bake(key: Vector3i, buf: PackedFloat32Array) -> void:
 
 ## Empty `arrays` draws from the instances: the baked mesh stands in only once it holds every piece they do.
 func _show_baked(key: Vector3i, arrays: Array) -> void:
-	var baked := _baked(key)
 	var mm: MultiMesh = _coarse[key].multimesh
-	if arrays.is_empty() or mm.instance_count == 0:
-		baked.visible = false
-		baked.mesh = null
-		mm.visible_instance_count = -1
-		return
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays[0], [], {}, BAKED_FORMAT)
-	mesh.custom_aabb = arrays[1]
-	baked.mesh = mesh
-	baked.visible = true
-	mm.visible_instance_count = 0
+	var mesh: ArrayMesh = null
+	if not arrays.is_empty() and mm.instance_count > 0:
+		mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays[0], [], {}, BAKED_FORMAT)
+		mesh.custom_aabb = arrays[1]
+	for baked: MeshInstance3D in _baked(key):
+		baked.mesh = mesh
+		baked.visible = mesh != null
+	mm.visible_instance_count = -1 if mesh == null else 0
+	_coarse_ranges(key)
 
 
 const BAKED_FORMAT := Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
 
 ## [mesh arrays, bounds], each vertex in the world's frame with its piece's occlusion, material code and the height of
-## its middle: whole frames a vertex cost the Quest 2 more than the shading. Empty when it holds no piece.
+## its middle, and over the occlusion, doubled, which corner of the piece it is and how many tiles the piece stands for:
+## whole frames a vertex cost the Quest 2 more than the shading. Empty when it holds no piece.
 ## Under fixed foveation each tile shades every instanced vertex in view, several times the unfoveated price; baked,
 ## only what it holds ("Fixed foveation on the Quest 2", docs/design.md). Reads only its arguments, so it runs on a
 ## worker thread.
@@ -517,14 +524,19 @@ static func bake(buf: PackedFloat32Array, kind: Kind) -> Array:
 		var frame := Transform3D(Basis(Vector3(buf[o], buf[o + 4], buf[o + 8]), Vector3(buf[o + 1], buf[o + 5], buf[o + 9]), Vector3(buf[o + 2], buf[o + 6], buf[o + 10])), Vector3(buf[o + 3], buf[o + 7], buf[o + 11]))
 		var colour := Color(buf[o + 12], buf[o + 13], buf[o + 14], buf[o + 15])
 		var tag := buf[o + 16]
+		var tiles := buf[o + 18] if tag >= FAR_ONLY else 1.0
+		var occlusion := tag - (FAR_ONLY if tag >= FAR_ONLY else 0.0)
+		var up := -1.0 if frame.basis.y.y < 0.0 else 1.0
+		var stretch := Vector3(frame.basis.x.length(), frame.basis.y.length(), frame.basis.z.length())
 		var base := i * sv.size()
 		for j in sv.size():
 			var v := base + j
 			var at := frame * sv[j]
 			verts[v] = at
-			normals[v] = (frame.basis * sn[j]).normalized()
+			normals[v] = (frame.basis * (sn[j] / stretch)).normalized()
 			colours[v] = colour
-			custom[v * 3] = tag - (FAR_ONLY if tag >= FAR_ONLY else 0.0)
+			var p := sv[j]
+			custom[v * 3] = occlusion + 2.0 * (float(p.x > 0.0) + 2.0 * float(p.y * up > 0.0) + 4.0 * float(p.z > 0.0) + 8.0 * tiles)
 			custom[v * 3 + 1] = buf[o + 17]
 			custom[v * 3 + 2] = frame.origin.y
 			bounds = AABB(at, Vector3.ZERO) if i == 0 and j == 0 else bounds.expand(at)

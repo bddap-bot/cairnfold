@@ -13,23 +13,30 @@ A change that breaks a rule changes this page.
    the contrast curve eases as the light sinks (`Look.DARK_CONTRAST`), so nobody builds in a black field.
 2. **Distance is colour, not fog.** Three ranges of smooth, folded fells stand one behind another, each closer to the
    sky's own blue (`Mountains.RANGES`, `far_air` in `horizon.gdshaderinc`). No crags and nothing looming: the horizon
-   stays low, and most of the view is sky with heaped, sunlit clouds.
-3. **One soft ground.** The meadow is a sward, drawn into the ground as a mat of blades (`turf.png`), with low tufts
+   stays low, and most of the view is sky with heaped, sunlit clouds. Mist is white, and takes the sky with it.
+3. **There is somewhere to walk.** Ahead of the first view the hills open onto a lake with a ruined tower on its islet,
+   its window lit at night, and the sun sets over the water (`Terrain.SHORES`). Everywhere else hills hold the meadow in.
+4. **One soft ground.** The meadow is a sward, drawn into the ground as a mat of blades (`turf.png`), with low tufts
    standing out of it near the eye. Its greens drift into one another over metres. Flowers grow in drifts of one colour
    with open grass between them, not as confetti.
-4. **Leaves, not lumps.** A crown is a round, soft mass with leaves drawn over it (`leaves.png`).
-5. **Everything stands on the ground.** Where a headset is too busy to draw the sun's shadows, builds and trees lay a
+5. **Leaves, not lumps.** A crown is a round, soft mass broken by tufts at its edge (`Meshes.blob`), its leaves drawn
+   over it (`leaves.png`). Trees stand in groves of a kind, and ivy hangs close, leaf over leaf, down its wall.
+6. **Everything stands on the ground.** Where a headset is too busy to draw the sun's shadows, builds and trees lay a
    soft one worked out off the frame (`Bounce.shadows`). Nothing floats.
-6. **Detail is for the hand, calm is for the eye.** Texture shows at arm's length and melts with distance. Nothing far
-   away sparkles, crawls or bands.
+7. **Detail is for the hand, calm is for the eye.** Texture shows at arm's length and melts with distance. What a thing
+   is made of melts last: joints and single tiles ease into their stones and rows, which stay, each its own colour
+   (`Wall.FAR_DRAWN`). Nothing far away sparkles, crawls or bands.
 
 ## Sound
 
 1. **One valley.** What a hand strikes in the garden is answered by the same soft air, and birds by the far slopes
-   (`outdoors` in `scripts/compose.py`). A hand's own small sounds (the wheel, a page) stay close and dry.
-2. **Building is in tune.** Stones and timber ring on notes both musical motifs share (`STONE_NOTES`, `WOOD_NOTES`), so a wall going up plays along
-   with the music, whatever order it is laid in.
-3. **Warm and low.** Highs roll off from 1.7 kHz for a hand's own small sounds, 3.2 kHz for a stone laid and 3.6 kHz for a bird; no drone, no alarm.
+   (`outdoors` in `scripts/compose.py`). The lake laps at its shores, so a walk there is heard before it ends. A hand's
+   own small sounds (the wheel, a page) stay close and dry.
+2. **Building is in tune.** Stones and timber ring on notes both musical motifs share (`STONE_NOTES`, `WOOD_NOTES`), so a wall going up plays
+   along with the music, whatever order it is laid in. What is brushed on, a path or flowers, is quieter than what is
+   set down: a long stroke is a murmur, not a churn.
+3. **Warm and low.** Highs roll off from 1.7 kHz for a hand's own small sounds, 3.2 kHz for a stone laid and 3.6 kHz for
+   a bird; no drone, no alarm.
 
 ## Feel
 

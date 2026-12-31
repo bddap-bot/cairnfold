@@ -107,8 +107,8 @@ func _air_target(rig: Rig) -> void:
 
 
 func _air_reach_stops_at_nearer_ground(rig: Rig) -> void:
-	var o := Vector3(0, terrain.height_at(0, -50) + 0.3, -50)
-	var dir := Vector3(0, 0.05, -1).normalized()
+	var o := Vector3(-50, terrain.height_at(-50, 0) + 0.3, 0)
+	var dir := Vector3(-1, 0.05, 0).normalized()
 	var hill: Variant = terrain.raycast(o, dir, Rig.AIR_REACH)
 	check(hill != null, "the rim's slope rises across a shallow ray")
 	if hill == null:
@@ -161,7 +161,7 @@ func _reaches_across_the_map(rig: Rig) -> void:
 	rig.place(Vector3(o.x, o.y - Rig.EYE, o.z), 0.0)
 	rig.aim(_pose(o, dir))
 	var g: Variant = rig.aim_ground
-	check(o.distance_to(far) > 200.0 and g != null and g.distance_to(far) < 0.1 and rig.aim_lift < 0.15, "a ray %.0f m across the map lands where it hits: %s for %s" % [o.distance_to(far), g, far])
+	check(o.distance_to(far) > 150.0 and g != null and g.distance_to(far) < 0.1 and rig.aim_lift < 0.15, "a ray %.0f m across the map lands where it hits: %s for %s" % [o.distance_to(far), g, far])
 	var preview := rig._landing.global_transform
 	check(rig._landing.visible and preview.basis.get_scale().x > o.distance_to(far) / Rig.MARKER_NEAR_M * 0.9, "the far preview grows with its distance: %.1f" % preview.basis.get_scale().x)
 	rig.hide_markers()

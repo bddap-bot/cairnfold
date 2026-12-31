@@ -29,6 +29,13 @@ const AWAY := Vector2(10.0, 30.0)
 const PERCH := Vector2(2.0, 7.0)
 const BIRD_DB := -24.0
 const NIGHT_DB := -28.0
+## The lake laps at whichever of Terrain.SHORES is nearer, SHORE_OFF metres down its bank and beside the head for up to
+## SHORE_ALONG metres either way.
+const LAP_DB := -13.0
+const LAP_UNIT := 9.0
+const LAP_REACH := 75.0
+const SHORE_OFF := 4.0
+const SHORE_ALONG := 24.0
 ## Per second, so surfacing from a pond brings the crickets back gently.
 const NIGHT_EASE := 1.0
 
@@ -41,6 +48,7 @@ var rng := RandomNumberGenerator.new()
 var _songs: Array[AudioStream] = []
 var _hoots: Array[AudioStream] = []
 var bird := AudioStreamPlayer3D.new()
+var lap := AudioStreamPlayer3D.new()
 var _dark := 0.0
 ## One looping playlist of its sections per Palette.SEASONS entry; only the shown season's is heard.
 var pieces: Array[AudioStreamPlayer] = []
@@ -103,6 +111,13 @@ func _init(builder: WallTool, flora_tool: FloraTool, player: Rig, land: Terrain,
 	night.stream = crickets
 	night.volume_db = -80.0
 	add_child(night)
+	var lapping: AudioStreamOggVorbis = preload("res://audio/lap.ogg")
+	lapping.loop = true
+	lap.stream = lapping
+	lap.volume_db = LAP_DB
+	lap.unit_size = LAP_UNIT
+	lap.max_distance = LAP_REACH
+	add_child(lap)
 	for i in SONGS:
 		_songs.append(Main.need("res://audio/birds/song%d.ogg" % i))
 	for i in HOOTS:
@@ -120,6 +135,7 @@ func _ready() -> void:
 		pieces[i].stream_paused = true
 	meadow.play(randf() * meadow.stream.get_length())
 	night.play(randf() * night.stream.get_length())
+	lap.play()
 
 
 ## Restarts the shown season's piece from its first section.
@@ -153,6 +169,7 @@ func _process(delta: float) -> void:
 
 func _meadow(delta: float) -> void:
 	var head := rig.head.global_position
+	lap.position = shore_near(head)
 	var elevation := Daylight.elevation(look.time)
 	var above := head.y - terrain.height_at(head.x, head.z)
 	var dark := night_level(elevation, above, rig.under)
@@ -224,6 +241,19 @@ func _call(clips: Array[AudioStream], head: Vector3, level: float) -> void:
 	bird.pitch_scale = rng.randf_range(0.94, 1.06)
 	bird.position = perch(head, rng, terrain)
 	bird.play()
+
+
+static func shore_near(head: Vector3) -> Vector3:
+	var best := Vector3.ZERO
+	var nearest := INF
+	for toward in Terrain.SHORES:
+		var out := Vector3(cos(toward), 0.0, sin(toward))
+		var side := Vector3(-out.z, 0.0, out.x)
+		var at := out * ((Terrain.SIZE * 0.5 + SHORE_OFF) / maxf(absf(out.x), absf(out.z))) + side * clampf(head.dot(side), -SHORE_ALONG, SHORE_ALONG) + Vector3.UP * Terrain.LAKE
+		if at.distance_squared_to(head) < nearest:
+			nearest = at.distance_squared_to(head)
+			best = at
+	return best
 
 
 static func perch(head: Vector3, from: RandomNumberGenerator, land: Terrain) -> Vector3:

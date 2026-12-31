@@ -98,7 +98,7 @@ func _the_meadow_lake_fits_an_empty_garden() -> void:
 	world.limit = 1.0
 	await play([{"op": "pond", "x": 0, "z": -72}])
 	await _settled()
-	check(world.units.get("pond_m2", 0.0) > 13000.0, "the meadow's whole bowl fills an empty garden: %s m²" % world.units.get("pond_m2", 0.0))
+	check(world.units.get("pond_m2", 0.0) > 6500.0, "the meadow's whole bowl fills an empty garden: %s m²" % world.units.get("pond_m2", 0.0))
 	check(world.fill() <= 1.0, "and fits its budget: %.3f" % world.fill())
 	world.limit = limit
 	await play([{"op": "bare"}])

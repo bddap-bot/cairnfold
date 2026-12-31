@@ -4,9 +4,11 @@ extends RefCounted
 const ROUND := 0.6
 ## In blob radii.
 const BLOB_LUMP := 0.22
-## Tufts over the lumps: how far one stands out, in blob radii, and how much lighter it is than the hollows by it.
-const TUFT := 0.09
-const TUFT_LIGHT := 0.5
+## Tufts of leaves: how far a tip stands out and its foot in, and how far it droops, in blob radii, and how much lighter
+## the tip is than the foot.
+const TUFT := 0.05
+const TUFT_DROOP := 0.14
+const TUFT_LIGHT := 0.17
 ## A bare trunk's boughs: how many ring its top, the sides of each tube, how many times over each forks into twigs,
 ## and the height over the trunk's middle, in trunk heights, past which a vertex is a bough's.
 const BOUGHS := 5
@@ -268,28 +270,53 @@ static func flower(petals: int, head := Color.WHITE, leaves := false) -> ArrayMe
 	return st.commit()
 
 
-## An icosphere: it holds a latitude-longitude sphere's lumps with far fewer vertices, which is what the Quest 2 pays
-## for. Normals stay the sphere's, so light wraps the blob as one soft mass and the lumps show only in its outline.
-static func blob(seed: int, subdiv := 2) -> ArrayMesh:
-	var arrays := icosphere(subdiv)
-	var sphere: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var verts := PackedVector3Array()
+## A mass of leaves: an icosphere, which holds a sphere with the fewest vertices (what the Quest 2 pays for), each face
+## drawn out to the tip of a tuft that droops, light over the dark it stands on, so the outline is broken as leaves break
+## it. Normals stay the sphere's, so light wraps the blob as one soft mass. At `detail` 1 a tuft a face would be a few
+## great shards, so the tufts are the icosahedron's own 12 points, half as drooped.
+static func blob(seed: int, detail := 2) -> ArrayMesh:
+	var coarse := detail == 1
+	var sphere := icosphere(1 if coarse else detail - 1)
+	var on: PackedVector3Array = sphere[Mesh.ARRAY_VERTEX]
+	var faces: PackedInt32Array = sphere[Mesh.ARRAY_INDEX]
 	var noise := FastNoiseLite.new()
 	noise.seed = seed
 	noise.frequency = 1.3
-	var tufts := FastNoiseLite.new()
-	tufts.seed = seed + 1
-	tufts.frequency = 3.2
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
-	for u in sphere:
-		var tuft := tufts.get_noise_3dv(u)
-		var v := u * (1.0 + noise.get_noise_3dv(u) * BLOB_LUMP + tuft * TUFT)
+	var indices := PackedInt32Array()
+	var add := func(u: Vector3, out: float, light: float) -> void:
+		var v := u * (out + noise.get_noise_3dv(u) * BLOB_LUMP)
+		var shade := clampf(0.55 + v.y * 0.35, 0.36, 0.9) * light
 		verts.append(v)
-		var shade := clampf(0.5 + v.y * 0.4, 0.32, 0.86) * (1.0 + tuft * TUFT_LIGHT)
+		normals.append(u.normalized())
 		colors.append(Color(shade, shade, shade))
+	var tuft := func(middle: Vector3, give: float) -> void:
+		var droop := (Vector3.DOWN - middle * Vector3.DOWN.dot(middle)) * give
+		var aside := middle.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn())) * give * 0.4
+		add.call(middle + droop + aside, 1.0 + TUFT * rng.randf_range(0.6, 1.3), 1.0 + TUFT_LIGHT * rng.randf_range(0.3, 1.0))
+	for k in on.size():
+		if coarse and k < 12:
+			tuft.call(on[k], TUFT_DROOP * 0.5)
+		else:
+			add.call(on[k], 1.0 - TUFT, 1.0 - TUFT_LIGHT)
+	if coarse:
+		indices = faces
+	else:
+		for f in range(0, faces.size(), 3):
+			var tip := verts.size()
+			tuft.call((on[faces[f]] + on[faces[f + 1]] + on[faces[f + 2]]).normalized(), TUFT_DROOP)
+			for e in 3:
+				indices.append_array([faces[f + e], faces[f + (e + 1) % 3], tip])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = sphere
+	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
@@ -406,7 +433,7 @@ static func sprig() -> ArrayMesh:
 	]
 	for leaf in placed:
 		var x: Transform3D = leaf[0]
-		for lobe in [Vector3(-0.5, 0.5, -0.06), Vector3(0.5, 0.5, -0.06)]:
+		for lobe in [Vector3(-0.46, 0.3, -0.06), Vector3(0.46, 0.3, -0.06)]:
 			# Godot's front face winds clockwise; a lobe wound against its normal draws its back face, whose normal
 			# the renderer turns into the wall: black on the Quest.
 			var corners := [stem, lobe, tip]
@@ -416,7 +443,8 @@ static func sprig() -> ArrayMesh:
 				n = -n
 			for p in corners:
 				st.set_normal(x.basis * n)
-				st.set_color(Color(leaf[1], leaf[1], leaf[1]))
+				var light: float = leaf[1] * (0.6 if p == stem else 1.25 if p == tip else 1.0)
+				st.set_color(Color(light, light, light))
 				st.add_vertex(x * p)
 	st.index()
 	return st.commit()

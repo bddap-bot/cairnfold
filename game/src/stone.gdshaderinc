@@ -60,7 +60,7 @@ void vertex() {
 #else
 		float turn = VERTEX.x < 0.0 ? INSTANCE_CUSTOM.z : INSTANCE_CUSTOM.w;
 #endif
-		world_nrm = normalize((piece * vec4(NORMAL, 0.0)).xyz);
+		world_nrm = piece_normal(piece, NORMAL);
 		if (turn != 0.0) {
 			vec3 axis = normalize(piece[1].xyz);
 			vec3 run = piece[0].xyz;
@@ -108,9 +108,8 @@ void vertex() {
 		COLOR = vec4(timber_color, 1.0);
 #endif
 		// COLOR.a, read here as the glass mark, carries on to the fragment how much snow lies on the piece, worked out a
-		// vertex at a time: the Quest 2 pays for every instruction a stone's fragment adds. A frame stretched unevenly
-		// leans a normal it carries as is, so the face's own normal takes its inverse transpose. Snow fills a roof's
-		// laps, so the lip of a tile takes some too.
+		// vertex at a time: the Quest 2 pays for every instruction a stone's fragment adds. Snow fills
+		// a roof's laps, so the lip of a tile takes some too.
 		COLOR.a = 0.0;
 #ifdef ROOMLESS
 		// No inside to keep the snow off but the roof's.
@@ -119,8 +118,7 @@ void vertex() {
 		bool snowed = true;
 #endif
 		if (season_winter > 0.0 && snowed) {
-			float up = normalize(transpose(inverse(mat3(piece))) * NORMAL).y;
-			up = mix(up, up * 0.5 + 0.5, step(abs(material - ELEMENT_ROOF), 0.5));
+			float up = mix(world_nrm.y, world_nrm.y * 0.5 + 0.5, step(abs(material - ELEMENT_ROOF), 0.5));
 			COLOR.a = snow_cover(up, 1.0 - room_in, 0.5) * (1.0 - glass);
 		}
 		style = stone_style;
@@ -159,11 +157,11 @@ void fragment() {
 		vec3 an = abs(world_nrm);
 		float tri = texture(detail, p.yz).r * an.x + texture(detail, p.xz).r * an.y + texture(detail, p.xy).r * an.z;
 		vec3 base = COLOR.rgb * (0.78 + tri * 0.45);
-		// Unpainted parts (ELEMENT_MEADOW: iron, curtains, flowers) stay bare.
+		// Unpainted parts (ELEMENT_MEADOW: iron, curtains, flowers) stay bare, and tiles, as past the near distance.
 		float wood = step(abs(material - ELEMENT_WOOD), 0.5) + step(abs(material - ELEMENT_TIMBER), 0.5) + step(material, ELEMENT_MEADOW + 0.5) + step(abs(material - ELEMENT_GLOW), 0.5);
 		float patch = texture(detail, surface_pos.xz * 0.3).r;
 		drift = patch;
-		float mossy = smoothstep(0.55, 0.9, world_nrm.y) * smoothstep(0.45, 0.7, patch) * smoothstep(0.35, 0.7, bounce.a) * (1.0 - wood);
+		float mossy = smoothstep(0.55, 0.9, world_nrm.y) * smoothstep(0.45, 0.7, patch) * smoothstep(0.35, 0.7, bounce.a) * (1.0 - wood) * step(0.5, abs(material - ELEMENT_ROOF));
 		if (style >= 0) {
 			// The styles' tones are linear, stone's own colours not, so they convert before COLOR tints them (Boulders).
 			base = pow(stone_rock(style, tone, moss, patch, mix(0.5, tri, stone_look[style].w)), vec3(1.0 / 2.2)) * COLOR.rgb;

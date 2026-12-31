@@ -1,4 +1,4 @@
 shader_type spatial;
-render_mode diffuse_lambert_wrap, specular_disabled;
+render_mode diffuse_lambert_wrap, specular_disabled, skip_vertex_transform;
 #define BAKED
 #include "res://src/piece_far.gdshaderinc"

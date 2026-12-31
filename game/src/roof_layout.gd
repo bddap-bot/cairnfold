@@ -906,7 +906,7 @@ func _lay_gable_row(row: float, stagger: float, hue: float, rng: RandomNumberGen
 
 ## Past the near distance a row draws as a box per STRIP of its tiles still standing once the walls have hidden theirs,
 ## their colours averaged: each far tile was its own box, and the Quest 2 paid for every box's vertices from the air
-## ("Far masonry", docs/design.md).
+## ("Far masonry", docs/design.md). `ends` tells the far shader how many tiles to draw on it.
 func add_strips() -> void:
 	var groups := {}
 	for t: Dictionary in tiles:
@@ -924,7 +924,7 @@ func add_strips() -> void:
 			color += t.color * w
 			width += w
 		var first: Dictionary = group[0]
-		tiles.append({"xform": Transform3D(first.lap.scaled_local(Vector3(width, TILE.y, first.run)), at / width), "color": color / width, "kind": "tile", "ao": 1.0, "variant": 0, "far_only": true})
+		tiles.append({"xform": Transform3D(first.lap.scaled_local(Vector3(width, TILE.y, first.run)), at / width), "color": color / width, "kind": "tile", "ao": 1.0, "variant": 0, "far_only": true, "ends": Vector2(maxf(roundf(width / TILE.x), 1.0), 0.0)})
 
 
 ## Ring counts change, so joints cannot sit over the tiles below: each tile laps its neighbours by CONE_LAP instead.

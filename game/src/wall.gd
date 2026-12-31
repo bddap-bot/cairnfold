@@ -5,6 +5,8 @@ enum Part { STONE, MORTAR, STONE_SHADOW, TILE, TILE_SHADOW, COAT, IVY, TIMBER, F
 const PAINTED: Array[Part] = [Part.STONE, Part.MORTAR, Part.TILE, Part.COAT, Part.TIMBER, Part.FLOOR]
 ## Drawn whole only within the quality step's stone_near_m, and past it as a plain box (`kinds`).
 const FAR: Array[Part] = [Part.STONE, Part.MORTAR, Part.TILE, Part.TIMBER, Part.FLOOR]
+## Metres past the near distance where a far piece's joints and tiles have eased into one shade.
+const FAR_DRAWN := 18.0
 
 static var _kinds: Array[Masonry.Kind] = []
 ## Made at load: a shader made on first use stalled the Quest 2's frame 0.25 to 1.5 s at the session's first house.
@@ -101,10 +103,11 @@ var _perch_task := -1
 var _perch_out := {}
 
 
-## A plain box per stone or tile casts the shadow, at a ninth of the triangles. Near timber is a box, as planed wood shows
-## no lumps. Past the near distance every piece is a plain box in one shader with no per-pixel work: from the air rounded
-## tiles cost the Quest 2 ten times as much, and the stone shader 3.1 ms more over two long houses ("Far masonry"). Floors
-## cast no shadow and shade no bounce light, which reads a room's builds from its roof down.
+## A plain box per stone or tile casts the shadow, at a ninth of the triangles. Near timber is a box, as planed wood
+## shows no lumps. Past the near distance every piece is a plain box lit at its corners, what it is made of drawn on it
+## a little further: from the air rounded tiles cost the Quest 2 ten times as much, and the stone shader 3.1 ms more
+## over two long houses ("Far masonry"). Floors cast no shadow and shade no bounce light, which reads a room's builds
+## from its roof down.
 static func kinds() -> Array[Masonry.Kind]:
 	if _kinds.is_empty():
 		var box := BoxMesh.new()
@@ -114,6 +117,8 @@ static func kinds() -> Array[Masonry.Kind]:
 		var shadow := Masonry.Kind.new(Meshes.plain_box(), null, false, false, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		var far := Interior.shell(_far_material(preload("res://src/piece_far.gdshader")), preload("res://src/piece_far_roomless.gdshader"))
 		var far_baked := Interior.shell(_far_material(preload("res://src/piece_far_baked.gdshader")), preload("res://src/piece_far_baked_roomless.gdshader"))
+		var plain := Interior.shell(_far_material(preload("res://src/piece_far_plain.gdshader")), preload("res://src/piece_far_plain_roomless.gdshader"))
+		var plain_baked := Interior.shell(_far_material(preload("res://src/piece_far_plain_baked.gdshader")), preload("res://src/piece_far_plain_baked_roomless.gdshader"))
 		_kinds.resize(Part.size())
 		_kinds[Part.STONE] = Masonry.Kind.new(Stones.mesh(), Stones.small_material(), true, true, off, true)
 		_kinds[Part.STONE].size = WallLayout.LONGEST
@@ -128,8 +133,11 @@ static func kinds() -> Array[Masonry.Kind]:
 		_kinds[Part.FLOOR] = Masonry.Kind.new(box, Stones.shared_material(), true, true, off)
 		for part: Part in FAR:
 			_kinds[part].far = Stones.far_mesh()
-			_kinds[part].far_material = far
-			_kinds[part].far_baked = far_baked
+			# Nothing is drawn on a beam, and mortar lies behind its stones.
+			var bare := part in [Part.MORTAR, Part.TIMBER]
+			_kinds[part].far_material = plain if bare else far
+			_kinds[part].far_baked = plain_baked if bare else far_baked
+			_kinds[part].far_plain = null if bare else plain_baked
 		_reach(Quality.ladder[0].stone_near_m, Quality.ladder[0].ivy_m)
 	return _kinds
 
@@ -155,6 +163,9 @@ static func near_range(m: MeshInstance3D, near: float) -> void:
 static func _reach(stone_near: float, ivy: float) -> void:
 	for part: Part in FAR:
 		_kinds[part].near = stone_near
+		_kinds[part].drawn = stone_near + FAR_DRAWN
+	for m: ShaderMaterial in [_kinds[Part.STONE].far_material, _kinds[Part.STONE].far_baked]:
+		m.set_shader_parameter("drawn_m", stone_near + FAR_DRAWN)
 	_kinds[Part.IVY].reach = ivy
 	_kinds[Part.IVY].material.set_shader_parameter("reach", ivy)
 

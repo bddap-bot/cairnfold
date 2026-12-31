@@ -308,7 +308,7 @@ func _now(w: Wheel) -> int:
 		var group: Dictionary = world.state.groups.get(w.tree.group, {})
 		if walls.flora.species_of(w.tree) < 0 or group.is_empty():
 			return -1
-		return group.species.get(w.tree.index, FloraLayout.Species.OAK)
+		return group.species.get(w.tree.index, w.tree.grew_as)
 	if w.stroke >= 0:
 		return world.state.grounds.get(w.stroke, {}).get("style", -1)
 	if w.id < 0:

@@ -2,7 +2,7 @@ extends "res://../tests/support/suite.gd"
 
 const SIZE := Vector2i(1280, 720)
 ## An evening sun, which grazes the far slopes and lays the ridges' shadows across them.
-const EVENING := 0.7
+const EVENING := 0.73
 ## Centred filters agree at the middle of a shadow's edge, so there a softer one differs by less than half.
 const EDGE := 0.5
 

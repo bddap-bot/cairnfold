@@ -57,7 +57,7 @@ func _process(_delta: float) -> void:
 		_submerge(under)
 	if under:
 		global_position = eye.global_position
-		var l := Daylight.light(look.time)
+		var l := look.hour()
 		var sun: Color = l.sun * l.energy
 		_mat.set_shader_parameter("level", pond.surface_y())
 		_mat.set_shader_parameter("ray", into_water(-Daylight.toward_light(look.time)))

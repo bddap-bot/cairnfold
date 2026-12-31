@@ -410,9 +410,8 @@ def check_peers(out, names):
     picked = "PackedInt32Array(0, 0, 0, 0, 2, 0, 0, 0, 0)"
     check(all((p == picked) == (plaster or on) for p, plaster, on in paints.values()), f"the joiner's plaster on the host's wall, and on the storey it built after, is every machine's; no other wall changes: {paints}")
     meadow = g["groups"]["0"]
-    check(sorted(meadow["species"])[-1:] == [2] and sum(meadow["species"]) == 2, f"the joiner's style tool turned one meadow tree a poplar on every machine: {[k for k in meadow['species'] if k]}")
     grown = [(k, round(x, 2)) for k, x in zip(meadow["species"], meadow["scale"]) if x != 1.0]
-    check(len(grown) == 1 and grown[0][0] == 2 and grown[0][1] > 1.3, f"the joiner's grip grew that poplar on every machine: {grown}")
+    check(len(grown) == 1 and grown[0][0] == 1 and grown[0][1] > 1.3, f"the joiner's style tool turned one meadow tree a fir and its grip grew that fir, on every machine: {grown}")
     check(meadow["plants"] - meadow["shown"] > 10, f"the joiner's deletes took a spawned tree, a bush and mown meadow: {meadow['plants'] - meadow['shown']} of the meadow's plants gone")
     check(len(g["grounds"]) == 1 and any("lanterns\": PackedVector3Array(3" in w["data"] for w in g["walls"].values()), "the host's stone ground and lantern stand")
     easels = list(g["easels"].values())

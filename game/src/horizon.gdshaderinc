@@ -18,6 +18,12 @@ vec3 late_light(float facing) {
 	return sun_light * facing * facing * low * 0.13 * (1.0 - fog_veil);
 }
 
+// The sky's light on what stands past the garden. Dusk raises the garden's own share past the sky's, for the eye to see its
+// ground by; the far fells, and pale stone among them, would glow in that.
+vec3 far_sky() {
+	return mix(sky_horizon, sky_zenith, 0.5) * min(sky_ambient * 0.6, 1.9);
+}
+
 vec3 fell_ground(float brackened, float snowed) {
 	return mix(seasoned(mix(fell, bracken, brackened), season_foliage), SNOW, season_winter * snowed);
 }
