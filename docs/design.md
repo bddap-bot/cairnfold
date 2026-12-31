@@ -258,6 +258,12 @@ grass, two trees, ivy on the wall), unworn with the standby pause off:
 | Before (d9f8ec7), two runs | 1 (22 ms), 1 (28 ms) |
 | After | 0, 13.89 ms |
 
+Those runs drew whatever the headset faced. An unworn one lies facing the sky, where the phase costs 4.1 ms of GPU a
+frame, so `demo/headset.json` sets its own views, from the ground and from 7.7 m up looking down on what it builds.
+Drawn that way at ee0954a, the phase takes 8.2 ms of GPU a frame at the ladder's step 1 and has no late frame in two
+runs. The ground view after the wall lands takes 10.4 to 10.9 ms at step 0. Late frames gather where the script takes a
+photo there, which draws the garden once more: 23 and 85 in the two runs.
+
 A command that takes more than 4 ms to apply is logged (`world: applying path took 11.8 ms`),
 naming which work a frame's script time holds.
 
