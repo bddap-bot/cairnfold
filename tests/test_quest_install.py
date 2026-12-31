@@ -95,7 +95,7 @@ FAKE_ADB = textwrap.dedent('''\
     elif args[:2] == ['shell', 'getprop']:
         if os.path.exists(root + '/' + args[2]):
             print(open(root + '/' + args[2]).read())
-    elif args[0] == 'shell' and (args[1].startswith('logcat ') or
+    elif args[0] == 'shell' and ('logcat' in args[1] or
                                  args[1:3] in (['am', 'broadcast'], ['am', 'force-stop'])):
         pass
     elif args[0] == 'shell':

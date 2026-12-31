@@ -166,18 +166,34 @@ if [ "${2:-}" = --android ]; then
   files=/sdcard/Android/data/$pkg/files
   dir=$files/bench
   # A host-side logcat over wireless adb stalls with no sign, so the headset records its own.
-  log=/data/local/tmp/cairnfold-bench.log
+  tmp=/data/local/tmp/cairnfold
+  log=$tmp-bench.log
   # Every "main: quitting" (printed once metrics close), the idle copy's included.
-  quit=/data/local/tmp/cairnfold-bench.quit
+  quit=$tmp-quit.log
   # The dump is read whole: a grep stopping early would fail the pipe under pipefail.
   shows() {
     local dump
     dump=$(adb shell dumpsys "$1")
     grep -m1 "$2" <<< "$dump" | grep -q "${3:-}"
   }
-  # A launch wedge that holds until reboot may begin before the launch that shows it; only the device's log buffers,
-  # which the setup and each try's clear below push out or erase, hold its start.
-  adb shell "logcat -b all -d -v threadtime -v epoch > $log; true" && adb pull "$log" "$out/logcat-before.txt" > /dev/null 2>&1 || true
+  # start_log NAME SECONDS ARGS... The time limit ends the logger of a bench killed with none after it. The pid is
+  # logcat's own: a headset's timeout, killed, leaves its child running.
+  stop_log() {
+    adb shell "for n in $*; do pid=\$(cat $tmp-\$n.pid 2> /dev/null) && grep -q logcat /proc/\$pid/cmdline 2> /dev/null && \
+      kill \$pid; done; true"
+  }
+  start_log() {
+    adb shell "nohup timeout $2 sh -c 'echo \$\$ > $tmp-$1.pid; exec logcat -v threadtime -v epoch $3' \
+      > /dev/null 2>&1 < /dev/null &"
+  }
+  # A launch wedge that holds until reboot may begin before the launch that shows it, even in the gap since the last
+  # bench, and an idle shell fills the log buffer in seconds. So the headset records between benches too, for half an
+  # hour after each, without the tags that flood it.
+  record_before() {
+    stop_log before
+    start_log before 1800 "-b main,system,events,crash -f $tmp-before.log -r 16384 -n 3 VolumetricWindow:S MRSS:S"
+  }
+  record_before
   rig=$(adb shell getprop ro.product.model | tr -d '\r' | tr 'A-Z ' 'a-z-')
   "$here/quest-install.sh" "$apk"
   # Unworn, the Guardian's lost-tracking dialog is drawn beside the game at the cost of its GPU time. Level 4 is the
@@ -190,15 +206,15 @@ if [ "${2:-}" = --android ]; then
     local kv
     for kv in "$@"; do adb shell "setprop debug.oculus.${kv%%=*} '${kv#*=}'"; done
   }
-  logcat_pids=
   restore_headset() {
     set +e
-    [ -z "$logcat_pids" ] || adb shell "kill $logcat_pids 2> /dev/null"
+    stop_log bench quit
     adb shell am broadcast -a com.oculus.vrpowermanager.automation_disable > /dev/null
     set_props "${default_props[@]}"
     adb shell am force-stop "$pkg"
     adb shell "rm -rf $files/replay"
     "$here/quest-install.sh" --settle "$apk"
+    record_before
     stop
   }
   trap restore_headset EXIT
@@ -231,12 +247,19 @@ if [ "${2:-}" = --android ]; then
     done
   }
   fresh_shell
+  stop_log before
+  # Killed, it lost the lines it held for its next block.
+  adb shell "logcat -b main,system,events,crash -d -v threadtime -v epoch > $tmp-before.log.tail; true"
+  # The last bench's, which one killed never pulled; the name puts it among those a failed launch saves.
+  adb shell "mv -f $log $tmp-before.log.bench 2> /dev/null; true"
   for try in 1 2 3; do
     adb shell am force-stop "$pkg"
-    [ -z "$logcat_pids" ] || adb shell "kill $logcat_pids 2> /dev/null; true"
+    stop_log bench quit
     adb logcat -c
-    logcat_pids=$(adb shell "rm -f $log $quit; nohup logcat -v threadtime -v epoch -f $log > /dev/null 2>&1 < /dev/null & echo \$!;
-      nohup logcat -v threadtime -e 'main: quitting' > $quit 2> /dev/null < /dev/null & echo \$!" | tr -d '\r' | tr '\n' ' ')
+    adb shell "rm -f $log $quit"
+    start_log bench $((limit + 900)) "-f $log"
+    # Not -f, which holds lines back until they fill a block.
+    start_log quit $((limit + 900)) "-e \"main: quitting\" > $quit"
     if [ -n "$replay" ]; then
       printf '%s\n' --replay "$files/replay/$(basename "$replay")" --metrics "$dir/metrics.json" --capture-dir "$dir" "${extra[@]}" > "$out/launch.args"
     else
@@ -246,19 +269,21 @@ if [ "${2:-}" = --android ]; then
     adb push "$out/launch.args" "$files/launch.args" > /dev/null
     adb shell am start -n "$pkg/com.godot.game.GodotAppLauncher" > /dev/null
     sleep 15
-    shows "activity activities" ResumedActivity "$pkg" && { rm -f "$out/logcat-before.txt"; break; }
+    shows "activity activities" ResumedActivity "$pkg" && break
     if [ "$try" = 3 ]; then
-      adb pull "$log" "$out/logcat.txt" > /dev/null
+      adb pull "$log" "$out/logcat-try$try.txt" > /dev/null || true
+      adb shell "cat \$(ls -tr $tmp-before.log*)" > "$out/logcat-before.txt" || true
       adb shell dumpsys activity activities > "$out/activities.txt"
       if awk -v pkg="$pkg" '/Hist / { mine = index($0, " " pkg "/") > 0 } mine && /^ *app=null/ { found = 1 } END { exit !found }' "$out/activities.txt"; then
         echo "bench: the system holds the game's activity unbound to its running process, which restarting the shell does not clear: reboot the headset and rerun; see $out/activities.txt and $out/logcat-before.txt" >&2
       else
-        echo "bench: the game would not start; see $out/logcat.txt and $out/logcat-before.txt" >&2
+        echo "bench: the game would not start; see $out/logcat-try*.txt and $out/logcat-before.txt" >&2
       fi
       exit 1
     fi
     echo "bench: launch $try did not hold, restarting the shell" >&2
     fresh_shell
+    adb pull "$log" "$out/logcat-try$try.txt" > /dev/null || true
   done
   if [ "$players" -gt 1 ]; then
     join adb shell cat "$log" -- "$(adb shell ip -4 -o addr show wlan0 | awk '{print $4}' | cut -d/ -f1)"
@@ -275,8 +300,7 @@ if [ "${2:-}" = --android ]; then
     case $state in *quit*) : "${quitted:=$SECONDS}" ;; esac
     [ -z "$quitted" ] || [ $((SECONDS - quitted)) -lt 30 ] || break
   done
-  adb shell "kill $logcat_pids 2> /dev/null; true"
-  logcat_pids=
+  stop_log bench quit
   adb pull "$log" "$out/logcat.txt" > /dev/null
   if [ -z "$ended" ]; then
     adb shell am force-stop "$pkg"
