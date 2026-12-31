@@ -2654,6 +2654,22 @@ order start, under, it, it, under, start, GPU ms a frame, each run's mean over t
 The room (`Budget.CAPACITY_MS`) and the prices stand, unfitted since: the scene's gardens fill the same share of it on
 all three builds, to 0.02 at full room, and their dearest view reads 7.04 and 7.46, 6.89 and 6.80, 7.13 and 7.28 ms.
 
+338ba218 opened the valley to a lake and a ruined tower, stood its trees in groves and drew far masonry's joints and
+tiles, so costs move again. The start of that work (828aab40) and it, on one Quest 2 in the order start, start, it,
+start, it, the same scene and means:
+
+| Views | 828aab40 | 338ba218 |
+| --- | --- | --- |
+| All 33 | 5.59, 5.57, 5.55 | 5.57, 5.49 |
+| 11 from the air | 6.15, 6.14, 6.19 | 6.17, 6.14 |
+| 11 standing on open ground | 4.82, 4.78, 4.65 | 4.70, 4.59 |
+| 11 among the builds | 5.78, 5.79, 5.80 | 5.83, 5.74 |
+| 3 of those among houses | 6.00, 6.05, 6.10 | 6.26, 6.32 |
+
+The dearest view reads 7.07, 6.99, 7.13 and 6.95, 6.94 ms, and the scene's gardens fill the same share of the room,
+within what start runs differ by. Among houses the drawn far boxes stand close and fill the view, and cost what the
+other views save.
+
 ### Grass at the fit step
 
 At the build budget's full room the meadow's grass was the dearest thing in view after masonry: hiding every blade
