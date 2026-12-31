@@ -176,7 +176,9 @@ func _room_glass_glows_in_its_colour() -> void:
 	var wall := _wall(WallLayout.Family.COTTAGE, [4.0])
 	check(of_kind(wall, "glass").all(func(g) -> bool: return g.color.r == 0.0 and g.color.g == 0.0), "a wall standing open glows nothing")
 	check(Palette.code("glass") == Palette.Element.GLOW and Palette.count(Palette.Element.GLOW) >= 6, "glass is painted by the glow's swatches")
-	check(Stones.glazed({"kind": "glass"}, Color.WHITE).a == 0.0 and Stones.glazed({"kind": "block"}, Color.WHITE).a == 1.0, "only glass is glazed")
+	check(Stones.glazed({"kind": "glass"}, Color.WHITE).a == 0.0 and Stones.glazed({"kind": "block"}, Color.WHITE).a > 0.5, "only glass is glazed")
+	var marks: Array = WallLayout.Bed.values().map(func(b): return Stones.glazed({"kind": "block", "bed": b}, Color.WHITE).a)
+	check(marks.all(func(a: float) -> bool: return a > 0.5 and marks.count(a) == 1), "each bed of a stone has a mark of its own, none of them glass's: %s" % [marks])
 	var paint := Palette.plain()
 	paint[Palette.Element.GLOW] = 6
 	var t := Palette.tint(Palette.Element.GLOW, 6)

@@ -64,6 +64,12 @@ func _a_ruins_ends_step_down() -> void:
 	var mid := w.standing((prev.x + 7.0) * 0.5)
 	check(mid > 0.0 and mid < 4.2, "and between on the broken step: %f" % mid)
 	var caps := w.stones.filter(func(s): return s.kind == "cap" or s.kind == "merlon")
+	var blocks := w.stones.filter(func(s): return s.kind == "block" and s.y > 0.0 and s.y < 4.2 - WallLayout.COURSE)
+	var wrong := blocks.filter(func(s) -> bool:
+		var over: Vector2 = w.breaks[roundi(s.y / WallLayout.COURSE + 0.5)][0]
+		return (s.bed == WallLayout.Bed.LOOSE) != (over.x < s.s + s.size.x * 0.5 - 0.001 and over.y > s.s - s.size.x * 0.5 + 0.001))
+	check(blocks.size() > 50 and wrong.is_empty(), "stones a broken step leaves bare hide none of their sides: %s" % [wrong.map(func(s): return [s.s, s.y, s.size, s.bed])])
+	check(w.stones.any(func(s): return s.bed == WallLayout.Bed.COURSED) and w.stones.any(func(s): return s.bed == WallLayout.Bed.STACKED), "stones among a course hide their ends, a course's last ones only their tops and undersides")
 	check(caps.size() > 0 and caps.all(func(s): return s.s + s.size.x * 0.5 <= prev.x + 0.02 or s.s - s.size.x * 0.5 >= prev.y - 0.02), "no capping over the broken top")
 
 

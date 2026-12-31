@@ -184,6 +184,7 @@ func _init(seed: int, glade: Masonry, ground: Terrain) -> void:
 static func _far_material(shader: Shader) -> ShaderMaterial:
 	var m := _material(shader)
 	m.set_shader_parameter("glass_colour", Vector3(WallLayout.GLASS.r, WallLayout.GLASS.g, WallLayout.GLASS.b))
+	m.set_shader_parameter("mortar_colour", Vector3(WallLayout.MORTAR.r, WallLayout.MORTAR.g, WallLayout.MORTAR.b))
 	return m
 
 

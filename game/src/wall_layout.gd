@@ -125,6 +125,8 @@ const STONE := Color(0.683, 0.611, 0.498)
 const MORTAR := Color(0.32, 0.29, 0.25)
 const TOP_TONE := Color(0.55, 0.53, 0.53)
 const TOP_KINDS: Array[String] = ["cap", "cope", "merlon"]
+## Which of a stone's sides others hide: none, its underside, that and its top, or those and its ends.
+enum Bed { LOOSE, TOP, STACKED, COURSED }
 ## How far mortar stands back from the stones' faces.
 const JOINT := 0.07
 const PLASTER_INSET := 0.02
@@ -383,7 +385,7 @@ func build(ground: Callable, water := Callable(), revision := 0) -> void:
 				var a: float = maxf(span[0], faces[face].x)
 				var b: float = minf(span[1], faces[face].y)
 				stream.seed = hash([seed, "course", k, i, face])
-				_lay_course(a, b, y0, h, offset, stream, THICKNESS if worn.is_empty() else WORN_THICK)
+				_lay_course(a, b, y0, h, offset, stream, THICKNESS if worn.is_empty() else WORN_THICK, breaks[clampi(k + 1, 0, breaks.size() - 1)])
 		bands.append([y0, h, filled, breaks[maxi(k, 0)], lintels, worn])
 	_lay_mortar(bands)
 	if boarded():
@@ -1910,7 +1912,8 @@ func _worn(y: float) -> PackedVector2Array:
 	return out
 
 
-func _lay_course(a: float, b: float, y0: float, h: float, offset: float, rng: RandomNumberGenerator, thick := THICKNESS) -> void:
+## `bare`: spans no stone lies over.
+func _lay_course(a: float, b: float, y0: float, h: float, offset: float, rng: RandomNumberGenerator, thick := THICKNESS, bare := PackedVector2Array()) -> void:
 	var s := a
 	var first := true
 	while b - s > 0.001:
@@ -1922,6 +1925,8 @@ func _lay_course(a: float, b: float, y0: float, h: float, offset: float, rng: Ra
 		var hj := h * rng.randf_range(0.9, 1.04)
 		var depth := thick * rng.randf_range(0.92, 1.05)
 		_add(s + l * 0.5, y0 + h * 0.5, Vector3(l, hj, depth), rng, "block", 0.035)
+		if not Array(bare).any(func(top: Vector2) -> bool: return top.x < s + l - 0.001 and top.y > s + 0.001):
+			stones[-1].bed = Bed.STACKED if s == a or b - s - l <= 0.001 else Bed.COURSED
 		s += l
 
 
@@ -2620,10 +2625,12 @@ func _lay_pier(s: float, rng: RandomNumberGenerator, wet: RandomNumberGenerator,
 		if gap != Vector2.ZERO and y < gap.x:
 			h = minf(h, gap.x - y)
 		_add(s, y + h * 0.5, Vector3(PIER, h, PIER) * rng.randf_range(0.97, 1.03), rng, "pier", 0.03)
+		stones[-1].bed = Bed.STACKED
 		y += h
 	if cover != Cover.ROOF:
 		_add(s, top_y + 0.09, Vector3(PIER + 0.14, 0.18, PIER + 0.14), rng, "pier", 0.0)
 		stones[-1].color *= TOP_TONE
+		stones[-1].bed = Bed.TOP
 
 
 func _lay_footing(s: float, depth: float, size: Vector3, kind: String, rng: RandomNumberGenerator, top := 0.0) -> void:
@@ -2651,7 +2658,7 @@ func _stone(s: float, y: float, size: Vector3, rng: RandomNumberGenerator, kind:
 	var color := stone_color(rng)
 	if kind in TOP_KINDS:
 		color *= TOP_TONE
-	return {"xform": Transform3D(basis.scaled_local(size), origin), "color": color, "kind": kind, "s": s, "y": y, "size": size, "ao": clampf(0.6 + (y + depth_at(s)) * 0.25, 0.6, 1.0), "variant": rng.randi() % 3}
+	return {"xform": Transform3D(basis.scaled_local(size), origin), "color": color, "kind": kind, "s": s, "y": y, "size": size, "ao": clampf(0.6 + (y + depth_at(s)) * 0.25, 0.6, 1.0), "variant": rng.randi() % 3, "bed": Bed.TOP if kind in TOP_KINDS else Bed.LOOSE}
 
 
 func perches() -> PackedVector3Array:

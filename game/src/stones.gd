@@ -71,9 +71,10 @@ func lay(stones: Array[Dictionary]) -> void:
 		mm.set_instance_custom_data(i, custom(s))
 
 
-## Alpha 0 marks glass, which the lamps light from behind.
+## Alpha 0 marks glass, which the lamps light from behind; the rest tell the far shader a stone's WallLayout.Bed, which
+## its joints are drawn by.
 static func glazed(part: Dictionary, color: Color) -> Color:
-	color.a = 0.0 if part.get("kind") == "glass" else 1.0
+	color.a = 0.0 if part.get("kind") == "glass" else 0.7 + 0.1 * part.get("bed", WallLayout.Bed.LOOSE)
 	return color
 
 

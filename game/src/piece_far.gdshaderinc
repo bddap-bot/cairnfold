@@ -11,11 +11,18 @@
 const float ELEMENT_STONE = 1.0;
 const float ELEMENT_ROOF = 2.0;
 // Half the joint round a piece, in shares of its half length, height and depth; a tile's, whose height is its thickness.
-const vec3 JOINT = vec3(0.05, 0.1, 0.05);
+const vec3 JOINT = vec3(0.055, 0.11, 0.055);
+// `drawn` for a stone by its WallLayout.Bed; a loose one has 1, a joint on every edge. No two stones lie flush, so what
+// one shows of a hidden side past the next is mortar, as a modelled stone's round takes that step into its joint.
+const float COURSED = -1.0;
+const float STACKED = -2.0;
+const float TOP = -3.0;
+// How many joints wide the round of a corner is; the mortar shows past it, as a whole stone stands in its bed.
+const float ROUND = 2.6;
 const vec3 TILE_JOINT = vec3(0.12, 0.0, 0.0);
 // The mean over a face of what is drawn on it.
-const float STONE_MEAN = 0.95;
-const float TILE_MEAN = 0.85;
+const vec3 STONE_MEAN = vec3(0.95);
+const vec3 TILE_MEAN = 0.76 * vec3(1.06, 0.98, 0.83);
 #ifndef PLAIN
 // Metres from the eye past which a piece is one plain shade, as PLAIN draws it at any distance: the length of the drawing
 // in the shader costs the Quest 2 even where it is branched past.
@@ -24,19 +31,21 @@ uniform float drawn_m;
 global uniform float window_night;
 // WallLayout.GLASS.
 uniform vec3 glass_colour;
+// WallLayout.MORTAR.
+uniform vec3 mortar_colour;
 varying vec3 given;
 varying vec3 world_pos;
 varying vec3 world_nrm;
 #include "res://src/interior.gdshaderinc"
 
-float mean_shade(float drawn) {
-	return drawn > 1.5 ? TILE_MEAN : drawn > 0.5 ? STONE_MEAN : 1.0;
+vec3 mean_shade(float drawn) {
+	return drawn > 1.5 ? TILE_MEAN : abs(drawn) > 0.5 ? STONE_MEAN : vec3(1.0);
 }
 
 void vertex() {
 	float element;
 	float middle;
-	// How the fragment draws the piece: 0 bare, 1 as a stone in its joints, n + 1 as a row of n tiles.
+	// How the fragment draws the piece: 0 bare, 1 or less than 0 as a stone in its joints, n + 1 as a row of n tiles.
 	float drawn;
 	vec3 corner;
 #ifdef BAKED
@@ -67,7 +76,7 @@ void vertex() {
 		world_nrm = laid_dir(piece_normal(piece, NORMAL));
 #endif
 		bool roof = abs(element - ELEMENT_ROOF) < 0.5;
-		drawn = roof ? drawn + 1.0 : abs(element - ELEMENT_STONE) < 0.5 && COLOR.a > 0.5 ? 1.0 : 0.0;
+		drawn = roof ? drawn + 1.0 : abs(element - ELEMENT_STONE) < 0.5 && COLOR.a > 0.5 ? (COLOR.a < 0.75 ? 1.0 : COURSED - round(10.0 - 10.0 * COLOR.a)) : 0.0;
 		ROOM_HERE;
 		float ground = ground_settled(world_pos.xz);
 		vec3 q = roof ? read_over_cover(world_pos, world_nrm) : room_read(read_over(world_pos, world_nrm), world_nrm, middle);
@@ -102,9 +111,8 @@ void fragment() {
 	float drawn = floor((COLOR.a + 0.5) * 0.5);
 	float sky = clamp(COLOR.a - 2.0 * drawn, 0.0, 1.0);
 	float bare = smoothstep(drawn_m * 0.6, drawn_m, length(VERTEX));
-	float mean = mean_shade(drawn);
-	float shade = mean;
-	if (drawn > 0.5 && bare < 1.0) {
+	vec3 mean = mean_shade(drawn);
+	if (drawn != 0.0 && bare < 1.0) {
 		// NORMAL is the box's corner, whose direction alone survives; on a face its largest part is that face's own 1.
 		vec3 size = abs(NORMAL);
 		float widest = max(size.x, max(size.y, size.z));
@@ -112,8 +120,9 @@ void fragment() {
 		vec3 grain = vec3(at.x + at.z, at.y - at.z * 0.7, 0.0);
 		float rough = texture(detail, grain.xy * vec2(0.36, 0.2) + stone.rg * 7.0).r;
 		vec3 across = fwidth(at);
-		vec3 joint = JOINT;
+		vec3 joint = drawn > 0.0 ? JOINT : drawn == TOP ? vec3(JOINT.x * 0.5, 0.0, 0.0) : vec3(JOINT.xy, 0.0);
 		float light = 1.0;
+		vec3 firing = vec3(1.0);
 		if (drawn > 1.5) {
 			float tiles = drawn - 1.0;
 			float along = (at.x * 0.5 + 0.5) * tiles;
@@ -121,20 +130,36 @@ void fragment() {
 			across.x *= tiles;
 			joint = TILE_JOINT;
 			// Each tile its own shade, by the strip's colour in whole steps, which no interpolation splits.
-			light = 0.9 + 0.36 * (fract(sin(floor(along) * 12.9898 + floor(stone.g * 255.0 + 0.5) * 3.06) * 43758.5453) - 0.4);
-			// Dark where the row above laps it; a lone piece is a ridge's cap, which nothing laps.
-			light *= tiles > 1.5 ? mix(0.62, 1.08, smoothstep(0.1, 0.45, at.z)) : 1.0;
+			float fired = fract(sin(floor(along) * 12.9898 + floor(stone.g * 255.0 + 0.5) * 3.06) * 43758.5453);
+			light = 0.76 + 0.22 * fired;
+			// And its own firing, warmer on the whole than the strip's colour, as RoofLayout's modelled tiles are.
+			firing = mix(vec3(1.02, 0.95, 0.96), vec3(1.1, 1.01, 0.7), fired);
+			// Dark where the row above laps it, and past the round of its nose, where the row below shows; a lone piece is a
+			// ridge's cap, which nothing laps.
+			if (tiles > 1.5) {
+				vec2 nose = max(vec2((abs(at.x) - 0.55) / 0.45, (at.z - 0.8) / 0.2), 0.0);
+				light *= mix(0.62, 1.08, smoothstep(0.1, 0.45, at.z)) * mix(1.0, 0.6, smoothstep(0.85, 1.05, length(nose)) * clamp(0.3 / max(across.x, 1e-4), 0.0, 1.0));
+			}
 		} else {
 			// Its arris catches the sky above and turns under below, but on an arch's stones, whose y runs through the wall.
-			float turned = smoothstep(1.0 - joint.y * 4.0, 1.0 - joint.y, abs(at.y)) * step(size.y, 0.999 * widest);
+			float turned = smoothstep(1.0 - JOINT.y * 4.0, 1.0 - JOINT.y, abs(at.y)) * step(size.y, 0.999 * widest);
 			light = 1.0 + (at.y > 0.0 ? 0.16 : -0.22) * turned;
 		}
 		// A joint thinner than a pixel is as faint as its share of it, so a far wall neither sparkles nor darkens.
 		vec3 seen = max(max(joint, across), vec3(1e-4));
-		vec3 gap = (1.0 - clamp((1.0 - abs(at)) / seen, 0.0, 1.0)) * joint / seen * step(size, vec3(0.999 * widest));
-		shade = mix((0.78 + rough * 0.45) * light * (1.0 - 0.5 * max(gap.x, max(gap.y, gap.z))), mean, bare);
+		vec3 gap = clamp(1.0 - (1.0 - abs(at)) / (seen * ROUND), 0.0, 1.0) * step(size, vec3(0.999 * widest));
+		float bed = smoothstep(1.0 - 1.4 / ROUND, 1.0 - 0.7 / ROUND, length(gap)) * dot(joint / seen, gap) / max(gap.x + gap.y + gap.z, 1e-4);
+		// Past the edge MSAA extrapolates to, a sliver of side reads as the face beside it, whose edge is mortar as well.
+		if (drawn < 0.0 && (drawn != TOP || at.y < 0.0)) {
+			vec2 hidden = smoothstep(vec2(0.95, 0.93), vec2(0.99), size.xy / widest);
+			bed = max(bed, max(drawn == COURSED ? hidden.x : 0.0, hidden.y));
+		}
+		stone *= mix((0.78 + rough * 0.45) * light * firing, mean, bare);
+		// Never lighter than its stone, which carries the shade of the corner it stands in.
+		stone = mix(stone, drawn > 1.5 ? stone * 0.5 : min(stone, mortar_colour * 0.8), bed * (1.0 - bare));
+	} else {
+		stone *= mean;
 	}
-	stone *= shade;
 #endif
 	NORMAL = dot(face, VIEW) < 0.0 ? -face : face;
 	ALBEDO = SCULPTED ? SCULPTURE : stone;
