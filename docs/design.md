@@ -3412,12 +3412,12 @@ On the Frame, unworn, at the ladder's top step, the far views ran twice at each 
 
 | render scale | eye | frames a second | `gpu_ms` a frame | `viewport_gpu_ms` |
 | --- | --- | --- | --- | --- |
-| 1.0 | 1728² | 72, none late | 10.2 / 10.0 | 10.0 / 9.8 |
-| 1.25, the panel's own size | 2160² | 36, every one late | 15.0 / 14.7 | 18.5 / 18.3 |
+| 1.0 | 1728² | 72, none late | 9.9 / 9.7 | 9.7 / 9.5 |
+| 1.25, the panel's own size | 2160² | 36, every one late | 14.6 / 14.2 | 18.2 / 17.8 |
 
 Read blind in [4× crops of eye captures](eye-scale.jpg) (each run lays its own stones, ivy and props), 1.25 leaves the
-stair-stepping: a little less of it on the far ridge, no less on the wall, the meadow or from the air. The
-compositor's captures are 960 × 1080 an eye, so shimmer finer than that is not judged here.
+stair-stepping: a little less of it on the hills; the wall, the meadow and the view from the air are crisper and step no
+less. The compositor's captures are 960 × 1080 an eye, so shimmer finer than that is not judged here.
 
 ## Element inventory
 
