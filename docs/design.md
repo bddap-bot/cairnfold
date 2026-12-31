@@ -5319,6 +5319,14 @@ sound costs no frame time.
 - `scripts/render.sh demo/sound.json OUT --write-movie OUT/sound.avi --fixed-fps 30`
   records the game's own mix through an idle stretch, a build and the return, then turns the wheel through
   spring, late summer, autumn and winter, each season's piece in turn.
+- On the Frame, unworn, started from its library shortcut at ee0954a, `demo/headset.json` played while the default output
+  sink was recorded. Correlated with the game's own files (whitened, in standard deviations of the correlation),
+  every 12 s of the recording holds the season's sections at 31 to 139, against 9 to 19 for the stems reversed, each section
+  starting where the one before it in its season ends; every 24 s holds `meadow.ogg` at 150 to 250, against 5 to 7, on one unbroken 44 s
+  loop; and in three windows where walls go up 110 of 120 onsets fit the `stone` clips at their own pitch better than the
+  same clips detuned 3 or 6%, where four windows without a wall have 12 onsets and 1 such fit. The run held 72 Hz with 4 single late frames
+  in 380 s, each as an edit landed. Up to the water phase, runs with sound and with Godot's `Dummy` audio driver
+  made 2 late frames each, so playing sound costs the frame nothing measurable there.
 
 ## Canvas contact feedback
 
