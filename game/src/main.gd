@@ -423,12 +423,16 @@ func held(pause: bool) -> void:
 
 func _note_session() -> void:
 	metrics.info.available_hz = Array(xr.get_available_display_refresh_rates())
-	metrics.info.render_size = [xr.get_render_target_size().x, xr.get_render_target_size().y]
-	metrics.info.render_scale = xr.render_target_size_multiplier
+	note_render_size()
 	metrics.info.eye_fov_deg = [_fov(xr.get_projection_for_view(0, 1.0, 0.05, 400.0)), _fov(xr.get_projection_for_view(1, 1.0, 0.05, 400.0))]
 	metrics.info.eye_gaze = xr.is_eye_gaze_interaction_supported()
 	metrics.info.play_area = {XRInterface.XR_PLAY_AREA_SITTING: "local", XRInterface.XR_PLAY_AREA_ROOMSCALE: "local floor", XRInterface.XR_PLAY_AREA_STAGE: "stage"}.get(xr.xr_play_area_mode, str(xr.xr_play_area_mode))
 	print("xr: session at ", xr.display_refresh_rate, " Hz, eye gaze ", metrics.info.eye_gaze)
+
+
+func note_render_size() -> void:
+	metrics.info.render_size = [xr.get_render_target_size().x, xr.get_render_target_size().y]
+	metrics.info.render_scale = xr.render_target_size_multiplier
 
 
 static func _fov(p: Projection) -> Array:

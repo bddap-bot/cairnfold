@@ -3401,8 +3401,23 @@ flicker, no change in GPU time on the Frame, nor on the Quest 2, where the same 
 edge and in the air, inside the 0.9 ms one build varies between runs.
 
 Measured and left out, on the Frame in the same scene: FXAA over MSAA (+1 ms, and it blurs
-walls and roofs) and render scale 1.25, the panel's own size (+3.7 ms). On the desktop 8×
-MSAA left half of 4×'s excess flicker; its sample count is what tiled GPUs pay for per bin.
+walls and roofs). On the desktop 8× MSAA left half of 4×'s excess flicker; its sample count is
+what tiled GPUs pay for per bin.
+
+The ladder's top draws the eyes at render scale 1.0. `demo/eye-scale.json` holds a meadow, a wall 26 m
+off and the hills behind it, from the ground and from the air, then nearer walls, a tree and a hill's shaded side.
+Its `antialias` step's `scale` sets the eyes' size: 1.0 in the file, 1.25 in the copy it is compared with.
+On the Frame, unworn, at the ladder's top step, the far views ran twice at each scale in the order
+1.0, 1.25, 1.25, 1.0 (medians, ground / air):
+
+| render scale | eye | frames a second | `gpu_ms` a frame | `viewport_gpu_ms` |
+| --- | --- | --- | --- | --- |
+| 1.0 | 1728² | 72, none late | 10.2 / 10.0 | 10.0 / 9.8 |
+| 1.25, the panel's own size | 2160² | 36, every one late | 15.0 / 14.7 | 18.5 / 18.3 |
+
+Read blind in [4× crops of eye captures](eye-scale.jpg) (each run lays its own stones, ivy and props), 1.25 leaves the
+stair-stepping: a little less of it on the far ridge, no less on the wall, the meadow or from the air. The
+compositor's captures are 960 × 1080 an eye, so shimmer finer than that is not judged here.
 
 ## Element inventory
 

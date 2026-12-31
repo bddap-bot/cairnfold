@@ -2624,6 +2624,10 @@ func _antialias(s: Dictionary) -> void:
 		vp.vrs_mode = Viewport.VRS_XR if int(s.foveation) > 0 else Viewport.VRS_DISABLED
 		main.xr.foveation_level = int(s.foveation)
 		print("driver: foveation %d supported %s" % [main.xr.foveation_level, main.xr.is_foveation_supported()])
+	if s.has("scale") and main.metrics.info.xr:
+		main.xr.render_target_size_multiplier = s.scale
+		main.note_render_size()
+		print("driver: eyes %s at scale %.2f" % [main.metrics.info.render_size, main.metrics.info.render_scale])
 	if s.has("unshaded"):
 		vp.debug_draw = Viewport.DEBUG_DRAW_UNSHADED if s.unshaded else Viewport.DEBUG_DRAW_DISABLED
 
