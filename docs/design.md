@@ -3405,15 +3405,16 @@ walls and roofs). On the desktop 8× MSAA left half of 4×'s excess flicker; its
 what tiled GPUs pay for per bin.
 
 The ladder's top draws the eyes at render scale 1.0. `demo/eye-scale.json` holds a meadow, a wall 26 m
-off and the hills behind it, from the ground and from the air, then nearer walls, a tree and a hill's shaded side.
+off and the hills behind it, from the ground and from the air, then nearer walls, a tree and a
+grassy hill's shaded side, each still and then moving.
 Its `antialias` step's `scale` sets the eyes' size: 1.0 in the file, 1.25 in the copy it is compared with.
 On the Frame, unworn, at the ladder's top step, the far views ran twice at each scale in the order
 1.0, 1.25, 1.25, 1.0 (medians, ground / air):
 
 | render scale | eye | frames a second | `gpu_ms` a frame | `viewport_gpu_ms` |
 | --- | --- | --- | --- | --- |
-| 1.0 | 1728² | 72, none late | 9.9 / 9.7 | 9.7 / 9.5 |
-| 1.25, the panel's own size | 2160² | 36, every one late | 14.6 / 14.2 | 18.2 / 17.8 |
+| 1.0 | 1728² | 72, none late | 10.4 / 10.2 | 10.2 / 10.0 |
+| 1.25, the panel's own size | 2160² | 36, every one late | 15.4 / 15.1 | 19.0 / 18.6 |
 
 Read blind in [4× crops of eye captures](eye-scale.jpg) (each run lays its own stones, ivy and props), 1.25 leaves the
 stair-stepping: a little less of it on the hills; the wall, the meadow and the view from the air are crisper and step no
