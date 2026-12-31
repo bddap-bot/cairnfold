@@ -493,7 +493,7 @@ func frame(ms: float, delta: float, work := 0.0, drawn := true) -> void:
 			if tried:
 				people.trial.width = clampf(_width(_watched), 0.01, 1.0)
 			people.step = step()
-			people.measure(Vector2(frame_ms, work - (_off_avatar.core_ms if _off_avatar != null and _off_avatar.visible else 0.0)), tried, stands and not tried)
+			people.measure(Vector2(frame_ms, work - (_off_avatar.core_ms if _off_avatar != null and _off_avatar.visible and _off_since == 0 else 0.0)), tried, stands and not tried)
 			if people.trial != null and people.trial.off_view():
 				_draw_off_view(people.trial)
 			elif measuring != null and measuring.shown and people.trial == null:
@@ -595,6 +595,8 @@ func _draw_off_view(trial: People.Trial) -> void:
 		_off_whole = false
 		_show_off_view(false)
 		add_child(_off_view)
+		# Evaluated only in the frames that show it: that takes the main thread as much as the view does.
+		a.set_process(false)
 		RenderingServer.viewport_set_measure_render_time(_off_view.get_viewport_rid(), true)
 		_off_ms = 0.0
 		_off_under = []
@@ -623,6 +625,8 @@ func _show_off_view(shown: bool) -> void:
 	_off_camera.cull_mask = _off_mask if shown else 0
 	if _off_sun != null:
 		_off_sun.visible = shown
+	if shown and _off_avatar.visible:
+		_off_avatar.evaluate(get_process_delta_time())
 	_off_since = 0 if shown else _off_since + 1
 
 
@@ -1026,6 +1030,8 @@ class People:
 			f.hold(most)
 			# One reading off the view may be of a spike too.
 			again = f.read != Read.NOT and (not f.fitted or least.y > most.y) and not (f.agreed and (f.where != Read.SCENE or f.bound.y > most.y if least.y > most.y else step <= f.taken_step)) and f.sits == 0 and fits(Vector2.ZERO, most)
+			# Read again it takes the main thread that much again: where that misses the refresh, one reading holds it out.
+			again = again and (own or frame.y + f.off.y <= period * Governor.LINE)
 			if not again:
 				why = "%s for %s, the frame at %s of a %.2f ms line" % [said(most), said(least), said(frame), line_ms]
 				return false

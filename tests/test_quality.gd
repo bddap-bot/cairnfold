@@ -1834,6 +1834,16 @@ func _a_file_dear_off_the_view_is_not_drawn_again_as_the_headroom_swings() -> vo
 		for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
 			p.probe(Vector2(0.1, 0.2 + frame[0]), true)
 		check(p.trial == null and p._files.f.sits == frame[1], "read with the main thread at %.2f of its %.1f ms it waits %d offers, not %d" % [most - 0.8 + frame[0], line, frame[1], p._files.f.sits])
+	# Refused by the main thread, its offers sat out.
+	for left: Array in [[0.2, false], [1.2, true]]:
+		p = Quality.People.new()
+		_settle(p, Vector2(2.0, most - left[0]))
+		p.admit("f", line)
+		for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:
+			p.probe(Vector2(0.1, 2.0), true)
+		check(p.trial == null and p._files.f.main_refused, "the main thread refuses it: %s" % p.why)
+		p._files.f.sits = 0
+		check(again.call(p, Vector2(2.0, most - left[0]), 0.4) == left[1], "with %.1f ms left for its 2.0 it is read again only where that makes the refresh: %s" % [left[0], p.why])
 	# Refused by two dear frames at the second rung, wider than it stands.
 	p = Quality.People.new()
 	_settle(p, Vector2(8.0, most - 2.0))
@@ -2419,6 +2429,14 @@ func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
 			check(q.people.trial.frames.size() == had + 1 and is_equal_approx(q.people.trial.frames[-1].x, 0.9) and q.people.trial.skipped == skipped, "a frame that shows it is read as the dearest until the next, whole by the frame after it: %s" % q.people.trial.frames)
 		else:
 			check(q.people.trial.frames.is_empty() and q.people.trial.skipped == skipped + Quality.People.EVERY, "and one that left a draw out as such: %s" % q.people.trial.frames)
+	check(not q._off_avatar.is_processing(), "nor does it move by itself")
+	q._off_avatar.visible = true
+	var ran := 0
+	for i in Quality.People.EVERY * 5:
+		q._off_avatar._evaluated = false
+		q._read_off_view(Vector2(q._off_ms, 0.0), true)
+		ran += int(q._off_avatar._evaluated)
+	check(ran == 5, "it is evaluated in the frames that show it: %d of %d" % [ran, Quality.People.EVERY * 5])
 	check(drawn == 5, "it is shown there in one frame of %d: %d of %d" % [Quality.People.EVERY, drawn, Quality.People.EVERY * 5])
 	for r in 2:
 		for i in Quality.Map.SETTLE_FRAMES + Quality.Map.TRIAL_FRAMES:

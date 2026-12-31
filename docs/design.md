@@ -2910,7 +2910,7 @@ A way not yet priced first stands as the built-in avatar while a copy of it is d
 its own, framed from its eyes to its hips, at an eighth of the eyes' width and at a quarter, or half where it stands
 wider than that (`Quality._draw_off_view`, `People.probe`). This readies its pipelines and reckons what it takes where
 it stands, a part fixed and a part by the pixels it covers there (`Quality._width`, `People.reckoned`). It is shown
-there in one frame of four (`People.EVERY`), the view empty in the others, and the ladder steps down meanwhile as at any time: drawn in every frame at step 0,
+there in one frame of four (`People.EVERY`), the view empty and its figure still in the others, and the ladder steps down meanwhile as at any time: drawn in every frame at step 0,
 a file on the Frame took the game past its refresh, the runtime halved its rate, the GPU's clock fell from 903 to about
 150 MHz with it, and at that clock the garden alone took 13 ms, so the rate stayed halved for 30 s. What that view takes with nothing in it, timed once at each size it is drawn (`Quality.less_empty`), is
 no part of the price. A file not read yet is read there with no room left on the main thread too, as long as that thread
@@ -2931,7 +2931,9 @@ What a file took in the scene where it held the line is its price for figures st
 step or a lower one: another such is let in by it unmeasured. What it took where it was refused is no part of that
 price, though it sizes the step asked for next, and one reading may be of a spike, so it is read once more, off the view
 or in the scene as it was before; refused twice in the scene (`File.agreed`), it is held out while the headroom is under
-the lower of the two; refused twice off the view, while it is under the least the scene could take. A figure further
+the lower of the two; refused twice off the view, while it is under the least the scene could take. Off the view it is not read once more where
+that would take the main thread past 0.8 of the refresh: on the Frame, a file refused there for 2.96 ms with 0.17 left,
+read again in a crowd, halved the rate for three seconds. A figure further
 off, or a lower step, may take less of the GPU, so there it is tried again; no step a file asks for frees the main
 thread, so what refused it there holds at every step. Each try refused sits out eight offers, then sixteen, and so on to
 128 (`People.RETRY`), unless the headroom comes to hold what it took. One whose own frames missed the refresh, or read
