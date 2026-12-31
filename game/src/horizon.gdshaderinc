@@ -8,7 +8,7 @@ uniform vec3 bracken : source_color = vec3(0.47, 0.45, 0.21);
 // Far air takes the sky's own colour, warmed toward the sun: distance reads as light, not as grey.
 vec3 far_air(vec3 to) {
 	float sunward = max(dot(to, sun_toward), 0.0);
-	vec3 air = mix(sky_haze, mix(sky_haze, sky_zenith, 0.55), 1.0 - sunward * 0.5);
+	vec3 air = mix(sky_haze, mix(sky_haze, sky_zenith, 0.6), 1.0 - sunward * sunward * 0.7);
 	return air + sun_light * 0.16 * sunward * sunward * sunward;
 }
 

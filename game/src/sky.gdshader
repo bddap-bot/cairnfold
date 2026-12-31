@@ -38,7 +38,11 @@ void sky() {
 	float up = clamp(d.y, 0.0, 1.0);
 	float sd = max(dot(d, sun_dir), 0.0);
 	float md = max(dot(d, moon_dir), 0.0);
-	vec3 col = mix(horizon, zenith, pow(up, 0.5));
+	float climb = pow(up, 0.5);
+	// Gold and blue mixed are grey: where they meet the air is brighter than either.
+	vec3 col = mix(horizon, zenith, climb) + horizon * zenith * climb * (1.0 - climb) * 1.1;
+	// A low sun warms its whole side of the sky.
+	col += sun_glow * pow(sd, 2.0) * (1.0 - climb) * smoothstep(0.45, 0.05, sun_dir.y) * 0.55;
 	col += sun_glow * (pow(sd, 5.0) * 0.22 * (1.0 - up) + pow(sd, 40.0) * 0.45);
 	col += moon_glow * (pow(md, 6.0) * 0.06 + pow(md, 80.0) * 0.12);
 	if (d.y < 0.0) {
@@ -49,7 +53,7 @@ void sky() {
 		}
 		vec2 uv = d.xz / (d.y + 0.22) * 0.3;
 		float c = heap(uv);
-		float a = smoothstep(cloud_cover, cloud_cover + 0.09, c) * smoothstep(0.03, 0.2, d.y);
+		float a = smoothstep(cloud_cover, cloud_cover + 0.06, c) * smoothstep(0.03, 0.2, d.y);
 		if (a > 0.0) {
 			vec2 toward = normalize(light_dir.xz / (max(light_dir.y, 0.0) + 0.22) * 0.3 - uv + 1e-4);
 			float lit = clamp(0.62 + (c - heap(uv + toward * 0.028)) * 5.0, 0.0, 1.0);

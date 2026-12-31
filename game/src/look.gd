@@ -80,18 +80,18 @@ static func build(parent: Node, ground: Terrain) -> Look:
 	sky_mat.shader = preload("res://src/sky.gdshader")
 	var billows := FastNoiseLite.new()
 	billows.seed = 21
-	billows.frequency = 0.014
-	billows.fractal_octaves = 4
+	billows.frequency = 0.007
+	billows.fractal_octaves = 5
 	billows.fractal_gain = 0.42
-	sky_mat.set_shader_parameter("billows", Meshes.noise_texture(billows, 256))
+	sky_mat.set_shader_parameter("billows", Meshes.noise_texture(billows, 512))
 	var puffs := FastNoiseLite.new()
 	puffs.seed = 4
 	puffs.noise_type = FastNoiseLite.TYPE_CELLULAR
 	puffs.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
-	puffs.frequency = 0.04
-	puffs.fractal_octaves = 3
+	puffs.frequency = 0.02
+	puffs.fractal_octaves = 4
 	puffs.fractal_gain = 0.45
-	var puffed := Meshes.noise_texture(puffs, 256)
+	var puffed := Meshes.noise_texture(puffs, 512)
 	puffed.invert = true
 	sky_mat.set_shader_parameter("puffs", puffed)
 	var sky := Sky.new()
