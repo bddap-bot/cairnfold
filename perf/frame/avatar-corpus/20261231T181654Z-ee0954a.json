@@ -1,0 +1,740 @@
+{
+ "budget_gpu_ms": 11.1111111111111,
+ "phases": {
+  "corpus/none-before": {
+   "p50": 13.8719997406006,
+   "p99": 15.1879997253418,
+   "late": 0,
+   "draws": 197,
+   "prims": 280133,
+   "worst": {
+    "late": 0,
+    "p50": 13.8719997406006,
+    "p99": 14.96399974823
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "scene": "1e76dd2685b9",
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.955,
+    "other": 0.35,
+    "physics": 0.009,
+    "scripts": 2.52,
+    "sync": 0.0,
+    "xr_wait": 3.023
+   },
+   "avatars_ms": 0.125,
+   "music_db": -23.4,
+   "mem_mb": {
+    "buffers": 46.7,
+    "resident": 1091.6,
+    "textures": 902.0,
+    "video": 985.2
+   },
+   "avatars": [
+    {
+     "core_ms": 0.12,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    }
+   ],
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.596
+   },
+   "gpu_ms": 10.167
+  },
+  "corpus/1": {
+   "p50": 13.8610000610352,
+   "p99": 15.3090000152588,
+   "late": 0,
+   "draws": 198,
+   "prims": 303860,
+   "worst": {
+    "late": 0,
+    "p50": 13.8420000076294,
+    "p99": 15.0240001678467
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "scene": "4e594ea6f7c8",
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.582,
+    "other": 0.352,
+    "physics": 0.01,
+    "scripts": 2.966,
+    "sync": 0.0,
+    "xr_wait": 3.003
+   },
+   "avatars_ms": 0.277,
+   "music_db": -22.1,
+   "mem_mb": {
+    "buffers": 47.2,
+    "resident": 1126.1,
+    "textures": 991.8,
+    "video": 1086.9
+   },
+   "avatars": [
+    {
+     "core_ms": 0.107,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.163,
+     "file": "corpus-1.glb",
+     "held_mb": {
+      "meshes": 0.2,
+      "textures": 6.0
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      0.065,
+      0.209
+     ],
+     "way": "the file whole"
+    }
+   ],
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.597
+   },
+   "gpu_ms": 10.354
+  },
+  "corpus/2": {
+   "p50": 13.8579998016357,
+   "p99": 14.9530000686646,
+   "late": 0,
+   "draws": 201,
+   "prims": 540068,
+   "worst": {
+    "late": 0,
+    "p50": 13.8430004119873,
+    "p99": 14.9530000686646
+   },
+   "step": 1,
+   "pinned": false,
+   "fill": 0.353,
+   "scene": "936f3ee4264e",
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.659,
+    "other": 0.316,
+    "physics": 0.009,
+    "scripts": 3.966,
+    "sync": 0.001,
+    "xr_wait": 2.966
+   },
+   "avatars_ms": 0.553,
+   "music_db": -22.2,
+   "mem_mb": {
+    "buffers": 106.5,
+    "resident": 1182.6,
+    "textures": 1115.0,
+    "video": 1293.4
+   },
+   "avatars": [
+    {
+     "core_ms": 0.096,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.437,
+     "file": "corpus-2.glb",
+     "held_mb": {
+      "meshes": 58.7,
+      "textures": 127.8
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      0.801,
+      0.471
+     ],
+     "way": "the file whole"
+    }
+   ],
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.598
+   },
+   "gpu_ms": 8.42
+  },
+  "corpus/3": {
+   "p50": 13.8529996871948,
+   "p99": 14.9949998855591,
+   "late": 0,
+   "draws": 200,
+   "prims": 282455,
+   "worst": {
+    "late": 0,
+    "p50": 13.8190002441406,
+    "p99": 14.9949998855591
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "scene": "4a67271ccfb5",
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.463,
+    "other": 0.348,
+    "physics": 0.01,
+    "scripts": 3.044,
+    "sync": 0.001,
+    "xr_wait": 3.055
+   },
+   "avatars_ms": 0.177,
+   "music_db": -22.6,
+   "mem_mb": {
+    "buffers": 97.0,
+    "resident": 1868.9,
+    "textures": 1437.7,
+    "video": 1606.6
+   },
+   "avatars": [
+    {
+     "core_ms": 0.112,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.057,
+     "file": "corpus-3.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [
+      [
+       "",
+       11.03,
+       3.68,
+       1.109,
+       4.918,
+       "in the scene"
+      ],
+      [
+       "#plain",
+       9.231,
+       2.188,
+       1.109,
+       4.918,
+       "in the scene"
+      ]
+     ],
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    }
+   ],
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.598
+   },
+   "gpu_ms": 10.206
+  },
+  "corpus/4": {
+   "p50": 13.8830003738403,
+   "p99": 14.9840002059937,
+   "late": 0,
+   "draws": 210,
+   "prims": 772116,
+   "worst": {
+    "late": 0,
+    "p50": 13.8400001525879,
+    "p99": 14.6070003509521
+   },
+   "step": 3,
+   "pinned": false,
+   "fill": 0.353,
+   "scene": "40c695c39522",
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.583,
+    "other": 0.314,
+    "physics": 0.008,
+    "scripts": 3.201,
+    "sync": 0.0,
+    "xr_wait": 2.731
+   },
+   "avatars_ms": 0.542,
+   "music_db": -22.1,
+   "mem_mb": {
+    "buffers": 129.3,
+    "resident": 1910.7,
+    "textures": 1434.4,
+    "video": 1667.7
+   },
+   "avatars": [
+    {
+     "core_ms": 0.125,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.423,
+     "file": "corpus-4.glb",
+     "held_mb": {
+      "meshes": 81.2,
+      "textures": 438.8
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      4.226,
+      0.483
+     ],
+     "way": "the file whole"
+    }
+   ],
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.607
+   },
+   "gpu_ms": 10.489
+  },
+  "corpus/5": {
+   "p50": 13.8870000839233,
+   "p99": 15.1059999465942,
+   "late": 0,
+   "draws": 200,
+   "prims": 282455,
+   "worst": {
+    "late": 0,
+    "p50": 13.8900003433228,
+    "p99": 15.1059999465942
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "scene": "4f4741559d2c",
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.443,
+    "other": 0.344,
+    "physics": 0.01,
+    "scripts": 3.035,
+    "sync": 0.001,
+    "xr_wait": 3.059
+   },
+   "avatars_ms": 0.18,
+   "music_db": -24.8,
+   "mem_mb": {
+    "buffers": 128.0,
+    "resident": 2346.1,
+    "textures": 1607.9,
+    "video": 1839.8
+   },
+   "avatars": [
+    {
+     "core_ms": 0.108,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.058,
+     "file": "corpus-5.glb",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [
+      [
+       "",
+       21.618,
+       3.543,
+       1.114,
+       4.821,
+       "in the scene"
+      ],
+      [
+       "#plain",
+       17.256,
+       3.473,
+       1.114,
+       4.821,
+       "in the scene"
+      ]
+     ],
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "as a built-in body"
+    }
+   ],
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.593,
+    "vrwebhelper": 0.0
+   },
+   "gpu_ms": 10.228
+  },
+  "corpus/6": {
+   "p50": 13.8669996261597,
+   "p99": 15.1440000534058,
+   "late": 0,
+   "draws": 242,
+   "prims": 1467291,
+   "worst": {
+    "late": 0,
+    "p50": 13.8780002593994,
+    "p99": 14.6350002288818
+   },
+   "step": 1,
+   "pinned": false,
+   "fill": 0.353,
+   "scene": "2ddba12c6750",
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.321,
+    "other": 0.367,
+    "physics": 0.013,
+    "scripts": 4.435,
+    "sync": 0.001,
+    "xr_wait": 2.744
+   },
+   "avatars_ms": 1.697,
+   "music_db": -22.8,
+   "mem_mb": {
+    "buffers": 86.3,
+    "resident": 2395.8,
+    "textures": 1060.6,
+    "video": 1250.9
+   },
+   "avatars": [
+    {
+     "core_ms": 0.126,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 1.409,
+     "file": "corpus-6.glb",
+     "held_mb": {
+      "meshes": 33.2,
+      "textures": 70.8
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      2.69,
+      1.407
+     ],
+     "way": "the file whole"
+    }
+   ],
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.61
+   },
+   "gpu_ms": 10.333
+  },
+  "corpus/7": {
+   "p50": 13.8839998245239,
+   "p99": 15.460000038147,
+   "late": 0,
+   "draws": 236,
+   "prims": 1077821,
+   "worst": {
+    "late": 0,
+    "p50": 13.9180002212524,
+    "p99": 14.7620000839233
+   },
+   "step": 1,
+   "pinned": false,
+   "fill": 0.353,
+   "scene": "b5595dc0e1a4",
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.747,
+    "other": 0.337,
+    "physics": 0.009,
+    "scripts": 3.955,
+    "sync": 0.0,
+    "xr_wait": 2.82
+   },
+   "avatars_ms": 1.051,
+   "music_db": -21.7,
+   "mem_mb": {
+    "buffers": 136.7,
+    "resident": 2402.2,
+    "textures": 1212.1,
+    "video": 1452.8
+   },
+   "avatars": [
+    {
+     "core_ms": 0.147,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.97,
+     "file": "corpus-7.glb",
+     "held_mb": {
+      "meshes": 88.6,
+      "textures": 224.0
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      2.08,
+      1.522
+     ],
+     "way": "the file whole"
+    }
+   ],
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.607
+   },
+   "gpu_ms": 9.835
+  },
+  "corpus/8": {
+   "p50": 13.8620004653931,
+   "p99": 14.9750003814697,
+   "late": 0,
+   "draws": 216,
+   "prims": 947156,
+   "worst": {
+    "late": 0,
+    "p50": 13.8509998321533,
+    "p99": 14.7349996566772
+   },
+   "step": 1,
+   "pinned": false,
+   "fill": 0.353,
+   "scene": "4503d8dcfac4",
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 6.436,
+    "other": 0.327,
+    "physics": 0.008,
+    "scripts": 4.22,
+    "sync": 0.001,
+    "xr_wait": 2.884
+   },
+   "avatars_ms": 0.728,
+   "music_db": -23.1,
+   "mem_mb": {
+    "buffers": 60.6,
+    "resident": 2410.7,
+    "textures": 1221.6,
+    "video": 1386.2
+   },
+   "avatars": [
+    {
+     "core_ms": 0.146,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.589,
+     "file": "corpus-8.glb",
+     "held_mb": {
+      "meshes": 11.8,
+      "textures": 234.7
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      1.264,
+      0.788
+     ],
+     "way": "the file whole"
+    }
+   ],
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.624
+   },
+   "gpu_ms": 8.701
+  },
+  "corpus/none-after": {
+   "p50": 13.8629999160767,
+   "p99": 15.0920000076294,
+   "late": 0,
+   "draws": 197,
+   "prims": 280133,
+   "worst": {
+    "late": 0,
+    "p50": 13.8039999008179,
+    "p99": 14.8459997177124
+   },
+   "step": 0,
+   "pinned": false,
+   "fill": 0.353,
+   "scene": "0323caf42b42",
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 7.713,
+    "other": 0.341,
+    "physics": 0.009,
+    "scripts": 2.78,
+    "sync": 0.0,
+    "xr_wait": 3.052
+   },
+   "avatars_ms": 0.131,
+   "music_db": -22.5,
+   "mem_mb": {
+    "buffers": 47.0,
+    "resident": 2413.2,
+    "textures": 985.7,
+    "video": 1136.6
+   },
+   "avatars": [
+    {
+     "core_ms": 0.129,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    }
+   ],
+   "gpu_cycles_per_busy_us": 903.0,
+   "others_gpu_ms": {
+    "vrcompositor": 0.61
+   },
+   "gpu_ms": 10.17
+  }
+ }
+}
