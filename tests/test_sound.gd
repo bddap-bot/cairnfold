@@ -10,6 +10,7 @@ func _init() -> void:
 	_every_effect_loads()
 	_birds_keep_the_hour_and_the_ground()
 	_the_lake_laps_at_the_nearer_shore()
+	_leaves_rustle_in_the_nearest_crown()
 	_the_tune_recedes_quickly_and_returns_slowly()
 	finish()
 
@@ -56,6 +57,7 @@ func _the_shown_season_fades_in_and_the_last_out() -> void:
 func _every_effect_loads() -> void:
 	check(load("res://audio/meadow.ogg") != null, "meadow wind")
 	check(load("res://audio/night.ogg") != null, "night bed")
+	check(load("res://audio/leaves.ogg") != null, "leaves in the wind")
 	for i in Soundscape.SONGS:
 		check(load("res://audio/birds/song%d.ogg" % i) != null, "song %d" % i)
 	for i in Soundscape.HOOTS:
@@ -93,6 +95,11 @@ func _the_lake_laps_at_the_nearer_shore() -> void:
 		check(at.distance_to(head) < 25.0, "from 70 m out toward a shore the lake laps %.0f m off" % at.distance_to(head))
 		var past := maxf(absf(at.x), absf(at.z)) - Terrain.SIZE * 0.5
 		check(past > -5.0 and past < Terrain.BANK and is_equal_approx(at.y, Terrain.LAKE), "it laps down the bank, %.1f m past the ground's edge" % past)
+
+
+func _leaves_rustle_in_the_nearest_crown() -> void:
+	var crowns := PackedVector4Array([Vector4(10, 4, 0, 2), Vector4(0, 3, -9, 4)])
+	check(Soundscape.crown_near(Vector3(0, 1.7, 0), crowns) == Vector3(0, 3, -9), "the crown whose leaves are nearest, not its trunk")
 
 
 func _the_tune_recedes_quickly_and_returns_slowly() -> void:

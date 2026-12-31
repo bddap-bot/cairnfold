@@ -558,6 +558,29 @@ def lapping(seconds=16.0):
     return _fft_lowpass(_loop(out, 2.0), 1400)
 
 
+lrng = np.random.default_rng(83)
+
+
+def leaves(seconds=26.0):
+    """Leaves in a light wind: a dry rustle that swells and falls back, never quite still."""
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    hiss = lrng.standard_normal(n)
+    swell = np.zeros(n)
+    for period, share in ((seconds / 3, 0.5), (seconds / 5, 0.3), (seconds / 11, 0.2)):
+        swell += share * (0.5 + 0.5 * np.sin(2 * np.pi * t / period + lrng.uniform(0, 2 * np.pi)))
+    # Each leaf a small tick of its own under the wash, more of them the harder it blows.
+    ticks = np.zeros(n)
+    for at in lrng.integers(0, n - 2000, int(seconds * 60)):
+        if lrng.random() < swell[at] ** 1.5:
+            long = int(lrng.uniform(0.006, 0.02) * SR)
+            ticks[at:at + long] += np.exp(-np.linspace(0, 5, long)) * lrng.standard_normal(long) * lrng.uniform(0.2, 1.0)
+    wash = _band(hiss, 350, 1900)
+    ticks = _band(ticks, 500, 2400)
+    out = wash / np.std(wash) * (0.12 + 0.88 * swell**2) + ticks / np.std(ticks) * 0.35
+    return _fft_lowpass(_loop(out, 3.0), 2200)
+
+
 def water():
     fx = {}
     for i in range(3):
@@ -791,7 +814,7 @@ def main():
         folder.mkdir(exist_ok=True)
         for name, x in sounds().items():
             write_ogg(folder / f"{name}.ogg", x / np.abs(x).max() * peak)
-    for name, sound, peak in (("night", night, 0.5), ("lap", lapping, 0.6)):
+    for name, sound, peak in (("night", night, 0.5), ("lap", lapping, 0.6), ("leaves", leaves, 0.6)):
         x = sound()
         write_ogg(ROOT / f"{name}.ogg", x / np.abs(x).max() * peak, 2)
     print(f"audio: {ROOT}")

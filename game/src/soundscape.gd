@@ -36,6 +36,14 @@ const LAP_UNIT := 9.0
 const LAP_REACH := 75.0
 const SHORE_OFF := 4.0
 const SHORE_ALONG := 24.0
+## Leaves rustle in the crown nearest the head, bare trees' not at all.
+const LEAVES_DB := -9.0
+const LEAVES_UNIT := 4.0
+const LEAVES_REACH := 30.0
+## Metres a second the rustle moves from one crown to the next at, so it never jumps.
+const LEAVES_DRIFT := 6.0
+## Seconds between looks for the nearest among the garden's hundreds.
+const CROWN_EVERY := 0.25
 ## Per second, so surfacing from a pond brings the crickets back gently.
 const NIGHT_EASE := 1.0
 
@@ -49,6 +57,11 @@ var _songs: Array[AudioStream] = []
 var _hoots: Array[AudioStream] = []
 var bird := AudioStreamPlayer3D.new()
 var lap := AudioStreamPlayer3D.new()
+var leaves := AudioStreamPlayer3D.new()
+## Flora.crowned's: middle, over its ground, and radius.
+var _crowns := PackedVector4Array()
+var _crown := Vector3.ZERO
+var _crown_due := 0.0
 var _dark := 0.0
 ## One looping playlist of its sections per Palette.SEASONS entry; only the shown season's is heard.
 var pieces: Array[AudioStreamPlayer] = []
@@ -70,6 +83,7 @@ func _init(builder: WallTool, flora_tool: FloraTool, player: Rig, land: Terrain,
 	rng.seed = seed
 	tool.built.connect(_on_edit)
 	flora_tool.planted.connect(_on_edit)
+	flora_tool.flora.crowned.connect(func(crowns: PackedVector4Array) -> void: _crowns = crowns)
 	bus(MUSIC_BUS)
 	var manifest: Array = preload("res://audio/music.json").data
 	for season: Dictionary in Palette.SEASONS:
@@ -118,6 +132,13 @@ func _init(builder: WallTool, flora_tool: FloraTool, player: Rig, land: Terrain,
 	lap.unit_size = LAP_UNIT
 	lap.max_distance = LAP_REACH
 	add_child(lap)
+	var rustling: AudioStreamOggVorbis = preload("res://audio/leaves.ogg")
+	rustling.loop = true
+	leaves.stream = rustling
+	leaves.volume_db = LEAVES_DB
+	leaves.unit_size = LEAVES_UNIT
+	leaves.max_distance = LEAVES_REACH
+	add_child(leaves)
 	for i in SONGS:
 		_songs.append(Main.need("res://audio/birds/song%d.ogg" % i))
 	for i in HOOTS:
@@ -136,6 +157,7 @@ func _ready() -> void:
 	meadow.play(randf() * meadow.stream.get_length())
 	night.play(randf() * night.stream.get_length())
 	lap.play()
+	leaves.play()
 
 
 ## Restarts the shown season's piece from its first section.
@@ -170,6 +192,14 @@ func _process(delta: float) -> void:
 func _meadow(delta: float) -> void:
 	var head := rig.head.global_position
 	lap.position = shore_near(head)
+	leaves.stream_paused = rig.under or _crowns.is_empty()
+	if not leaves.stream_paused:
+		_crown_due -= delta
+		if _crown_due <= 0.0:
+			_crown_due = CROWN_EVERY
+			_crown = crown_near(head, _crowns)
+			_crown.y += terrain.height_at(_crown.x, _crown.z)
+		leaves.position = leaves.position.move_toward(_crown, LEAVES_DRIFT * delta) if leaves.position.distance_to(_crown) < LEAVES_REACH else _crown
 	var elevation := Daylight.elevation(look.time)
 	var above := head.y - terrain.height_at(head.x, head.z)
 	var dark := night_level(elevation, above, rig.under)
@@ -253,6 +283,18 @@ static func shore_near(head: Vector3) -> Vector3:
 		if at.distance_squared_to(head) < nearest:
 			nearest = at.distance_squared_to(head)
 			best = at
+	return best
+
+
+## The middle, over its ground, of the crown whose leaves stand nearest `head`.
+static func crown_near(head: Vector3, crowns: PackedVector4Array) -> Vector3:
+	var best := Vector3.INF
+	var nearest := INF
+	for c in crowns:
+		var off := Vector2(c.x - head.x, c.z - head.z).length() - c.w
+		if off < nearest:
+			nearest = off
+			best = Vector3(c.x, c.y, c.z)
 	return best
 
 
