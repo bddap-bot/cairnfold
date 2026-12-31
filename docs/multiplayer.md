@@ -366,7 +366,9 @@ The same exchange carries sockets. A plug is a mesh its avatar's file marks to b
 avatar or another, that it may bend into. The core bends a plug through sockets within reach of its base that it can
 turn into, as the tags of both allow. A hidden avatar shares neither hands nor sockets. No plug or socket state travels:
 each game works the bend out from the poses it has. Nor do the choices a player makes in the expression menu, so a
-socket or plug switched there changes only in that player's own game.
+socket or plug switched there changes only in that player's own game. On a Quest 2 with four figures bending
+plugs within reach of each other (`demo/avatar-sockets.json`), sharing sockets took 0.2 ms more of the main thread and
+no more of the GPU.
 
 The wearer grants grabs. An empty hand takes the nearest movable bone within 12 cm on a free chain whose grab
 filter allows that player (`allowSelf` for the wearer, `allowOthers` for anyone else). The root stays anchored.

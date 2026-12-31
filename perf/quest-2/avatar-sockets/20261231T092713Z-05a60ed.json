@@ -1,0 +1,235 @@
+{
+ "budget_gpu_ms": 11.1111111111111,
+ "phases": {
+  "sweep/sockets/built-in": {
+   "p50": 13.9289999008179,
+   "p99": 15.5019998550415,
+   "late": 0,
+   "draws": 188,
+   "prims": 265586,
+   "worst": {
+    "late": 0,
+    "p50": 13.9589996337891,
+    "p99": 14.8640003204346
+   },
+   "step": 5,
+   "pinned": true,
+   "fill": 0.353,
+   "scene": "0d747c38c8a2",
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 3.385,
+    "other": 0.497,
+    "physics": 0.018,
+    "scripts": 6.745,
+    "sync": 0.002,
+    "xr_wait": 3.197
+   },
+   "avatars_ms": 0.896,
+   "music_db": -24.1,
+   "mem_mb": {
+    "buffers": 47.0,
+    "resident": 755.1,
+    "textures": 740.9,
+    "video": 824.4
+   },
+   "avatars": [
+    {
+     "core_ms": 0.21,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.168,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.168,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.168,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.168,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    }
+   ],
+   "gpu_ms": 10.29,
+   "timewarp_ms": 1.03
+  },
+  "sweep/sockets/plugs": {
+   "p50": 13.9209995269775,
+   "p99": 15.7489995956421,
+   "late": 2,
+   "draws": 197,
+   "prims": 267893,
+   "worst": {
+    "late": 1,
+    "p50": 14.0209999084473,
+    "p99": 14.8719997406006
+   },
+   "step": 5,
+   "pinned": true,
+   "fill": 0.353,
+   "scene": "e8d6aff323a6",
+   "charges_ms": {
+    "bush": 0.283,
+    "tree": 1.225
+   },
+   "main_ms": {
+    "draw": 3.452,
+    "other": 0.495,
+    "physics": 0.018,
+    "scripts": 7.096,
+    "sync": 0.002,
+    "xr_wait": 2.783
+   },
+   "avatars_ms": 1.52,
+   "music_db": -24.6,
+   "mem_mb": {
+    "buffers": 47.1,
+    "resident": 758.9,
+    "textures": 741.5,
+    "video": 825.0
+   },
+   "avatars": [
+    {
+     "core_ms": 0.21,
+     "file": "",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": true,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "built-in"
+    },
+    {
+     "core_ms": 0.307,
+     "file": "guest.vrm",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "the file whole"
+    },
+    {
+     "core_ms": 0.307,
+     "file": "guest.vrm",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "the file whole"
+    },
+    {
+     "core_ms": 0.307,
+     "file": "guest.vrm",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "the file whole"
+    },
+    {
+     "core_ms": 0.307,
+     "file": "guest.vrm",
+     "held_mb": {
+      "meshes": 0.0,
+      "textures": 0.0
+     },
+     "held_out": [],
+     "own": false,
+     "priced_ms": [
+      0.0,
+      0.0
+     ],
+     "way": "the file whole"
+    }
+   ],
+   "gpu_ms": 9.85,
+   "timewarp_ms": 1.03
+  }
+ }
+}
