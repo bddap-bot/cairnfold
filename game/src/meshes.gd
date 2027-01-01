@@ -2,13 +2,9 @@ class_name Meshes
 extends RefCounted
 
 const ROUND := 0.6
-## In blob radii.
+## How far a foliage blob stands out on average, and its lumps either way, in blob radii.
+const BLOB_OUT := 1.08
 const BLOB_LUMP := 0.22
-## Tufts of leaves: how far a tip stands out and its foot in, and how far it droops, in blob radii, and how much lighter
-## the tip is than the foot.
-const TUFT := 0.05
-const TUFT_DROOP := 0.14
-const TUFT_LIGHT := 0.17
 ## A bare trunk's boughs: how many ring its top, the sides of each tube, how many times over each forks into twigs,
 ## and the height over the trunk's middle, in trunk heights, past which a vertex is a bough's.
 const BOUGHS := 5
@@ -228,8 +224,8 @@ const PETAL := 0.062
 const LEAF_SHOULDER := 0.05
 
 
-## UV.x is 0 on the stalk and 1 on the head, UV.y 1 at its eye and -1 on the sword leaves, which the shader opens only
-## in the shallows.
+## UV.x is 0 on the stalk and 1 to 2 across a petal, 1.5 at the eye; UV.y is 1 at the eye, 0 at a petal's end and -1 on
+## the sword leaves, which the shader opens only in the shallows.
 static func flower(petals: int, head := Color.WHITE, leaves := false) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -243,14 +239,15 @@ static func flower(petals: int, head := Color.WHITE, leaves := false) -> ArrayMe
 	var c := Vector3(0, h, 0)
 	for i in petals:
 		# One triangle a petal, as the meadow holds thousands.
-		var a0 := TAU * (i + 0.09) / petals
-		var a1 := TAU * (i + 0.91) / petals
+		var a0 := TAU * (i + 0.07) / petals
+		var a1 := TAU * (i + 0.93) / petals
 		var eye := c + Vector3(0, -0.004, 0)
-		for p: Vector3 in [eye, c + Vector3(cos(a0), 0.10, sin(a0)) * PETAL, c + Vector3(cos(a1), 0.24, sin(a1)) * PETAL]:
-			st.set_color(EYE if p == eye else head)
-			st.set_uv(Vector2(1, 1 if p == eye else 0))
+		var ends := [eye, c + Vector3(cos(a0), 0.2, sin(a0)) * PETAL, c + Vector3(cos(a1), 0.2, sin(a1)) * PETAL]
+		for k in 3:
+			st.set_color(head if k else EYE)
+			st.set_uv(Vector2(k, 0) if k else Vector2(1.5, 1))
 			st.set_normal(Vector3.UP)
-			st.add_vertex(p)
+			st.add_vertex(ends[k])
 	for i in 3 if leaves else 0:
 		var a := TAU * i / 3 + 0.4 * i
 		var out := Vector3(cos(a), 0, sin(a))
@@ -270,53 +267,26 @@ static func flower(petals: int, head := Color.WHITE, leaves := false) -> ArrayMe
 	return st.commit()
 
 
-## A mass of leaves: an icosphere, which holds a sphere with the fewest vertices (what the Quest 2 pays for), each face
-## drawn out to the tip of a tuft that droops, light over the dark it stands on, so the outline is broken as leaves break
-## it. Normals stay the sphere's, so light wraps the blob as one soft mass. At `detail` 1 a tuft a face would be a few
-## great shards, so the tufts are the icosahedron's own 12 points, half as drooped.
+## A mass of leaves: a lumpy ball the leaf shader paints with leaves and dissolves, leaf by leaf, where it turns from the
+## eye (plant.gdshaderinc). Normals stay the sphere's, so light wraps the blob as one soft mass.
 static func blob(seed: int, detail := 2) -> ArrayMesh:
-	var coarse := detail == 1
-	var sphere := icosphere(1 if coarse else detail - 1)
-	var on: PackedVector3Array = sphere[Mesh.ARRAY_VERTEX]
-	var faces: PackedInt32Array = sphere[Mesh.ARRAY_INDEX]
+	var sphere := icosphere(detail)
 	var noise := FastNoiseLite.new()
 	noise.seed = seed
 	noise.frequency = 1.3
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
 	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
-	var indices := PackedInt32Array()
-	var add := func(u: Vector3, out: float, light: float) -> void:
-		var v := u * (out + noise.get_noise_3dv(u) * BLOB_LUMP)
-		var shade := clampf(0.55 + v.y * 0.35, 0.36, 0.9) * light
+	for u: Vector3 in sphere[Mesh.ARRAY_VERTEX]:
+		var v := u * (BLOB_OUT + noise.get_noise_3dv(u) * BLOB_LUMP)
+		var shade := clampf(0.55 + v.y * 0.35, 0.36, 0.9)
 		verts.append(v)
-		normals.append(u.normalized())
 		colors.append(Color(shade, shade, shade))
-	var tuft := func(middle: Vector3, give: float) -> void:
-		var droop := (Vector3.DOWN - middle * Vector3.DOWN.dot(middle)) * give
-		var aside := middle.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn())) * give * 0.4
-		add.call(middle + droop + aside, 1.0 + TUFT * rng.randf_range(0.6, 1.3), 1.0 + TUFT_LIGHT * rng.randf_range(0.3, 1.0))
-	for k in on.size():
-		if coarse and k < 12:
-			tuft.call(on[k], TUFT_DROOP * 0.5)
-		else:
-			add.call(on[k], 1.0 - TUFT, 1.0 - TUFT_LIGHT)
-	if coarse:
-		indices = faces
-	else:
-		for f in range(0, faces.size(), 3):
-			var tip := verts.size()
-			tuft.call((on[faces[f]] + on[faces[f + 1]] + on[faces[f + 2]]).normalized(), TUFT_DROOP)
-			for e in 3:
-				indices.append_array([faces[f + e], faces[f + (e + 1) % 3], tip])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_NORMAL] = sphere[Mesh.ARRAY_VERTEX]
 	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = indices
+	arrays[Mesh.ARRAY_INDEX] = sphere[Mesh.ARRAY_INDEX]
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh

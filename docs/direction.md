@@ -11,26 +11,35 @@ A change that breaks a rule changes this page.
 1. **Light has two colours.** The sun is gold and the shade is blue, but never grey and never black. The meadow throws
    warm light up into shaded walls (`ground_tint` in `sky.gdshader`). At dusk and at night the ground still reads:
    the contrast curve eases as the light sinks (`Look.DARK_CONTRAST`), so nobody builds in a black field.
+   The first and last hours are the best of the day: gold round the sun, blue overhead, and between them air brighter than
+   either (`sky.gdshader`), never the grey the two would mix to.
 2. **Distance is colour, not fog.** Three ranges of smooth, folded fells stand one behind another, each closer to the
    sky's own blue (`Mountains.RANGES`, `far_air` in `horizon.gdshaderinc`). No crags and nothing looming: the horizon
    stays low, and most of the view is sky with heaped, sunlit clouds. Mist is white, and takes the sky with it.
 3. **There is somewhere to walk.** Ahead of the first view the hills open onto a lake with a ruined tower on its islet,
    its window lit at night, and the sun sets over the water (`Terrain.SHORES`). Everywhere else hills hold the meadow in.
-4. **One soft ground.** The meadow is a sward, drawn into the ground as a mat of blades (`turf.png`), with low tufts
-   standing out of it near the eye. Its greens drift into one another over metres. Flowers grow in drifts of one colour
-   with open grass between them, not as confetti.
-5. **Leaves, not lumps.** A crown is a round, soft mass broken by tufts at its edge (`Meshes.blob`), its leaves drawn
-   over it (`leaves.png`). Trees stand in groves of a kind, and ivy hangs close, leaf over leaf, down its wall.
+4. **One soft ground.** The meadow is a sward, drawn into the ground as a mat of blades (`turf.png`), sage in one place
+   and straw in the next, with low tufts of its own colour near the eye. Nothing in the grass asks to be
+   looked at but its flowers, which grow in drifts of one colour with open grass between them.
+   Gusts lay it in bands of light.
+   A worn path is pebbled earth that the grass closes on in a ragged edge. Snow lies on it all in drifts, white on their
+   crests and blue in their hollows.
+5. **Leaves, not lumps.** A crown is a few round clumps painted with leaves, which near the eye come apart leaf by
+   leaf at its edge (`leaves_at` in `plant.gdshaderinc`). None of a tree's leaves is modelled: they read as scraps of
+   paper. Its trunk has a grain and flares into its roots. Trees stand in groves of a kind, and ivy hangs close, leaf
+   over leaf, down its wall.
 6. **Everything stands on the ground.** Where a headset is too busy to draw the sun's shadows, builds and trees lay a
    soft one worked out off the frame (`Bounce.shadows`). Nothing floats.
 7. **Detail is for the hand, calm is for the eye.** Texture shows at arm's length and melts with distance. What a thing
    is made of melts last: joints and single tiles ease into their stones and rows, which stay, each its own colour
-   (`Wall.FAR_DRAWN`). Nothing far away sparkles, crawls or bands.
+   (`Wall.FAR_DRAWN`). A drawn stone has a modelled one's mortar and rounded corners, a drawn tile its firing and its
+   round nose, so no line shows along a wall where one begins. Nothing far away sparkles, crawls or bands.
 
 ## Sound
 
 1. **One valley.** What a hand strikes in the garden is answered by the same soft air, and birds by the far slopes
-   (`outdoors` in `scripts/compose.py`). The lake laps at its shores, so a walk there is heard before it ends. A hand's
+   (`outdoors` in `scripts/compose.py`). The lake laps at its shores, so a walk there is heard before it ends, and
+   leaves rustle in the nearest crown; a tree bare for winter is silent. A hand's
    own small sounds (the wheel, a page) stay close and dry.
 2. **Building is in tune.** Stones and timber ring on notes both musical motifs share (`STONE_NOTES`, `WOOD_NOTES`), so a wall going up plays
    along with the music, whatever order it is laid in. What is brushed on, a path or flowers, is quieter than what is

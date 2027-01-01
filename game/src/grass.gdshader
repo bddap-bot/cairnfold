@@ -10,16 +10,12 @@ render_mode world_vertex_coords, cull_disabled, diffuse_lambert_wrap, specular_d
 #include "res://src/flora_lod.gdshaderinc"
 
 uniform float backlight = 1.0;
-uniform float gust_brighten = 0.22;
 uniform float far_begin = 8.0;
 uniform float far_end = 20.0;
 // How much wider the clumps kept past the LOD band stand.
 uniform float survivor_spread = 1.6;
 // Quality.FULL_LAYER.
 uniform uint full_layer;
-uniform float accent_share = 0.05;
-uniform float accent_height = 1.45;
-uniform vec3 accent_tip : source_color = vec3(0.62, 0.70, 0.30);
 uniform float hand_radius = 0.35;
 uniform vec3 hand_left;
 uniform vec3 hand_right;
@@ -66,8 +62,7 @@ void vertex() {
 		tip = UV.y;
 		float depth = water_depth_at(INSTANCE_CUSTOM.zw);
 		weed = planted_water(planted, depth);
-		float accent = step(1.0 - accent_share, INSTANCE_CUSTOM.y);
-		top = mix(blade_top(INSTANCE_CUSTOM.x, INSTANCE_CUSTOM.y), seasoned(accent_tip, season_meadow), accent);
+		top = blade_top(INSTANCE_CUSTOM.x, INSTANCE_CUSTOM.y);
 		top = mix(top, mix(weed_tip, weed_deep, smoothstep(0.1, 1.2, depth)) * mix(0.8, 1.2, INSTANCE_CUSTOM.y), weed);
 		VERTEX.y += ground;
 		float size = length(MODEL_MATRIX[1].xyz);
@@ -79,7 +74,7 @@ void vertex() {
 		float stretch = mix(1.0, clamp(depth * weed_reach / (0.15 * size), 1.0, weed_stretch), weed);
 		float wide = (1.0 - worn * 0.5) * mix(1.0, weed_narrow, weed);
 		float buried = 1.0 - season_winter * (1.0 - weed);
-		VERTEX = root + (VERTEX - root) * vec3(wide, (1.0 - worn) * mix(1.0, accent_height, accent) * stretch, wide) * buried;
+		VERTEX = root + (VERTEX - root) * vec3(wide, (1.0 - worn) * stretch, wide) * buried;
 		float lod = full ? 0.0 : smoothstep(lod_begin, lod_begin + lod_band, dist);
 		VERTEX.xz = root.xz + (VERTEX.xz - root.xz) * mix(1.0, survivor_spread, lod * step(rank, survivors));
 
@@ -110,8 +105,8 @@ void fragment() {
 	// Far blades converge on their mid-tone so sub-pixel slivers do not flicker in a headset.
 	float t = mix(tip, 0.6, far);
 	// A blade rises from the ground's own tone, so through thin grass its root melts into the ground, not a dark tuft.
-	float c = mix(mix(canopy, 1.0, tip), canopy, far);
-	ALBEDO = SCULPTED ? SCULPTURE : mix(blade_color(top, c), mix(weed_root, top, t), weed) * COLOR.rgb * (1.0 + gust_brighten * gust * t * (1.0 - far));
+	float c = mix(mix(canopy, 0.92, tip), canopy, far);
+	ALBEDO = SCULPTED ? SCULPTURE : mix(blade_color(top, c), mix(weed_root, top, t), weed) * COLOR.rgb * (1.0 + GUST_SHEEN * gust * t * (1.0 - far));
 	// Back faces arrive with the normal flipped.
 	NORMAL = VIEW_MATRIX[1].xyz;
 	ROUGHNESS = 0.9;

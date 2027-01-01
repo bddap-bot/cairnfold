@@ -21,6 +21,7 @@ func _run() -> void:
 	_painted_flowers_draw_to_the_water_reach()
 	_rock_holds_no_grass_or_flowers()
 	_blob_detail_changes_only_what_is_drawn()
+	_near_crowns_dissolve()
 	_crowns_cast_one_shade_each()
 	_crowns_draw_before_masonry_and_bushes_after()
 	_a_spun_plant_bumps_its_pool()
@@ -451,6 +452,34 @@ func _blob_detail_changes_only_what_is_drawn() -> void:
 	check(flora.foliage.mesh == made, "birds still find crowns on the blobs as made")
 	flora.blob_detail = Quality.ladder[0].blob_detail
 	check(flora.foliage.drawn == made and foliage.all(func(m: MultiMesh) -> bool: return m.mesh == made), "and full quality draws them as made again")
+	flora.queue_free()
+
+
+func _near_crowns_dissolve() -> void:
+	var flora := Flora.new(Terrain.new(), Ground.new())
+	root.add_child(flora)
+	var near := flora.add_tree(Vector3.ZERO, 9)
+	flora.keep()
+	flora.add_tree(Vector3(60, 0, 0), 10)
+	check(not flora.near_leaves.visible and flora.foliage.material.shader == Flora.LEAF, "at full detail every crown dissolves")
+	flora.blob_detail = Quality.ladder[-1].blob_detail
+	check(flora.near_leaves.visible and flora.foliage.material.shader == Flora.LEAF_SOLID, "at the bottom step only near ones do")
+	var mm := flora.near_leaves.multimesh
+	flora._choose_near(Vector2(1, 0))
+	check(mm.visible_instance_count == FloraLayout.BLOBS and flora.foliage.material.get_shader_parameter(&"dissolving") == Vector3(1, 0, Flora.DISSOLVE_M), "the near tree's blobs, and the pool leaves out as many: %d" % mm.visible_instance_count)
+	flora._choose_near(Vector2(30, 0))
+	check(mm.visible_instance_count == 0, "none from between the two")
+	flora._choose_near(Vector2(60, 0))
+	check(mm.visible_instance_count == FloraLayout.BLOBS, "the planted one's beside it")
+	flora._choose_near(Vector2.ZERO)
+	for p in near:
+		p.set_shown(false)
+	flora._choose_near(Vector2.ZERO)
+	check(mm.visible_instance_count == 0, "a tree taken away goes at once, the eye at rest")
+	for p in near:
+		p.set_shown(true)
+	flora._choose_near(Vector2.ZERO)
+	check(mm.visible_instance_count == FloraLayout.BLOBS, "and comes back so")
 	flora.queue_free()
 
 

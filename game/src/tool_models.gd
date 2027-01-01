@@ -1022,8 +1022,11 @@ static func _bush(root: Node3D) -> void:
 
 static func _leaf() -> StandardMaterial3D:
 	var leaf := _vertex_mat("leaf", 1.0, false)
-	leaf.backlight_enabled = true
-	leaf.backlight = Color(0.25, 0.35, 0.08)
+	# The mat is half light on average.
+	leaf.albedo_color = Color(1.35, 1.35, 1.35)
+	leaf.albedo_texture = preload("res://textures/leaves.png")
+	leaf.uv1_triplanar = true
+	leaf.uv1_scale = Vector3.ONE * 0.25
 	return leaf
 
 

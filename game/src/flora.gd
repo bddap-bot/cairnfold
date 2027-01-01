@@ -13,9 +13,9 @@ const GRASS_LOD_BEGIN := 3.0
 const GRASS_LOD_BAND := 4.0
 const GRASS_SURVIVORS := 0.15
 const GRASS_SURVIVORS_FROM := 0.5
-## Fewer, wider blades: the Quest 2 pays more for near blades' slivers than for their pixels (docs/design.md).
+## Fewer blades: the Quest 2 pays more for near blades' slivers than for their pixels (docs/design.md).
 const CLUMP_BLADES := 3
-const CLUMP_WIDE := 1.5
+const CLUMP_WIDE := 1.1
 ## Past it land flowers draw as far patches (flora_far.gdshader).
 const FLOWER_NEAR := 12.0
 const PETALS := 5
@@ -28,6 +28,13 @@ const SHADE_FIT := 0.8
 const NO_HAND := Vector3(0, -1000, 0)
 const BRUSHES := ["grass", "flowers", "moss"]
 const PLACED := ["tree", "bush"]
+const LEAF := preload("res://src/leaf.gdshader")
+const LEAF_SOLID := preload("res://src/leaf_solid.gdshader")
+## Where the ladder draws coarse blobs only those nearer than this dissolve into leaves: a fragment that may be discarded
+## costs the Quest 2 its early depth test (docs/design.md, "Crowns").
+const DISSOLVE_M := 14.0
+## How far the eye moves before the near blobs are chosen again.
+const DISSOLVE_STEP := 0.5
 const SOLID_CELL := 8.0
 ## One MultiMesh per pool: a Quest 2 draw costs 7 to 19 µs, more than its triangles off screen (docs/design.md).
 const SOLID_POOL_CELL := INF
@@ -692,6 +699,19 @@ class Solid:
 		radius = Vector2(box.size.x, box.size.z).length() * 0.5
 
 
+class NearLeaves extends MultiMeshInstance3D:
+	signal due(eye: Vector2)
+
+	## After every tool, the world and the quality ladder, so it draws the plants the pools do this frame.
+	func _init() -> void:
+		process_priority = 100
+
+	func _process(_delta: float) -> void:
+		var eye := get_viewport().get_camera_3d()
+		if visible and eye != null:
+			due.emit(Vector2(eye.global_position.x, eye.global_position.z))
+
+
 class Plant:
 	var pool: Pool
 	var slot: int
@@ -749,8 +769,12 @@ var flowers: Pool
 var trunks: Pool
 var foliage: Pool
 var bushes: Pool
-## Each crown casts the sun's shade as one coarse blob, so its blobs do not shade one another in patches.
+## Each crown casts the sun's shade as one coarse blob.
 var crown_shade := MultiMesh.new()
+## The blobs of every crown and bush near the eye, in the leaves that dissolve; the pools leave them out.
+var near_leaves := NearLeaves.new()
+var _near_at := Vector2.INF
+var _near_seen := []
 ## Drawn for the trunks while the season on show is a winter (Palette.wintry).
 var _bare_trunk: ArrayMesh
 var _bare := false
@@ -790,6 +814,7 @@ var blob_detail: int = Quality.ladder[0].blob_detail:
 			blob_detail = n
 			foliage.draw_with(_blobs[n])
 			bushes.draw_with(_blobs[n])
+			_dress_leaves()
 var flower_mat: ShaderMaterial
 var flower_far: ShaderMaterial
 var ground_mats: Array[ShaderMaterial] = []
@@ -841,7 +866,10 @@ func _init(ground: Terrain, laid: Ground) -> void:
 	moss = Pool.new(self, Meshes.moss(), PAINTED_MOSS, moss_mat, false)
 	moss.indexed = true
 	ghost_moss = Pool.new(self, moss.mesh, PAINTED_MOSS, moss_mat, false)
-	trunks = Pool.new(self, ToolModels.cylinder(0.16, 0.3, 1.0, 8), Meadow.TREES + PLACED_TREES, _plant_material(preload("res://src/plant.gdshader"), 1.0), true, SOLID_POOL_CELL)
+	var trunk: CylinderMesh = ToolModels.cylinder(0.16, 0.3, 1.0, 8).duplicate()
+	# Enough rows for the foot to flare (plant.gdshaderinc).
+	trunk.rings = 3
+	trunks = Pool.new(self, trunk, Meadow.TREES + PLACED_TREES, _plant_material(preload("res://src/plant.gdshader"), 1.0), true, SOLID_POOL_CELL)
 	trunks.material.set_shader_parameter("bough_from", Meshes.BOUGH_FROM)
 	_bare_trunk = Meshes.bare_trunk(trunks.mesh)
 	var out := 0.0
@@ -849,9 +877,7 @@ func _init(ground: Terrain, laid: Ground) -> void:
 		out = maxf(out, Vector2(v.x, v.z).length())
 	var spread: float = FloraLayout.BOUGH_SPREAD.values().max()
 	trunks.overhang = maxf(_bare_trunk.get_aabb().end.y - trunks.mesh.get_aabb().end.y, out * spread)
-	var leaf_mat := _plant_material(preload("res://src/leaf.gdshader"), 1.0)
-	leaf_mat.set_shader_parameter("backlight", Color(0.25, 0.35, 0.08))
-	leaf_mat.set_shader_parameter("crown_lump", Meshes.BLOB_LUMP + Meshes.TUFT)
+	var leaf_mat := _plant_material(LEAF, 1.0)
 	for step in Quality.ladder:
 		_blobs.get_or_add(step.blob_detail, Meshes.blob(4, step.blob_detail))
 	# Crowns may hide a whole village from the air, and draw cheaper than the masonry they then spare.
@@ -860,12 +886,22 @@ func _init(ground: Terrain, laid: Ground) -> void:
 	foliage = Pool.new(self, _blobs[blob_detail], (Meadow.TREES + PLACED_TREES) * FloraLayout.BLOBS, crown_mat, false, SOLID_POOL_CELL)
 	bushes = Pool.new(self, _blobs[blob_detail], Meadow.BUSHES + PLACED_BUSHES, leaf_mat, false, SOLID_POOL_CELL)
 	Pool.setup(crown_shade, Meshes.blob(4, 1), Meadow.TREES + PLACED_TREES + Meadow.BUSHES + PLACED_BUSHES)
-	crown_shade.custom_aabb = terrain.bounds()
+	terrain.lift(crown_shade, terrain.bounds())
 	var shade := MultiMeshInstance3D.new()
 	shade.multimesh = crown_shade
-	shade.material_override = leaf_mat
+	shade.material_override = _plant_material(LEAF_SOLID, 1.0)
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	add_child(shade)
+	near_leaves.multimesh = MultiMesh.new()
+	Pool.setup(near_leaves.multimesh, _blobs[blob_detail], foliage.capacity + bushes.capacity)
+	near_leaves.multimesh.visible_instance_count = 0
+	terrain.lift(near_leaves.multimesh, terrain.bounds())
+	near_leaves.material_override = crown_mat.duplicate()
+	near_leaves.material_override.set_shader_parameter(&"dissolve_m", DISSOLVE_M)
+	near_leaves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	near_leaves.due.connect(_choose_near)
+	add_child(near_leaves)
+	_dress_leaves()
 
 
 static func far_mesh() -> ArrayMesh:
@@ -921,6 +957,38 @@ func _process(_delta: float) -> void:
 	if eye != null:
 		grass.cull(eye.global_position, grass_reach)
 		flowers.cull(eye.global_position, minf(flower_reach, FLOWER_NEAR), flower_reach)
+
+
+func _dress_leaves() -> void:
+	near_leaves.visible = blob_detail < Quality.ladder[0].blob_detail
+	near_leaves.multimesh.mesh = _blobs[blob_detail]
+	for pool: Pool in [foliage, bushes]:
+		pool.material.shader = LEAF_SOLID if near_leaves.visible else LEAF
+	_near_at = Vector2.INF
+
+
+func _choose_near(eye: Vector2) -> void:
+	var seen := [changes, foliage.draws, bushes.draws, foliage.anchored, bushes.anchored]
+	if seen == _near_seen and eye.distance_to(_near_at) < DISSOLVE_STEP:
+		return
+	_near_seen = seen
+	_near_at = eye
+	var mm := near_leaves.multimesh
+	var n := 0
+	for solid: Solid in _solids.values():
+		if solid.centre.distance_to(eye) > solid.radius + DISSOLVE_M:
+			continue
+		for part in solid.parts:
+			var at := part.xform.origin
+			if part.pool == trunks or not part.current() or not part.drawn or Vector2(at.x, at.z).distance_to(eye) > DISSOLVE_M:
+				continue
+			mm.set_instance_transform(n, part.xform)
+			mm.set_instance_color(n, part.pool.colour_of(part.slot))
+			mm.set_instance_custom_data(n, Color(0, 0, part.anchor.x, part.anchor.z))
+			n += 1
+	mm.visible_instance_count = n
+	for pool: Pool in [foliage, bushes]:
+		pool.material.set_shader_parameter(&"dissolving", Vector3(eye.x, eye.y, DISSOLVE_M))
 
 
 func _shade_crowns() -> void:

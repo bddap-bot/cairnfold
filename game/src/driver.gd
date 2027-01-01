@@ -1251,6 +1251,7 @@ func _layer_parts(name: String) -> Array[Array]:
 			materials = [flora.flower_mat, flora.flower_far]
 		"trees":
 			materials = [flora.trunks.material, flora.foliage.material, flora.bushes.material]
+			out.append([flora.near_leaves, "visible", false])
 		"mountains":
 			for n in look.get_children():
 				if n is MeshInstance3D and n != look.disc and n != look.moon_disc:

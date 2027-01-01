@@ -1926,7 +1926,7 @@ ms.
   after masonry left at 0 saved nothing; and the GPU's per-second counters read the same fragments shaded in both. It lowers the dearest view from 12.66 to 12.06, so it stays. The two houses still read 0.5 to 1.0 ms over the
   governor's line from the air, so the table keeps their price.
 - Masonry first shades every wall a tree's crown then hides. **Decision: crowns draw before the masonry, bushes after
-  it.** One Quest 2, the ladder's bottom step, GPU ms, two runs of each, interleaved in three sittings, main in each
+  it.** Within 14 m of the eye the leaves that dissolve are one draw, so a near bush goes with the crowns. One Quest 2, the ladder's bottom step, GPU ms, two runs of each, interleaved in three sittings, main in each
   ([record](../perf/quest-2/draw-order/README.md)):
 
   | View | Masonry at 0 | Masonry first | Then crowns before it | And bushes too |
@@ -1975,8 +1975,10 @@ is moss, lamp light through windows and winter snow on what stands past the near
 its night glow.
 
 A governed garden on a Quest 2 draws most of its masonry this way, some of it a few metres off, so a far box shows what
-it is made of: one read of `detail` for its grain, a stone's dark joints and the light along its upper arris, and a row
-of tiles as its tiles, each its own shade and dark where the row over it laps it; plaster and timber stay plain. It
+it is made of: one read of `detail` for its grain, a stone's mortar round its rounded corners and the light along its upper arris, and a row
+of tiles as its tiles, each its own firing and shade, round at its nose and dark where the row over it laps it; plaster and timber stay plain. No two
+blocks of a course lie flush, and a box shows the whole step as a pale strip of its side, so the sides other stones hide
+(`WallLayout.Bed`) are drawn as mortar; which those are rides in the stone's colour, beside the glass mark (`Stones.glazed`). It
 costs no varying: the shader lights at the vertex (`skip_vertex_transform`), so the normal's own varying carries where
 on its box a fragment lies. What is drawn on a box eases into its mean shade by `Wall.FAR_DRAWN` past the near distance,
 and a baked chunk wholly past that draws the same mesh in a shader without it (`far_plain`), as mortar and beams do at
@@ -2606,7 +2608,7 @@ grass changed.
   and 0.20 and 0.33 standing in two runs; 32 m squares saved 0.30 and 0.11.
 - **Grass**: a clump drew five blades 1.4 times as wide instead of seven, the
   far clump's three kept blades as wide as before.
-- **Flowers**: five petals of one triangle each, broad end out (`Flora.PETALS`), and land flowers hand off to their far
+- **Flowers**: five petals of one triangle each, broad end out and cut round by the shader (`Flora.PETALS`, `PETAL_ROUND`), and land flowers hand off to their far
   patches from 12 m (`Flora.FLOWER_NEAR`), flecks that lie flat from the side and open only from above.
 - **Bounce a vertex** (image nearly unchanged): plants read bounce and lantern light once a vertex from the ground they
   stand on (`given_over`), as grass does, not once a fragment: 0.17 ms from the air and 0.27 standing in two
@@ -2757,18 +2759,41 @@ before the change, which main has since moved past, so they are not kept as reco
 
 ### Crowns
 
-A crown is lit and shaded as one soft mass, at no measured cost
-([before, then each step in turn](crowns.jpg)):
+A crown is lit and shaded as one soft mass:
 
-- Each foliage blob is an icosphere with every face drawn out to the drooping tip of a tuft, so
-  leaves break its outline, and keeps its sphere's normals, so light wraps it as one mass
-  (`Meshes.blob`): 122 vertices on the ladder's upper steps. On the lower, 42, with a tuft at each of
-  the icosahedron's twelve points: a tuft a face there was a few great shards, like crumpled paper.
-  A bush is one blob of the same: held at 122 on every step, the meadow's bushes read 0.29 ms more
-  from the air on a Quest 2.
+- Each foliage blob is a lumpy icosphere (`Meshes.blob`), 162 vertices on the ladder's upper steps and 42 on the lower.
+  It keeps its sphere's normals, so light wraps it as one mass.
+- The leaves are painted on it from a mat (`leaves.png`) flattened over it from above and again from below. The higher
+  leaf shows where the two meet. The mat is placed for each pixel, so the coarser blob wears it as well as the finer.
+- Where a blob turns from the eye it dissolves, whole leaves at a time from the lowest up (the mat's alpha, `RAGGED` in
+  `plant.gdshaderinc`), so its outline is leaves and one clump parts into the next. Leaves modelled as triangles, one a
+  face or in sprays, read as crumpled paper.
+- **Decision: on the ladder's lower steps only blobs within 14 m dissolve** (`Flora.DISSOLVE_M`). A fragment that may be
+  discarded is shaded before its depth is known, so every blob hidden behind another was paid for whole. The pools draw
+  `leaf_solid.gdshader`, which folds the near blobs away, and one more MultiMesh of those alone draws `leaf.gdshader`
+  (`Flora.near_leaves`, chosen again every half metre), whose dissolving eases out from 7 m, so nothing pops.
+- **Decision: crowns take no sun shadow** (`shadows_disabled`). Their shade is their normals', the cool tint beneath and
+  the baked sky, and a crown behind a tower stays as lit as one before it.
+  On a Quest 2, GPU ms a frame at the bottom step over a full garden with its tree pool part filled, mean of two passes
+  in one session, shaders swapped as it ran:
+
+  | Crowns | Standing | Among houses | From the air |
+  | --- | --- | --- | --- |
+  | Tufts of triangles, never dissolving | 5.58 | 6.22 | 7.20 |
+  | All dissolving, shadowed | 6.06 | 6.72 | 7.96 |
+  | All dissolving, no shadow | 5.82 | 6.38 | 7.42 |
+  | Dissolving within 12 m, no shadow | 5.70 | 6.27 | 7.08 |
+  | None dissolving, no shadow | 5.54 | 6.10 | 7.00 |
+
+  The second row is from the session before, in which the third read 5.95, 6.34 and 7.54.
+
+  Drawing crowns last, an opaque core inside each blob, one read of the mat instead of two, `mediump`, lighting at the
+  vertex and no light through the leaves each saved nothing.
 - Normals then lean out from the trunk (`CROWN_ROUND` in `plant.gdshaderinc`), so the faces
   between a crown's blobs light as its outside does.
-- A blob's tips stand out lighter than the hollows between (`Meshes.TUFT_LIGHT`), in its vertex colours.
+- Each blob stands lighter and warmer, or darker and cooler, than the next (`FloraLayout._toned`), and the sun comes through a
+  leaf in the leaf's own colour, warmed (`THROUGH`).
+- A trunk flares into ridged roots, in its vertex shader, and wears the leaves drawn out along it as its grain.
 - The meadow's trees stand in groves of a species, most of them oaks (`FloraLayout.grove`), a tree the style tool has
   not turned keeping its grove's (`Flora.Plant.species`).
 - A blob's underside takes a cool tint (`CROWN_SHADE`), so the shade under a crown reads cool.
@@ -2776,28 +2801,12 @@ A crown is lit and shaded as one soft mass, at no measured cost
   (`CROWN_GIVE`), so the crown sways rather than ripples.
 - The blobs cast no shadow. Each standing tree or bush casts its shade through one
   42-vertex blob fitted to the box around its blobs (`Flora.crown_shade`), drawn only
-  into the shadow map. The ground keeps the crown's shade ([before, after](crown-shade.jpg)),
-  blobs no longer shade one another in patches, and the shade stays the same shape when the
+  into the shadow map. The ground keeps the crown's shade,
+  and it stays the same shape when the
   ladder changes blob detail.
-- That blob casts from a lump's depth (`Meshes.BLOB_LUMP` and `TUFT`) behind its sunlit surface, along
-  the sun's rays. Its lumps are not the drawn blobs' lumps, and cast where they stand they laid
-  hatching and stair-steps a shadow-map texel wide across the crown's lit side, changing as the
-  head moved. Moved along the rays, the shade on the ground keeps its shape. On the Steam Frame
-  (fixed head, wind stilled, shadows-off control) this removed the stair-steps and about 40% of
-  the shadow-made hatching on a side-lit crown. GPU time a frame: 7.69 ms both before and after
-  close under a crown, 6.79 then 6.87 ms looking over the meadow.
 - The sun's shadows take Godot's hard filter (`soft_shadow_filter_quality` 0), which the engine
   reads as a fixed set of compares (docs/shadows.md). The soft filter rotated its samples per
-  pixel, and the crown's caster lies within the filter's reach of the crown over a wide band,
-  so that band took the rotation as a fixed diagonal grain one to two pixels wide. Hiding the
-  caster left the crown exactly as with shadows off; backlight off, normal bias and a deeper
-  caster did not remove the grain short of losing the crown's own shade, more blur strengthened
-  it, and one sample removed it. On the Steam Frame (side-lit crown, both eyes, shadows-off control) the grain the
-  shadows add at the finest scale fell from 0.19 and 0.14 to 0.05 and 0.03, all of what is
-  left on the shade's own edge; off that edge the crown matches the control.
-  GPU time a frame on the Frame (`demo/crowns-bench.json`, two runs each) fell from 9.76, 8.43
-  and 9.56 ms to 9.35, 8.04 and 9.16 ms; on the Quest 2, which already filtered so, it held at
-  7.65, 6.69 and 8.61 ms.
+  pixel, and a wide soft edge took the rotation as a fixed diagonal grain one to two pixels wide.
 
 GPU time a frame on the Quest 2 (`demo/crowns-bench.json`: the meadow and the tree pool
 filled to 20 m, ladder pinned; two passes of each build in one session, mean of the two),
@@ -3067,7 +3076,7 @@ colour and dense, touchable detail. On a mobile GPU in stereo at the headset's r
 
 - **Light:** one directional light with four-split shadows: the warm sun by day, the cool moon by
   night, handed over in the dark of twilight so the swap is unseen; sky ambient
-  from a hand-tuned sky shader (zenith-to-horizon gradient, sun and moon glow, stars at night, heaped
+  from a hand-tuned sky shader (zenith-to-horizon gradient, brightest between the two, sun and moon glow, a low sun's warmth over its whole side, stars at night, heaped
   clouds lit from the sun's side, from a two-channel noise texture: broad billows and the puffs on them); a probe volume of the light the builds give back (see "Bounce light"
   below) on top of baked per-instance occlusion (lower courses darker); wrap-lambert
   diffuse for soft terminators; foliage backlight for the glowing-leaf look.
@@ -3397,14 +3406,15 @@ went over by it.
 The meadow is two things: a mat of blades drawn on the ground (`turf.png`, read in `terrain.gdshaderinc`, a 512-texel tile 1.6 m across, whose second
 channel is the mottling of bare earth, sand and rock, so one read serves both), which
 gives cover at every distance, and standing tufts near the eye, which give it depth and wind. The mat's palette is the
-blades', so tufts rise out of the ground they stand on and need only feather it near the eye.
+blades', so tufts rise out of the ground they stand on and need only feather it near the eye. The gusts that bend the
+blades lighten the ground too (`GUST_SHEEN`), once a vertex.
 
 What games known for their grass do, ranked by how much each adds to the look
 for what it costs. Costs are for tiled Adreno GPUs in stereo, the Quest 2's the
 tightest: grass there is mostly vertex work (0.20 M indexed vertices for the
 meadow's own grass, up to 0.11 M more painted, before culling), so per-vertex
 arithmetic is the currency and anything that
-breaks early depth (`discard`, alpha test) is ruled out. Each grass value is
+breaks early depth (`discard`, alpha test) is ruled out for blades; a crown's few blobs and a petal pay for theirs ("Crowns"). Each grass value is
 defined once: tunables as uniforms in `grass.gdshader` and, for the wind every plant shares,
 `wind.gdshaderinc`; placement in
 `FloraLayout`.
@@ -3425,7 +3435,7 @@ defined once: tunables as uniforms in `grass.gdshader` and, for the wind every p
 | 12 | Distance LOD: fewer, wider, sparser clumps far away | The meadow reads to its far edge at less cost than a 24 m full-detail reach | From 3 m out, over 4 m (`Flora.GRASS_LOD_BEGIN`, `GRASS_LOD_BAND`), all but 15 clumps in a hundred (`GRASS_SURVIVORS`) sink into the ground, each at its own distance by its rank (`FloraLayout.thin_rank`); the survivors spread half as wide again (`survivor_spread`), the mat under them holding the cover. Every clump draws the same three blades near and far (`Flora.CLUMP_BLADES`). The meadow's grass is baked into 8 m cells, each also holding its survivors alone: a cell wholly past the band draws that instead, so the sunk bin none. Nothing pops: by the distance a cell switches, what it stops drawing has already sunk away | Done |
 | 13 | Draw reach and ground | Survivors sink away one at a time from half of `Flora.grass_reach` (60 m at full quality, less down the ladder) out to it, so the meadow thins into the ground instead of ending at a ring of growing blades. The ground takes its colour from the blades' own palette (`meadow.gdshaderinc`, set from `Meadow.GRASS`) at the tone far blades converge on, and its lush and dry patches from the same field as the blades' (`FloraLayout.dryness`, baked into the terrain mesh), so where the blades thin the ground carries on the meadow they were | Cells wholly out of reach are not drawn | Done |
 | 14 | Colour drifting between lush and straw | The meadow's greens turn into one another over metres, on the blades and the ground alike | The dryness the blades and ground already share, mixed linearly: per vertex on blades, per fragment on the ground | Done |
-| 15 | Accent tufts | One clump in twenty, the warmest-tinted, stands taller with paler tips, breaking up the carpet | A step and a mix per vertex from per-instance data already there | Done |
+| 15 | Accent tufts | One clump in twenty, the warmest-tinted, standing taller with paler tips, to break up the carpet | A step and a mix per vertex from per-instance data already there | Taken out: they read as thorns |
 | 16 | One triangle a blade | A blade is a straight tapering spike, leaning and bending whole in the wind, instead of a three-triangle blade bent at its middle | A blade is 1 triangle and 3 vertices instead of 3 and 5. `demo/grass-cost.json` (blades hidden and shown in turn, pinned at full quality, 15 one-second samples each way) put the meadow's blades at 3.60, 3.95 and 3.40 ms on the Quest 2 from a standing, a downward and a kneeling eye, and at 2.69, 3.46 and 2.62 ms after | Done |
 
 Directive (verbatim): "I don't... love how the grass pops into being. Depending on how far I am from it... I mean, I do love the nice frame rates, but... I wish I could see distant grass and distant shadows"
@@ -4629,8 +4639,8 @@ and fences laid after take the finish turned to last); a window, its family, the
 "Window families"; windows opened after take it); a house's or tower's floor, flags or boards, apart
 from its walls (see "Floors"); a flight, landing or bridge, its railings, stone, wooden, rope or
 none (stairs laid after take them); painted stone or a boulder, its stone style from the one table (see "Ground materials"; stone painted and boulders set down after take it); a tree, its species: an oak's round crown, a
-fir's dark cone, a poplar's column, a birch's pale trunk under a light open crown, a copper beech's low
-wine-red dome. Every species is the same trunk and eight foliage blobs placed differently, so a tree changes
+fir's dark cone, a poplar's column, a birch's pale trunk under a light open crown, a copper beech's broad
+tiered dome. Every species is the same trunk and eight foliage blobs placed differently, so a tree changes
 species in the slots it holds and a forest costs what it did: on a Quest 2, `demo/forest.json`'s full tree
 pool drew 24.3 ms of GPU a frame with every species in turn, against 25.2 ms all oaks. Planted trees are oaks and the meadow's own their grove's kind until styled. A tree's size is apart from its species: two grips grow or shrink it in the slots it holds (see "Moving and sizing a tree"),
 and the frame budget charges one unit per planted tree at every scale (the measured fit below). Ladders and bushes have no style. The style tool only restyles: it never cuts or fills an opening, which
@@ -5144,6 +5154,9 @@ the winter roof and wall top](winter.jpg)).
   hurry to one spot, the pond's deepest water clear of its pads, and school within `Fish.SCHOOL` of it, so a pond's
   fish overwinter together where the ice is clearest, not scattered under its frosted patches or its frozen pads. Seeds thrown on it bring none up to feed. Pads stay, frozen
   in.
+- **Snow on the ground** lies in drifts, white on the crests and blue in the hollows (`SNOW_HOLLOW`), where it is
+  thin enough for the grass to stand through; a path is trodden clear of most of it in the same ragged edge it has in
+  the grass.
 - **Bare trees:** an oak, poplar, birch or copper beech sheds its foliage (`FloraLayout.SHED` in a blob's colour
   alpha, folded away by the leaf shader) and its shade blob with it, and stands as its trunk under boughs
   (`Meshes.bare_trunk`: a leader and five boughs, each forking twice, 288 triangles over the trunk's own); the trunks draw that mesh while
@@ -5353,6 +5366,8 @@ sound costs no frame time.
   keys hold, so a wall going up plays along with whatever section is on. Their cues vary pitch by under 1% for it.
 - The lake laps at whichever shore is nearer (`Soundscape.shore_near`), a 3D sound at the water's edge that fades in on
   the walk there.
+- Leaves rustle in the crown whose leaves stand nearest the head (`Soundscape.crown_near`, `leaves` in `compose.py`), swelling
+  and falling with a wind of their own. A broadleaf bare for the winter makes no sound.
 - One valley: what is struck in the garden and every bird carries a short dark answer of the open air, mixed into the
   clip (`outdoors`), so it costs nothing to play. The hand's own sounds (the wheel, a page, the shutter) stay dry.
 - Teleport sounds: a quick cloth swish and a cloth rustle landing, CC0 recordings cut by `scripts/fx_recordings.py`
@@ -6546,7 +6561,8 @@ benchmark output remains available separately.
 
 ## Paths
 
-The path tool wears its surface, soft-edged, into the ground mask: dirt (trodden earth), sand, cobbles (the river
+The path tool wears its surface into the ground mask, soft-edged there and drawn with the ragged edge the turf's own blades
+give it: dirt (trodden, pebbled earth), sand, cobbles (the river
 cobble stone style), flagstones (the mossy one) or a garden bed (tilled earth, darker and lumpier). The style tool on
 a path opens a wheel of the five, each a miniature of that surface; letting go resurfaces the path (a `reshape` of its
 `surface`, one undo step), and paths laid after take the surface let go last. A garden bed is the path tool on its bed

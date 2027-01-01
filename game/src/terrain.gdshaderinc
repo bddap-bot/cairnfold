@@ -7,6 +7,7 @@
 #include "res://src/stone_ground.gdshaderinc"
 #include "res://src/detail.gdshaderinc"
 #include "res://src/noise.gdshaderinc"
+#include "res://src/wind.gdshaderinc"
 // scripts/turf.py: r a mat of blades, half light on average; a the mottling of bare ground.
 global uniform sampler2D turf : filter_linear_mipmap, repeat_enable;
 
@@ -26,6 +27,7 @@ uniform mediump vec2 rock_steep;
 uniform uint full_layer;
 // The share of its snow a path or paving is trodden clear of.
 const mediump float TRODDEN = 0.65;
+const mediump vec3 SNOW_HOLLOW = vec3(0.7, 0.82, 0.98);
 
 varying highp vec2 world_xz;
 varying mediump float steep;
@@ -67,6 +69,9 @@ void vertex() {
 #endif
 	lush_shaded = vec4(blade_color(blade_top(0.0, 0.5), canopy), (CAMERA_VISIBLE_LAYERS & full_layer) != 0u ? 0.0 : laid_shade(bounce_at));
 	meadow_dry = blade_color(blade_top(1.0, 0.5), canopy);
+	float swept = 1.0 + GUST_SHEEN * wind_gust(world_pos.xz);
+	lush_shaded.rgb *= swept;
+	meadow_dry *= swept;
 }
 
 vec3 cliff(highp vec3 p, float along, float rock, vec3 under, vec3 green, float d, float fine, out float laid, out float tilt) {
@@ -154,12 +159,18 @@ void fragment() {
 		}
 	}
 #endif
-	mediump vec3 worn = mix(trodden * (0.85 + fine * 0.3), tilled * (0.7 + fine * 0.6), smoothstep(0.4, 0.5, cover.b));
-	c = mix(c, worn, smoothstep(0.1, 0.7, cover.r * (1.0 - cover.g) + (d - 0.5) * 0.3));
+	// The turf closes on worn ground blade by blade.
+	mediump float ragged = (d - 0.5) * 0.2 + (0.5 - blades) * 0.4;
+	mediump vec3 worn = mix(trodden * (0.55 + fine * 0.9), tilled * (0.7 + fine * 0.6), smoothstep(0.4, 0.5, cover.b));
+	c = mix(c, worn, smoothstep(0.34, 0.5, cover.r * (1.0 - cover.g) + ragged));
 	// Slabs stay over the sand; a slope's own rock goes under it.
-	ALBEDO = SCULPTED ? SCULPTURE : mix(c, sand * (0.92 + fine * 0.16), smoothstep(0.1, 0.7, cover.a * (1.0 - cover.g) + (d - 0.5) * 0.3));
+	ALBEDO = SCULPTED ? SCULPTURE : mix(c, sand * (0.92 + fine * 0.16), smoothstep(0.34, 0.5, cover.a * (1.0 - cover.g) + ragged));
 	if (season_winter > 0.0) {
-		ALBEDO = mix(ALBEDO, SNOW * (0.94 + fine * 0.06), snow_cover(1.0 - s, sky_seen, d) * lying * (1.0 - TRODDEN * clamp(max(cover.r, max(cover.g, cover.a)), 0.0, 1.0)));
+		// Drifts: white crests over blue hollows, where the snow lies thin enough for the grass to stand through.
+		mediump float drift = smoothstep(0.3, 0.65, d + (fine - 0.5) * 0.12);
+		mediump float thin = (1.0 - drift) * smoothstep(0.6, 0.85, blades) * 0.55;
+		mediump float walked = smoothstep(0.3, 0.55, max(cover.r, max(cover.g, cover.a)) + ragged);
+		ALBEDO = mix(ALBEDO, SNOW * mix(SNOW_HOLLOW, vec3(1.0), drift), snow_cover(1.0 - s, sky_seen, d) * lying * (1.0 - TRODDEN * walked) * (1.0 - thin));
 	}
 	EMISSION = ALBEDO * given;
 	// After the light given back: a laid shadow holds off the sun or moon, not a lantern.
