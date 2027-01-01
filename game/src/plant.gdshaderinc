@@ -104,11 +104,18 @@ void vertex() {
 	float ground = ground_at(INSTANCE_CUSTOM.zw);
 	VERTEX.y += ground;
 #ifdef BACKLIT
+#ifdef DISSOLVES
+	dissolves = 1.0 - smoothstep(0.5, 0.95, distance(MODEL_MATRIX[3].xz, CAMERA_POSITION_WORLD.xz) / dissolve_m);
+	// Out at dissolve_m it lies on the coarser ball the solid crowns wear (Meshes.blob), and its leaves as on that.
+	vec2 as_coarse = mix(UV, vec2(1.0), dissolves);
+	vec3 blob_centre = MODEL_MATRIX[3].xyz + vec3(0.0, ground, 0.0);
+	VERTEX = blob_centre + (VERTEX - blob_centre) * as_coarse.x;
+#endif
 	vec2 out_of_crown = VERTEX.xz - INSTANCE_CUSTOM.zw;
 	vec3 facing = normalize(NORMAL);
 	leaf_at = facing * length(MODEL_MATRIX[0].xyz);
 #ifdef DISSOLVES
-	dissolves = 1.0 - smoothstep(0.5, 0.95, distance(MODEL_MATRIX[3].xz, CAMERA_POSITION_WORLD.xz) / dissolve_m);
+	leaf_at *= as_coarse.y;
 #endif
 	// A lump's own rise, before the crown rounds it: the rounding tilts a wide bush's every face sideways.
 	float lump_up = facing.y;

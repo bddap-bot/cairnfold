@@ -32,7 +32,7 @@ const LEAF := preload("res://src/leaf.gdshader")
 const LEAF_SOLID := preload("res://src/leaf_solid.gdshader")
 ## Where the ladder draws coarse blobs only those nearer than this dissolve into leaves: a fragment that may be discarded
 ## costs the Quest 2 its early depth test (docs/design.md, "Crowns").
-const DISSOLVE_M := 14.0
+const DISSOLVE_M := 9.0
 ## How far the eye moves before the near blobs are chosen again.
 const DISSOLVE_STEP := 0.5
 const SOLID_CELL := 8.0
@@ -893,7 +893,7 @@ func _init(ground: Terrain, laid: Ground) -> void:
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	add_child(shade)
 	near_leaves.multimesh = MultiMesh.new()
-	Pool.setup(near_leaves.multimesh, _blobs[blob_detail], foliage.capacity + bushes.capacity)
+	Pool.setup(near_leaves.multimesh, _blobs[Quality.ladder[0].blob_detail], foliage.capacity + bushes.capacity)
 	near_leaves.multimesh.visible_instance_count = 0
 	terrain.lift(near_leaves.multimesh, terrain.bounds())
 	near_leaves.material_override = crown_mat.duplicate()
@@ -961,7 +961,6 @@ func _process(_delta: float) -> void:
 
 func _dress_leaves() -> void:
 	near_leaves.visible = blob_detail < Quality.ladder[0].blob_detail
-	near_leaves.multimesh.mesh = _blobs[blob_detail]
 	for pool: Pool in [foliage, bushes]:
 		pool.material.shader = LEAF_SOLID if near_leaves.visible else LEAF
 	_near_at = Vector2.INF

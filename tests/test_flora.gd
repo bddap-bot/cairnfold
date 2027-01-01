@@ -442,7 +442,7 @@ func _blob_detail_changes_only_what_is_drawn() -> void:
 	var made := flora.foliage.mesh
 	var foliage: Array[MultiMesh] = []
 	for mmi: MultiMeshInstance3D in flora.get_children():
-		if mmi.multimesh.mesh == made:
+		if mmi.multimesh.mesh == made and mmi != flora.near_leaves:
 			foliage.append(mmi.multimesh)
 	check(foliage.size() >= 2, "the meadow's cell and the planted pool both draw foliage: %d" % foliage.size())
 	flora.blob_detail = Quality.ladder[-1].blob_detail
@@ -465,6 +465,16 @@ func _near_crowns_dissolve() -> void:
 	flora.blob_detail = Quality.ladder[-1].blob_detail
 	check(flora.near_leaves.visible and flora.foliage.material.shader == Flora.LEAF_SOLID, "at the bottom step only near ones do")
 	var mm := flora.near_leaves.multimesh
+	var fine := mm.mesh.surface_get_arrays(0)
+	var coarse: PackedVector3Array = Meshes.blob(4, Quality.ladder[-1].blob_detail).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	check(fine[Mesh.ARRAY_VERTEX].size() > coarse.size(), "the near ones are the finer ball")
+	var off := 0.0
+	for i: int in fine[Mesh.ARRAY_VERTEX].size():
+		var at: Vector3 = fine[Mesh.ARRAY_VERTEX][i] * fine[Mesh.ARRAY_TEX_UV][i].x
+		var by := Array(coarse)
+		by.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(at) < b.distance_squared_to(at))
+		off = maxf(off, at.distance_to(by[0] if i < coarse.size() else (by[0] + by[1]) / 2.0))
+	check(off < 0.04, "which eases onto the coarser one it gives way to: %.3f off" % off)
 	flora._choose_near(Vector2(1, 0))
 	check(mm.visible_instance_count == FloraLayout.BLOBS and flora.foliage.material.get_shader_parameter(&"dissolving") == Vector3(1, 0, Flora.DISSOLVE_M), "the near tree's blobs, and the pool leaves out as many: %d" % mm.visible_instance_count)
 	flora._choose_near(Vector2(30, 0))

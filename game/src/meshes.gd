@@ -268,7 +268,8 @@ static func flower(petals: int, head := Color.WHITE, leaves := false) -> ArrayMe
 
 
 ## A mass of leaves: a lumpy ball the leaf shader paints with leaves and dissolves, leaf by leaf, where it turns from the
-## eye (plant.gdshaderinc). Normals stay the sphere's, so light wraps the blob as one soft mass.
+## eye (plant.gdshaderinc). Normals stay the sphere's, so light wraps the blob as one soft mass. UV is how far out the
+## ball one detail coarser stands there, of this one's reach, and how long its normal is between its corners.
 static func blob(seed: int, detail := 2) -> ArrayMesh:
 	var sphere := icosphere(detail)
 	var noise := FastNoiseLite.new()
@@ -281,9 +282,25 @@ static func blob(seed: int, detail := 2) -> ArrayMesh:
 		var shade := clampf(0.55 + v.y * 0.35, 0.36, 0.9)
 		verts.append(v)
 		colors.append(Color(shade, shade, shade))
+	# Each new vertex meets the two corners it was set between in two triangles each.
+	var corners: int = icosphere(detail - 1)[Mesh.ARRAY_VERTEX].size()
+	var edges := PackedVector3Array()
+	edges.resize(verts.size())
+	var bent := PackedVector3Array()
+	bent.resize(verts.size())
+	var faces: PackedInt32Array = sphere[Mesh.ARRAY_INDEX]
+	for i in faces.size():
+		for other in [faces[i - i % 3 + (i + 1) % 3], faces[i - i % 3 + (i + 2) % 3]]:
+			if faces[i] >= corners and other < corners:
+				edges[faces[i]] += verts[other] / 4.0
+				bent[faces[i]] += sphere[Mesh.ARRAY_VERTEX][other] / 4.0
+	var uvs := PackedVector2Array()
+	for i in verts.size():
+		uvs.append(Vector2.ONE if i < corners else Vector2(edges[i].length() / verts[i].length(), bent[i].length()))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_NORMAL] = sphere[Mesh.ARRAY_VERTEX]
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = sphere[Mesh.ARRAY_INDEX]

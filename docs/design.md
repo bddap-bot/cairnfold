@@ -1926,7 +1926,7 @@ ms.
   after masonry left at 0 saved nothing; and the GPU's per-second counters read the same fragments shaded in both. It lowers the dearest view from 12.66 to 12.06, so it stays. The two houses still read 0.5 to 1.0 ms over the
   governor's line from the air, so the table keeps their price.
 - Masonry first shades every wall a tree's crown then hides. **Decision: crowns draw before the masonry, bushes after
-  it.** Within 14 m of the eye the leaves that dissolve are one draw, so a near bush goes with the crowns. One Quest 2, the ladder's bottom step, GPU ms, two runs of each, interleaved in three sittings, main in each
+  it.** Within 9 m of the eye the leaves that dissolve are one draw, so a near bush goes with the crowns. One Quest 2, the ladder's bottom step, GPU ms, two runs of each, interleaved in three sittings, main in each
   ([record](../perf/quest-2/draw-order/README.md)):
 
   | View | Masonry at 0 | Masonry first | Then crowns before it | And bushes too |
@@ -2761,17 +2761,19 @@ before the change, which main has since moved past, so they are not kept as reco
 
 A crown is lit and shaded as one soft mass:
 
-- Each foliage blob is a lumpy icosphere (`Meshes.blob`), 162 vertices on the ladder's upper steps and 42 on the lower.
-  It keeps its sphere's normals, so light wraps it as one mass.
+- Each foliage blob is a lumpy icosphere (`Meshes.blob`), 162 vertices on the ladder's upper steps and near the eye,
+  and 42 past that on the lower. It keeps its sphere's normals, so light wraps it as one mass.
 - The leaves are painted on it from a mat (`leaves.png`) flattened over it from above and again from below. The higher
   leaf shows where the two meet. The mat is placed for each pixel, so the coarser blob wears it as well as the finer.
 - Where a blob turns from the eye it dissolves, whole leaves at a time from the lowest up (the mat's alpha, `RAGGED` in
   `plant.gdshaderinc`), so its outline is leaves and one clump parts into the next. Leaves modelled as triangles, one a
   face or in sprays, read as crumpled paper.
-- **Decision: on the ladder's lower steps only blobs within 14 m dissolve** (`Flora.DISSOLVE_M`). A fragment that may be
+- **Decision: on the ladder's lower steps only blobs within 9 m dissolve** (`Flora.DISSOLVE_M`). A fragment that may be
   discarded is shaded before its depth is known, so every blob hidden behind another was paid for whole. The pools draw
   `leaf_solid.gdshader`, which folds the near blobs away, and one more MultiMesh of those alone draws `leaf.gdshader`
-  (`Flora.near_leaves`, chosen again every half metre), whose dissolving eases out from 7 m, so nothing pops.
+  (`Flora.near_leaves`, chosen again every half metre). They wear the finer ball, as
+  the coarser one's long straight sides cut the leaves off in a line, and ease onto the coarser one (UV in
+  `Meshes.blob`) as their dissolving ends, from 4.5 m out, so nothing pops.
 - **Decision: crowns take no sun shadow** (`shadows_disabled`). Their shade is their normals', the cool tint beneath and
   the baked sky, and a crown behind a tower stays as lit as one before it.
   On a Quest 2, GPU ms a frame at the bottom step over a full garden with its tree pool part filled, mean of two passes
@@ -2785,7 +2787,8 @@ A crown is lit and shaded as one soft mass:
   | Dissolving within 12 m, no shadow | 5.70 | 6.27 | 7.08 |
   | None dissolving, no shadow | 5.54 | 6.10 | 7.00 |
 
-  The second row is from the session before, in which the third read 5.95, 6.34 and 7.54.
+  The second row is from the session before, in which the third read 5.95, 6.34 and 7.54. In a later one, on the finer
+  near ball, 14 m read 5.89 standing and 6.40 among houses, 9 m 5.47 and 6.32, and none dissolving 5.53 and 6.20.
 
   Drawing crowns last, an opaque core inside each blob, one read of the mat instead of two, `mediump`, lighting at the
   vertex and no light through the leaves each saved nothing.
