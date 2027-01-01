@@ -549,8 +549,8 @@ density, and no build the player can make may bring the frame rate down.
   materials vary past any list, so their shaders and pipelines compile on the few workers Godot leaves to low-priority
   tasks (on every worker, the frame waited for one to cull with). `scripts/engine.patch` has Godot size its pool on
   Linux by the processors the game may run on. Sized by all 24 of a PC that allowed the game eight, it had seven workers
-  compiling the 71 pipelines of one avatar: every function on the main thread ran about half as fast, 15 to 30 ms of
-  scripts a frame, and the file was refused for those frames. With two workers a file appears up to 4 s later.
+  compiling the 71 pipelines of one avatar while the main thread took 15 to 30 ms of scripts a frame, and the file was
+  refused for those frames.
   The patch leaves a surface out, counted as a skipped
   draw, until its shader is compiled. It also has the engine keep a shader's code compressed, each pipeline decoding its
   own. A removed avatar's shaders are freed once the compiles still using them end: waiting for those held a frame of a
@@ -2136,14 +2136,21 @@ only to 2 m with rooms unlit, then people in built-in bodies (see "Holding 72 Hz
 frame's GPU time and steps down the ladder at once when frames run past the runtime's cliff (0.86 of the period), a refresh
 is missed among frames over its line (a single one the next frame does not repeat steps nothing), or their average
 runs over the line, by more than 2 % or for five seconds, while the frame still reads over it, and back up only after a calm spell with room for what the step saved, and not within a second of a missed refresh against the usual cadence.
-Once load that stays has taken the ladder down across a change that pops, the way back waits a minute. A stall, as when a file arrives, is
+A fall is a run of steps down until all are back (`Quality.Spell`), and each step is owed back within ten seconds wherever the view would read under the line with it. A stall, as when a file arrives, is
 gone within a second: the frame then reads lower a step down than before it, or, as when a turn's first frames stall, the view it leaves has room for the price of the way back; what it took comes back after the ordinary calm unless it goes
-two seconds in all without the next step up fitting; a stall on the way back from another then keeps the way to its own step, one pop down and one back for each such stall. The way back is climbed in one move, as far as the frame has room for by what its steps are known to cost, or a step at a time under step 5, whose steps have no share to reckon by, unless a second move was taken with refreshes held.
+two seconds in all without the next step up fitting; a stall on the way back from another then keeps the way to its own step, one pop down and one back for each such stall. Load that stays ends the way back, which is taken up again
+once the next step back has read under the line for two seconds, with no two frames in a row over it there, or load that comes and goes would be climbed after at each lull. The way back is climbed in one move, as far as the frame has room for by what its steps are known to cost, or a step at a time under step 5, whose steps have no share to reckon by, unless a second move was taken with refreshes held.
+Those costs are the ratio of the last second that missed no refresh on one side of a move to the first on the other, with no floor under them: by its share
+step 3 takes 1.38 times step 4, a Steam Frame read 1.18, and a view of 9.1 ms at step 4 stood there for 75 s with room for step 3. A view that got dearer as the ladder fell, as by a
+file let in, shows no cost, and that step goes by the last one the session's moves read and half its share at least: by all of it step 3 waited 144 s, 35 of them with the view at 6.8 ms. One that got a little dearer shows too low a cost: once three ways
+back to a step in a row, since two may be stalls, are each undone within four seconds, it is taken to read the least they did, until one holds or a minute undoes none. A Steam Frame priced step 0 at
+10.2 ms, where it read 12.1, and climbed to it every 6 s for two minutes. Where two frames past the cliff undid a way back with the average holding the line and no refresh missed, it takes four from then on: step 3
+held 11.05 ms of its 11.11 for whole phases, and frames of 12.1, as the timer jitters, took it six times in 40 s. A step given to a file is none a stall took, and is not climbed back while the file is measured.
 Where a stall had the runtime hold refreshes, a second move waits two seconds, the next four, and those after five, unless the last one's saving shows: readings there
 tell more of the GPU's clock than of the view, and a Steam Frame went from step 5 to 15 in 6 s by them with no frame reading lower for it, then took a minute to climb back a step at a time. Refreshes held for longer leave the way back too, since they tell no load from a slow clock, and count
 as two spikes, beside the one a stall soon after a climb counts as when it steps down later, towards the minute's wait where it has no room. Where a file let in since fills the room, it comes back once the file is gone. Up to four more in a row, each within ten seconds
-of a climb, wait six seconds, since one file arriving stalls frames several times over; past those they do not stop, and the way back waits
-the minute until a climb holds for twenty seconds or two minutes hold none. What a step down past several steps saved is split among them by their shares, evenly where they have none, or the first step back would be priced
+of a climb, wait six seconds, since one file arriving stalls frames several times over. More than that wait the minute only where
+refreshes were held with no room for the way back, or its steps have no cost read, until a climb holds for twenty seconds or two minutes hold none. What a step down past several steps saved is split among them by their shares, evenly where they have none, or the first step back would be priced
 at the whole fall.
 A price read while the runtime held refreshes gives way to the dearest read at the full rate once the step is next climbed to at that rate:
 the compositor runs amid a held frame's GPU work, and a Steam Frame's timer read a median 1.3 times the same view's time. Beside a file being
@@ -2234,8 +2241,8 @@ build budget, fitted at the bottom step (`Budget.fit_step`), prices that frame. 
 - Pops. The steps into 2x MSAA and each smaller swapchain change the whole view at once, as the bottom steps'
   shadows and 3D scale do (`Quality.popping`), so a governor crossing one back and forth would show it. Above the
   start the governor crosses them at the calm of any step until the scene first asks for less; once load that stays has
-  crossed one, a step back up across it waits the longest calm (64 s), and one undone within ten seconds waits twice
-  that, then 256 s for each later undo: a single halved second after a climb out of the bottom step must not hold a
+  crossed one, a step back up across it waits the longest calm (64 s) unless it is a fall's with a cost read either side of it
+  ("Automatic quality"), and one undone within ten seconds waits twice that, then 256 s for each later undo: a single halved second after a climb out of the bottom step must not hold a
   run at the bottom for the session.
 - Priming. Among loading's late frames, before the governor starts, the view is drawn for two frames each at the
   top step, the start and every rung that changes what is drawn into (`Quality.primed`), so their pipelines are compiled and
@@ -2846,6 +2853,7 @@ The governor (`Quality.Governor`) is Valve's adaptive quality with slower recove
   since.
 - No oscillation: a step down within ten seconds of the step up that reached it doubles the
   calm needed to step up into that step again, up to 64 seconds, for the session; across a pop, from 64 up to 256.
+  A way back from a fall waits by its own rule ("Automatic quality").
 - The first five seconds of rendered frames are not judged: loading's frames are not the
   scene's cost.
 
@@ -2974,7 +2982,7 @@ it: where posing it alone is past the main thread's headroom, or it reads past t
 two frames in a row being enough. One held out is read again only while the main thread has half of what it took there free (`People.REREAD`). The wearer's own file is worn while it is priced, so eight frames in a row whose
 main-thread time for it is past the headroom refuse it (`People.judge_own`): priced off the view
 like another's, one of 5 ms was worn for 20 s on a Steam Frame, a third of the frames it dropped as eight files arrived. One not read yet ends the reading of another player's file and is read first. No file but that one starts
-being measured in the ten seconds after a stall's step down while that is not climbed back (`Governor.recovering`), since it would hold the ladder down. Its sun casts a shadow there where the view's does and the way casts one.
+being measured in the ten seconds after a stall's step down while that is not climbed back (`Governor.recovering`), since it would hold the ladder down. One being measured holds the ladder's climbs but not the way back from a stall, which goes first and takes its part of the file's room: files measured one after another held it 10 to 20 s in every run. Its sun casts a shadow there where the view's does and the way casts one.
 
 It is then drawn in the scene, one file at a time, once the last 36 frames were all drawn after that. Its cost a figure
 is the median time of twelve frames running with the figure in view from its eyes to its hips and nothing skipped for a
@@ -6517,6 +6525,9 @@ of that thread's time on a CPU, which its line is held to (`People.MAIN`): with 
 null. Kernel fdinfo probes and the main thread's
 scheduler and memory-stall counts behind a late frame's line run only for explicit benchmark output. Runtime dropped/reprojected counts are unavailable through this recorder;
 `late` is an application-cadence estimate, not a runtime dropped-frame counter.
+`spells` lists a second's falls of the quality ladder: how long each step was down, the longest it waited with the view under the line
+with it back, and what held the steps, by seconds. `scripts/spells.py` reports every fall of a run, those still down at its end included, and fails
+one whose step waited over ten seconds; the same is printed in the log.
 Context includes category counts, settled masonry instance counts, tools and
 visit/player state. A row lists up to four frames over `Metrics.STALL_MS` (50 ms) in `stalls`: its length, what the player was doing, the
 main-thread split of the engine frame read on it and of the one after (`main_ms` and `main_after_ms`: the engine

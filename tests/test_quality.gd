@@ -45,7 +45,18 @@ func _initialize() -> void:
 	_a_step_a_stall_took_is_given_back_once_a_file_drawn_since_is_gone()
 	_a_step_a_file_leaves_room_for_is_climbed_to()
 	_every_stall_of_a_file_arriving_gives_its_steps_back()
-	_a_stall_every_few_seconds_gets_no_new_burst_after_each_wait()
+	_a_stall_every_few_seconds_gives_each_step_back_in_time()
+	_the_way_back_is_priced_by_the_frames_either_side_of_the_stall()
+	_load_that_came_after_a_stall_ends_no_quick_way_back()
+	_a_way_back_given_up_is_taken_up_again()
+	_a_step_that_does_not_hold_is_not_climbed_to_for_ever()
+	_a_fall_past_steps_without_a_share_is_split_among_them()
+	_a_step_given_to_a_file_is_not_owed()
+	_a_step_no_move_priced_is_given_back()
+	_stalls_after_each_climb_keep_no_step_down()
+	_a_jitter_takes_no_step_from_twice()
+	_a_fall_counts_each_steps_longest_wait()
+	_what_holds_a_step_down_is_said()
 	_refreshes_the_runtime_holds_after_a_stall_keep_no_step()
 	_a_stall_that_halves_the_rate_takes_few_moves_and_gives_them_back()
 	_a_climb_undone_at_once_does_not_price_its_step_by_the_stall()
@@ -58,7 +69,7 @@ func _initialize() -> void:
 	_a_stall_on_the_way_back_from_another_keeps_the_step_it_took()
 	_a_turn_to_a_dearer_view_that_fits_gives_its_step_back()
 	_load_that_comes_and_goes_waits_the_longest_calm()
-	_load_that_leaves_no_room_after_a_step_down_waits_the_longest_calm()
+	_load_that_leaves_no_room_after_a_step_down_holds_it_until_it_goes()
 	_a_stall_that_lifts_the_average_over_the_line_is_given_back()
 	_a_stall_minutes_after_a_burst_of_them_waits_no_longer()
 	_calm_from_before_a_file_was_priced_takes_no_step_up()
@@ -354,6 +365,9 @@ func _a_measured_cost_is_never_under_the_estimate() -> void:
 	_feed(g, BUDGET * 1.1, 2)
 	_feed(g, BUDGET * 0.4, 72 + 2 * Quality.Governor.SETTLE_FRAMES)
 	check(g.level == 1 and g._cost[1] >= 0.0 and g._cost[1] < 0.25, "a step down in a light view measures a small share: %.3f" % g._cost[1])
+	check(g.cost(1, BUDGET) > g._average * 0.25 * Quality.Governor.UNPRICED * 0.99, "the way back takes it for no less than part of its share: %.2f ms" % g.cost(1, BUDGET))
+	g._spiked_from = -1
+	g.spell = null
 	check(_feed(g, BUDGET * 0.7, 72 * 10) == 1, "which leaves no room under the line for it")
 
 
@@ -614,7 +628,7 @@ func _a_stall_with_the_gpu_under_the_line_costs_no_lasting_step() -> void:
 			var was := g.level
 			g.step(BUDGET * (1.1 if f < 2 else 0.3), BUDGET, DT)
 			moves += int(g.level != was)
-	check(moves <= 40, "two heavy frames every 1.5 s move the ladder %d times in 300 s" % moves)
+	check(moves <= 80, "two heavy frames every 1.5 s move the ladder %d times in 300 s" % moves)
 
 
 func _an_uneven_low_rate_is_judged() -> void:
@@ -1014,12 +1028,16 @@ func _a_turn_to_a_dearer_view_that_fits_gives_its_step_back() -> void:
 	for look: Array in [[1, 1.5, 0.95], [0, 3.0, 1.1]]:
 		var g := _governed_at(look[0])
 		var falls := 0
+		var down := 0.0
+		var longest := 0.0
 		for i in 72 * 30 * 15:
 			var was := g.level
 			var looking: bool = i % (72 * 30) < 72 * float(look[1])
 			g.step(BUDGET * (look[2] if looking else 0.59) * (1.0 if g.level == look[0] else 0.74 if g.level < 3 else 0.6 if look[0] == 0 else 0.81), BUDGET, DT * (2.0 if looking and g.level == look[0] else 1.0))
 			falls += int(was == look[0] and g.level > was)
-		check(falls in range(1, 8), "fifteen looks of %.1f s at a view past the line, 28 s apart, take step %d down %d times" % [look[1], look[0], falls])
+			down = down + DT if g.level > look[0] else 0.0
+			longest = maxf(longest, down)
+		check(falls in range(1, 20) and longest < Quality.Governor.RECOVERY_SECONDS + float(look[1]), "fifteen looks of %.1f s at a view past the line, 28 s apart, take step %d down %d times, for %.1f s at most" % [look[1], look[0], falls, longest])
 
 
 func _load_that_comes_and_goes_waits_the_longest_calm() -> void:
@@ -1033,16 +1051,232 @@ func _load_that_comes_and_goes_waits_the_longest_calm() -> void:
 	check(held.call(40, 0.6, 0.6) == 3, "and 40 s of calm leave it there, not at %d" % g.level)
 
 
-func _a_stall_every_few_seconds_gets_no_new_burst_after_each_wait() -> void:
+func _a_stall_every_few_seconds_gives_each_step_back_in_time() -> void:
 	var g := _governed_at(0)
+	var down := 0.0
+	var longest := 0.0
 	var falls := 0
-	var was := 0
 	for i in 72 * 900:
 		var stalled := i % (72 * 13) < 4 and i > 72 * 5
+		var was := g.level
 		g.step(BUDGET * (1.1 if stalled else 0.72) * (1.0 if g.level == 0 else 0.68 if g.level == 1 else 0.56), BUDGET, DT)
+		falls += int(was == 0 and g.level > 0)
+		down = down + DT if g.level > 0 else 0.0
+		longest = maxf(longest, down)
+	check(falls > 60 and longest < Quality.Governor.RECOVERY_SECONDS, "a stall every 13 s for 15 minutes takes a step %d times, for %.1f s at most" % [falls, longest])
+
+
+## Measured on a Steam Frame: step 3 read 1.18 times step 4, which its share puts at 1.38. By that, a view of 9.1 ms at step 4,
+## 10.8 at step 3 under a line of 11.1, stood there for 75 s.
+func _the_way_back_is_priced_by_the_frames_either_side_of_the_stall() -> void:
+	const PERIOD := 1000.0 / 72.0
+	var g := _governed_at(3)
+	var draw := func(seconds: float, at_3: float) -> void:
+		for i in int(72 * seconds):
+			g.step(at_3 * [1.3, 1.15, 1.15, 1.0, 1.0 / 1.18, 1.0 / 1.4][g.level], PERIOD, DT)
+	draw.call(6.0, 10.3)
+	for i in 3:
+		g.step(13.0, PERIOD, DT * 2.0)
+	check(g.level == 5, "a stall takes the ladder from 3 to 5, not %d" % g.level)
+	draw.call(4.0, 10.3)
+	g.let_in_file()
+	draw.call(6.0, 10.8)
+	check(g.level == 3, "and a view that fits step 3 by its own frames has it back within 10 s, not %d" % g.level)
+	check(absf(g.rise - 10.8 * (1.0 - 1.0 / 1.4)) < 0.5, "which takes %.2f ms of a file's room" % g.rise)
+	check(g.spell == null and g.spell_over != null and g.spell_over.seconds < 10.0, "which the fall's record says")
+
+
+## Measured on a Steam Frame: files let in once a stall was over left its step no room, and then the view turned away from them.
+func _load_that_came_after_a_stall_ends_no_quick_way_back() -> void:
+	var g := _governed_at(0)
+	for stall in 2:
+		_feed_until(g, BUDGET * 0.46, 72 * 10, 0)
+		_feed(g, BUDGET * 0.72, 72 * (12 if stall == 0 else 3))
+		_feed_dt(g, BUDGET * 0.95, 3, DT * 2.0)
+	var low := g.level
+	check(low > 0, "a stall takes a step")
+	_feed(g, BUDGET * 0.46, 72 * 4)
+	check(g.level == low, "a second one's waits longer, not climbed to %d" % g.level)
+	_feed(g, BUDGET * 0.75, 72 * 20)
+	check(g.level == low and g._spiked_from == 0, "load that leaves no room holds the step, not climbed to %d" % g.level)
+	check(g.spell.waited[0] < Quality.Governor.RECOVERY_SECONDS and g.spell.reads[0] > BUDGET * Quality.Governor.LINE, "and is no time it was down for want of: %s" % g.spell.to_json())
+	check(_feed_until(g, BUDGET * 0.46, 72 * 10, 0) == 0, "once it goes the step is back within 10 s, not %d" % g.level)
+
+
+## Measured on a Steam Frame: a file came in as the ladder was back at step 1, the view stood dearer for two minutes, and once
+## it did not, step 1 waited 35 s more at 9.9 ms, for the longest calm and for files measured off the view.
+func _a_way_back_given_up_is_taken_up_again() -> void:
+	const PERIOD := 1000.0 / 72.0
+	for files: bool in [false, true]:
+		var g := _governed_at(0)
+		var draw := func(seconds: float, at_3: float) -> void:
+			for i in int(72 * seconds):
+				if files and not g.owes():
+					g.stay()
+				g.step(at_3 * [1.57, 1.18, 1.18, 1.0, 1.0 / 1.18, 1.0 / 1.4][g.level], PERIOD, DT)
+		draw.call(6.0, 5.9)
+		for i in 3:
+			g.step(13.0, PERIOD, DT * 2.0)
+		draw.call(3.0, 5.9)
+		for i in 72 * 10:
+			if g.level == 1:
+				break
+			draw.call(DT * 1.01, 7.5)
+		check(g.level == 1, "a view step 0 does not hold is back at step 1, not %d" % g.level)
+		for i in 3:
+			g.step(14.5, PERIOD, DT * 2.0)
+		draw.call(40.0, 9.9)
+		for i in 72 * 20:
+			g.step((11.0 if i % 36 < 3 else 7.6) / 1.18, PERIOD, DT)
+		check(not g.owes(), "load that comes and goes twice a second is not climbed after, though it averages under the line")
+		draw.call(5.0, 9.9)
+		var low := g.level
+		check(low >= 3 and not g.owes(), "load that stays ends the way back, at %d" % low)
+		draw.call(Quality.Governor.RECOVERY_SECONDS, 8.4)
+		check(g.level == 1, "once it goes step 1 is back within 10 s with files measured %s, not %d" % [files, g.level])
+
+
+## The fall's price, a step's own last second over the dearer view's under it, says the step fits. Measured on a Steam Frame:
+## step 3 averaged 11.1 ms of an 11.1 ms line with frames of 12.1, and was climbed to and fallen from every 6 s.
+func _a_step_that_does_not_hold_is_not_climbed_to_for_ever() -> void:
+	# What step 3, 4 and 5 read, how often two frames in a row read a tenth more, whether a frame past the cliff misses.
+	for view: Array in [[0.95, 0.69, 0.6, 0, false], [0.84, 0.73, 0.69, 0, true], [0.95, 0.73, 0.69, 0, true], [0.797, 0.65, 0.6, 100, false], [0.797, 0.65, 0.6, 30, true]]:
+		var g := Quality.Governor.new(Quality.ladder.size() - 1, Quality.popping(), 3, Quality.shares(false), Quality.idle(false))
+		_feed(g, BUDGET * 0.76, 72 * 12)
+		var draw := func(i: int, cheaper: float) -> void:
+			var ms: float = BUDGET * (view[0] if g.level <= 3 else view[1] if g.level == 4 else view[2]) * cheaper
+			if view[3] > 0 and i % int(view[3]) < 2:
+				ms *= 1.1
+			g.step(ms, BUDGET, DT * (2.0 if view[4] and ms > BUDGET * Quality.Governor.CLIFF or view[4] and view[3] == 0 and g.level <= 3 and cheaper == 1.0 else 1.0))
+		var falls := 0
+		for i in 72 * 300:
+			var was := g.level
+			draw.call(i, 1.0)
+			falls += int(was <= 3 and g.level > 3)
+		check(falls in range(1, 10), "a view of %s takes step 3 %d times in 300 s" % [view, falls])
+		var frames := 0
+		while g.level > 3 and frames < 72 * 60:
+			draw.call(frames, 0.75)
+			frames += 1
+		check(frames < 72 * 10, "and once it is cheaper it is back after %.1f s: %s" % [frames * DT, view])
+
+
+func _a_fall_past_steps_without_a_share_is_split_among_them() -> void:
+	var g := Quality.Governor.new(10, PackedInt32Array(), 0, PackedFloat32Array([0.0, 0.2]))
+	_feed(g, BUDGET * 0.7, 72 * 3)
+	g._move(4)
+	_feed(g, BUDGET * 0.5, 72 * 3)
+	check(absf(g._reads_back(0) - BUDGET * 0.7) < 0.01, "the fall is priced whole, %.2f ms" % g._reads_back(0))
+	check(g._steady_cost[1] > Quality.Governor.UNMEASURED and g._steady_cost[1] < g._steady_cost[2] and is_equal_approx(g._steady_cost[1], g._steady_cost[4]), "each step has a part of it: %s" % g._steady_cost)
+
+
+func _a_step_given_to_a_file_is_not_owed() -> void:
+	var g := _governed_at(0)
+	_feed(g, BUDGET * 0.7, 72 * 3)
+	g.give_way(1.0, Quality.for_files)
+	check(g.level > 0 and not g.owes(), "a file measured keeps the step given to it")
+	_feed(g, BUDGET * 0.5, 36)
+	_feed(g, BUDGET * 1.1, 3)
+	check(g.owes(), "a stall's goes before the file")
+
+
+## Measured on a Steam Frame: a file came into view as step 3 was taken, so that no frames priced it, and by its share step 3
+## waited 144 s, 35 of them at 6.8 ms.
+func _a_step_no_move_priced_is_given_back() -> void:
+	var g := Quality.Governor.new(Quality.ladder.size() - 1, Quality.popping(), 3, Quality.shares(true), Quality.idle(true))
+	var draw := func(seconds: float, at_4: float) -> void:
+		for i in int(72 * seconds):
+			if not g.owes():
+				g.stay()
+			g.step(at_4 * (1.18 if g.level <= 3 else 1.0 if g.level == 4 else 0.89), BUDGET, DT)
+	_feed(g, BUDGET * 0.76, 72 * 12)
+	_feed(g, BUDGET * 0.9, 2)
+	check(g.level == 4, "a file's first frames take step 3, not to %d" % g.level)
+	draw.call(60.0, BUDGET * 0.75)
+	check(g.level == 4 and g.spell.reckoned.has(3) and g.spell.waited[3] < 10.0, "a view it does not fit holds it: %s" % g.spell.to_json())
+	draw.call(Quality.Governor.RECOVERY_SECONDS, BUDGET * 0.65)
+	check(g.level == 3, "one it does has it back within 10 s, not %d" % g.level)
+
+
+func _stalls_after_each_climb_keep_no_step_down() -> void:
+	for gap: float in [0.3, 1.5, 3.0]:
+		for calm: float in [0.7, 0.75]:
+			var g := Quality.Governor.new(Quality.ladder.size() - 1, Quality.popping(), 3, Quality.shares(false), Quality.idle(false))
+			var draw := func() -> void:
+				g.step(BUDGET * calm * pow(1.2, 3 - g.level), BUDGET, DT)
+			for i in 72 * 12:
+				draw.call()
+			for stall in 4:
+				for i in 5:
+					g.step(BUDGET * 1.1, BUDGET, DT)
+				var at := 0.0
+				while g.level > 3 and at < 30.0:
+					draw.call()
+					at += DT
+				check(at < 10.0, "stall %d, %.1f s after the climb, at %.2f of the period, is given back after %.1f s" % [stall + 1, gap, calm, at])
+				for i in int(72 * gap):
+					draw.call()
+
+
+## Measured on a Steam Frame: step 3 held 11.05 ms of an 11.11 ms line for whole phases, and frames of 12.1 with no refresh
+## missed took it six times in 40 s.
+func _a_jitter_takes_no_step_from_twice() -> void:
+	const PERIOD := 1000.0 / 72.0
+	var g := Quality.Governor.new(Quality.ladder.size() - 1, Quality.popping(), 3, Quality.shares(false), Quality.idle(false))
+	var falls := 0
+	for i in 72 * 60:
+		var was := g.level
+		var at_3 := 12.1 if i > 72 * 10 and i % 150 < 2 else 10.95
+		g.step(at_3 / (1.0 if g.level <= 3 else 1.21 if g.level == 4 else 1.4), PERIOD, DT)
 		falls += int(g.level > was)
-		was = g.level
-	check(falls <= 20, "a stall every 13 s for 15 minutes takes a step %d times" % falls)
+	check(falls == 1 or falls == 2, "frames that jitter past the cliff take step 3 %d times in 50 s" % falls)
+	_feed_dt(g, 12.5, 3, DT * 2.0)
+	check(g.level > 3, "a missed refresh still does")
+
+
+func _a_fall_counts_each_steps_longest_wait() -> void:
+	var s := Quality.Spell.new(1, 2, "")
+	var wait := func(tenths: int, reads: Dictionary) -> void:
+		for i in tenths:
+			s.wait(0.1, "", 10.0, reads)
+	s.fell([4, 3] as Array[int], 5)
+	wait.call(30, {})
+	wait.call(5, {3: 11.0})
+	wait.call(1, {3: 9.0})
+	wait.call(7, {3: 11.0})
+	check(s._room[3] > 4.2, "no room for less than a second ends no wait: %s" % s.to_json())
+	wait.call(5, {3: 11.0})
+	check(s._room[3] < 0.4 and s.waited[3] > 4.2, "for a second it does, and the longest stays: %s" % s.to_json())
+	s.climbed(4)
+	check(s.down() == [3], "back at 4 only step 3 is down: %s" % [s.down()])
+	s.fell([4] as Array[int], 5)
+	wait.call(1, {})
+	check(s.waited[4] > 4.2 and s.lowest == 5, "a step taken again keeps its longest wait: %s" % s.to_json())
+
+
+func _what_holds_a_step_down_is_said() -> void:
+	var g := _governed_at(1)
+	_feed(g, BUDGET * 0.6, 72 * 12)
+	check(g.spell == null, "nothing is down")
+	_feed(g, BUDGET * 0.93, 2)
+	check(g.spell.down() == [1] and g.spell.from == 1, "a stall has step 1 down: %s" % g.spell.to_json())
+	_feed_dt(g, BUDGET * 0.6, 36, DT * 2.0)
+	for i in 72:
+		g.stay()
+		g.step(BUDGET * 0.5, BUDGET, DT)
+	for i in 36:
+		g.try_file(BUDGET, DT)
+	for i in 72:
+		g.step(BUDGET * 0.5, BUDGET, DT, true, false)
+	var held := g.spell.held
+	check(held["a file measured"] > 0.5 and is_equal_approx(held["a file tried in view"], 0.5) and held["nothing in view"] > 0.9, "by each thing in turn: %s" % [held])
+	check(is_equal_approx(held.values().reduce(func(a: float, b: float) -> float: return a + b), g.spell.seconds), "which add up to all of it")
+	_feed_until(g, BUDGET * 0.5, 72 * 10, 1)
+	check(g.spell == null and g.spell_over.down().is_empty() and g.spell_over.waited[1] > 3.0, "until it is back: %s" % g.spell_over.said())
+	g = _governed_at(1)
+	_feed(g, BUDGET * 0.6, 72 * 12)
+	g.give_way(1.0, Quality.for_files)
+	check(g.level > 1 and g.spell == null, "a step given to a file is no fall")
 
 
 ## On the Steam Frame step 0 read 10.9 to 11.05 ms of an 11.1 ms line, and a cost measured 1 % high held it back 19 s.
@@ -1135,15 +1369,15 @@ func _a_step_a_file_leaves_room_for_is_climbed_to() -> void:
 	check(_feed_until(_governed_at(3), BUDGET * 0.631, 72 * 90, 1) == 1, "and so it is from a start there")
 
 
-func _load_that_leaves_no_room_after_a_step_down_waits_the_longest_calm() -> void:
+func _load_that_leaves_no_room_after_a_step_down_holds_it_until_it_goes() -> void:
 	var g := _governed_at(0)
 	# One from before the step down is in what it was taken for.
 	g.let_in_file()
 	_feed(g, BUDGET * 0.792, 72 * 12)
 	_feed_dt(g, BUDGET, 2, DT * 2.0)
 	_feed(g, BUDGET * 0.44, 72)
-	_feed(g, BUDGET * 0.7, 72 * 5)
-	check(_feed(g, BUDGET * 0.44, 72 * 40) == 3, "no pop back up within 40 s of it, but step %d" % g.level)
+	check(_feed(g, BUDGET * 0.7, 72 * 20) == 3, "no pop back up amid it, but step %d" % g.level)
+	check(_feed_until(g, BUDGET * 0.44, 72 * 10, 0) == 0, "and the steps are back within 10 s of its end, not %d" % g.level)
 
 
 func _a_stall_minutes_after_a_burst_of_them_waits_no_longer() -> void:
@@ -2620,13 +2854,22 @@ func _a_file_is_drawn_off_the_view_while_its_figure_stands_in() -> void:
 			q.frame(q.budget_ms * 1.1 + 0.001 * (i % 2), DT * 2.0)
 	over.call()
 	check(q._off_view != null and q.governor.level > Quality.START, "a scene past the line while a file is drawn off the view takes a step")
-	q.governor.level = Quality.START
-	q.governor._restart()
-	for i in int(Quality.Governor.CALM_SECONDS * 4.0 * 72.0):
-		q.people.trial.waited = 0
-		now[0] += int(1e6 / 72.0)
-		q.frame(2.0 + 0.001 * (i % 2), DT)
-	check(q._off_view != null and q.governor.level == Quality.START, "no step is climbed to in the room it is measured in, not to %d" % q.governor.level)
+	var risen := [0.0]
+	var calm := func() -> void:
+		for i in int(Quality.Governor.CALM_SECONDS * 4.0 * 72.0):
+			q.people.trial.waited = 0
+			now[0] += int(1e6 / 72.0)
+			var was := q.governor.level
+			q.frame(2.0 + 0.001 * (i % 2), DT)
+			risen[0] += q.governor.rise if q.governor.level < was else 0.0
+	var room := q.people.trial.room.x
+	calm.call()
+	check(q._off_view != null and q.governor.level == Quality.START, "the way back from it goes before the file, not held at %d" % q.governor.level)
+	check(q.spells.size() == 1 and q.spells[0].down().is_empty() and q.governor.spell_over == null, "and the fall is handed to the record once, not %d times" % q.spells.size())
+	check(is_equal_approx(q.people.trial.room.x, room - risen[0]) and risen[0] > 0.0, "and takes its part of the room: %.2f ms left of %.2f, %.2f taken" % [q.people.trial.room.x, room, risen[0]])
+	q.governor = _governed_at(Quality.START)
+	calm.call()
+	check(q._off_view != null and q.governor.level == Quality.START, "no other step is climbed to in the room it is measured in, not to %d" % q.governor.level)
 	q.pin = Quality.START
 	run.call(1)
 	var drawn := 0

@@ -384,6 +384,7 @@ failed=
 PYTHONPATH=$here python3 - "$out" "$device" "$record" "$players" <<'PY' || failed=1
 import bisect, hashlib, json, os, re, sys
 from files_drawn import said
+import spells
 from past_budget import past_budget
 out, device, record, players = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
 hashes = os.path.join(out, "corpus.sha256")
@@ -643,11 +644,16 @@ if ARRIVING:
     print(f"{ARRIVING} to the last phase: {len(secs)} s, longest frame {longest:.1f} ms" + (" OVER" if longest > budget["arrival_ms"] else " holds"))
     if longest > budget["arrival_ms"]:
         over.append(ARRIVING)
+falls = spells.spells(d["seconds"])
+if falls:
+    print(spells.report(falls))
+if any(map(spells.late, falls)):
+    over.append("the quality ladder's way back")
 if not off_view:
     os.makedirs(os.path.dirname(record), exist_ok=True)
 for path in [os.path.join(out, "record.json")] + ([] if off_view else [record]):
     with open(path, "w") as f:
-        json.dump({"budget_gpu_ms": budget["gpu_ms"], **({"players": players} if players > 1 else {}), **arrival, "phases": summary}, f, indent=1)
+        json.dump({"budget_gpu_ms": budget["gpu_ms"], **({"players": players} if players > 1 else {}), **arrival, "spells": falls, "phases": summary}, f, indent=1)
 if over:
     print("over budget: " + ", ".join(over))
 if off_view:

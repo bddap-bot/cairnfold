@@ -276,6 +276,13 @@ func _process(delta: float) -> void:
 			row.pinned = _pinned
 			if quality.budget_ms > 0.0:
 				row.budget_ms = quality.budget_ms
+		if quality != null:
+			var spells := quality.spells.duplicate()
+			quality.spells.clear()
+			if quality.governor.spell != null:
+				spells.append(quality.governor.spell)
+			if not spells.is_empty():
+				row.spells = spells.map(func(s: Quality.Spell) -> Dictionary: return s.to_json())
 		_step = quality.step() if quality != null else 0
 		_pinned = true
 		row.unix = Time.get_unix_time_from_system()

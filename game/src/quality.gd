@@ -162,6 +162,10 @@ var _off_under := []
 var _empty := {}
 var _empty_frames := PackedVector2Array()
 var _said := ""
+const SAY_SECONDS := 10.0
+var _say_s := 0.0
+## The falls of the ladder all back since a record last took them.
+var spells: Array[Spell] = []
 ## A step held for measuring; -1 while governed. Each pin, and each release, starts the density map afresh and on, so
 ## two phases at one pinned step measure one map whatever the governed play before them did.
 var pin := -1:
@@ -530,14 +534,18 @@ func frame(ms: float, delta: float, work := 0.0, drawn := true) -> void:
 			# is load like any other, and so is the scene while a file is drawn off the view: with no step taken then, a Steam
 			# Frame whose rate that halved, its GPU's clock falling with it, stayed there for 30 s.
 			if stands and (tried or _undrawn <= People.FRAMES):
-				governor.pass_by()
+				governor.try_file(budget_ms, dt)
 			else:
-				# A climb would take the room a file is measured in, and throw away the reading of one let in to the scene.
-				if people.trial != null:
+				# A climb would take the room a file is measured in, and throw away the reading of one let in to the scene: only
+				# the way back from a stall goes first, or one file after another holds it for a minute.
+				if people.trial != null and not governor.owes():
 					governor.stay()
 				governor.step(frame_ms, budget_ms, dt, _settled, not covered.call())
+				if governor.level < was and people.trial != null:
+					people.trial.room.x -= governor.rise
 			if governor.level != was:
 				print("quality: step %d to %d, the GPU at %.1f ms of %.1f, %s, at %.3f s" % [was, governor.level, frame_ms, budget_ms, governor.why, now / 1e6])
+			_say_spell(now)
 	if priming() and _unfoveated_frames == 0 and drawn:
 		_primed += 1
 		if not priming():
@@ -572,6 +580,22 @@ func frame(ms: float, delta: float, work := 0.0, drawn := true) -> void:
 		view.scaling_3d_scale = scale
 	if _masonry != null:
 		_settled = Wall.approach(at, delta, _masonry) and _settled
+
+
+## Prints what held the steps of a fall once they are back, and every SAY_SECONDS until then.
+func _say_spell(now: int) -> void:
+	var back := governor.spell_over
+	if back != null:
+		governor.spell_over = null
+		spells.append(back)
+		print("quality: step %d is back from step %d, %s, at %.3f s" % [back.from, back.lowest, back.said(), now / 1e6])
+		_say_s = 0.0
+	var spell := governor.spell
+	if spell == null or spell.seconds < _say_s + SAY_SECONDS:
+		_say_s = minf(_say_s, spell.seconds if spell != null else 0.0)
+		return
+	_say_s = spell.seconds
+	print("quality: %s down at step %d, %s, at %.3f s" % [", ".join(spell.down().map(func(n: int) -> String: return "step %d%s" % [n, " (%.1f ms with it)" % spell.reads[n] if spell.reads[n] >= 0.0 else ""])), governor.level, spell.said(), now / 1e6])
 
 
 ## Takes back the file drawn whose figures take the main thread the least of those that free the `over` ms it is past its
@@ -1552,11 +1576,88 @@ class Map:
 		_recent.clear()
 
 
+## The steps one fall of the ladder took and not for a file, from the first down to the last back, and what held them.
+class Spell:
+	## How long the view must read no room for a step, for it to be down for that.
+	const NO_ROOM_SECONDS := 1.0
+	var id: int
+	var from: int
+	var lowest: int
+	var why: String
+	var seconds := 0.0
+	## Seconds the way back was held, by what.
+	var held := {}
+	## By each step still down, the seconds since it was taken or the view last had no room for it, and since when it has not.
+	var _room := {}
+	var _none := {}
+	## By each step taken, the most of the first, and what the view last read with it back, -1 where that is not known.
+	var waited := {}
+	var reads := {}
+	## The steps whose reading no frames of the fall priced (`Governor._price_back`).
+	var reckoned := {}
+
+	func _init(number: int, level: int, reason: String) -> void:
+		id = number
+		from = level
+		lowest = level
+		why = reason
+
+	func fell(steps: Array[int], to: int) -> void:
+		lowest = maxi(lowest, to)
+		for n in steps:
+			_room[n] = 0.0
+			_none[n] = 0.0
+			waited[n] = waited.get(n, 0.0)
+			reads[n] = -1.0
+
+	func climbed(to: int) -> void:
+		for n: int in _room.keys():
+			if n >= to:
+				_room.erase(n)
+				_none.erase(n)
+
+	func over() -> bool:
+		return _room.is_empty()
+
+	## `with`: by step, what the view reads with it back where its own frames priced that, in a frame that tells.
+	func wait(dt: float, by: String, line: float, with: Dictionary) -> void:
+		seconds += dt
+		held[by] = held.get(by, 0.0) + dt
+		for n: int in _room:
+			_room[n] += dt
+			if with.has(n):
+				reads[n] = with[n]
+				_none[n] = _none[n] + dt if with[n] >= line else 0.0
+				if _none[n] >= NO_ROOM_SECONDS:
+					_room[n] = 0.0
+			waited[n] = maxf(waited[n], _room[n])
+
+	func down() -> Array:
+		return _room.keys()
+
+	func to_json() -> Dictionary:
+		var round_all := func(of: Dictionary, to: float) -> Dictionary:
+			var out := {}
+			for k: Variant in of:
+				out[str(k)] = snappedf(of[k], to)
+			return out
+		return {"id": id, "from": from, "lowest": lowest, "why": why, "seconds": snappedf(seconds, 0.01), "down": down(), "held_s": round_all.call(held, 0.01),
+			"waited_s": round_all.call(waited, 0.01), "reads_ms": round_all.call(reads, 0.01), "reckoned": reckoned.keys()}
+
+	func said() -> String:
+		var by := held.keys()
+		by.sort_custom(func(a: String, b: String) -> bool: return held[a] > held[b])
+		return "held %.1f s: %s" % [seconds, ", ".join(by.map(func(k: String) -> String: return "%.1f %s" % [held[k], k]))]
+
+
 ## Down at once over the cliff or the line, up after a calm spell, slower each time a step up is undone.
 class Governor:
 	## The Steam Frame's runtime halves the rate once the GPU nears 0.88 of the period, which this timer reads 0.3 ms under.
 	const CLIFF := 0.86
 	const HOT_FRAMES := 2
+	## At a step such frames undid a way back to, for the session, while the average holds the line: a Steam Frame holds step 3 at 11.05 ms with no
+	## refresh missed, and two frames of 12.1 in a row took it six times in 40 s.
+	const JITTER_FRAMES := 4
 	## Past the cliff but under this share of the budget, a step down not yet shown is not followed: the timer jitters
 	## by 1 ms.
 	const HOT := 1.05
@@ -1577,6 +1678,11 @@ class Governor:
 	## for the way back: their readings tell no load from a slow clock, so the way back stays, and load that brings them again
 	## and again waits the longest calm from the third.
 	const HELD_SPIKES := 2
+	## Of its share, what a step no move has priced is taken to cost on the way back: a Steam Frame's eight players read step 3
+	## at 1.18 times step 4, which its share puts at 1.38.
+	const UNPRICED := 0.5
+	## The most a view reads past its own time at the full rate by the GPU's clock falling: 1.36 at the Steam Frame's most.
+	const HELD_CLOCK := 1.4
 	## A step a spike took is back within this.
 	const RECOVERY_SECONDS := 10.0
 	## Below this share of the budget the CPU held every other refresh, which a step up does not load.
@@ -1594,6 +1700,11 @@ class Governor:
 	const SPIKE_SECONDS := 2.0
 	## One file arriving stalled a Steam Frame's frames up to three times in a row; more in a row do not stop.
 	const SPIKES := 4
+	## A fall's price takes a step for what it read before the load that took it. After this many ways back to a step undone in
+	## a row, since two may be stalls, it is taken to read the least they did, if that is more: a Steam Frame priced step 0 at 10.2 ms, where it read 12.1, and climbed to it every 6 s.
+	const UNDONE := 3
+	## A way back that stays this long holds.
+	const HOLD_SECONDS := 4.0
 	## A step up waits this long after a missed refresh: a hitch is often a scene changing the average has not caught.
 	const MISSED_SECONDS := 1.0
 	## Half the gap between the line and the Steam Frame's cliff at 0.88, the floor of an unmeasured step's cost, and what
@@ -1626,12 +1737,34 @@ class Governor:
 	## How long the average has been over the line, and how long in all the step up has not fitted.
 	var _brink := 0.0
 	var _unfit := 0.0
+	## How long the next step down in `spell` has read under the line with no way back to it.
+	var _back := 0.0
+	var _back_over := 0
 	var _average := 0.0
 	var _interval := 0.0
 	var _since_up := INF
 	var _calm_needed := PackedFloat32Array()
 	## The step up's cost out of each level as a share of its frame (knobs cost by the pixel), -1 while unmeasured.
 	var _cost := PackedFloat32Array()
+	## The same as the last steady readings either side of each step say, -1 while none do: what the way back from a stall goes
+	## by, its view being the one they were read in.
+	var _steady_cost := PackedFloat32Array()
+	## The last second that missed no refresh: its median, the level it was read at, and how long ago.
+	var _steady := 0.0
+	var _steady_at := -1
+	var _since_steady := INF
+	var _on_time := 0.0
+	## By step, the ways back to it undone within HOLD_SECONDS in a row, the least they read over its price, and how many
+	## times that price it is taken to read; forgotten once one holds or the longest calm undoes none.
+	var _undone := PackedInt32Array()
+	var _undone_least := PackedFloat32Array()
+	var _doubt := PackedFloat32Array()
+	var _since_undone := INF
+	## The steps a way back was undone from with the average holding the line and no refresh missed.
+	var _jitters := {}
+	var _climbed_back := false
+	## What the last climb was reckoned to add to the frame.
+	var rise := 0.0
 	## The dearest read at the full rate, to which the next climb read so takes a cost read with refreshes held.
 	var _cost_full := PackedFloat32Array()
 	var _before_held := false
@@ -1655,6 +1788,8 @@ class Governor:
 	## The level a spike took the ladder down from, climbed back to after the shortest calm from `_spike_wait()` after it; -1
 	## with none.
 	var _spiked_from := -1
+	## The last steady reading there, 0 where there was none.
+	var _spiked_ms := 0.0
 	## The spikes in a row each within REGRET_SECONDS of a climb, forgotten once a climb holds twice that or two
 	## minutes hold none.
 	var _spikes := 0
@@ -1662,6 +1797,8 @@ class Governor:
 	var _spikes_climbed := 0
 	var _since_down := INF
 	var _file_since := false
+	## Whether the way back has fitted since the last step down: load that leaves no room for it now came after the spike.
+	var _fitted := false
 	## Since the last step down but one taken for a file.
 	var _since_stall := INF
 	## How long after the last step down another may be taken with refreshes held; 0 where none was since they were all made.
@@ -1671,6 +1808,11 @@ class Governor:
 	## How long refreshes were held with no room for the way back, since the last step up.
 	var _held_s := 0.0
 	var why := ""
+	## The steps down and what holds them, null where none is but for a file, and the last one all back, for who takes it.
+	var spell: Spell
+	var spell_over: Spell
+	var _falls := 0
+	var _stayed := false
 	## Kept across restarts.
 	var _gaps := PackedFloat32Array()
 
@@ -1684,6 +1826,12 @@ class Governor:
 		_cost.resize(steps + 1)
 		_cost.fill(-1.0)
 		_cost_full = _cost.duplicate()
+		_steady_cost = _cost.duplicate()
+		_undone.resize(steps + 1)
+		_undone_least.resize(steps + 1)
+		_undone_least.fill(INF)
+		_doubt.resize(steps + 1)
+		_doubt.fill(1.0)
 		_sticky = sticky
 		_shares = shares
 		_shares.resize(steps + 1)
@@ -1698,12 +1846,65 @@ class Governor:
 			to -= 1
 		return to
 
-	## Never under the levels' `shares`, since what is in view changes it too.
+	## Never under the levels' `shares`, since what is in view changes it too, but on the way back from a stall.
 	func cost(at: int, budget_ms: float) -> float:
+		if _spiked_from >= 0 and _price_back(at) < INF:
+			return _average * _price_back(at)
 		var share := _share(up(at), at)
 		if _cost[at] >= 0.0:
 			return _average * maxf(_cost[at], share)
 		return maxf(budget_ms * UNMEASURED, _average * share)
+
+	## Prices the steps between the last steady second and this one.
+	func _read_steady(dt: float, late: bool) -> void:
+		_on_time = 0.0 if late else _on_time + dt
+		if _on_time < AVERAGE_SECONDS:
+			return
+		_on_time = 0.0
+		var reads := Quality.median(_recent)
+		if _steady_at >= 0 and _steady_at != level and _since_steady < RECOVERY_SECONDS:
+			_price_steadily(mini(level, _steady_at), maxi(level, _steady_at), _steady / reads if level > _steady_at else reads / _steady)
+		_steady = reads
+		_steady_at = level
+		_since_steady = 0.0
+
+	## Splits what `top` reads over `low` among the steps between.
+	func _price_steadily(top: int, low: int, ratio: float) -> void:
+		var whole := 0.0
+		var at := low
+		while at > top:
+			whole += _weight(at)
+			at = up(at)
+		at = low
+		while at > top:
+			var price := pow(ratio, _weight(at) / whole) - 1.0
+			# A step down that saved less than one is taken to read a dearer view.
+			_steady_cost[at] = price if price >= UNMEASURED else -1.0
+			at = up(at)
+
+	## What the way back takes the step out of `at` to cost, as a share of the frame: what the fall's own frames say, or, where
+	## a file let in or a turn came with the fall, what the session's last moves did or UNPRICED of its share if that is more.
+	## INF where nothing tells.
+	func _price_back(at: int) -> float:
+		var share := _share(up(at), at)
+		var price := INF
+		if _steady_cost[at] >= 0.0:
+			price = _steady_cost[at]
+		elif _cost[at] >= 0.0 or share > 0.0:
+			price = maxf(_cost[at], maxf(share * UNPRICED, UNMEASURED))
+		return (1.0 + price) * _doubt[up(at)] - 1.0
+
+	func _undo_way_back() -> void:
+		_since_undone = 0.0
+		_undone[level] += 1
+		_undone_least[level] = minf(_undone_least[level], _average / (_before + rise) * _doubt[level])
+		if _undone[level] >= UNDONE:
+			_doubt[level] = maxf(_undone_least[level], 1.0)
+			_spiked_from = -1
+
+	## Its part of what a fall past several steps saves: a step without a share takes the least one is taken to cost.
+	func _weight(at: int) -> float:
+		return maxf(_share(up(at), at), UNMEASURED)
 
 	func _share(from: int, to: int) -> float:
 		var share := 0.0
@@ -1733,13 +1934,14 @@ class Governor:
 			if not see or dt >= _held_wait:
 				_held_wait = 0.0
 			_restart()
+			_since_steady += dt
+			_wait(dt, "a pause" if see else "nothing in view", budget_ms)
 			return
-		_since_up += dt
-		_since_down += dt
-		_since_stall += dt
+		_count(dt)
 		_since_missed = 0.0 if dt_ms > HALVED * maxf(budget_ms, Quality.median(_gaps)) else _since_missed + dt
 		if _settle > 0:
 			_settle -= 1
+			_wait(dt, "a first second", budget_ms)
 			return
 		_average = frame_ms if _average == 0.0 else _average + (frame_ms - _average) * minf(dt / AVERAGE_SECONDS, 1.0)
 		_recent.append(frame_ms)
@@ -1747,6 +1949,7 @@ class Governor:
 			_recent.remove_at(0)
 		_interval = dt_ms if _interval == 0.0 else _interval + (dt_ms - _interval) * minf(dt / AVERAGE_SECONDS, 1.0)
 		var held := _interval > budget_ms * HELD
+		_read_steady(dt, dt_ms > budget_ms * HALVED)
 		var averaged := _averaged >= AVERAGE_SECONDS
 		_averaged += dt
 		if not averaged and _averaged >= AVERAGE_SECONDS and _measuring >= 0:
@@ -1790,7 +1993,8 @@ class Governor:
 		# ladder does not draw.
 		var shown := averaged or _went_up or _measuring < 0
 		missed = missed and (shown or frame_ms < _took)
-		var hot := _past_cliff >= HOT_FRAMES and (shown or frame_ms > budget_ms * HOT)
+		var holds := _average <= line * (1.0 + MEASURED)
+		var hot := _past_cliff >= (JITTER_FRAMES if holds and _jitters.has(level) else HOT_FRAMES) and (shown or frame_ms > budget_ms * HOT)
 		if averaged and not held:
 			_held_wait = 0.0
 		var told := not held or _since_down >= _held_wait
@@ -1801,12 +2005,14 @@ class Governor:
 		var room := line * (1.0 + MEASURED) if _spiked_from >= 0 else line
 		var fits := _average + cost(level, budget_ms) < room
 		_calm = _calm + dt if settled and averaged and not halved and fits else 0.0
-		if halved and _spiked_from >= 0 and not _file_since and _reads_at(_spiked_from, budget_ms, _average) >= line * (1.0 + MEASURED):
+		if halved and _spiked_from >= 0 and not _file_since and _reads_at(_spiked_from, budget_ms, _average) >= maxf(line * (1.0 + MEASURED), _spiked_ms * HELD_CLOCK):
 			if _held_s <= SPIKE_SECONDS and _held_s + dt > SPIKE_SECONDS:
 				_spikes = maxi(_spikes, _spikes_climbed + HELD_SPIKES)
 			_held_s += dt
+		_take_up_way_back(frame_ms, dt, averaged and settled and not held, line)
 		_unfit += dt if averaged and not halved and not fits else 0.0
-		if _unfit > SPIKE_SECONDS and not _file_since and _spiked_from >= 0:
+		_fitted = _fitted or _calm >= AVERAGE_SECONDS and _spiked_from >= 0 and _way_fits(_spiked_from, budget_ms, _average)
+		if _unfit > SPIKE_SECONDS and not _file_since and not _fitted and _spiked_from >= 0:
 			_drop_way_back(budget_ms, _average)
 		# The average steps down only while the frame still reads over the line: it lags load already gone.
 		_brink = _brink + dt if _average > line else 0.0
@@ -1822,10 +2028,16 @@ class Governor:
 				_spiked_from = -1
 			elif _spiked_from < 0:
 				_spiked_from = level
+				_spiked_ms = _steady if _steady_at == level else 0.0
+			if _since_up < HOLD_SECONDS and _climbed_back and (hot or missed) and _average > 0.0:
+				_undo_way_back()
+				if holds and not missed and dt_ms <= budget_ms * HALVED:
+					_jitters[level] = true
 			var descending := _since_down < 2.0 * AVERAGE_SECONDS
 			_since_down = 0.0
 			_since_stall = 0.0
 			_file_since = false
+			_fitted = false
 			_held_wait = minf(_held_wait * 2.0, BRINK_SECONDS) if held and _held_wait > 0.0 else HELD_SECONDS
 			if _since_up < REGRET_SECONDS:
 				for i in range(level, _up_from):
@@ -1855,7 +2067,17 @@ class Governor:
 			_measuring = to
 			_went_up = false
 			_took = frame_ms
-			why = "%s, %.1f ms since the last frame, averaging %.1f ms" % ["over the cliff" if hot else "missed" if missed else "average over the line", dt_ms, _average]
+			var cause := "over the cliff" if hot else "missed" if missed else "average over the line"
+			why = "%s, %.1f ms since the last frame, averaging %.1f ms" % [cause, dt_ms, _average]
+			if spell == null:
+				_falls += 1
+				spell = Spell.new(_falls, level, cause)
+			var steps: Array[int] = []
+			var at := to
+			while at > level:
+				at = up(at)
+				steps.append(at)
+			spell.fell(steps, to)
 			_move(to)
 		elif level > 0 and _calm >= _climb_wait() and _since_missed >= MISSED_SECONDS:
 			_before = _average
@@ -1865,12 +2087,52 @@ class Governor:
 			_went_up = true
 			_up_from = level
 			why = "calm for %.1f s, averaging %.1f ms" % [_calm, _average]
-			_move(_climb_to(budget_ms))
+			var to := _climb_to(budget_ms)
+			rise = _reads_at(to, budget_ms, _average) - _average
+			_climbed_back = _spiked_from >= 0
+			_move(to)
 			_held_s = 0.0
 			_spikes_climbed = _spikes
 			if level <= _spiked_from:
 				_spiked_from = -1
 			_since_up = 0.0
+			if spell != null:
+				spell.climbed(level)
+				if spell.over():
+					spell_over = spell
+					spell = null
+		elif spell != null:
+			var by := "the wait after a stall" if _spiked_from >= 0 and _spike_wait() < CALM_SECONDS_MAX else "a calm of %d s" % _climb_wait()
+			if not settled:
+				by = "a step still arriving"
+			elif halved:
+				by = "refreshes held"
+			elif _since_missed < MISSED_SECONDS:
+				by = "a missed refresh"
+			elif not averaged:
+				by = "a first second"
+			elif not fits:
+				by = "no room"
+			elif _stayed:
+				by = "a file measured"
+			elif _calm < CALM_SECONDS:
+				by = "calm"
+			_wait(dt, by, budget_ms, averaged and not held and _since_missed >= MISSED_SECONDS)
+		_stayed = false
+
+	func _wait(dt: float, by: String, budget_ms: float, tells := false) -> void:
+		if spell == null:
+			return
+		var with := {}
+		if tells:
+			for n: int in spell.down():
+				if _reads_back(n) < INF:
+					with[n] = _reads_back(n)
+					if _steadily_known(n):
+						spell.reckoned.erase(n)
+					else:
+						spell.reckoned[n] = true
+		spell.wait(dt, by, budget_ms * LINE, with)
 
 	## The next step up, or as far back to where a spike took the ladder down from as the frame holds.
 	func _climb_to(budget_ms: float) -> int:
@@ -1878,6 +2140,10 @@ class Governor:
 		while _spiked_from >= 0 and _since_down >= _spike_wait() and up(to) >= _spiked_from and up(to) < to and (_way_fits(up(to), budget_ms, _average) or _fell_held and _reads_at(up(to), budget_ms, _average) < budget_ms * LINE):
 			to = up(to)
 		return to
+
+	## Whether a spike took steps that are not climbed back yet, with none given to a file since.
+	func owes() -> bool:
+		return _spiked_from >= 0 and _since_stall < INF
 
 	## Whether a spike took steps lately that are not climbed back yet.
 	func recovering() -> bool:
@@ -1915,7 +2181,21 @@ class Governor:
 
 	## Whether a frame of `reads` ms fits at `to`, each step up to it at its price; not known for steps without a share.
 	func _way_fits(to: int, budget_ms: float, reads: float) -> bool:
-		return _share(to, level) > 0.0 and _reads_at(to, budget_ms, reads) < budget_ms * LINE * (1.0 + MEASURED)
+		return (_share(to, level) > 0.0 or _steadily_known(to)) and _reads_at(to, budget_ms, reads) < budget_ms * LINE * (1.0 + MEASURED)
+
+	func _reads_back(to: int) -> float:
+		var reads := _average
+		var at := level
+		while at > to:
+			reads *= 1.0 + _price_back(at)
+			at = up(at)
+		return reads
+
+	func _steadily_known(to: int) -> bool:
+		var at := level
+		while at > to and _steady_cost[at] >= 0.0:
+			at = up(at)
+		return at <= to
 
 	func _reads_at(to: int, budget_ms: float, reads: float) -> float:
 		var at := level
@@ -1930,8 +2210,25 @@ class Governor:
 		_spiked_from = fell_from if fell_from > _spiked_from and fell_from < level and _way_fits(fell_from, budget_ms, reads) else -1
 		_unfit = 0.0
 
+	## A way back dropped for load that has since gone is taken up again once its next step back reads under the line for
+	## CALM_SECONDS. Two frames in a row over it there are load that comes and goes, which the average alone hides.
+	func _take_up_way_back(frame_ms: float, dt: float, reads: bool, line: float) -> void:
+		var to := level
+		if reads and spell != null and _spiked_from < 0:
+			var down := spell.down()
+			while down.has(up(to)) and _reads_back(up(to)) < line:
+				to = up(to)
+		_back_over = _back_over + 1 if to < level and frame_ms * _reads_back(up(level)) >= line * _average else 0
+		_back = _back + dt if to < level and _back_over < HOT_FRAMES else 0.0
+		if _back >= CALM_SECONDS:
+			_spiked_from = to
+			_spiked_ms = _reads_back(to)
+			_back = 0.0
+			_unfit = 0.0
+			_fitted = true
+
 	func _spike_wait() -> float:
-		if _spikes > SPIKES:
+		if _spikes > SPIKES and (_held_s > SPIKE_SECONDS or not _steadily_known(_spiked_from)):
 			return CALM_SECONDS_MAX
 		return CALM_SECONDS * (3.0 if _spikes > 0 else 1.0)
 
@@ -1957,9 +2254,33 @@ class Governor:
 		_late = false
 		_settle = SETTLE_FRAMES
 
+	## Passes by a frame of `dt` seconds that a file is tried in.
+	func try_file(budget_ms: float, dt: float) -> void:
+		pass_by()
+		_count(dt)
+		_wait(dt, "a file tried in view", budget_ms)
+
+	func _count(dt: float) -> void:
+		_since_up += dt
+		_since_down += dt
+		_since_stall += dt
+		_since_steady += dt
+		_since_undone += dt
+		if _since_up >= HOLD_SECONDS and _since_up - dt < HOLD_SECONDS:
+			for n in range(level, bottom + 1):
+				_undone[n] = 0
+				_undone_least[n] = INF
+				_doubt[n] = 1.0
+		if _since_undone >= CALM_SECONDS_MAX and _since_undone - dt < CALM_SECONDS_MAX:
+			for n in bottom + 1:
+				_undone[n] = mini(_undone[n], UNDONE - 1)
+				_undone_least[n] = INF
+				_doubt[n] = 1.0
+
 	## Counts calm afresh, so the next frames may step down and not up.
 	func stay() -> void:
 		_calm = 0.0
+		_stayed = true
 
 	## A file let in fills the room a spike's step would climb back to, and gives it up when it goes.
 	func let_in_file() -> void:
@@ -1971,4 +2292,6 @@ class Governor:
 		_recent.clear()
 		_interval = 0.0
 		_averaged = 0.0
+		_on_time = 0.0
 		_unfit = 0.0
+		_back = 0.0
