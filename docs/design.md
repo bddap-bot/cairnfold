@@ -3204,7 +3204,7 @@ a joined roofless courtyard keeps the height-field solution. This runs on the
 bake worker.
 
 A roof's covering (tiles, thatch) casts its shadow from boxes pulled half a metre
-toward the light (`roof_shadow.gdshader`), and its own faces take their shadows
+toward the light (`roof_shadow.gdshader`), and its own faces, modelled or drawn, take their shadows
 from as far out, so it shades itself as before. Without the pull the sun's shadow
 depth bias, sized against acne on the tiles, let light through onto the gable and
 wall tops lying within the bias of the roof over them; a lower bias instead

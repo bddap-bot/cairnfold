@@ -6,6 +6,7 @@
 #include "res://src/bounce.gdshaderinc"
 #include "res://src/piece.gdshaderinc"
 #include "res://src/detail.gdshaderinc"
+#include "res://src/roof_shadow.gdshaderinc"
 
 // Palette.code's Element values.
 const float ELEMENT_STONE = 1.0;
@@ -90,7 +91,7 @@ void vertex() {
 		// The sky's share and `drawn` ride where the glass mark was, and occlusion in the colour: two values more to the
 		// fragment cost the Quest 2 1.6 to 2.1 ms over a large garden from the air.
 #ifdef PLAIN
-		COLOR = vec4(COLOR.rgb * occlusion * mean_shade(drawn), light.a);
+		COLOR = vec4(COLOR.rgb * occlusion * mean_shade(drawn), light.a + (roof ? 2.0 : 0.0));
 #else
 		COLOR = vec4(COLOR.rgb * occlusion, light.a + 2.0 * drawn);
 		NORMAL = corner;
@@ -106,9 +107,11 @@ void fragment() {
 	vec3 stone = COLOR.rgb;
 	// MSAA extrapolates past the triangle, as in stone.gdshaderinc.
 #ifdef PLAIN
-	float sky = clamp(COLOR.a, 0.0, 1.0);
+	bool roof = COLOR.a > 1.5;
+	float sky = clamp(roof ? COLOR.a - 2.0 : COLOR.a, 0.0, 1.0);
 #else
 	float drawn = floor((COLOR.a + 0.5) * 0.5);
+	bool roof = drawn > 1.5;
 	float sky = clamp(COLOR.a - 2.0 * drawn, 0.0, 1.0);
 	float bare = smoothstep(drawn_m * 0.6, drawn_m, length(VERTEX));
 	vec3 mean = mean_shade(drawn);
@@ -123,7 +126,7 @@ void fragment() {
 		vec3 joint = drawn > 0.0 ? JOINT : drawn == TOP ? vec3(JOINT.x * 0.5, 0.0, 0.0) : vec3(JOINT.xy, 0.0);
 		float light = 1.0;
 		vec3 firing = vec3(1.0);
-		if (drawn > 1.5) {
+		if (roof) {
 			float tiles = drawn - 1.0;
 			float along = (at.x * 0.5 + 0.5) * tiles;
 			at.x = fract(along) * 2.0 - 1.0;
@@ -156,11 +159,14 @@ void fragment() {
 		}
 		stone *= mix((0.78 + rough * 0.45) * light * firing, mean, bare);
 		// Never lighter than its stone, which carries the shade of the corner it stands in.
-		stone = mix(stone, drawn > 1.5 ? stone * 0.5 : min(stone, mortar_colour * 0.8), bed * (1.0 - bare));
+		stone = mix(stone, roof ? stone * 0.5 : min(stone, mortar_colour * 0.8), bed * (1.0 - bare));
 	} else {
 		stone *= mean;
 	}
 #endif
+	if (roof) {
+		LIGHT_VERTEX += (VIEW_MATRIX * vec4(sun_toward * ROOF_PULL, 0.0)).xyz;
+	}
 	NORMAL = dot(face, VIEW) < 0.0 ? -face : face;
 	ALBEDO = SCULPTED ? SCULPTURE : stone;
 	ROUGHNESS = 0.92;
