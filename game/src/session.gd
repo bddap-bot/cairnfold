@@ -807,6 +807,8 @@ func put_on(scene: Avatar.Worn, key: String, bytes: PackedByteArray, look: int, 
 	elif _own_key != "":
 		way = Avatar.ways(_own, _own_key, true)[0]
 	rig.wear(Avatar.drawn(_own, colour, _own_key, way, avatar), _own.eye.y)
+	if quality != null:
+		quality.own = rig.body
 
 
 ## `way` once the body's figure and the teleport preview's are built. Null until then, a built-in body standing in, but for a
@@ -830,6 +832,7 @@ func _redraw_own() -> void:
 		print("session: this player's avatar drawn %s" % Avatar.said(way))
 		quality.people.redrawn(now)
 		rig.redraw(Avatar.drawn(_own, colour, _own_key, way, avatar))
+		quality.own = rig.body
 
 
 ## On a thread of its own: glibc keeps what a thread freed for that thread, so the pool's sixteen would each come to hold

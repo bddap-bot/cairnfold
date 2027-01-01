@@ -100,6 +100,7 @@ func _its_wearers_own_body_waits_for_its_figures(file: Avatar.Worn) -> void:
 			figure.free()
 		file.prepared.clear()
 	main.session.put_on(file, "mine", PackedByteArray(), 0, Color.WHITE)
+	check(q.own == main.rig.body, "the body put on is the one judged by its main-thread time")
 	q.budget_ms = 1000.0 / 72.0
 	for i in Quality.People.FRAMES * 2:
 		q.people.measure(Vector2(2.0, 2.0))
@@ -114,6 +115,7 @@ func _its_wearers_own_body_waits_for_its_figures(file: Avatar.Worn) -> void:
 	main.session.reoffer()
 	check(body.call() == "mine#plain#own", "a body that fits stays while a dearer way's figures are built")
 	await until(func() -> bool: return body.call() == "mine#own", "and is drawn that way once they are")
+	check(q.own == main.rig.body, "and the body drawn is the one judged")
 	var waits := priced(Vector2(0.5, 0.5), false)
 	waits.reads_off(Vector2(0.5, 0.5), 0.5, 1.0, 0, true)
 	q.people._files["theirs"] = waits

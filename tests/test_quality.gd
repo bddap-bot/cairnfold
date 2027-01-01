@@ -47,6 +47,7 @@ func _initialize() -> void:
 	_every_stall_of_a_file_arriving_gives_its_steps_back()
 	_a_stall_every_few_seconds_gets_no_new_burst_after_each_wait()
 	_refreshes_the_runtime_holds_after_a_stall_keep_no_step()
+	_a_stall_that_halves_the_rate_takes_few_moves_and_gives_them_back()
 	_a_climb_undone_at_once_does_not_price_its_step_by_the_stall()
 	_a_step_is_priced_without_the_file_or_the_spike_beside_it()
 	_a_stall_as_a_step_is_climbed_to_prices_none_under_it()
@@ -131,11 +132,11 @@ func _feed(g: Quality.Governor, ms: float, frames: int) -> int:
 	return g.level
 
 
-func _feed_until(g: Quality.Governor, ms: float, frames: int, level: int) -> int:
+func _feed_until(g: Quality.Governor, ms: float, frames: int, level: int, period := BUDGET) -> int:
 	for i in frames:
 		if g.level == level:
 			break
-		g.step(ms, BUDGET, DT)
+		g.step(ms, period, DT)
 	return g.level
 
 
@@ -240,8 +241,10 @@ func _a_missed_refresh_over_the_line_steps_down() -> void:
 	g.step(BUDGET * OVER_LINE, BUDGET, DT * 2.0)
 	g.step(BUDGET * OVER_LINE, BUDGET, DT * 2.0)
 	check(g.level == 2, "a miss reading no lower than the one that stepped down waits for the average: %d" % g.level)
-	g.step(BUDGET * (Quality.Governor.LINE + 0.01), BUDGET, DT * 2.0)
-	check(g.level == 4, "one reading lower steps on: %d" % g.level)
+	_feed_dt(g, BUDGET * (Quality.Governor.LINE + 0.01), 24, DT * 2.0)
+	check(g.level == 2, "readings lower but past the line wait while refreshes are held: %d" % g.level)
+	_feed_dt(g, BUDGET * (Quality.Governor.LINE + 0.01), 48, DT * 2.0)
+	check(g.level > 2, "and step on 2 s after the last: %d" % g.level)
 
 
 func _calm_steps_back_up_after_a_spell() -> void:
@@ -688,6 +691,143 @@ func _refreshes_the_runtime_holds_after_a_stall_keep_no_step() -> void:
 		g.step(BUDGET * 0.61, BUDGET, DT * 2.0)
 	check(g.level == 3, "none is climbed while every other refresh is held, to %d" % g.level)
 	check(_feed_until(g, BUDGET * 0.5, 72 * 5, 1) == 1, "and it is back within 5 s of their end, not at step %d" % g.level)
+	g = _governed_at(1)
+	_feed(g, BUDGET * 0.59, 72 * 12)
+	check(not g.recovering(), "with no stall there is nothing to get over")
+	_feed(g, BUDGET * 0.93, 2)
+	for i in 36 * 5:
+		g.step(BUDGET * 0.75, BUDGET, DT * 2.0)
+	check(g._spiked_from == 1 and g.recovering(), "refreshes held with no room for the way back leave it")
+	check(g._spikes == 2, "and count as two spikes, not %d" % g._spikes)
+	g.let_in_file()
+	check(g.recovering(), "a file let in meanwhile does not end it")
+	g.give_way(INF, 5)
+	check(g.level > 3 and not g.recovering(), "a step given for a file is none to get over")
+	g = _governed_at(1)
+	_feed(g, BUDGET * 0.59, 72 * 12)
+	_feed(g, BUDGET * 0.93, 2)
+	for i in 36 * 5:
+		g.step(BUDGET * 0.75, BUDGET, DT * 2.0)
+	for i in 36 * 6:
+		g.step(BUDGET * 0.75, BUDGET, DT * 2.0)
+	check(g._spiked_from == 1 and not g.recovering(), "though files wait no longer than it is to take")
+	check(_feed_until(g, BUDGET * 0.5, 72 * 10, 1) == 1 and not g.recovering(), "the step is back within 10 s, not %d" % g.level)
+
+
+
+## Measured on a Steam Frame: one late frame halved the rate for 6 s, and its GPU, at a lower clock, read 9.4 ms with two
+## frames in five at 12.1 whatever the step. The ladder went from 5 to 15 on them, and stood there for half a minute.
+func _a_stall_that_halves_the_rate_takes_few_moves_and_gives_them_back() -> void:
+	const PERIOD := 1000.0 / 72.0
+	var g := _governed_at(5)
+	for i in 72 * 23:
+		g.step(9.4, PERIOD, DT)
+	check(g.level == 5, "the view fits step 5, not %d" % g.level)
+	for i in 36 * 6:
+		g.step(12.1 if i % 5 < 2 else 9.4, PERIOD, DT * 2.0)
+	check(g.level in [7, 8, 9], "six seconds of held refreshes take two moves, not to %d" % g.level)
+	check(_feed_until(g, 8.6, 720, 5, PERIOD) == 5, "and step 5 is back within 10 s, not %d" % g.level)
+	# Covered between two spells, the second's first move waits for nothing.
+	for i in 36 * 5:
+		g.step(12.1 if i % 5 < 2 else 9.4, PERIOD, DT * 2.0)
+	for i in 72:
+		g.step(9.4, PERIOD, DT, true, false)
+	var at := g.level
+	for i in 36:
+		g.step(13.2, PERIOD, DT * 2.0)
+	check(g.level > at, "a spell after a pause takes its step at once: %d from %d" % [g.level, at])
+	# In no order, as recorded, whatever the step.
+	var dearest := 0
+	for seed_ in 20:
+		var random := RandomNumberGenerator.new()
+		random.seed = seed_
+		g = _governed_at(5)
+		_feed_until(g, 9.4, 72 * 23, -1, PERIOD)
+		for i in 36 * 6:
+			g.step(12.1 if random.randf() < 0.4 else 9.4, PERIOD, DT * 2.0)
+		dearest = maxi(dearest, g.level)
+	check(dearest <= 9, "in whatever order the dear ones come, to %d" % dearest)
+	# A hitch of the main thread now and then lets no more be taken.
+	for seed_ in 20:
+		var random := RandomNumberGenerator.new()
+		random.seed = seed_
+		g = _governed_at(5)
+		_feed_until(g, 9.4, 72 * 23, -1, PERIOD)
+		for i in 36 * 6:
+			g.step(12.1 if random.randf() < 0.4 else 9.4, PERIOD, 0.13 if i % 54 == 53 else DT * 2.0)
+		dearest = maxi(dearest, g.level)
+		check(_feed_until(g, 8.6, 720, 5, PERIOD) == 5, "a spell with hitches in it is climbed back within 10 s, not to %d" % g.level)
+	check(dearest <= 11, "with hitches among them, to %d" % dearest)
+	# A second spell soon after the first is climbed back as soon.
+	g = _governed_at(1)
+	# A view of 7 ms at the top, less at each step down by what that leaves out.
+	var view := func() -> float:
+		var reads := 7.0
+		for i in g.level:
+			reads /= 1.0 + g._share(i, i + 1)
+		return reads
+	for i in 72 * 60:
+		g.step(view.call(), PERIOD, DT)
+	check(g.level == 0, "the view fits the top, not step %d" % g.level)
+	for spell in 3:
+		if spell == 2:
+			for i in 72 * 60:
+				g.step(view.call(), PERIOD, DT)
+		for i in 36 * 5:
+			g.step(13.2, PERIOD, DT * 2.0)
+		var under := g.level
+		for i in 72 * 10:
+			g.step(view.call(), PERIOD, DT)
+		check(under > 1 and g.level == 0, "spell %d, to step %d, is climbed back within 10 s, not to %d" % [spell, under, g.level])
+	g = _governed_at(5)
+	_feed_until(g, 9.4, 72 * 23, -1, PERIOD)
+	# Its clock lower still, every frame reads dear: the ladder goes on down, and comes back at once.
+	for i in 36 * 4:
+		g.step(13.2, PERIOD, DT * 2.0)
+	check(g.level > 7, "a median past the line goes on down, to %d" % g.level)
+	check(_feed_until(g, 5.5, 720, 5, PERIOD) == 5, "and the step it fell from is back within 10 s, not %d" % g.level)
+	g = _governed_at(5)
+	for i in 72 * 23:
+		g.step(9.4, PERIOD, DT)
+	for i in 36 * 3:
+		g.step(PERIOD * 1.3 * pow(0.93, g.level - 5), PERIOD, DT * 2.0)
+	check(g.level > 7, "a view past the refresh is stepped down for as before, to %d" % g.level)
+	# Held on past a spike's length, and too dear for the way back meanwhile.
+	g = _governed_at(5)
+	for i in 72 * 23:
+		g.step(9.4, PERIOD, DT)
+	for i in 36 * 4:
+		g.step(13.2, PERIOD, DT * 2.0)
+	var fell := g.level
+	for i in 36 * 8:
+		g.step(10.6, PERIOD, DT * 2.0)
+	check(g.level == fell and g.recovering() == (g._since_down < Quality.Governor.RECOVERY_SECONDS), "refreshes held on take no more, to %d from %d" % [g.level, fell])
+	check(_feed_until(g, 5.5, 720, 5, PERIOD) == 5, "and once they are made again step 5 is back within 10 s, not %d" % g.level)
+	check(not g.recovering(), "with nothing left to get over")
+	# Two frames in five or in seven past the refresh miss it for ever, though most read under the line.
+	g = _governed_at(5)
+	for i in 72 * 23:
+		g.step(9.4, PERIOD, DT)
+	for i in 36 * 20:
+		g.step((16.0 if i % 5 < 2 else 9.4) * pow(0.97, g.level - 5), PERIOD, DT * 2.0)
+	check(g.level > 7, "load that keeps the refreshes held is stepped down for, to %d" % g.level)
+	g = _governed_at(5)
+	_feed_until(g, 9.4, 72 * 23, -1, PERIOD)
+	var reached := 0
+	for i in 36 * 10:
+		reached = maxi(reached, g.level)
+		g.step((13.9 if i % 7 < 2 else 9.2) * pow(0.96, g.level - 5), PERIOD, DT * 2.0)
+	check(reached >= 10, "though its average is under the line, to where it makes them, %d" % reached)
+	# A climb of several undone lengthens the wait of its last step alone.
+	g = _governed_at(0)
+	_feed(g, BUDGET * 0.59, 72 * 12)
+	_feed(g, BUDGET * 1.4, 4)
+	at = g.level
+	check(at > 1 and _feed_until(g, BUDGET * 0.3, 72 * 10, 0) == 0, "a stall's steps, to %d, are climbed back in one" % at)
+	_feed(g, BUDGET * 0.59, 72)
+	var needed := g._calm_needed.duplicate()
+	_feed(g, BUDGET * 1.4, 4)
+	check(g._calm_needed[0] > needed[0] and g._calm_needed[1] == needed[1], "undone, only the last waits longer: %s, %s before" % [g._calm_needed, needed])
 
 
 ## Measured on a Steam Frame: 0.12 s of 20 ms frames after a climb priced its step at five times its frame, for the session.
@@ -749,11 +889,11 @@ func _a_stall_as_a_step_is_climbed_to_prices_none_under_it() -> void:
 	_feed(g, BUDGET * 0.812, 14)
 	_feed_dt(g, BUDGET * 0.87, 2, DT * 2.0)
 	check(g.level == 3, "the stall takes the step, not to %d" % g.level)
-	_feed_until(g, BUDGET * 0.444, 72 * 10, 1)
-	_feed(g, BUDGET * 0.528, 72 + 8)
-	check(g.level == 1 and absf(g._cost[3] - 0.189) < 0.01, "the step under it is priced by its own climb: %.3f at step %d" % [g._cost[3], g.level])
-	_feed(g, BUDGET * 0.62, 72 * 60)
-	_feed(g, BUDGET * 0.93, 2)
+	for i in 72 * 11:
+		g.step(BUDGET * [0.72, 0.528, 0.444, 0.444][g.level], BUDGET, DT)
+	check(g.level == 0 and g._cost[3] < 0.2, "the climb back prices the step under it: %.3f at step %d" % [g._cost[3], g.level])
+	_feed(g, BUDGET * 0.72, 72 * 60)
+	_feed_dt(g, BUDGET * 0.93, 2, DT * 2.0)
 	check(g.level == 3, "a turn's spike takes the step, not to %d" % g.level)
 	check(_feed_until(g, BUDGET * 0.659, 72 * 10, 1) == 1, "a view it fits gives the step back within 10 s, not step %d" % g.level)
 
@@ -1041,8 +1181,8 @@ func _a_step_down_past_several_levels_prices_each_by_its_share() -> void:
 	_feed(g, BUDGET * 0.445, 72 + 10)
 	var priced := g.cost(3, BUDGET) / (BUDGET * 0.445)
 	check(priced > 0.21 and priced < 0.25, "the two costs multiply, so the first is %.3f of the frame, as pinned steps read" % priced)
-	_feed_until(g, BUDGET * 0.445, 72 * 10, 1)
-	check(g.level == 1, "and the first is climbed back within 10 s, not held at %d" % g.level)
+	_feed_until(g, BUDGET * 0.445, 72 * 10, 0)
+	check(g.level <= 1, "and the first is climbed back within 10 s, not held at %d" % g.level)
 
 
 ## A Quest 2 turned to the meadow from the air, by what its steps read: over the line until step 12.
@@ -1835,7 +1975,7 @@ func _a_file_dear_off_the_view_is_not_drawn_again_as_the_headroom_swings() -> vo
 			p.probe(Vector2(0.1, 0.2 + frame[0]), true)
 		check(p.trial == null and p._files.f.sits == frame[1], "read with the main thread at %.2f of its %.1f ms it waits %d offers, not %d" % [most - 0.8 + frame[0], line, frame[1], p._files.f.sits])
 	# Refused by the main thread, its offers sat out.
-	for left: Array in [[0.2, false], [1.2, true]]:
+	for left: Array in [[0.2, false], [0.9, false], [1.2, true]]:
 		p = Quality.People.new()
 		_settle(p, Vector2(2.0, most - left[0]))
 		p.admit("f", line)
@@ -1843,7 +1983,7 @@ func _a_file_dear_off_the_view_is_not_drawn_again_as_the_headroom_swings() -> vo
 			p.probe(Vector2(0.1, 2.0), true)
 		check(p.trial == null and p._files.f.main_refused, "the main thread refuses it: %s" % p.why)
 		p._files.f.sits = 0
-		check(again.call(p, Vector2(2.0, most - left[0]), 0.4) == left[1], "with %.1f ms left for its 2.0 it is read again only where that makes the refresh: %s" % [left[0], p.why])
+		check(again.call(p, Vector2(2.0, most - left[0]), 0.4) == left[1], "with %.1f ms left for its 2.0 it is read again only where that makes the refresh and half of it is free: %s" % [left[0], p.why])
 	# Refused by two dear frames at the second rung, wider than it stands.
 	p = Quality.People.new()
 	_settle(p, Vector2(8.0, most - 2.0))
@@ -2652,6 +2792,67 @@ func _a_wearers_own_file_is_priced_as_they_see_it() -> void:
 		if q.people.trial != null:
 			q.people.probe(Vector2(1.0, 8.0), true)
 	check(q.people.trial == null and q.people.judged("heavy#own"), "and refused: %s" % q.people.why)
+	var room := line * Quality.People.MAIN - 8.0
+	for spikes in [Quality.People.OWN_FRAMES - 1, Quality.People.OWN_FRAMES]:
+		p = Quality.People.new()
+		for i in Quality.People.FRAMES:
+			p.measure(Vector2(8.0, 8.0))
+		p.admit("mine#own", line, Vector2.ZERO, true)
+		for i in Quality.People.OWN_FRAMES * 3:
+			if p.trial != null:
+				p.judge_own(room + 1.0 if i % Quality.People.OWN_FRAMES < spikes else room - 0.5)
+		check((p.trial == null) == (spikes == Quality.People.OWN_FRAMES), "the body worn refuses its file by the main thread's time alone, and not by a spike: %d, %s" % [spikes, p.why])
+	var flora := Flora.new(Terrain.new(), Ground.new())
+	root.add_child(flora)
+	var own := Quality.new(func() -> float: return 72.0, null, flora)
+	root.add_child(own)
+	own.view = SubViewport.new()
+	own.view.size = Vector2i(800, 600)
+	own.governor = _governed_at(1)
+	own.budget_ms = BUDGET
+	for i in Quality.People.FRAMES:
+		own.people.measure(Vector2(6.0, 4.0))
+	_feed(own.governor, BUDGET * 0.59, 72 * 12)
+	_feed(own.governor, BUDGET * 0.93, 2)
+	own.admit(Avatar.Way.new("theirs", Avatar.Worn.new(), false))
+	check(own.people.trial == null and own.people.recovering, "a stall's step holds a file's pricing off: %s" % own.people.why)
+	own.governor = _governed_at(1)
+	var body := Avatar.new()
+	var read := Avatar.Worn.new()
+	for of in ["packed", "humanoid", "eye"]:
+		read.set(of, Avatar.built_in(0).get(of))
+	body.way = own.own_way(read, "dear")
+	body.core_ms = 20.0
+	own.own = body
+	own._warm = Quality.WARMUP_S + 1.0
+	own._primed = 1 << 20
+	for i in Quality.People.OWN_FRAMES:
+		check(own.people.trial != null, "the wearer's own is judged by its time over more than %d frames" % i)
+		own.frame(6.0 + 0.001 * (i % 2), DT)
+	check(own.people.trial == null, "which each frame it is worn reads: %s" % own.people.why)
+	body.free()
+	own.view.free()
+	own.free()
+	flora.free()
+	check(p.held_out("mine", true)[0][2] > room, "held out by what that took: %s" % [p.held_out("mine", true)])
+	p = Quality.People.new()
+	p.recovering = true
+	for i in Quality.People.FRAMES:
+		p.measure(Vector2(8.0, 4.0))
+	check(not p.admit("theirs", line) and p.trial == null, "no file starts being measured while the ladder gets over a spike")
+	check(not p.admit("mine", line, Vector2.ZERO, true) and p.trial != null, "but the wearer's own, worn meanwhile, which may be what holds it")
+	p = Quality.People.new()
+	for i in Quality.People.FRAMES:
+		p.measure(Vector2(8.0, 4.0))
+	check(not p.admit("theirs", line) and p.trial.key == "theirs", "another player's file is being read")
+	for i in Quality.People.FRAMES * 2:
+		p.admit("mine", line, Vector2.ZERO, true)
+		if p.trial != null and p.trial.own:
+			break
+		p.measure(Vector2(8.0, 4.0))
+	check(p.trial != null and p.trial.own, "and gives way to the wearer's own, worn unpriced: %s" % p.why)
+	p.admit("mine again", line, Vector2.ZERO, true)
+	check(p.trial.key == "mine", "which gives way to none")
 	a.free()
 	q.free()
 

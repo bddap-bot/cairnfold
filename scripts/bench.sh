@@ -16,6 +16,8 @@
 # Records go to perf/RIG/SCENE/, committed with the tree they measured (records.sh).
 # A phase whose head stood further than OFF_VIEW_M from where the scene's view put it fails the run, records nothing
 # under perf/, and carries its view_off_m in OUT_DIR/record.json.
+# On a PC the added players take half the cores this may run on, unless CAIRNFOLD_OTHERS=COMMAND execs its arguments on
+# others: then the game has them all.
 # Env: CAIRNFOLD_SCENE=SCRIPT.json; on a Quest, Deck or PC CAIRNFOLD_ARGS (game args, one per word); on a Quest CAIRNFOLD_COLD=1 (a fresh
 # install: data cleared, saves kept, every unbaked shader compiled in the run) and CAIRNFOLD_REPLAY=CHUNK.jsonl (no budget,
 # no record; also on the Frame, with CAIRNFOLD_AVATARS=DIR, the avatars folder pulled off the recording device, where the
@@ -311,9 +313,12 @@ elif [ "${2:-}" = --pc ]; then
   mkdir -p "$out/home"
   alone=()
   if [ "$players" -gt 1 ]; then
-    # The other players' machines are not the one measured: beside its main thread on a core they slow it by half.
-    alone=(taskset -c "$(half last)")
-    others=(taskset -c "$(half first)")
+    # The other players' machines are not the one measured: on its cores they hold its threads up.
+    read -ra others <<< "${CAIRNFOLD_OTHERS:-}"
+    if [ ${#others[@]} -eq 0 ]; then
+      alone=(taskset -c "$(half last)")
+      others=(taskset -c "$(half first)")
+    fi
   fi
   XDG_DATA_HOME=$out/home setsid "${alone[@]}" "${@:4}" timeout --foreground "$limit" "$out/cairnfold/cairnfold" --audio-driver Dummy --xr-mode off -- --desktop --flat --posed-hands \
     --script "$out/stress.json" --metrics "$out/metrics.json" --capture-dir "$out" --garden "$out/gardens" --seed "$seed" \

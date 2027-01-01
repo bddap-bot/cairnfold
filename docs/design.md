@@ -524,8 +524,10 @@ density, and no build the player can make may bring the frame rate down.
   a garden the build budget admits.
   `CAIRNFOLD_PLAYERS=8 CAIRNFOLD_WAVE=1` fills the session with flat-screen
   companions playing the recorded wave throughout the tour, including its final
-  `avatars/wave` view. On a PC the companions run on the same machine, so they get half its cores and the game
-  measured the other half: beside its main thread on a core, they slow it by half.
+  `avatars/wave` view. On a PC the companions run on the same machine, so they get half the cores the bench may run on
+  and the game measured the other half, or cores of their own by `CAIRNFOLD_OTHERS`: with two cores left to it, the
+  game's import workers kept its main thread waiting, 419 late frames while eight files arrived against 119 and 190
+  with four.
 - Each run records its phases under `perf/HEADSET/SCENE/`, named by the build measured; `scripts/trend.py` prints the
   latest run of each beside the median of the three before and the best, marking a rise of a quarter and 2 ms; on a
   named scene a GPU-time rise fails it, and bench.sh runs it on the scene it recorded.
@@ -2132,7 +2134,10 @@ is missed among frames over its line (a single one the next frame does not repea
 runs over the line, by more than 2 % or for five seconds, while the frame still reads over it, and back up only after a calm spell with room for what the step saved, and not within a second of a missed refresh against the usual cadence.
 Once load that stays has taken the ladder down across a change that pops, the way back waits a minute. A stall, as when a file arrives, is
 gone within a second: the frame then reads lower a step down than before it, or, as when a turn's first frames stall, the view it leaves has room for the price of the way back; what it took comes back after the ordinary calm unless it goes
-two seconds in all without the next step up fitting, or the whole way while the runtime holds every other refresh; a stall on the way back from another then keeps the way to its own step, one pop down and one back for each such stall. Where a file let in since fills the room, it comes back once the file is gone. Up to four more in a row, each within ten seconds
+two seconds in all without the next step up fitting; a stall on the way back from another then keeps the way to its own step, one pop down and one back for each such stall. The way back is climbed in one move, as far as the frame has room for by what its steps are known to cost, or a step at a time under step 5, whose steps have no share to reckon by, unless a second move was taken with refreshes held.
+Where a stall had the runtime hold refreshes, a second move waits two seconds, the next four, and those after five, unless the last one's saving shows: readings there
+tell more of the GPU's clock than of the view, and a Steam Frame went from step 5 to 15 in 6 s by them with no frame reading lower for it, then took a minute to climb back a step at a time. Refreshes held for longer leave the way back too, since they tell no load from a slow clock, and count
+as two spikes, beside the one a stall soon after a climb counts as when it steps down later, towards the minute's wait where it has no room. Where a file let in since fills the room, it comes back once the file is gone. Up to four more in a row, each within ten seconds
 of a climb, wait six seconds, since one file arriving stalls frames several times over; past those they do not stop, and the way back waits
 the minute until a climb holds for twenty seconds or two minutes hold none. What a step down past several steps saved is split among them by their shares, evenly where they have none, or the first step back would be priced
 at the whole fall.
@@ -2955,7 +2960,10 @@ a file on the Frame took the game past its refresh, the runtime halved its rate,
 no part of the price. A file not read yet is read there with no room left on the main thread too, as long as that thread
 makes the refresh and the GPU can be brought under its line, so what holds it out is a price. It refuses another player's file only where the scene could not take
 it: where posing it alone is past the main thread's headroom, or it reads past three times the GPU's (`People.DEAR`),
-two frames in a row being enough. Its sun casts a shadow there where the view's does and the way casts one.
+two frames in a row being enough. One held out is read again only while the main thread has half of what it took there free (`People.REREAD`). The wearer's own file is worn while it is priced, so eight frames in a row whose
+main-thread time for it is past the headroom refuse it (`People.judge_own`): priced off the view
+like another's, one of 5 ms was worn for 20 s on a Steam Frame, a third of the frames it dropped as eight files arrived. One not read yet ends the reading of another player's file and is read first. No file but that one starts
+being measured in the ten seconds after a stall's step down while that is not climbed back (`Governor.recovering`), since it would hold the ladder down. Its sun casts a shadow there where the view's does and the way casts one.
 
 It is then drawn in the scene, one file at a time, once the last 36 frames were all drawn after that. Its cost a figure
 is the median time of twelve frames running with the figure in view from its eyes to its hips and nothing skipped for a
@@ -2977,7 +2985,7 @@ off, or a lower step, may take less of the GPU, so there it is tried again; no s
 thread, so what refused it there holds at every step. Each try refused sits out eight offers, then sixteen, and so on to
 128 (`People.RETRY`), unless the headroom comes to hold what it took. One whose own frames missed the refresh, or read
 off the view with the main thread past 0.8 of it, sits out 128, over a minute, from the first: a dozen such frames left
-the Frame at half its rate for one to three seconds after, and a file read four times over within half a minute read 9.3
+the Frame at half its rate for one to three seconds after, and a file read three times in a row read 9.3
 to 9.5 ms each time. One refused off the view is read again before that only in a headroom a quarter larger
 (`People.GROWN`), as what is left swings by less, or once its figure stands at four fifths of the width it was refused
 at or less. Off the view and in the scene a file's pipelines may still be compiling, and up to 720 such frames do not count toward
