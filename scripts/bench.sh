@@ -508,7 +508,7 @@ landings = {}
 for s in d["seconds"]:
     for w in s.get("landings", []):
         landings.setdefault(w["label"], []).append(w)
-print(f"{'phase':18} {'frame p50':>9} {'p99':>7} {'late':>5} {'draws':>6} {'prims':>9} {'land max':>8} {'land late':>9} {'gpu ms':>7}" + (f" {'cyc/us':>6} {'step':>4} {'others':>6}" if device == "frame" else f" {'longest':>8}" if device in ("deck", "pc") else ""))
+print(f"{'phase':18} {'frame p50':>9} {'p99':>7} {'late':>5} {'draws':>6} {'prims':>9} {'land max':>8} {'land late':>9} {'gpu ms':>7}" + (f" {'cyc/us':>6} {'step':>4} {'others':>6} {'on cpu':>6}" if device == "frame" else f" {'longest':>8}" if device in ("deck", "pc") else ""))
 over = []
 summary = {}
 mid = lambda xs: sorted(xs)[len(xs) // 2] if xs else float("nan")
@@ -551,6 +551,9 @@ for name, secs in phases.items():
     mains = [s["main_ms"] for s in secs if s.get("main_ms") and all(s["main_ms"].values())]
     if mains:
         summary[name]["main_ms"] = {k: round(mid([m[k]["p50"] for m in mains]), 3) for k in mains[0]}
+    on_cpu = [s["on_cpu_ms"]["p50"] for s in secs if "on_cpu_ms" in s]
+    if on_cpu:
+        summary[name]["on_cpu_ms"] = round(mid(on_cpu), 3)
     for part in ("avatars_ms",):
         timed = [s[part] for s in secs if part in s]
         if timed:
@@ -585,6 +588,7 @@ for name, secs in phases.items():
         if device == "frame":
             row += (f" {mid(mhz):6.0f}" if mhz else f" {'-':>6}") + (f" {mid(steps):4}" if steps else f" {'-':>4}")
             row += f" {mid(others_total):6.2f}" if others_total else f" {'-':>6}"
+            row += f" {mid(on_cpu):6.2f}" if on_cpu else f" {'-':>6}"
         if name in incomplete:
             row += " incomplete"
         elif device == "quest":

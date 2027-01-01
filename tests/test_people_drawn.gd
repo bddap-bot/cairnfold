@@ -60,8 +60,80 @@ func _run() -> void:
 	q.people.trial = null
 	q.people._files.clear()
 	q.budget_ms = 0.0
+	await _the_file_that_frees_enough_is_taken_back(file)
 	await _its_wearers_own_body_is_drawn_as_dear_as_it_is_priced(file)
 	finish()
+
+
+func _the_file_that_frees_enough_is_taken_back(file: Avatar.Worn) -> void:
+	var session := main.session
+	var q := main.quality
+	var pace := q._pace
+	q._pace = func() -> float: return 72.0
+	q.budget_ms = 1000.0 / 72.0
+	q._warm = Quality.WARMUP_S + 1.0
+	q._primed = q._priming.size() * Quality.PRIME_FRAMES
+	q.covered = func() -> bool: return false
+	var line := q.budget_ms * Quality.Governor.LINE * Quality.People.MAIN
+	var ids := [7, 8, 9, 10]
+	for id: int in ids:
+		session._looks[id] = [1, Color.GREEN]
+		session._wearing[id] = "file%d" % id
+		session._scenes["file%d" % id] = file
+		session._dress(id, file, "file%d" % id, Avatar.ways(file, "file%d" % id)[0])
+	var drawn := func() -> Array: return ids.map(func(id: int) -> bool: return not (session.avatars[id] as Avatar).stand_in)
+	q.people = Quality.People.new()
+	q.people.refused.connect(session.refuse)
+	q.people.reopened.connect(session.reoffer)
+	q.people._files = {"file7": priced(Vector2(3.0, 0.2)), "file8": priced(Vector2(0.5, 2.0)), "file9": priced(Vector2(0.5, 3.0)), "file10": priced(Vector2(0.5, 0.3))}
+	var play := func(work: float, frames: int) -> void:
+		for i in frames:
+			q.frame(3.0 + 0.001 * (i % 2), 1.0 / 72.0, work)
+	play.call(line - 0.1, Quality.People.PAST * 2)
+	check(drawn.call() == [true, true, true, true], "under the main thread's line every file stays drawn")
+	play.call(line + 0.1, Quality.People.PAST / 3)
+	check(drawn.call() == [true, true, true, true], "and through a second past it")
+	play.call(line + 0.1, Quality.People.PAST)
+	check(drawn.call() == [true, false, true, true], "once it stays past, the cheapest that brings it under is taken back: %s" % q.people.why)
+	play.call(line - 2.2, Quality.People.FRAMES * (Quality.People.RETRY_MAX - 2))
+	check(drawn.call() == [true, false, true, true] and q.people.trial == null and not q.people._files.has("file8#plain"), "no way of it is offered for the %d offers after, though the headroom nearly holds it: %s" % [Quality.People.RETRY_MAX, q.people.why])
+	await until(func() -> bool:
+		play.call(line - 2.3, Quality.People.FRAMES + 1)
+		return drawn.call() == [true, true, true, true], "then it is drawn again where it fits")
+	play.call(line + 4.0, Quality.People.PAST)
+	check(drawn.call() == [true, true, false, true], "where no one file frees enough, the one that frees the most is: %s" % q.people.why)
+	# Two wear "file7", 1.2 ms each, and no one figure frees 2 ms but this player's own.
+	for own: bool in [false, true]:
+		q.people = Quality.People.new()
+		q.people._files = {"file7": priced(Vector2(0.5, 1.2)), "file9": priced(Vector2(0.5, 1.5)), "mine#own": priced(Vector2(0.5, 2.3))}
+		var taken := []
+		q.people.refused.connect(func(key: String, _tried: bool) -> void: taken.append(key))
+		for id: int in ids:
+			var key: String = {7: "file7", 8: "file7", 9: "file9"}.get(id, "")
+			session._scenes[key] = file
+			session._dress(id, file if key != "" else Avatar.built_in(1), key, Avatar.ways(file, key)[0] if key != "" else null)
+		var was := q.own
+		var mine := Avatar.drawn(file, Color.WHITE, "mine", Avatar.ways(file, "mine", true)[0]) if own else null
+		q.own = mine
+		q._take_back(2.0)
+		check(taken == ["mine#own" if own else "file7"], "a file's figures count together%s: %s" % [", and the wearer's own body too" if own else "", taken])
+		q.own = was
+		if mine != null:
+			mine.free()
+	q.people = Quality.People.new()
+	q.people._files = {"mine#own": priced(Vector2(0.5, 0.5))}
+	for i in Quality.People.FRAMES:
+		q.people.measure(Vector2(2.0, 2.0))
+	check(q.own_way(file, "mine") != null, "the wearer's own body that fits is drawn")
+	q.people._files["mine#own"].taken_back = 1
+	check(q.own_way(file, "mine") == null, "but not while it is taken back")
+	for id: int in ids:
+		session._dress(id, Avatar.built_in(1), "", null)
+	q.people = Quality.People.new()
+	q.people.refused.connect(session.refuse)
+	q.people.reopened.connect(session.reoffer)
+	q._pace = pace
+	q.budget_ms = 0.0
 
 
 func _its_wearers_own_body_is_drawn_as_dear_as_it_is_priced(file: Avatar.Worn) -> void:
@@ -123,7 +195,7 @@ func _its_wearers_own_body_waits_for_its_figures(file: Avatar.Worn) -> void:
 	q.people.trial = null
 	for i in Quality.People.FRAMES * 2:
 		waits.offered = q.people._round
-		q.people.measure(Vector2(2.0, 10.0))
+		q.people.measure(Vector2(2.0, 9.8))
 	check(main.rig.body.stand_in, "and gives way to a player whose file waits for the main thread's time it takes: %s" % q.people.why)
 	check(q.people._files["mine#own"].sits > 0, "not to again at once")
 	q.budget_ms = 0.0

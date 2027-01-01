@@ -4,6 +4,7 @@
   - a file is held out with no way of it named, or one not measured, or though a way of it fits the headroom the record names;
   - it is held out by what it took off the view, where that is no proof: another player's file is judged there only by the main
     thread's time, which it takes anywhere, and past DEAR times the GPU's headroom;
+  - the main thread's time on a CPU is past its line, or not recorded, in a phase that draws a file;
   - a phase has more late frames than --base's, or one of its phases is missing. Neither count takes in the stretch while
     files arrive, which is printed beside it."""
 import argparse
@@ -12,6 +13,8 @@ import sys
 from pathlib import Path
 
 DEAR = 3.0  # Quality.People.DEAR
+MAIN = 0.875  # Quality.People.MAIN
+SLACK = 0.25  # Quality.People.SLACK
 
 
 def figures(record: dict) -> list[tuple]:
@@ -26,7 +29,7 @@ def refuses(way: list, own: bool) -> bool:
         return False
     if where == "off the view" and not own:
         gpu_ms /= DEAR
-    return gpu_ms > gpu_room or cpu_ms > cpu_room
+    return gpu_ms > gpu_room or cpu_ms > cpu_room - (0 if own else SLACK)
 
 
 def said(way: list) -> str:
@@ -49,6 +52,11 @@ def judge(record: dict, base: dict | None) -> list[str]:
         if not a.get("held_out"):
             faults.append(f"{phase}: {name} is held out and the record names no price")
         faults += [f"{phase}: {name} is held out though it may fit: {said(way)}" for way in a.get("held_out", []) if not refuses(way, a["own"])]
+    line = record["budget_gpu_ms"] * MAIN
+    for name, phase in record["phases"].items():
+        on_cpu = phase.get("on_cpu_ms")
+        if any(at == name and drawn for at, _, drawn in shown) and (on_cpu is None or on_cpu > line):
+            faults.append(f"{name}: with a file drawn the main thread takes {on_cpu or 'no recorded'} ms, its line at {line:.2f}")
     if base is not None:
         now, then = (sum(drawn for _, _, drawn in figures(r)) for r in (record, base))
         print(f"drawn from their files: {now}, {then} in the base")

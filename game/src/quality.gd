@@ -356,6 +356,8 @@ func way(key: String, worn: Avatar.Worn, stands: Avatar = null, upto := 4, freed
 	if key == "":
 		return null
 	var ways := Avatar.ways(worn, key)
+	if people.taken_back(ways):
+		return null
 	for i in mini(upto, ways.size()):
 		if admit(ways[i], freed, stands):
 			if built(ways[i]):
@@ -391,6 +393,8 @@ func own_way(worn: Avatar.Worn, key: String, now: Avatar = null) -> Avatar.Way:
 		if freed == Vector2.ZERO:
 			freed.y = now.core_ms
 	var out: Avatar.Way = null
+	if people.taken_back(ways):
+		ways.clear()
 	for w in ways:
 		if w.key == drawn and people.stays(drawn, budget_ms * Governor.LINE) or admit(w, freed) or not people.judged(w.key) or people.admit_priced(w.key, budget_ms * Governor.LINE, freed):
 			out = w
@@ -507,6 +511,9 @@ func frame(ms: float, delta: float, work := 0.0, drawn := true) -> void:
 				print("quality: %s" % people.why)
 			if measuring != null and people.trial == null:
 				_watched = null
+			var over := people.over_main(budget_ms * Governor.LINE)
+			if over > 0.0:
+				_take_back(over)
 		if _off_view != null and (people.trial == null or not people.trial.off_view()):
 			_off_avatar.let_go()
 			_off_view.queue_free()
@@ -565,6 +572,21 @@ func frame(ms: float, delta: float, work := 0.0, drawn := true) -> void:
 		view.scaling_3d_scale = scale
 	if _masonry != null:
 		_settled = Wall.approach(at, delta, _masonry) and _settled
+
+
+## Takes back the file drawn whose figures take the main thread the least of those that free the `over` ms it is past its
+## line, or the most where none does: no step down frees that thread, and room left over has other files tried in it.
+func _take_back(over: float) -> void:
+	var takes := {}
+	for a: Avatar in [own] + get_tree().get_nodes_in_group(Avatar.DRAWN):
+		if is_instance_valid(a) and a.way != null and people.cost(a.way.key).y > 0.0:
+			takes[a.way.key] = takes.get(a.way.key, 0.0) + people.cost(a.way.key).y
+	if takes.is_empty():
+		return
+	var enough := takes.keys().filter(func(key: String) -> bool: return takes[key] >= over + People.SLACK)
+	var taken: String = enough.reduce(func(a: String, b: String) -> String: return a if takes[a] <= takes[b] else b) if not enough.is_empty() else takes.keys().reduce(func(a: String, b: String) -> String: return a if takes[a] >= takes[b] else b)
+	print("quality: a file taken back for its %.2f ms of the main thread, %.2f ms past its line" % [takes[taken], over])
+	people.take_back(taken, over)
 
 
 ## Draws the file of `trial` off the view at its rung's width, framed as near as it stands whole in view, or its wearer's
@@ -735,6 +757,11 @@ class People:
 	## Frames in a row of the wearer's own body, worn while it is priced, past the main thread's headroom that refuse it: off
 	## the view that took a Steam Frame ten seconds, each at half its rate.
 	const OWN_FRAMES := 8
+	## Frames with nothing measured whose median main-thread time past its line has a file taken back: three seconds at 72 Hz.
+	const PAST := FRAMES * 6
+	## Milliseconds of the main thread's line files are let in under, which a second's median swings by: let in up to the
+	## line, one was soon taken back, and the files tried in its place made late frames.
+	const SLACK := 0.25
 	## The main thread's line, of the GPU's. No step down frees the main thread, and one frame a wait held up has only its
 	## slack to catch up in: on a Steam Frame, eight players at 0.75 of the period took up to a second.
 	const MAIN := 0.875
@@ -760,7 +787,7 @@ class People:
 		var off := Vector2.ZERO
 		var off_width := 1.0
 		## What it took where it was refused, never part of its price, and where that was read; one reading may be of a spike,
-		## so only where two `agreed` is it held out unread, by the lower of them, `bound`.
+		## so only where the last two `agreed` is it held out unread, by the lower of them, `bound`.
 		var taken := Vector2.ZERO
 		var bound := Vector2.ZERO
 		var where := Read.NOT
@@ -768,6 +795,8 @@ class People:
 		var taken_step := 0
 		var agreed := false
 		var main_refused := false
+		## The offers left before it is offered again, since it was taken back (`take_back`).
+		var taken_back := 0
 		## Whether it is held out, and the headroom it was last held to.
 		var held := false
 		var room := Vector2.ZERO
@@ -818,9 +847,13 @@ class People:
 				out.x = ms.x * minf(1.0, pow(share / width, 2.0))
 			elif where == Read.SCENE and now >= taken_step and share <= taken_width * 1.25:
 				out.x = minf(out.x, bound.x)
-			if where == Read.SCENE and agreed:
-				out.y = maxf(out.y, bound.y)
+			if agreed and (where == Read.SCENE or main_refused):
+				out.y = maxf(out.y, main_bound())
 			return out
+
+		## The main thread's headroom two refusals that agree hold it out of: past what that thread refused, where that swings.
+		func main_bound() -> float:
+			return bound.y + (SLACK if main_refused else 0.0)
 
 		func reads(took_there: Vector2, share: float, now: int, at_read: Read) -> void:
 			ms = took_there
@@ -835,8 +868,9 @@ class People:
 				reads(took_there, share, now, Read.OFF_VIEW if whole else Read.PART)
 
 		func refuse(took_there: Vector2, share: float, now: int, at_read: Read, by_main := false) -> void:
-			agreed = where == at_read and by_main == main_refused and (now == taken_step or by_main) and share <= taken_width * 1.25 and taken_width <= share * 1.25
-			bound = bound.min(took_there) if agreed else took_there
+			# A file takes the main thread the same at any step and width, and off the view as in the scene.
+			agreed = by_main and main_refused or not by_main and not main_refused and where == at_read and now == taken_step and share <= taken_width * 1.25 and taken_width <= share * 1.25
+			bound = taken.min(took_there) if agreed else took_there
 			taken = took_there
 			where = at_read
 			main_refused = by_main
@@ -857,7 +891,7 @@ class People:
 			room = headroom
 			if where == Read.NOT or where != Read.SCENE and not fitted:
 				taken = ms
-				bound = ms
+				bound = bound.min(ms) if agreed else ms
 				where = read
 				taken_width = width
 				taken_step = step
@@ -867,14 +901,14 @@ class People:
 			held = false
 			where = Read.NOT
 			agreed = false
+			main_refused = false
 			sits = 0
 			next = 0
 			asked = false
 
 		func sit_out(offers: int, unless_it_fits: bool) -> void:
 			sits = maxi(next, offers)
-			# The wait after a dear one is its own, no measure of the next.
-			next = mini(maxi(next, mini(offers, RETRY)) * 2, RETRY_MAX)
+			next = mini(sits * 2, RETRY_MAX)
 			asked = false
 			early = unless_it_fits
 
@@ -890,8 +924,6 @@ class People:
 		var key: String
 		var before: Vector2
 		var limit: Vector2
-		## The time a frame has.
-		var period := INF
 		var settle := Map.SETTLE_FRAMES
 		var frames := PackedVector2Array()
 		var waited := 0
@@ -960,9 +992,10 @@ class People:
 	var _refused: File
 	var _refused_at := Vector2.ZERO
 	var _refused_line := Vector2.ZERO
-	## The offers it would sit out had its frames made the refresh.
-	var _refused_sits := 0
 	var _idle := 0
+	## The main thread's time in the last frames nothing was measured in, since a file was last taken back.
+	var _unmeasured := PackedFloat32Array()
+
 	func measured() -> bool:
 		return _ms.size() == FRAMES
 
@@ -998,6 +1031,8 @@ class People:
 				reopened.emit()
 				for f: File in _files.values():
 					f.sits = maxi(f.sits - 1, 0)
+					f.taken_back = maxi(f.taken_back - 1, 0)
+			_unmeasured.append(ms.y)
 		if trial != null and trial.shown:
 			_try(ms, in_view, compiling)
 		elif trial != null:
@@ -1050,9 +1085,9 @@ class People:
 		if not fits(least, most) and not unread:
 			f.hold(most)
 			# One reading off the view may be of a spike too.
-			again = f.read != Read.NOT and (not f.fitted or least.y > most.y) and not (f.agreed and (f.where != Read.SCENE or f.bound.y > most.y if least.y > most.y else step <= f.taken_step)) and f.sits == 0 and fits(Vector2.ZERO, most)
+			again = f.read != Read.NOT and (not f.fitted or least.y > most.y) and not (f.agreed and (f.where != Read.SCENE or f.main_bound() > most.y if least.y > most.y else step <= f.taken_step)) and f.sits == 0 and fits(Vector2.ZERO, most)
 			# Read again it takes the main thread that much again: where that misses the refresh, one reading holds it out.
-			again = again and (own or frame.y + f.off.y <= period * Governor.LINE) and most.y >= least.y * REREAD
+			again = again and (own or frame.y + f.off.y <= period * Governor.LINE) and most.y >= maxf(least.y, f.taken.y if f.main_refused else 0.0) * REREAD
 			if not again:
 				why = "%s for %s, the frame at %s of a %.2f ms line" % [said(most), said(least), said(frame), line_ms]
 				return false
@@ -1064,7 +1099,6 @@ class People:
 			why = "waiting for the ladder to get over a spike"
 			return false
 		trial = Trial.new(key, most, freed, width, own)
-		trial.period = period
 		if f.read >= Read.OFF_VIEW and not again:
 			trial.rung = trial.rungs.size()
 			return _show(f, line_ms, room, most, freed, width)
@@ -1120,13 +1154,9 @@ class People:
 		var after := median(_ms)
 		var took := _refused.took(_refused_at, after, _refused.taken_width).min(_refused.taken)
 		if took != _refused.taken:
-			var without_turn := _refused_at - _refused.taken + took
 			_refused.taken = took
 			_refused.bound = took.min(_refused.bound)
 			_refused.early = not fits(took, _refused_line - after)
-			# Only the turn made the frames miss the refresh.
-			if maxf(without_turn.x, without_turn.y) <= _refused_line.y / MAIN / Governor.LINE:
-				_refused.sits = mini(_refused.sits, _refused_sits)
 		_refused = null
 
 	## The ways of read `source`, own or another's, held out, each as [way, GPU ms, CPU ms, GPU room, CPU room, where those
@@ -1182,6 +1212,30 @@ class People:
 				return true
 		return false
 
+	## How far the main thread's median is past its line, by the last PAST frames nothing was measured in and by the last
+	## FRAMES too, since what took it may be gone; 0 where it is not, or it is not known.
+	func over_main(line_ms: float) -> float:
+		if _unmeasured.size() < PAST or trial != null or _stale > 0:
+			return 0.0
+		var line := line_ms * MAIN
+		var over := Quality.median(_unmeasured) - line
+		_unmeasured = _unmeasured.slice(FRAMES)
+		return over if median(_ms).y > line else 0.0
+
+	## Has every figure drawn the way `key` stand in, the main thread `over` ms past its line with it. Its file's other ways
+	## wait with it (`taken_back`), for the most offers a refused one does: it fitted once and would come straight back.
+	func take_back(key: String, over: float) -> void:
+		var f: File = _files[key]
+		f.taken_back = RETRY_MAX
+		f.hold(f.ms - Vector2(0.0, over))
+		_unmeasured.clear()
+		_remeasure()
+		refused.emit(key, false)
+
+	## Whether one of `ways` was taken back and waits.
+	func taken_back(ways: Array[Avatar.Way]) -> bool:
+		return ways.any(func(w: Avatar.Way) -> bool: return _files.has(w.key) and _files[w.key].taken_back > 0)
+
 	## Gives back the headroom file `key` was just let in to, not being drawn yet.
 	func hold_back(key: String) -> void:
 		if trial != null and trial.shown and trial.key == key:
@@ -1207,9 +1261,8 @@ class People:
 	func _turn_down(took: Vector2, drawn: Vector2) -> void:
 		var f: File = _files[trial.key]
 		var room := trial.limit - trial.before
-		f.refuse(took, trial.width, step, Read.SCENE)
-		_refused_sits = maxi(f.next, RETRY)
-		f.sit_out(_wait(drawn), not fits(took, room))
+		f.refuse(took, trial.width, step, Read.SCENE, drawn.x <= trial.limit.x)
+		f.sit_out(RETRY, not fits(took, room))
 		f.from = trial.width
 		f.hold(room)
 		_refused = f
@@ -1273,12 +1326,11 @@ class People:
 		trial.frames.clear()
 		trial.settle = Map.SETTLE_FRAMES
 		var last := trial.rung == trial.rungs.size() - 1
-		var drawn_ms := cost.x
 		if last:
 			width = trial.width
 			cost = reckoned(trial.seen, cost, trial.rungs, width)
 		if _hopeless(cost.x, width) or (cost.y if trial.own else trial.low_cpu) > trial.room.y:
-			return _past_off_view(cost, width, last, drawn_ms)
+			return _past_off_view(cost, width, last)
 		if last:
 			_files[trial.key].reads_off(cost, trial.low_cpu, width, step, true)
 		why = "a file worth trying, off the view %s at %.3f of the eyes' width, a headroom of %s" % [said(cost), width, said(trial.room)]
@@ -1295,32 +1347,26 @@ class People:
 	func _hopeless(gpu_ms: float, width: float) -> bool:
 		return gpu_ms * minf(1.0, pow(trial.width / width, 2.0)) > trial.room.x * (1.0 if trial.own else DEAR)
 
-	## `cost`, reckoned at `width` from a reading of `drawn_ms` there, or that itself.
-	func _past_off_view(cost: Vector2, width: float, whole: bool, drawn_ms := cost.x) -> String:
+	func _past_off_view(cost: Vector2, width: float, whole: bool) -> String:
 		why = "a file past the headroom off the view, %s at %.3f of the eyes' width, a headroom of %s" % [said(cost), width, said(trial.room)]
 		var f: File = _files[trial.key]
 		var was := f.off.x * minf(1.0, pow(width / f.off_width, 2.0))
 		var same := step == f.taken_step
 		f.reads_off(cost, trial.low_cpu, width, step, whole)
-		f.refuse(cost, width, step, Read.OFF_VIEW if whole else Read.PART, (cost.y if trial.own else trial.low_cpu) > trial.room.y)
+		# Frames dear to the GPU end it with the main thread's time unread.
+		f.refuse(cost, width, step, Read.OFF_VIEW if whole else Read.PART, trial.dear < DEAR_FRAMES and (cost.y if trial.own else trial.low_cpu) > trial.room.y)
 		if f.agreed and same:
 			f.off.x = minf(f.off.x, was)
 		# What it once took may fit where what it takes now does not.
-		# The main thread swings: past the line by its reading here, some of its frames miss the refresh.
-		f.sit_out(_wait(median(_ms) + Vector2(drawn_ms, cost.y + (1.0 - Governor.LINE) * trial.period)), not fits(f.least(trial.width, step, trial.own), trial.room))
+		f.sit_out(RETRY, not fits(f.least(trial.width, step, trial.own), trial.room))
 		f.short = trial.room
 		f.from = trial.width
 		f.hold(trial.room)
 		_refuse()
 		return why
 
-	## The offers a file refused as the frame took `ms` sits out: once those frames missed the refresh, the most, since a try
-	## of one so dear can leave a Steam Frame at half its rate for seconds after.
-	func _wait(ms: Vector2) -> int:
-		return RETRY_MAX if maxf(ms.x, ms.y) > trial.period else RETRY
-
 	func _line(line_ms: float) -> Vector2:
-		return Vector2(line_ms - kept_ms, line_ms * MAIN)
+		return Vector2(line_ms - kept_ms, line_ms * MAIN - SLACK)
 
 	func _headroom(line_ms: float) -> Vector2:
 		var room := _line(line_ms) - median(_ms)
@@ -1331,9 +1377,13 @@ class People:
 	func _end() -> String:
 		var key := trial.key
 		trial = null
+		_remeasure()
+		return key
+
+	## Has the headroom measured afresh before anything is offered.
+	func _remeasure() -> void:
 		_stale = FRAMES
 		_idle = FRAMES
-		return key
 
 	func _refuse() -> void:
 		# One drawn by its price stays: the figure refused is not drawn yet.

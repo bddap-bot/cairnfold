@@ -18,6 +18,7 @@ var frame_times := func() -> Dictionary: return Performance.get_frame_times()
 ## scripts: every script callback, deferred call and navigation; other: input, audio and the time between frames.
 const MAIN_PHASES := ["xr_wait", "physics", "scripts", "sync", "draw", "other"]
 var _main_ms := _no_phases()
+var _on_cpu_ms: PackedFloat32Array = []
 var _gpu: PackedFloat32Array = []
 var _logging_us := 0
 var clock := func() -> int: return Time.get_ticks_usec()
@@ -158,6 +159,7 @@ func _process(delta: float) -> void:
 		ran = sched.duplicate()
 		for i in ran.size():
 			ran[i] -= _sched[i]
+		_on_cpu_ms.append(ran[0] / 1e6)
 	_sched = sched
 	if not _late_line.is_empty():
 		print(_late_line % split_text(split))
@@ -278,6 +280,8 @@ func _process(delta: float) -> void:
 		_pinned = true
 		row.unix = Time.get_unix_time_from_system()
 		row.cpu_ms = distribution(_cpu_ms)
+		if not _on_cpu_ms.is_empty():
+			row.on_cpu_ms = distribution(_on_cpu_ms)
 		var main_ms := {}
 		for phase in MAIN_PHASES:
 			main_ms[phase] = distribution(_main_ms[phase])
@@ -298,6 +302,7 @@ func _process(delta: float) -> void:
 		row.logging_us = _logging_us
 		row.mem_mb = memory_mb()
 		_cpu_ms.clear()
+		_on_cpu_ms.clear()
 		_gpu.clear()
 		_row = row
 		if not path.is_empty():

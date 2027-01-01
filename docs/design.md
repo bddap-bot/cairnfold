@@ -2939,10 +2939,17 @@ all the ladder can give where the headroom is less and the file not read yet, or
 scene if what it read there takes more. Where the ladder is already lower, as when play starts, a file is let in by the headroom there
 and asks for none. Nothing a step down cuts but the last frees the main thread, so a file past that line is held out at
 every step. A file once let in is load like any other: it is not judged again as its figure comes nearer, and the ladder
-steps down for it as far as it must.
+steps down for it as far as it must. But the scene can grow after files are let in, and no step frees the main thread, so
+one is taken back where that thread stays past its line: its median over the last 216 frames with nothing being measured
+(`People.PAST`), three seconds at 72 Hz, and over the last 36. Of the files drawn, the wearer's own among them, it is the
+cheapest whose figures bring the thread back under, or the dearest where none does (`Quality._take_back`), since room
+left over has other files tried in it, which makes late frames. No way of that file is offered for 128 offers, over a minute;
+then it goes by its price like any other.
 
 Headroom is the line, 0.8 of the refresh period, less the median of the last 36 frames and less what files let in too
-lately to show in them take. The main thread's line is 0.875 of the GPU's (`People.MAIN`). A file standing in is offered
+lately to show in them take. The main thread's line is 0.875 of the GPU's (`People.MAIN`), and files are let in
+0.25 ms under it (`People.SLACK`), which its median swings by from one second to the next: let in up to the line, they soon
+had one taken back. A file standing in is offered
 again once each such window nothing is being measured in.
 
 **The scene judges a file.** Where a price and the frames disagree, the frames decide, since a price errs both ways:
@@ -2978,15 +2985,15 @@ What a file took in the scene where it held the line is its price for figures st
 step or a lower one: another such is let in by it unmeasured. What it took where it was refused is no part of that
 price, though it sizes the step asked for next, and one reading may be of a spike, so it is read once more, off the view
 or in the scene as it was before; refused twice in the scene (`File.agreed`), it is held out while the headroom is under
-the lower of the two; refused twice off the view, while it is under the least the scene could take. Off the view it is not read once more where
+the lower of the two; refused twice off the view by the GPU's time, while it is under the least the scene could take. What
+the main thread refused takes that thread the same at any step and width, off the view or in the scene, so where its last
+two refusals since it was let in are both such, they hold it out until the headroom is `People.SLACK` past the lower: a file
+tried each time the headroom swung past what it took made a Steam Frame with eight players late long after all had arrived. Off the view it is not read once more where
 that would take the main thread past 0.8 of the refresh: on the Frame, a file refused there for 2.96 ms with 0.17 left,
 read again in a crowd, halved the rate for three seconds. A figure further
 off, or a lower step, may take less of the GPU, so there it is tried again; no step a file asks for frees the main
 thread, so what refused it there holds at every step. Each try refused sits out eight offers, then sixteen, and so on to
-128 (`People.RETRY`), unless the headroom comes to hold what it took. One whose own frames missed the refresh, or read
-off the view with the main thread past 0.8 of it, sits out 128, over a minute, from the first: a dozen such frames left
-the Frame at half its rate for one to three seconds after, and a file read three times in a row read 9.3
-to 9.5 ms each time. One refused off the view is read again before that only in a headroom a quarter larger
+128 (`People.RETRY`), unless the headroom comes to hold what it took. One refused off the view is read again before that only in a headroom a quarter larger
 (`People.GROWN`), as what is left swings by less, or once its figure stands at four fifths of the width it was refused
 at or less. Off the view and in the scene a file's pipelines may still be compiling, and up to 720 such frames do not count toward
 the 360 a file is given. One in view in the scene that was never drawn whole there is left unmeasured: let in by what it
@@ -6500,7 +6507,9 @@ reprojection. `main_ms` splits each frame's main-thread time, read from the engi
 physics servers, the scene tree's processing (every script callback, deferred call and navigation), the
 renderer's sync and draw, and the rest (input events, audio, the XR runtime's other work, the time between frames), each phase's frames
 summarised per second (p50, p95, max); `cpu_ms` summarizes the main thread's work, the physics, scripts, sync and draw of
-each frame, leaving out the wait; `gpu_frame_ms` summarizes available viewport GPU timer readings. Unsupported GPU readings are
+each frame, leaving out the wait in `xrWaitFrame` but not those for the GPU in the draw. `on_cpu_ms` is the kernel's count
+of that thread's time on a CPU, which its line is held to (`People.MAIN`): with eight players on a Steam Frame it reads 9.1 where
+`cpu_ms` reads 11.0. `gpu_frame_ms` summarizes available viewport GPU timer readings. Unsupported GPU readings are
 null. Kernel fdinfo probes and the main thread's
 scheduler and memory-stall counts behind a late frame's line run only for explicit benchmark output. Runtime dropped/reprojected counts are unavailable through this recorder;
 `late` is an application-cadence estimate, not a runtime dropped-frame counter.

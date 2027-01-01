@@ -11,8 +11,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import files_drawn  # noqa: E402
 
 
-def record(ways, late=0, own=False, phase="crowd/away"):
-    return {"arrival": {"late": 900}, "phases": {phase: {"late": late, "avatars": [
+def record(ways, late=0, own=False, phase="crowd/away", on_cpu=9.0):
+    return {"budget_gpu_ms": 11.111, "arrival": {"late": 900}, "phases": {phase: {"late": late, "on_cpu_ms": on_cpu, "avatars": [
         {"file": "", "own": True, "way": "built-in"},
         *({"file": "corpus-1.glb", "own": own, "way": way, "held_out": held} for way, held in ways)]}}}
 
@@ -36,7 +36,10 @@ class FilesDrawn(unittest.TestCase):
         for way, own, code in [
             (["", 2.0, 1.0, 1.0, 3.0, "in the scene"], False, 0),
             (["", 1.0, 4.0, 1.0, 3.0, "in the scene"], False, 0),
-            (["", 0.9, 3.0, 1.0, 3.0, "in the scene"], False, 1),
+            (["", 1.0, 2.8, 1.0, 3.0, "in the scene"], False, 0),
+            (["", 0.9, 2.8, 1.0, 3.0, "in the scene"], False, 0),
+            (["", 0.9, 2.8, 1.0, 3.0, "in the scene"], True, 1),
+            (["", 0.9, 2.7, 1.0, 3.0, "in the scene"], False, 1),
             (["", 2.0, 1.0, 1.0, 3.0, "off the view"], False, 1),
             (["", 3.1, 1.0, 1.0, 3.0, "off the view"], False, 0),
             (["", 0.1, 3.1, 1.0, 3.0, "off the view"], False, 0),
@@ -47,7 +50,7 @@ class FilesDrawn(unittest.TestCase):
             with self.subTest(way=way, own=own):
                 result, said = self.judged(record([(BUILT_IN, [way])], own=own))
                 self.assertEqual(result, code, said)
-        self.assertEqual(self.judged(record([(BUILT_IN, [NAMED[1][0], ["#plain", 0.9, 3.0, 1.0, 3.0, "in the scene"]])]))[0], 1)
+        self.assertEqual(self.judged(record([(BUILT_IN, [NAMED[1][0], ["#plain", 0.9, 2.7, 1.0, 3.0, "in the scene"]])]))[0], 1)
         self.assertIn("names no price", self.judged(record([(BUILT_IN, [])]))[1])
         self.assertEqual(self.judged(record([]))[0], 1)
         for way in ("the file plain", "its creator's fallback whole"):
@@ -65,8 +68,21 @@ class FilesDrawn(unittest.TestCase):
             self.assertIn("while files arrive: 900, 900", said)
         self.assertIn("no phase crowd/facing", self.judged(record([DRAWN]), record([DRAWN], phase="crowd/facing"))[1])
 
-    def test_it_judges_by_the_games_own_factor(self):
-        self.assertEqual(float(re.findall(r"const DEAR := ([\d.]+)", (ROOT / "game/src/quality.gd").read_text())[0]), files_drawn.DEAR)
+    def test_the_main_thread_is_held_to_its_line_where_a_file_is_drawn(self):
+        for ways, on_cpu, code in (([DRAWN], 9.72, 0), ([DRAWN, NAMED], 9.73, 1), ([DRAWN], None, 1), ([NAMED], 9.73, 0)):
+            result, said = self.judged(record(ways, on_cpu=on_cpu))
+            self.assertEqual(result, code, said)
+
+    def test_a_phase_without_a_file_is_held_to_no_line(self):
+        both = record([DRAWN])
+        both["phases"] |= record([NAMED], phase="crowd/facing", on_cpu=9.73)["phases"]
+        result, said = self.judged(both)
+        self.assertEqual(result, 0, said)
+
+    def test_it_judges_by_the_games_own_factors(self):
+        source = (ROOT / "game/src/quality.gd").read_text()
+        for name in ("DEAR", "MAIN", "SLACK"):
+            self.assertEqual(float(re.findall(rf"const {name} := ([\d.]+)", source)[0]), getattr(files_drawn, name))
 
 
 if __name__ == "__main__":

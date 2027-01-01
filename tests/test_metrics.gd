@@ -281,6 +281,18 @@ func _each_frame_splits_the_main_thread() -> void:
 	check(is_equal_approx(main.xr_wait.p50, 8.0) and is_equal_approx(main.xr_wait.max, 8.0) and is_equal_approx(main.scripts.max, 20.0) and is_equal_approx(main.scripts.p50, 2.0), "each phase's frames summarise apart: %s" % [main])
 	check(is_equal_approx(main.other.p50, 0.9) and is_equal_approx(main.other.max, 2.3), "and the rest of the frame: %s" % [main.other])
 	check(is_equal_approx(row.cpu_ms.max, 25.5) and is_equal_approx(row.cpu_ms.p50, 5.0), "the main thread's work leaves the runtime's wait out: %s" % [row.cpu_ms])
+	check(row.on_cpu_ms.max > 0.0 and row.on_cpu_ms.max < 1000.0, "and its time on a CPU is the kernel's own count: %s" % [row.on_cpu_ms])
+	m._sched[0] -= 5_000_000_000
+	m._acc = 1.0
+	frame.call(13.9)
+	m._finish_row()
+	row = m._seconds[-1]
+	check(row.on_cpu_ms.max >= 5000.0 and row.on_cpu_ms.max < 6000.0, "in milliseconds: %s" % [row.on_cpu_ms])
+	m._acc = 1.0
+	frame.call(13.9)
+	m._finish_row()
+	row = m._seconds[-1]
+	check(row.on_cpu_ms.max < 1000.0, "and each second's its own: %s" % [row.on_cpu_ms])
 	m.free()
 
 
