@@ -1528,7 +1528,7 @@ func _figures(s: Dictionary) -> void:
 	if not _stood.is_empty():
 		print("figures: %d %s avatars %s, %.1f us per avatar pose over %d frames" % [_stood.size(), _stood[0].source if _stood[0].source else "built-in", "lying and sitting in turn" if _posing else "standing", float(_posed_usec) / maxi(_posed_frames * _stood.size(), 1), _posed_frames])
 	for a in _stood:
-		a.queue_free()
+		a.let_go()
 	_stood.clear()
 	_posing = s.get("posture", false)
 	_still = s.get("still", false)
@@ -1668,7 +1668,7 @@ func _reoffer() -> void:
 func _restand(i: int, way: Avatar.Way) -> void:
 	var was := _stood[i]
 	_stood[i] = _stand(i, was.transform, way)
-	was.queue_free()
+	was.let_go()
 	print("driver: figure %d stood again %s" % [i, Avatar.said(way)])
 
 
@@ -1705,7 +1705,7 @@ func _process(_delta: float) -> void:
 		for i in _stood.size():
 			var was := _stood[i]
 			_stood[i] = _stand(i, was.transform, main.quality.way(_figure_path, _figures_read[i], was))
-			was.queue_free()
+			was.let_go()
 	if _still:
 		return
 	for i in _stood.size():

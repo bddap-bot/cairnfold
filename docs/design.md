@@ -546,8 +546,12 @@ density, and no build the player can make may bring the frame rate down.
   compiles is its driver's pipelines, which no export can ship (the first easel 11 s, the first house 7 s), and the
   shaders of avatars' materials, once per install; an update keeps the pipelines. The style wheel's miniatures are
   built on a thread of their own (`ToolModels`) and the rest of the warm-ups run from one list, `Warmup`. An avatar's
-  materials vary past any list, so their shaders compile on the few workers Godot leaves to low-priority tasks (on every
-  worker, the frame waited for one to cull with), and `scripts/engine.patch` leaves a surface out, counted as a skipped
+  materials vary past any list, so their shaders and pipelines compile on the few workers Godot leaves to low-priority
+  tasks (on every worker, the frame waited for one to cull with). `scripts/engine.patch` has Godot size its pool on
+  Linux by the processors the game may run on. Sized by all 24 of a PC that allowed the game eight, it had seven workers
+  compiling the 71 pipelines of one avatar: every function on the main thread ran about half as fast, 15 to 30 ms of
+  scripts a frame, and the file was refused for those frames. With two workers a file takes about twice as long to
+  appear. The patch leaves a surface out, counted as a skipped
   draw, until its shader is compiled. It also has the engine keep a shader's code compressed, each pipeline decoding its
   own. A removed avatar's shaders are freed once the compiles still using them end: waiting for those held a frame of a
   Quest 2 for 0.3 s. Its workers run at a lower priority than the thread that draws, which waited a tenth of a second for a core behind them, and
@@ -2987,8 +2991,8 @@ price, though it sizes the step asked for next, and one reading may be of a spik
 or in the scene as it was before; refused twice in the scene (`File.agreed`), it is held out while the headroom is under
 the lower of the two; refused twice off the view by the GPU's time, while it is under the least the scene could take. What
 the main thread refused takes that thread the same at any step and width, off the view or in the scene, so where its last
-two refusals since it was let in are both such, they hold it out until the headroom is `People.SLACK` past the lower: a file
-tried each time the headroom swung past what it took made a Steam Frame with eight players late long after all had arrived. Off the view it is not read once more where
+two refusals since it was let in are both such, they hold it out until the headroom is `People.SLACK` past the lower,
+a margin for the swing of that thread's median. Off the view it is not read once more where
 that would take the main thread past 0.8 of the refresh: on the Frame, a file refused there for 2.96 ms with 0.17 left,
 read again in a crowd, halved the rate for three seconds. A figure further
 off, or a lower step, may take less of the GPU, so there it is tried again; no step a file asks for frees the main

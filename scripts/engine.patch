@@ -3821,3 +3821,40 @@
  	out_color.rgb = scene_encode(out_color.rgb);
  #ifdef PREMUL_ALPHA_USED
  	out_color.rgb *= premul_alpha;
+--- a/platform/linuxbsd/os_linuxbsd.h
++++ b/platform/linuxbsd/os_linuxbsd.h
+@@ -121,6 +121,7 @@
+ 	virtual Error shell_open(const String &p_uri) override;
+ 
+ 	virtual String get_unique_id() const override;
++	virtual int get_processor_count() const override;
+ 	virtual String get_processor_name() const override;
+ 
+ 	virtual bool is_sandboxed() const override;
+--- a/platform/linuxbsd/os_linuxbsd.cpp
++++ b/platform/linuxbsd/os_linuxbsd.cpp
+@@ -74,6 +74,7 @@
+ #endif
+ 
+ #include <dlfcn.h>
++#include <sched.h>
+ #include <sys/stat.h>
+ #include <sys/types.h>
+ #include <sys/utsname.h>
+@@ -197,6 +198,16 @@
+ 	return machine_id;
+ }
+ 
++// Only the processors the game may run on, since the worker pool is sized by them: a worker for each of the machine's
++// would leave none free for the main thread. Read once, as a thread may later keep to fewer.
++int OS_LinuxBSD::get_processor_count() const {
++	static const int count = [this]() {
++		cpu_set_t allowed;
++		return sched_getaffinity(0, sizeof(allowed), &allowed) == 0 ? CPU_COUNT(&allowed) : OS::get_processor_count();
++	}();
++	return count;
++}
++
+ String OS_LinuxBSD::get_processor_name() const {
+ #if defined(__FreeBSD__)
+ 	const int mib[2] = { CTL_HW, HW_MODEL };
