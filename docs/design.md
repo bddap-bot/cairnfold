@@ -550,8 +550,8 @@ density, and no build the player can make may bring the frame rate down.
   tasks (on every worker, the frame waited for one to cull with). `scripts/engine.patch` has Godot size its pool on
   Linux by the processors the game may run on. Sized by all 24 of a PC that allowed the game eight, it had seven workers
   compiling the 71 pipelines of one avatar: every function on the main thread ran about half as fast, 15 to 30 ms of
-  scripts a frame, and the file was refused for those frames. With two workers a file takes about twice as long to
-  appear. The patch leaves a surface out, counted as a skipped
+  scripts a frame, and the file was refused for those frames. With two workers a file appears up to 4 s later.
+  The patch leaves a surface out, counted as a skipped
   draw, until its shader is compiled. It also has the engine keep a shader's code compressed, each pipeline decoding its
   own. A removed avatar's shaders are freed once the compiles still using them end: waiting for those held a frame of a
   Quest 2 for 0.3 s. Its workers run at a lower priority than the thread that draws, which waited a tenth of a second for a core behind them, and
