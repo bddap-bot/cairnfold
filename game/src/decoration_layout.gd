@@ -313,9 +313,9 @@ func build(style: int, seed: int, rise := 0.6, mount := "ground", span := Vector
 			box(Vector3(0.08, 0.83, -0.12), Vector3(0.04, 0.04, 0.3), WOOD, "board", 0.6)
 		"Flower box":
 			box(Vector3(0, 0.17, 0), Vector3(1.0, 0.34, 0.34), WOOD.lightened(0.12), "planter")
-			box(Vector3(0, 0.37, 0), Vector3(0.96, 0.14, 0.3), WallLayout.LEAVES, "leaf")
+			box(Vector3(0, 0.35, 0), Vector3(0.96, 0.1, 0.3), WallLayout.LEAVES, "leaf")
 			for i in 6:
-				box(Vector3(-0.4 + 0.16 * i, 0.45 + 0.02 * sin(seed * 1.3 + i * 2.7), sin(seed + i * 2.3) * 0.11), Vector3(0.1, 0.04, 0.1), WallLayout.BLOOMS[posmod(seed + i, WallLayout.BLOOMS.size())], "bloom", i * 0.7, 0.35 * sin(seed + i * 1.7))
+				box(Vector3(-0.4 + 0.16 * i, 0.46 + 0.02 * sin(seed * 1.3 + i * 2.7), sin(seed + i * 2.3) * 0.1), Vector3(0.11, 0.07, 0.11), WallLayout.BLOOMS[posmod(seed + i, WallLayout.BLOOMS.size())], "bloom", i * 0.7, 0.35 * sin(seed + i * 1.7))
 		"Carved pumpkin":
 			# Six lobes: three slabs crossed.
 			for i in 3:
