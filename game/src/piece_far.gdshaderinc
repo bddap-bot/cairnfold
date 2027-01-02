@@ -12,7 +12,7 @@
 const float ELEMENT_STONE = 1.0;
 const float ELEMENT_ROOF = 2.0;
 // Half the joint round a piece, in shares of its half length, height and depth; a tile's, whose height is its thickness.
-const vec3 JOINT = vec3(0.055, 0.11, 0.055);
+const vec3 JOINT = vec3(0.065, 0.13, 0.065);
 // `drawn` for a stone by its WallLayout.Bed; a loose one has 1, a joint on every edge. No two stones lie flush, so what
 // one shows of a hidden side past the next is mortar, as a modelled stone's round takes that step into its joint.
 const float COURSED = -1.0;
@@ -22,10 +22,10 @@ const float TOP = -3.0;
 const float ROUND = 2.6;
 const vec3 TILE_JOINT = vec3(0.12, 0.0, 0.0);
 // The mean over a face of what is drawn on it.
-const vec3 STONE_MEAN = vec3(0.95);
+const vec3 STONE_MEAN = vec3(0.925);
 const vec3 TILE_MEAN = 0.76 * vec3(1.06, 0.98, 0.83);
 #ifndef PLAIN
-// Metres from the eye past which a piece is one plain shade, as PLAIN draws it at any distance: the length of the drawing
+// Metres from the eye past which a stone is one plain shade and a tile half its own, as PLAIN draws it at any distance: the length of the drawing
 // in the shader costs the Quest 2 even where it is branched past.
 uniform float drawn_m;
 #endif
@@ -41,6 +41,12 @@ varying vec3 world_nrm;
 
 vec3 mean_shade(float drawn) {
 	return drawn > 1.5 ? TILE_MEAN : abs(drawn) > 0.5 ? STONE_MEAN : vec3(1.0);
+}
+
+// How light the tile at `across`, -1 to 1 along a row of `tiles`, was fired: by the row's colour in whole steps, which no
+// interpolation splits.
+float fired(float across, float tiles, float green) {
+	return fract(sin(floor((across * 0.5 + 0.5) * tiles) * 12.9898 + floor(green * 255.0 + 0.5) * 3.06) * 43758.5453);
 }
 
 void vertex() {
@@ -91,11 +97,11 @@ void vertex() {
 		// The sky's share and `drawn` ride where the glass mark was, and occlusion in the colour: two values more to the
 		// fragment cost the Quest 2 1.6 to 2.1 ms over a large garden from the air.
 #ifdef PLAIN
-		COLOR = vec4(COLOR.rgb * occlusion * mean_shade(drawn), light.a + (roof ? 2.0 : 0.0));
+		COLOR = vec4(COLOR.rgb * occlusion * (roof ? vec3(1.0) : mean_shade(drawn)), light.a + (roof ? 2.0 * drawn : 0.0));
 #else
 		COLOR = vec4(COLOR.rgb * occlusion, light.a + 2.0 * drawn);
-		NORMAL = corner;
 #endif
+		NORMAL = corner;
 		VERTEX = (VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	}
 }
@@ -104,21 +110,34 @@ void fragment() {
 	// Each face shades flat: Meshes.plain_box shares its corners, whose averaged normals ran its light dark to light
 	// across each face, a stripe along a far row of tiles.
 	vec3 face = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	face *= dot(face, VIEW) < 0.0 ? -1.0 : 1.0;
 	vec3 stone = COLOR.rgb;
-	// MSAA extrapolates past the triangle, as in stone.gdshaderinc.
-#ifdef PLAIN
-	bool roof = COLOR.a > 1.5;
-	float sky = clamp(roof ? COLOR.a - 2.0 : COLOR.a, 0.0, 1.0);
-#else
 	float drawn = floor((COLOR.a + 0.5) * 0.5);
-	bool roof = drawn > 1.5;
+	// MSAA extrapolates past the triangle, as in stone.gdshaderinc.
 	float sky = clamp(COLOR.a - 2.0 * drawn, 0.0, 1.0);
+	// NORMAL is the box's corner, whose direction alone survives; on a face its largest part is that face's own 1.
+	vec3 size = abs(NORMAL);
+	float widest = max(size.x, max(size.y, size.z));
+	bool roof = drawn > 1.5;
+	bool row = drawn > 2.5;
+	// A row of tiles' front edge, a pixel high across a garden, is shaded as the slope it ends: facing down the slope and
+	// under it, it broke the roof into dark dashes.
+	// From above, where its top shows, whatever faces down in a row is that edge, or the row's end.
+	float down = -dot(face, VIEW_MATRIX[1].xyz);
+	bool edge = row && down > 0.0 && (dot(VIEW, VIEW_MATRIX[1].xyz) > 0.0 ? size.z > size.x : size.z > 0.999 * widest);
+	if (edge) {
+		face = normalize(VIEW_MATRIX[1].xyz + face * down);
+	}
+	float own = roof ? fired(NORMAL.x / widest, drawn - 1.0, stone.g) : 0.5;
+	// What a piece is where its drawing has faded: of a tile, half its own firing.
+	vec3 mean = roof ? TILE_MEAN * (0.9 + 0.2 * own) : mean_shade(drawn);
+#ifdef PLAIN
+	if (roof) {
+		stone *= mean;
+	}
+#else
 	float bare = smoothstep(drawn_m * 0.6, drawn_m, length(VERTEX));
-	vec3 mean = mean_shade(drawn);
 	if (drawn != 0.0 && bare < 1.0) {
-		// NORMAL is the box's corner, whose direction alone survives; on a face its largest part is that face's own 1.
-		vec3 size = abs(NORMAL);
-		float widest = max(size.x, max(size.y, size.z));
 		vec3 at = NORMAL / widest;
 		vec3 grain = vec3(at.x + at.z, at.y - at.z * 0.7, 0.0);
 		float rough = texture(detail, grain.xy * vec2(0.36, 0.2) + stone.rg * 7.0).r;
@@ -132,14 +151,14 @@ void fragment() {
 			at.x = fract(along) * 2.0 - 1.0;
 			across.x *= tiles;
 			joint = TILE_JOINT;
-			// Each tile its own shade, by the strip's colour in whole steps, which no interpolation splits.
-			float fired = fract(sin(floor(along) * 12.9898 + floor(stone.g * 255.0 + 0.5) * 3.06) * 43758.5453);
-			light = 0.76 + 0.22 * fired;
+			light = 0.76 + 0.22 * own;
 			// And its own firing, warmer on the whole than the strip's colour, as RoofLayout's modelled tiles are.
-			firing = mix(vec3(1.02, 0.95, 0.96), vec3(1.1, 1.01, 0.7), fired);
+			firing = mix(vec3(1.02, 0.95, 0.96), vec3(1.1, 1.01, 0.7), own);
 			// Dark where the row above laps it, and past the round of its nose, where the row below shows; a lone piece is a
 			// ridge's cap, which nothing laps.
-			if (tiles > 1.5) {
+			if (edge) {
+				light = 0.9;
+			} else if (row) {
 				vec2 nose = max(vec2((abs(at.x) - 0.55) / 0.45, (at.z - 0.8) / 0.2), 0.0);
 				light *= mix(0.62, 1.08, smoothstep(0.1, 0.45, at.z)) * mix(1.0, 0.6, smoothstep(0.85, 1.05, length(nose)) * clamp(0.3 / max(across.x, 1e-4), 0.0, 1.0));
 			}
@@ -159,7 +178,7 @@ void fragment() {
 		}
 		stone *= mix((0.78 + rough * 0.45) * light * firing, mean, bare);
 		// Never lighter than its stone, which carries the shade of the corner it stands in.
-		stone = mix(stone, roof ? stone * 0.5 : min(stone, mortar_colour * 0.8), bed * (1.0 - bare));
+		stone = mix(stone, roof ? stone * 0.5 : min(stone, mortar_colour * 0.5), bed * (1.0 - bare));
 	} else {
 		stone *= mean;
 	}
@@ -167,7 +186,7 @@ void fragment() {
 	if (roof) {
 		LIGHT_VERTEX += (VIEW_MATRIX * vec4(sun_toward * ROOF_PULL, 0.0)).xyz;
 	}
-	NORMAL = dot(face, VIEW) < 0.0 ? -face : face;
+	NORMAL = face;
 	ALBEDO = SCULPTED ? SCULPTURE : stone;
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.25;

@@ -11,7 +11,7 @@ func _init() -> void:
 	_tall_walls_stay_bounded()
 	_raising_a_wall_keeps_its_ivy()
 	_bake_packs_each_leaf()
-	_every_lobe_faces_its_normal()
+	_a_card_faces_its_normal()
 	_a_house_grows_ivy_outside_only()
 	_a_tower_keeps_ivy_on_both_faces()
 	_a_raised_house_roots_its_ivy_at_its_plinths_foot()
@@ -106,7 +106,7 @@ func _bake_packs_each_leaf() -> void:
 	check(baked.bounds.has_point(x.origin), "the bounds hold the leaves")
 
 
-func _every_lobe_faces_its_normal() -> void:
+func _a_card_faces_its_normal() -> void:
 	var a := Meshes.sprig().surface_get_arrays(0)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
@@ -117,7 +117,9 @@ func _every_lobe_faces_its_normal() -> void:
 		for k in 3:
 			if front.dot(n[idx[t + k]]) <= 0.0:
 				against += 1
-	check(idx.size() == 18 and against == 0, "every lobe winds as its normal faces, so none is drawn as its back face")
+	var at: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	check(at.has(-Vector2.ONE) and at.has(Vector2.ONE), "its corners are as far out as the shader cuts leaves from")
+	check(idx.size() == 6 and against == 0, "a card winds as its normal faces, so it is not drawn as its back face")
 
 
 func _loop(cover: WallLayout.Cover, reverse: bool) -> WallLayout:

@@ -10,7 +10,6 @@ uniform float roughness = 1.0;
 global uniform sampler2D leaves : filter_linear_mipmap, repeat_enable;
 #endif
 #ifdef BACKLIT
-#include "res://src/noise.gdshaderinc"
 // The sun through a leaf: how much of its own colour, and warmer.
 const vec3 THROUGH = vec3(0.3, 0.24, 0.12);
 // Share of a grass blade's give at the blob's height; the blob moves as one, so the crown sways rather than ripples.
@@ -28,18 +27,38 @@ const float RAGGED = 0.62;
 uniform float dissolve_m = 1e6;
 varying float dissolves;
 #else
-// The blobs Flora's near leaves draw: those less than z from (x, y) on the ground.
-uniform vec3 dissolving = vec3(0.0);
+// The blobs Flora's near leaves draw: those less than w from xyz by leaf_reach.
+uniform vec4 dissolving = vec4(0.0);
 #endif
+// Flora.leaf_reach.
+float leaf_reach(vec3 blob, vec3 from) {
+	return length(vec3(blob.x - from.x, 2.0 * max(from.y - blob.y, 0.0), blob.z - from.z));
+}
 // The way the blob faces, as long as the blob is wide.
 varying vec3 leaf_at;
+#ifndef SHADE
+const float BLOB_OUT = 1.08;
+// A blob's surface stands this far out along `way`, in its own frame: Meshes.blob_out.
+float blob_out(vec3 way) {
+	return BLOB_OUT + 0.09 * sin(way.x * 4.6 + 1.9 * way.y) * cos(way.z * 4.2 - 1.3 * way.y);
+}
+#endif
 
-// The mat flattened over the blob from its top and again from below, the higher leaf showing where the two meet.
+// The mat flattened over the blob from its top and again from below, the higher leaf showing where the two meet. Blobs
+// too far to dissolve read only the one they face with, at a level of detail of their own: a quad across the line between
+// the two would take one from the jump.
 vec4 leaves_at(vec3 facing, float wide, float blob) {
-	vec2 over = facing.xz * sqrt(wide) * LEAF_SCALE;
+	float scale = sqrt(wide) * LEAF_SCALE;
+	vec2 over = facing.xz * scale;
+#ifdef DISSOLVES
 	vec4 top = texture(leaves, over / (1.0 + max(facing.y, -0.7)) + blob);
 	vec4 under = texture(leaves, over / (1.0 - min(facing.y, 0.7)) - blob);
 	return top.a - under.a > -4.0 * facing.y ? top : under;
+#else
+	float flatness = 1.0 / (1.0 + abs(facing.y));
+	float texels = length(fwidth(facing)) * 0.7 * scale * flatness * float(textureSize(leaves, 0).x);
+	return textureLod(leaves, over * flatness + (facing.y > 0.0 ? blob : -blob), log2(max(texels, 1.0)));
+#endif
 }
 #endif
 
@@ -105,20 +124,33 @@ void vertex() {
 	VERTEX.y += ground;
 #ifdef BACKLIT
 #ifdef DISSOLVES
-	dissolves = 1.0 - smoothstep(0.5, 0.95, distance(MODEL_MATRIX[3].xz, CAMERA_POSITION_WORLD.xz) / dissolve_m);
-	// Out at dissolve_m it lies on the coarser ball the solid crowns wear (Meshes.blob), and its leaves as on that.
-	vec2 as_coarse = mix(UV, vec2(1.0), dissolves);
-	vec3 blob_centre = MODEL_MATRIX[3].xyz + vec3(0.0, ground, 0.0);
-	VERTEX = blob_centre + (VERTEX - blob_centre) * as_coarse.x;
+	dissolves = 1.0 - smoothstep(0.7, 0.95, leaf_reach(MODEL_MATRIX[3].xyz + vec3(0.0, ground, 0.0), CAMERA_POSITION_WORLD) / dissolve_m);
+#endif
+#ifndef SHADE
+	// Meshes.blob_face: only the cap of the blob the eye sees, its rim where the blob turns away and ragged with leaves, so a
+	// blob has no straight side. UV is the way round and out to the rim, UV2 how far the leaves stand over the rim.
+	{
+		mat3 frame = mat3(MODEL_MATRIX);
+		vec3 wide = vec3(dot(frame[0], frame[0]), dot(frame[1], frame[1]), dot(frame[2], frame[2]));
+		vec3 centre = MODEL_MATRIX[3].xyz + vec3(0.0, ground, 0.0);
+		vec3 eye = (CAMERA_POSITION_WORLD - centre) * frame / wide;
+		float off = length(eye);
+		eye /= off;
+		vec3 aside = normalize(vec3(eye.z, 0.0, -eye.x) + vec3(1e-4, 0.0, 0.0));
+		vec3 over = cross(eye, aside);
+		float nearest = clamp(BLOB_OUT / off, 0.0, 1.0);
+		vec2 out_to = UV * sqrt(1.0 - nearest * nearest);
+		vec3 way = eye * sqrt(1.0 - dot(out_to, out_to)) + aside * out_to.x + over * out_to.y;
+		// A clump that fills more of the view ends in smaller sprays.
+		float stands = blob_out(way) * (1.0 + UV2.x * clamp(off / 7.0, 0.3, 1.0));
+		VERTEX = centre + frame * (way * stands);
+		NORMAL = frame * (way / wide);
+		COLOR.rgb *= clamp(0.55 + way.y * stands * 0.35, 0.36, 0.9);
+	}
 #endif
 	vec2 out_of_crown = VERTEX.xz - INSTANCE_CUSTOM.zw;
 	vec3 facing = normalize(NORMAL);
 	leaf_at = facing * length(MODEL_MATRIX[0].xyz);
-#ifdef DISSOLVES
-	leaf_at *= as_coarse.y;
-#endif
-	// A lump's own rise, before the crown rounds it: the rounding tilts a wide bush's every face sideways.
-	float lump_up = facing.y;
 	NORMAL = normalize(facing + CROWN_ROUND * vec3(out_of_crown.x, 0.0, out_of_crown.y) / max(length(out_of_crown), 0.3));
 	VERTEX += wind_push(INSTANCE_CUSTOM.zw, wind_gust(INSTANCE_CUSTOM.zw)) * CROWN_GIVE * max(MODEL_MATRIX[3].y, 0.0);
 #endif
@@ -177,14 +209,12 @@ void vertex() {
 	// Which leaves of the mat the blob wears, by its tone, which carrying, turning and sizing its plant leave alone.
 	float on_mat = fract(COLOR.r / max(COLOR.g, 0.01) * 61.0);
 	COLOR.rgb = seasoned(COLOR.rgb, season_foliage) * mix(vec3(1.0), CROWN_SHADE, smoothstep(0.2, -0.8, NORMAL.y));
-	// Only kept crowns show it: a broadleaf's is shed just below. Hashed where the wind does not move it, so it holds still.
-	COLOR.rgb = mix(COLOR.rgb, SNOW, snow_cover(lump_up + 0.3, 1.0, hash((INSTANCE_CUSTOM.zw + out_of_crown) * 7.0)));
 	// A broadleaf's blob (FloraLayout.SHED in its colour's alpha) is shed for the winter.
 	if (COLOR.a < 0.5 && season_winter > 0.5) {
 		VERTEX = vec3(INSTANCE_CUSTOM.z, ground, INSTANCE_CUSTOM.w);
 	}
 #ifndef DISSOLVES
-	if (distance(MODEL_MATRIX[3].xz, dissolving.xy) < dissolving.z) {
+	if (leaf_reach(MODEL_MATRIX[3].xyz, dissolving.xyz) < dissolving.w) {
 		VERTEX = vec3(INSTANCE_CUSTOM.z, ground, INSTANCE_CUSTOM.w);
 	}
 #endif
@@ -228,7 +258,6 @@ void fragment() {
 		ALBEDO = SCULPTURE;
 	}
 	ROUGHNESS = roughness;
-	TAKE_GIVEN;
 #ifdef BACKLIT
 	float wide = length(leaf_at);
 	vec3 facing = leaf_at / wide;
@@ -239,10 +268,16 @@ void fragment() {
 	}
 #endif
 	float leaf = mat.r;
+	// The mat again, several times as large: leaves gather in sprays, the low ones in the shade of the high.
+	float spray = texture(leaves, facing.xz * sqrt(wide) * 0.17 / (1.0 + abs(facing.y)) + COLOR.a).r;
 	if (!SCULPTED) {
-		ALBEDO *= 0.2 + 1.6 * leaf;
+		// Blossom lets the light through, so its shade is pale: as deep as a leaf's, it was brown.
+		ALBEDO *= mix((0.2 + 1.6 * leaf) * (0.1 + 1.8 * spray), 1.0, min(COLOR.b, 0.55));
+		// By the blob's own rise, not the rounded crown's, which tilts a wide bush's every face sideways.
+		ALBEDO = mix(ALBEDO, SNOW, snow_cover(facing.y + 0.3, 1.0, spray));
 	}
-	NORMAL = normalize(NORMAL + (VIEW_MATRIX[1].xyz + VIEW_MATRIX[0].xyz) * (leaf - 0.5) * 0.7);
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX[1].xyz + VIEW_MATRIX[0].xyz) * (leaf * 0.7 + spray * 0.9 - 0.8));
 	BACKLIGHT = SCULPTED ? vec3(0.0) : COLOR.rgb * THROUGH * leaf * 2.0 * (1.0 - season_winter);
 #endif
+	TAKE_GIVEN;
 }

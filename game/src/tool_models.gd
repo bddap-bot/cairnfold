@@ -1001,7 +1001,7 @@ static func _tree(root: Node3D, species := FloraLayout.Species.OAK) -> void:
 	trunk_mm.set_instance_color(0, t.bark)
 	var scale := 0.006
 	_add(root, trunk_mm, bark, scale)
-	var blobs := multimesh(Meshes.blob(4), t.blobs.size())
+	var blobs := multimesh(Meshes.blob(), t.blobs.size())
 	for i in t.blobs.size():
 		blobs.set_instance_transform(i, t.blobs[i][0])
 		blobs.set_instance_color(i, t.blobs[i][1])
@@ -1012,7 +1012,7 @@ static func _bush(root: Node3D) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var spots := [Vector3(0, 0, 0), Vector3(0.7, 0, 0.4), Vector3(-0.6, 0, 0.5)]
-	var blobs := multimesh(Meshes.blob(4), spots.size())
+	var blobs := multimesh(Meshes.blob(), spots.size())
 	for i in spots.size():
 		var b := FloraLayout.bush(spots[i], rng)
 		blobs.set_instance_transform(i, b[0])

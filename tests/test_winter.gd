@@ -50,7 +50,7 @@ func _snow_lies_on_what_faces_the_open_sky() -> void:
 		"res://src/stone.gdshaderinc": "COLOR.a = snow_cover(up, 1.0 - room_in, 0.5) * (1.0 - glass);",
 		"res://src/thatch.gdshaderinc": "snowy = snow_cover(world_nrm.y, 1.0 - room_in, straw);",
 		"res://src/moss.gdshader": "snow_cover(up - 0.25, 1.0, patchiness) * (1.0 - wet)",
-		"res://src/plant.gdshaderinc": "COLOR.rgb = mix(COLOR.rgb, SNOW, snow_cover(lump_up + 0.3, 1.0, hash(",
+		"res://src/plant.gdshaderinc": "ALBEDO = mix(ALBEDO, SNOW, snow_cover(facing.y + 0.3, 1.0, spray));",
 	}
 	for path: String in asks:
 		var shader: Resource = load(path)

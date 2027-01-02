@@ -70,8 +70,8 @@ void vertex() {
 		vec4 bounce = textureLod(bounce_volume, at, 0.0);
 		given = vec4(given_back(at, bounce), bounce.a);
 		float worn = max(bare(root.xz), bank(depth) * (1.0 - weed));
-		// An unscaled clump's blades stand about 0.15 m.
-		float stretch = mix(1.0, clamp(depth * weed_reach / (0.15 * size), 1.0, weed_stretch), weed);
+		// An unscaled clump's blades stand about 0.22 m.
+		float stretch = mix(1.0, clamp(depth * weed_reach / (0.22 * size), 1.0, weed_stretch), weed);
 		float wide = (1.0 - worn * 0.5) * mix(1.0, weed_narrow, weed);
 		float buried = 1.0 - season_winter * (1.0 - weed);
 		VERTEX = root + (VERTEX - root) * vec3(wide, (1.0 - worn) * stretch, wide) * buried;

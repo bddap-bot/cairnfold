@@ -64,10 +64,7 @@ func _run() -> void:
 	await play([{"op": "tree", "x": 9, "z": -9, "seed": 1}, {"op": "press", "button": "A"}])
 	check(not tree[0].shown() and walls.size() == 2, "a new edit after an undo drops the redo steps")
 
-	await play([
-		{"op": "delete", "x": 9.2, "z": 9, "height": 14},
-		{"op": "delete", "x": -9, "z": 9},
-	])
+	await play([{"op": "delete", "x": 9.2, "z": 9, "height": 14}])
 	check(_painted(flora, patch).is_empty(), "delete clears the painted patch it points at")
 	await play([{"op": "press", "button": "dpad_down"}])
 	check(not _painted(flora, patch).is_empty(), "undo brings a deleted patch back")

@@ -153,7 +153,7 @@ void fragment() {
 		ALBEDO = SCULPTED ? SCULPTURE : COLOR.rgb * occlusion * plaster_surface(detail, world_pos, world_nrm, world_pos.y - ground_at(world_pos.xz));
 	} else {
 		vec3 surface_pos = miniature ? local_pos : world_pos;
-		vec3 p = surface_pos * 1.7;
+		vec3 p = surface_pos * 2.9;
 		vec3 an = abs(world_nrm);
 		float tri = texture(detail, p.yz).r * an.x + texture(detail, p.xz).r * an.y + texture(detail, p.xy).r * an.z;
 		vec3 base = COLOR.rgb * (0.78 + tri * 0.45);

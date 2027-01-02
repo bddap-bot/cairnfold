@@ -22,6 +22,8 @@ func _run() -> void:
 	_rock_holds_no_grass_or_flowers()
 	_blob_detail_changes_only_what_is_drawn()
 	_near_crowns_dissolve()
+	_a_blob_face_looks_at_the_eye()
+	_a_blob_is_drawn_where_it_stands()
 	_crowns_cast_one_shade_each()
 	_crowns_draw_before_masonry_and_bushes_after()
 	_a_spun_plant_bumps_its_pool()
@@ -294,6 +296,10 @@ func _grass_grows_in_clumps() -> void:
 	var c := FloraLayout.clump(Vector3(5.3, 0, -2.1), FloraLayout.GRASS_CLUMP)
 	var sizes := []
 	for i in 40:
+		var far := Vector3(rng.randf_range(-20, 20), 0, rng.randf_range(-20, 20))
+		var middle := FloraLayout.clump(far, FloraLayout.GRASS_CLUMP)
+		var drawn := FloraLayout.gathered(far, FloraLayout.GRASS_CLUMP, FloraLayout.GRASS_GATHER, func(_x: float, _z: float) -> float: return 0.0)
+		check(Vector2(drawn.x, drawn.z).distance_to(Vector2(middle.x, middle.z)) < 0.5 * Vector2(far.x, far.z).distance_to(Vector2(middle.x, middle.z)), "what is gathered draws in to its tussock")
 		var a := rng.randf() * TAU
 		var p := Vector3(c.x + cos(a) * 0.05, 0, c.z + sin(a) * 0.05)
 		check(FloraLayout.clump(p, FloraLayout.GRASS_CLUMP) == c, "points beside a clump's centre belong to it")
@@ -441,17 +447,18 @@ func _blob_detail_changes_only_what_is_drawn() -> void:
 	flora.add_tree(Vector3(20, 0, 0), 10)
 	var made := flora.foliage.mesh
 	var foliage: Array[MultiMesh] = []
+	var fine := flora.foliage.drawn
 	for mmi: MultiMeshInstance3D in flora.get_children():
-		if mmi.multimesh.mesh == made and mmi != flora.near_leaves:
+		if mmi.multimesh.mesh == fine and mmi != flora.near_leaves:
 			foliage.append(mmi.multimesh)
 	check(foliage.size() >= 2, "the meadow's cell and the planted pool both draw foliage: %d" % foliage.size())
 	flora.blob_detail = Quality.ladder[-1].blob_detail
 	var coarse := flora.foliage.drawn
-	check(coarse.surface_get_array_len(0) < made.surface_get_array_len(0), "the bottom step draws coarser blobs")
+	check(coarse.surface_get_array_len(0) < fine.surface_get_array_len(0), "the bottom step draws coarser blobs")
 	check(foliage.all(func(m: MultiMesh) -> bool: return m.mesh == coarse), "in every cell")
 	check(flora.foliage.mesh == made, "birds still find crowns on the blobs as made")
 	flora.blob_detail = Quality.ladder[0].blob_detail
-	check(flora.foliage.drawn == made and foliage.all(func(m: MultiMesh) -> bool: return m.mesh == made), "and full quality draws them as made again")
+	check(flora.foliage.drawn == fine and foliage.all(func(m: MultiMesh) -> bool: return m.mesh == fine), "and full quality draws them as made again")
 	flora.queue_free()
 
 
@@ -465,32 +472,69 @@ func _near_crowns_dissolve() -> void:
 	flora.blob_detail = Quality.ladder[-1].blob_detail
 	check(flora.near_leaves.visible and flora.foliage.material.shader == Flora.LEAF_SOLID, "at the bottom step only near ones do")
 	var mm := flora.near_leaves.multimesh
-	var fine := mm.mesh.surface_get_arrays(0)
-	var coarse: PackedVector3Array = Meshes.blob(4, Quality.ladder[-1].blob_detail).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	check(fine[Mesh.ARRAY_VERTEX].size() > coarse.size(), "the near ones are the finer ball")
-	var off := 0.0
-	for i: int in fine[Mesh.ARRAY_VERTEX].size():
-		var at: Vector3 = fine[Mesh.ARRAY_VERTEX][i] * fine[Mesh.ARRAY_TEX_UV][i].x
-		var by := Array(coarse)
-		by.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(at) < b.distance_squared_to(at))
-		off = maxf(off, at.distance_to(by[0] if i < coarse.size() else (by[0] + by[1]) / 2.0))
-	check(off < 0.04, "which eases onto the coarser one it gives way to: %.3f off" % off)
-	flora._choose_near(Vector2(1, 0))
-	check(mm.visible_instance_count == FloraLayout.BLOBS and flora.foliage.material.get_shader_parameter(&"dissolving") == Vector3(1, 0, Flora.DISSOLVE_M), "the near tree's blobs, and the pool leaves out as many: %d" % mm.visible_instance_count)
-	flora._choose_near(Vector2(30, 0))
+	check(mm.mesh.surface_get_array_len(0) > flora.foliage.drawn.surface_get_array_len(0), "on finer blobs")
+	var fine := _rim(mm.mesh)
+	check(fine.size() == Meshes.RIM and fine == _rim(flora.foliage.drawn), "and keep the outline of the coarser ones they give way to")
+	flora._choose_near(Vector3(1, 1.6, 0))
+	check(mm.visible_instance_count == FloraLayout.BLOBS and flora.foliage.material.get_shader_parameter(&"dissolving").w == Flora.DISSOLVE_M, "the near tree's blobs, and the pool leaves out as many: %d" % mm.visible_instance_count)
+	flora._choose_near(Vector3(0, 30, 0))
+	check(mm.visible_instance_count == 0, "none from high over it")
+	flora._choose_near(Vector3(30, 1.6, 0))
 	check(mm.visible_instance_count == 0, "none from between the two")
-	flora._choose_near(Vector2(60, 0))
+	flora._choose_near(Vector3(60, 1.6, 0))
 	check(mm.visible_instance_count == FloraLayout.BLOBS, "the planted one's beside it")
-	flora._choose_near(Vector2.ZERO)
+	flora._choose_near(Vector3(0, 1.6, 0))
 	for p in near:
 		p.set_shown(false)
-	flora._choose_near(Vector2.ZERO)
+	flora._choose_near(Vector3(0, 1.6, 0))
 	check(mm.visible_instance_count == 0, "a tree taken away goes at once, the eye at rest")
 	for p in near:
 		p.set_shown(true)
-	flora._choose_near(Vector2.ZERO)
+	flora._choose_near(Vector3(0, 1.6, 0))
 	check(mm.visible_instance_count == FloraLayout.BLOBS, "and comes back so")
 	flora.queue_free()
+
+
+## Where a crown's rim stands, and how far over the blob's edge.
+func _rim(crown: Mesh) -> Array:
+	var a := crown.surface_get_arrays(0)
+	var at: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var tips: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+	return range(at.size()).filter(func(i: int) -> bool: return at[i].length() > 0.999).map(func(i: int) -> Vector3: return Vector3(at[i].x, at[i].y, tips[i].x))
+
+
+## Triangles of a blob face's disc, seen from the eye's side, all wind alike and cover it once.
+func _a_blob_face_looks_at_the_eye() -> void:
+	for rings: Array in Flora.BLOB_RINGS.values():
+		var a := Meshes.blob_face(rings).surface_get_arrays(0)
+		var at: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var covered := 0.0
+		var against := 0
+		for t in range(0, idx.size(), 3):
+			var twice := (at[idx[t + 1]] - at[idx[t]]).cross(at[idx[t + 2]] - at[idx[t]])
+			against += int(twice >= 0.0)
+			covered -= twice * 0.5
+		check(against == 0 and absf(covered - PI) < 0.06, "%d points: %d triangles turned away, %.3f of a disc's 3.142 covered" % [at.size(), against, covered])
+
+
+## Birds stand on, and beams strike, the same blob the shader draws.
+func _a_blob_is_drawn_where_it_stands() -> void:
+	var code := (load("res://src/plant.gdshaderinc") as ShaderInclude).code
+	var out_by := RegEx.create_from_string("float blob_out\\(vec3 way\\) {\\s*return ([^;]+);").search(code)
+	var mean_of := RegEx.create_from_string("const float BLOB_OUT = ([0-9.]+);").search(code)
+	check(out_by != null and mean_of != null, "the leaf shader says how far out a blob stands in one expression")
+	if out_by == null or mean_of == null:
+		return
+	var drawn := Expression.new()
+	check(drawn.parse(out_by.get_string(1), ["way", "BLOB_OUT"]) == OK, "which parses")
+	var mean := mean_of.get_string(1).to_float()
+	check(mean == Meshes.BLOB_OUT, "about as far out as Meshes' own, %.2f" % mean)
+	for way: Vector3 in Meshes.icosphere(1)[Mesh.ARRAY_VERTEX]:
+		var out: float = drawn.execute([way, mean])
+		if not is_equal_approx(out, Meshes.blob_out(way)):
+			check(false, "toward %s a blob is drawn %.3f out and stands %.3f" % [way, out, Meshes.blob_out(way)])
+			return
 
 
 func _crowns_cast_one_shade_each() -> void:
@@ -508,7 +552,7 @@ func _crowns_cast_one_shade_each() -> void:
 		lowest = minf(lowest, b.xform.origin.y)
 	check(Vector2(centre.x, centre.z).length() < 2.0 and centre.y > lowest - 1.0, "the tree's shade blob sits in its crown, at %s" % centre)
 	for mmi: MultiMeshInstance3D in flora.get_children():
-		if mmi.multimesh.mesh == flora.foliage.mesh:
+		if mmi.multimesh.mesh == flora.foliage.drawn:
 			check(mmi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "foliage blobs cast no shade of their own")
 		elif mmi.multimesh == flora.crown_shade:
 			check(mmi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, "the shade blobs are never drawn, only cast")

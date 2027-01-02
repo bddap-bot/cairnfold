@@ -1,7 +1,7 @@
 class_name IvyLayout
 extends RefCounted
 
-## Each leaf here is drawn as a sprig of three (Meshes.sprig).
+## Each leaf here is drawn as a card cut into a spray of leaves (Meshes.sprig).
 
 const STEP := 0.1
 const RATE := 0.15

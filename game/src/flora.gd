@@ -30,9 +30,12 @@ const BRUSHES := ["grass", "flowers", "moss"]
 const PLACED := ["tree", "bush"]
 const LEAF := preload("res://src/leaf.gdshader")
 const LEAF_SOLID := preload("res://src/leaf_solid.gdshader")
+const LEAF_SHADE := preload("res://src/leaf_shade.gdshader")
+## The rings of points a blob is drawn with inside its rim (Meshes.blob_face), by the ladder's blob_detail.
+const BLOB_RINGS := {1: [[0.74, 6]], 2: [[0.43, 7], [0.75, 14], [0.93, 20]]}
 ## Where the ladder draws coarse blobs only those nearer than this dissolve into leaves: a fragment that may be discarded
 ## costs the Quest 2 its early depth test (docs/design.md, "Crowns").
-const DISSOLVE_M := 9.0
+const DISSOLVE_M := 15.0
 ## How far the eye moves before the near blobs are chosen again.
 const DISSOLVE_STEP := 0.5
 const SOLID_CELL := 8.0
@@ -700,7 +703,7 @@ class Solid:
 
 
 class NearLeaves extends MultiMeshInstance3D:
-	signal due(eye: Vector2)
+	signal due(eye: Vector3)
 
 	## After every tool, the world and the quality ladder, so it draws the plants the pools do this frame.
 	func _init() -> void:
@@ -709,7 +712,7 @@ class NearLeaves extends MultiMeshInstance3D:
 	func _process(_delta: float) -> void:
 		var eye := get_viewport().get_camera_3d()
 		if visible and eye != null:
-			due.emit(Vector2(eye.global_position.x, eye.global_position.z))
+			due.emit(eye.global_position)
 
 
 class Plant:
@@ -773,7 +776,7 @@ var bushes: Pool
 var crown_shade := MultiMesh.new()
 ## The blobs of every crown and bush near the eye, in the leaves that dissolve; the pools leave them out.
 var near_leaves := NearLeaves.new()
-var _near_at := Vector2.INF
+var _near_at := Vector3.INF
 var _near_seen := []
 ## Drawn for the trunks while the season on show is a winter (Palette.wintry).
 var _bare_trunk: ArrayMesh
@@ -812,8 +815,8 @@ var blob_detail: int = Quality.ladder[0].blob_detail:
 	set(n):
 		if n != blob_detail:
 			blob_detail = n
-			foliage.draw_with(_blobs[n])
-			bushes.draw_with(_blobs[n])
+			foliage.draw_with(_faces[n])
+			bushes.draw_with(_faces[n])
 			_dress_leaves()
 var flower_mat: ShaderMaterial
 var flower_far: ShaderMaterial
@@ -821,7 +824,7 @@ var ground_mats: Array[ShaderMaterial] = []
 static var _far_mesh: ArrayMesh
 var changes := 0
 ## Made up front so a Quality step only swaps which is drawn.
-var _blobs := {}
+var _faces := {}
 var terrain: Terrain
 var marks: Ground
 
@@ -878,22 +881,25 @@ func _init(ground: Terrain, laid: Ground) -> void:
 	var spread: float = FloraLayout.BOUGH_SPREAD.values().max()
 	trunks.overhang = maxf(_bare_trunk.get_aabb().end.y - trunks.mesh.get_aabb().end.y, out * spread)
 	var leaf_mat := _plant_material(LEAF, 1.0)
-	for step in Quality.ladder:
-		_blobs.get_or_add(step.blob_detail, Meshes.blob(4, step.blob_detail))
+	for detail: int in BLOB_RINGS:
+		_faces[detail] = Meshes.blob_face(BLOB_RINGS[detail])
+	var blob := Meshes.blob()
 	# Crowns may hide a whole village from the air, and draw cheaper than the masonry they then spare.
 	var crown_mat: ShaderMaterial = leaf_mat.duplicate()
 	crown_mat.render_priority = Stones.FIRST - 1
-	foliage = Pool.new(self, _blobs[blob_detail], (Meadow.TREES + PLACED_TREES) * FloraLayout.BLOBS, crown_mat, false, SOLID_POOL_CELL)
-	bushes = Pool.new(self, _blobs[blob_detail], Meadow.BUSHES + PLACED_BUSHES, leaf_mat, false, SOLID_POOL_CELL)
-	Pool.setup(crown_shade, Meshes.blob(4, 1), Meadow.TREES + PLACED_TREES + Meadow.BUSHES + PLACED_BUSHES)
+	foliage = Pool.new(self, blob, (Meadow.TREES + PLACED_TREES) * FloraLayout.BLOBS, crown_mat, false, SOLID_POOL_CELL)
+	bushes = Pool.new(self, blob, Meadow.BUSHES + PLACED_BUSHES, leaf_mat, false, SOLID_POOL_CELL)
+	for pool: Pool in [foliage, bushes]:
+		pool.draw_with(_faces[blob_detail])
+	Pool.setup(crown_shade, Meshes.blob(1), Meadow.TREES + PLACED_TREES + Meadow.BUSHES + PLACED_BUSHES)
 	terrain.lift(crown_shade, terrain.bounds())
 	var shade := MultiMeshInstance3D.new()
 	shade.multimesh = crown_shade
-	shade.material_override = _plant_material(LEAF_SOLID, 1.0)
+	shade.material_override = _plant_material(LEAF_SHADE, 1.0)
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	add_child(shade)
 	near_leaves.multimesh = MultiMesh.new()
-	Pool.setup(near_leaves.multimesh, _blobs[Quality.ladder[0].blob_detail], foliage.capacity + bushes.capacity)
+	Pool.setup(near_leaves.multimesh, _faces[Quality.ladder[0].blob_detail], foliage.capacity + bushes.capacity)
 	near_leaves.multimesh.visible_instance_count = 0
 	terrain.lift(near_leaves.multimesh, terrain.bounds())
 	near_leaves.material_override = crown_mat.duplicate()
@@ -963,23 +969,29 @@ func _dress_leaves() -> void:
 	near_leaves.visible = blob_detail < Quality.ladder[0].blob_detail
 	for pool: Pool in [foliage, bushes]:
 		pool.material.shader = LEAF_SOLID if near_leaves.visible else LEAF
-	_near_at = Vector2.INF
+	_near_at = Vector3.INF
 
 
-func _choose_near(eye: Vector2) -> void:
+## How far a blob is from the eye, both over their own ground, as plant.gdshaderinc's leaf_reach. Height under the eye
+## counts twice: a crown seen from above has the lawn behind it, which hides its outline, and there are many.
+static func leaf_reach(blob: Vector3, eye: Vector3) -> float:
+	return Vector3(blob.x - eye.x, 2.0 * maxf(eye.y - blob.y, 0.0), blob.z - eye.z).length()
+
+
+func _choose_near(eye: Vector3) -> void:
 	var seen := [changes, foliage.draws, bushes.draws, foliage.anchored, bushes.anchored]
 	if seen == _near_seen and eye.distance_to(_near_at) < DISSOLVE_STEP:
 		return
 	_near_seen = seen
 	_near_at = eye
+	eye.y -= terrain.height_at(eye.x, eye.z)
 	var mm := near_leaves.multimesh
 	var n := 0
 	for solid: Solid in _solids.values():
-		if solid.centre.distance_to(eye) > solid.radius + DISSOLVE_M:
+		if solid.centre.distance_to(Vector2(eye.x, eye.z)) > solid.radius + DISSOLVE_M:
 			continue
 		for part in solid.parts:
-			var at := part.xform.origin
-			if part.pool == trunks or not part.current() or not part.drawn or Vector2(at.x, at.z).distance_to(eye) > DISSOLVE_M:
+			if part.pool == trunks or not part.current() or not part.drawn or leaf_reach(part.xform.origin, eye) > DISSOLVE_M:
 				continue
 			mm.set_instance_transform(n, part.xform)
 			mm.set_instance_color(n, part.pool.colour_of(part.slot))
@@ -987,7 +999,7 @@ func _choose_near(eye: Vector2) -> void:
 			n += 1
 	mm.visible_instance_count = n
 	for pool: Pool in [foliage, bushes]:
-		pool.material.set_shader_parameter(&"dissolving", Vector3(eye.x, eye.y, DISSOLVE_M))
+		pool.material.set_shader_parameter(&"dissolving", Vector4(eye.x, eye.y, eye.z, DISSOLVE_M))
 
 
 func _shade_crowns() -> void:

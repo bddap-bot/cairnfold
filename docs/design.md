@@ -586,7 +586,8 @@ What makes building cheap:
   vertices along their borders.
 - A wall's live preview is laid on a worker thread from a copy of its inputs, so a
   long stroke costs the main thread nothing while it grows.
-- A vine lays one three-leaf sprig a step rather than three leaves; sprigs shrink
+- A vine lays one sprig a step, a card of two triangles that `ivy.gdshader` cuts whole leaves out of with the crowns'
+  mat (`leaves.png`), the lowest leaves going first toward its edge; sprigs shrink
   away over the last 15 m of ivy's reach, or its outer half if that is less.
 - Ground moving under walls changes neither their data nor where paths cross them,
   so a stroke only lays their stones again on a worker thread, and a wall settles
@@ -1780,7 +1781,7 @@ with one triangle a sprig, so instances cost nothing; leaves at 0.4 their size s
 ivy without MSAA still 5.9 ms; unlit ivy 3.7 ms less; sprigs past its reach dropped 1 ms less;
 vertex lighting, Lambert diffuse and no specular nothing. A leaf drawn as two triangles, one
 per lobe folded along the midrib, instead of four around a raised vein: ivy 6.8 to 4.3 ms
-and 8.0 to 5.4 ms, the leaves' outline and fold unchanged ([before, after](ivy-triangles.jpg)).
+and 8.0 to 5.4 ms; the sprig of this table was six such triangles, where the card that draws it is two.
 Earlier, sharing each lobe's vertices saved 0.4 ms, dropping its backlight nothing, and
 drawing one side 1.4 ms at the cost of the leaves vanishing from behind. From the air the stones cost about 8 ms over few primitives,
 and one detail-texture read instead of three saved nothing.
@@ -1981,7 +1982,7 @@ blocks of a course lie flush, and a box shows the whole step as a pale strip of 
 (`WallLayout.Bed`) are drawn as mortar; which those are rides in the stone's colour, beside the glass mark (`Stones.glazed`). It
 costs no varying: the shader lights at the vertex (`skip_vertex_transform`), so the normal's own varying carries where
 on its box a fragment lies. What is drawn on a box eases into its mean shade by `Wall.FAR_DRAWN` past the near distance,
-and a baked chunk wholly past that draws the same mesh in a shader without it (`far_plain`), as mortar and beams do at
+and a baked chunk wholly past that draws the same mesh in a shader without it but for each tile's own firing (`far_plain`), as mortar and beams do at
 any distance: a shader that only branched past the drawing cost as much as drawing it, 0.4 to 0.6 ms from the air over a
 garden of walls. A baked chunk's vertices tell their corner, and a strip its count of tiles, in whole numbers over the
 occlusion (`Masonry.bake`). Every piece looks for its light along its normal turned but not stretched (`piece_normal`):
@@ -2014,7 +2015,7 @@ A far tile was a box of its own, and from the air the Quest 2 paid for every box
 distance a row of tiles draws as one box per four (`RoofLayout.STRIP`), their colours averaged; the tiles draw only
 within it**, the two told apart by a tag on the piece's occlusion (`Masonry.NEAR_ONLY`, `FAR_ONLY`). A box a metre long
 showed what a tile hid: `Meshes.plain_box` shares its corners, whose averaged normals ran its light from dark to light
-across each face, a stripe a box; every far face now shades flat. The look this gives up is each far tile's own shade:
+across each face, a stripe a box; every far face now shades flat, and a row's front edge as the slope above it. The look this gives up is each far tile's own shade:
 a far roof's tiles take shades of their row's; and where a box's middle and its tiles' stand either side of the near distance, a band up to
 half a box wide shows both or neither. Over the two houses (`demo/long-houses-ab.json`), two interleaved pairs of runs on one Quest
 2, GPU ms at the fit step, mean of 6 readings a view:
@@ -2533,14 +2534,14 @@ same device in the same session:
 | Change | From the air | Standing |
 | --- | --- | --- |
 | Far grass drawn as 3 widened blades of 7 (row 12 of the grass table below) | 0.6 ms (bare meadow 1.1 ms) | 1.3 ms |
-| Foliage blobs from a twice-split icosphere (162 vertices) instead of a 20 × 10 latitude-longitude sphere (252) | 1.2 ms | 0.9 ms |
+| Foliage blobs, whole balls then, from a twice-split icosphere (162 vertices) instead of a 20 × 10 latitude-longitude sphere (252) | 1.2 ms | 0.9 ms |
 
 The ladder's two new steps, measured at the bottom grass step, where the rest is spent:
 
 | Step | From the air | Standing |
 | --- | --- | --- |
 | Flowers to 20 m instead of 60 m | 1.4 ms | 0.2 ms |
-| Then blobs from a once-split icosphere (42 vertices) | 1.9 ms | 1.1 ms |
+| Then whole-ball blobs from a once-split icosphere (42 vertices; "Crowns" has what draws them now) | 1.9 ms | 1.1 ms |
 
 Flowers come first: beyond 20 m they are a few pixels, while coarse blobs show on every
 tree. A flower's reach works as grass reach does: the meadow's flower cells beyond it are
@@ -2776,19 +2777,29 @@ before the change, which main has since moved past, so they are not kept as reco
 
 A crown is lit and shaded as one soft mass:
 
-- Each foliage blob is a lumpy icosphere (`Meshes.blob`), 162 vertices on the ladder's upper steps and near the eye,
-  and 42 past that on the lower. It keeps its sphere's normals, so light wraps it as one mass.
+- Each foliage blob is a lumpy ball, of which only the side the eye sees is drawn: a disc of points (`Meshes.blob_face`)
+  that the vertex shader bends over the blob, its rim lying about where the blob turns away. So no blob shows a
+  straight side however few points it has: all of them go where they are seen, 28 to the rim, by
+  turns a few hundredths over the blob's edge and short of it, so a crown too far to dissolve still ends in
+  sprays, smaller ones as it fills more of the view. The ladder's lower steps draw 35 points a blob and its upper steps and the
+  blobs near the eye 70 (`Flora.BLOB_RINGS`), the same rim on both, so nothing moves as one gives way to the other.
+  `blob_out` says how far out the ball stands each way, once in the shader and once in `Meshes`, whose ball is what
+  birds stand on, a beam strikes and the sun's shade is cast by.
 - The leaves are painted on it from a mat (`leaves.png`) flattened over it from above and again from below. The higher
-  leaf shows where the two meet. The mat is placed for each pixel, so the coarser blob wears it as well as the finer.
+  leaf shows where the two meet; a blob too far to dissolve reads only the one it faces with, which pays for the second
+  reading below. The mat is placed for each pixel, so a blob of few points wears it as well as one of many.
 - Where a blob turns from the eye it dissolves, whole leaves at a time from the lowest up (the mat's alpha, `RAGGED` in
   `plant.gdshaderinc`), so its outline is leaves and one clump parts into the next. Leaves modelled as triangles, one a
   face or in sprays, read as crumpled paper.
-- **Decision: on the ladder's lower steps only blobs within 9 m dissolve** (`Flora.DISSOLVE_M`). A fragment that may be
-  discarded is shaded before its depth is known, so every blob hidden behind another was paid for whole. The pools draw
+- **Decision: on the ladder's lower steps only blobs within 15 m dissolve** (`Flora.DISSOLVE_M`), height under the
+  eye counted twice (`leaf_reach`): a crown seen from above has the lawn behind it, which hides its outline, and there are
+  many. A fragment that may be discarded is shaded before its depth is known, so every blob hidden behind another was
+  paid for whole. The pools draw
   `leaf_solid.gdshader`, which folds the near blobs away, and one more MultiMesh of those alone draws `leaf.gdshader`
-  (`Flora.near_leaves`, chosen again every half metre). They wear the finer ball, as
-  the coarser one's long straight sides cut the leaves off in a line, and ease onto the coarser one (UV in
-  `Meshes.blob`) as their dissolving ends, from 4.5 m out, so nothing pops.
+  (`Flora.near_leaves`, chosen again every half metre), easing into whole ones from 10.5 m out.
+- The mat is read once more several times as large, so leaves gather in sprays, the low ones in the shade of the high:
+  a far crown keeps light and dark masses where its single leaves have melted into speckle. Blossom's shade is pale, as
+  light comes through it: as deep as a leaf's, it turned pink to brown.
 - **Decision: crowns take no sun shadow** (`shadows_disabled`). Their shade is their normals', the cool tint beneath and
   the baked sky, and a crown behind a tower stays as lit as one before it.
   On a Quest 2, GPU ms a frame at the bottom step over a full garden with its tree pool part filled, mean of two passes
@@ -3394,8 +3405,8 @@ shader to reading it; the lesson page's dish is the one exception. `demo/ivy-lan
 on a wall at night and looks at its ivy, at a wall out of their reach, and at the conure, ducks and sheep fed
 beside them.
 
-Ivy pays most for it, being thousands of sprigs of a dozen and more vertices on every wall: `given_at` reads the
-ground and both volumes at each vertex. A sprig instead reads them once at its root, facing out of the wall,
+Ivy pays most for it, being thousands of sprigs on every wall: `given_at` reads the
+ground and both volumes at each vertex, a dozen and more a sprig in the builds below. A sprig instead reads them once at its root, facing out of the wall,
 over the ground height under its wall that its bake carries in the colour's alpha (`given_over`), and a sprig
 shrunk away past its reach reads nothing. Measured on the Quest 2 (`bench.sh`, the stress scene, GPU ms a frame,
 quality step 0), against the same build without any of these reads; "ivy lit by a constant" keeps ivy's fragment
@@ -3432,7 +3443,7 @@ for what it costs. Costs are for tiled Adreno GPUs in stereo, the Quest 2's the
 tightest: grass there is mostly vertex work (0.20 M indexed vertices for the
 meadow's own grass, up to 0.11 M more painted, before culling), so per-vertex
 arithmetic is the currency and anything that
-breaks early depth (`discard`, alpha test) is ruled out for blades; a crown's few blobs and a petal pay for theirs ("Crowns"). Each grass value is
+breaks early depth (`discard`, alpha test) is ruled out for blades; a crown's few blobs, a petal and a sprig of ivy pay for theirs ("Crowns"). Each grass value is
 defined once: tunables as uniforms in `grass.gdshader` and, for the wind every plant shares,
 `wind.gdshaderinc`; placement in
 `FloraLayout`.
@@ -4657,8 +4668,8 @@ and fences laid after take the finish turned to last); a window, its family, the
 "Window families"; windows opened after take it); a house's or tower's floor, flags or boards, apart
 from its walls (see "Floors"); a flight, landing or bridge, its railings, stone, wooden, rope or
 none (stairs laid after take them); painted stone or a boulder, its stone style from the one table (see "Ground materials"; stone painted and boulders set down after take it); a tree, its species: an oak's round crown, a
-fir's dark cone, a poplar's column, a birch's pale trunk under a light open crown, a copper beech's broad
-tiered dome. Every species is the same trunk and eight foliage blobs placed differently, so a tree changes
+fir's dark cone, a poplar's column, a birch's pale trunk under a light open crown, a cherry's broad
+tiered dome of pale blossom. Every species is the same trunk and eight foliage blobs placed differently, so a tree changes
 species in the slots it holds and a forest costs what it did: on a Quest 2, `demo/forest.json`'s full tree
 pool drew 24.3 ms of GPU a frame with every species in turn, against 25.2 ms all oaks. Planted trees are oaks and the meadow's own their grove's kind until styled. A tree's size is apart from its species: two grips grow or shrink it in the slots it holds (see "Moving and sizing a tree"),
 and the frame budget charges one unit per planted tree at every scale (the measured fit below). Ladders and bushes have no style. The style tool only restyles: it never cuts or fills an opening, which
@@ -5163,8 +5174,8 @@ the winter roof and wall top](winter.jpg)).
   light probe beside it sees, so a snowed roof in shade reads pale blue, not grey. Snow buries the meadow's grass whole: a
   blade, and its sway in the wind or round a hand, shrinks to its root, since blades standing white on the snow read as
   shards of glass (painted grass under a pond, grown as pondweed, stays under the ice instead);
-  ivy and the crowns kept through the winter (firs, bushes) turn a muted evergreen, and those crowns take snow on their
-  upper lumps, each asked with its lump's own rise before the crown rounds it. Painted moss asks it with its mound's
+  ivy and the crowns kept through the winter (firs, bushes) turn a muted evergreen; the topmost leaves of the ivy are whitened, a wall's face having no slope to ask by, and those crowns take snow on their
+  upper lumps, asked at each pixel with its lump's own rise, the high sprays of leaves first. Painted moss asks it with its mound's
   slope alone, as the other plants do.
 - **Ice:** a frozen pond lies still (no waves or ripples): clear dark ice over the deep, frosted in patches
   and toward the shore, with fine cracks, snow drifted onto its edge, and a duller mirror of the sky. A hand rings no
@@ -5175,12 +5186,12 @@ the winter roof and wall top](winter.jpg)).
 - **Snow on the ground** lies in drifts, white on the crests and blue in the hollows (`SNOW_HOLLOW`), where it is
   thin enough for the grass to stand through; a path is trodden clear of most of it in the same ragged edge it has in
   the grass.
-- **Bare trees:** an oak, poplar, birch or copper beech sheds its foliage (`FloraLayout.SHED` in a blob's colour
+- **Bare trees:** an oak, poplar, birch or cherry sheds its foliage (`FloraLayout.SHED` in a blob's colour
   alpha, folded away by the leaf shader) and its shade blob with it, and stands as its trunk under boughs
   (`Meshes.bare_trunk`: a leader and five boughs, each forking twice, 288 triangles over the trunk's own); the trunks draw that mesh while
   the season on show is a winter and the plain cylinder otherwise, so no other season draws a bough. The bark shader
   spreads the boughs as wide as the species' crown (`FloraLayout.BOUGH_SPREAD`, in the trunk colour's alpha): a poplar's
-  stay upright, a beech's reach wide. A fir keeps its needles, and bushes their leaves, snowed on.
+  stay upright, a cherry's reach wide. A fir keeps its needles, and bushes their leaves, snowed on.
 - **In the stress scene:** the scene's seven ponds (its eight digs, two of which meet) lie frozen, each of 8 to 12 wet
   grid points with its whole share of both, 36 pads and 13 fish in all, under open sky: the grove of planted trees stands
   beside them, its edge 29.5 m from the scene's centre, so no crown stands between an aerial eye and a pond or a roof.

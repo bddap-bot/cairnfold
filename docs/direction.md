@@ -20,18 +20,20 @@ A change that breaks a rule changes this page.
    its window lit at night, and the sun sets over the water (`Terrain.SHORES`). Everywhere else hills hold the meadow in.
 4. **One soft ground.** The meadow is a sward, drawn into the ground as a mat of blades (`turf.png`), sage in one place
    and straw in the next, with low tufts of its own colour near the eye. Nothing in the grass asks to be
-   looked at but its flowers, which grow in drifts of one colour with open grass between them.
+   looked at but its flowers, which grow in drifts of one colour with open grass between them. Near the eye taller blades
+   stand in tussocks with mown sward between, never one by one.
    Gusts lay it in bands of light.
    A worn path is pebbled earth that the grass closes on in a ragged edge. Snow lies on it all in drifts, white on their
    crests and blue in their hollows.
-5. **Leaves, not lumps.** A crown is a few round clumps painted with leaves, which near the eye come apart leaf by
-   leaf at its edge (`leaves_at` in `plant.gdshaderinc`). None of a tree's leaves is modelled: they read as scraps of
-   paper. Its trunk has a grain and flares into its roots. Trees stand in groves of a kind, and ivy hangs close, leaf
-   over leaf, down its wall.
+5. **Leaves, not lumps.** Everything that has leaves wears one painted mat of them (`leaves.png`), and its edge is always
+   leaves, at any distance: a crown's outline is cut into leaf tips and near the eye comes apart leaf by leaf, and ivy
+   lies on its wall as a cut of the same mat (`plant.gdshaderinc`, `ivy.gdshader`). No leaf is modelled: they read as
+   scraps of paper. Trunks have a grain and flare into their roots. Trees stand in groves of a kind, most of them green;
+   a grove in pale blossom is the one the eye goes to.
 6. **Everything stands on the ground.** Where a headset is too busy to draw the sun's shadows, builds and trees lay a
    soft one worked out off the frame (`Bounce.shadows`). Nothing floats.
 7. **Detail is for the hand, calm is for the eye.** Texture shows at arm's length and melts with distance. What a thing
-   is made of melts last: joints and single tiles ease into their stones and rows, which stay, each its own colour
+   is made of melts last: joints ease into their stones and rows, which stay, each stone and tile its own colour
    (`Wall.FAR_DRAWN`). A drawn stone has a modelled one's mortar and rounded corners, a drawn tile its firing and its
    round nose, so no line shows along a wall where one begins. Nothing far away sparkles, crawls or bands.
 

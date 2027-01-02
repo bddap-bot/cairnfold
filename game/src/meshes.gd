@@ -2,9 +2,8 @@ class_name Meshes
 extends RefCounted
 
 const ROUND := 0.6
-## How far a foliage blob stands out on average, and its lumps either way, in blob radii.
+## How far a foliage blob stands out on average, in blob radii.
 const BLOB_OUT := 1.08
-const BLOB_LUMP := 0.22
 ## A bare trunk's boughs: how many ring its top, the sides of each tube, how many times over each forks into twigs,
 ## and the height over the trunk's middle, in trunk heights, past which a vertex is a bough's.
 const BOUGHS := 5
@@ -199,9 +198,9 @@ static func grass_clump(blades: int, seed: int, wide := 1.0) -> ArrayMesh:
 		var dir := Vector3(cos(ang), 0, sin(ang))
 		var side := Vector3(-dir.z, 0, dir.x)
 		var root := Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
-		var h := rng.randf_range(0.09, 0.21)
-		var w := rng.randf_range(0.016, 0.026) * wide
-		var lean := dir * rng.randf_range(0.04, 0.14)
+		var h := rng.randf_range(0.14, 0.3)
+		var w := rng.randf_range(0.011, 0.019) * wide
+		var lean := dir * rng.randf_range(0.05, 0.16)
 		var top := root + Vector3.UP * h + lean
 		# One triangle a blade: on the Quest 2 the meadow costs by the triangles it rasterises.
 		var pts := [root - side * w, top, root + side * w]
@@ -267,46 +266,89 @@ static func flower(petals: int, head := Color.WHITE, leaves := false) -> ArrayMe
 	return st.commit()
 
 
-## A mass of leaves: a lumpy ball the leaf shader paints with leaves and dissolves, leaf by leaf, where it turns from the
-## eye (plant.gdshaderinc). Normals stay the sphere's, so light wraps the blob as one soft mass. UV is how far out the
-## ball one detail coarser stands there, of this one's reach, and how long its normal is between its corners.
-static func blob(seed: int, detail := 2) -> ArrayMesh:
-	var sphere := icosphere(detail)
-	var noise := FastNoiseLite.new()
-	noise.seed = seed
-	noise.frequency = 1.3
+## How far out of its middle a foliage blob's surface stands along `way`, in its own frame (blob_out in
+## plant.gdshaderinc).
+static func blob_out(way: Vector3) -> float:
+	return BLOB_OUT + 0.09 * sin(way.x * 4.6 + 1.9 * way.y) * cos(way.z * 4.2 - 1.3 * way.y)
+
+
+## A foliage blob's shape, a lumpy ball: where birds stand, what a beam strikes and what casts its shade. Normals stay
+## the sphere's.
+static func blob(detail := 2) -> ArrayMesh:
+	var arrays := icosphere(detail)
 	var verts := PackedVector3Array()
 	var colors := PackedColorArray()
-	for u: Vector3 in sphere[Mesh.ARRAY_VERTEX]:
-		var v := u * (BLOB_OUT + noise.get_noise_3dv(u) * BLOB_LUMP)
+	for u: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+		var v := u * blob_out(u)
 		var shade := clampf(0.55 + v.y * 0.35, 0.36, 0.9)
 		verts.append(v)
 		colors.append(Color(shade, shade, shade))
-	# Each new vertex meets the two corners it was set between in two triangles each.
-	var corners: int = icosphere(detail - 1)[Mesh.ARRAY_VERTEX].size()
-	var edges := PackedVector3Array()
-	edges.resize(verts.size())
-	var bent := PackedVector3Array()
-	bent.resize(verts.size())
-	var faces: PackedInt32Array = sphere[Mesh.ARRAY_INDEX]
-	for i in faces.size():
-		for other in [faces[i - i % 3 + (i + 1) % 3], faces[i - i % 3 + (i + 2) % 3]]:
-			if faces[i] >= corners and other < corners:
-				edges[faces[i]] += verts[other] / 4.0
-				bent[faces[i]] += sphere[Mesh.ARRAY_VERTEX][other] / 4.0
-	var uvs := PackedVector2Array()
-	for i in verts.size():
-		uvs.append(Vector2.ONE if i < corners else Vector2(edges[i].length() / verts[i].length(), bent[i].length()))
+	arrays[Mesh.ARRAY_NORMAL] = arrays[Mesh.ARRAY_VERTEX]
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## Points round a blob face's rim.
+const RIM := 28
+
+
+## What draws a blob: a disc of `rings`, each {out: share of the way to the rim, points}, that the leaf shader bends over
+## the side of it the eye sees (plant.gdshaderinc). UV is where a point lies on the disc, UV2.x how far over the blob's
+## edge or short of it its leaves stand there, as a share of it: out and in by turns, so its outline is sprays where it is
+## too far to dissolve into leaves.
+static func blob_face(rings: Array) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var verts := PackedVector3Array([Vector3.ZERO])
+	var uvs := PackedVector2Array([Vector2.ZERO])
+	var tips := PackedVector2Array([Vector2.ZERO])
+	var indices := PackedInt32Array()
+	var inner := PackedFloat32Array()
+	var inner_from := 0
+	for ring: Array in rings + [[1.0, RIM]]:
+		var count: int = ring[1]
+		var rim: bool = ring[0] == 1.0
+		var from := verts.size()
+		var angles := PackedFloat32Array()
+		for i in count:
+			var a := TAU * (i + (rng.randf_range(-0.35, 0.35) if rim else 0.0)) / count
+			angles.append(a)
+			verts.append(Vector3(cos(a), sin(a), 0.0) * ring[0])
+			uvs.append(Vector2(cos(a), sin(a)) * ring[0])
+			var tip := 0.0
+			if rim:
+				tip = rng.randf_range(0.03, 0.09) if i % 2 == 0 else rng.randf_range(-0.04, 0.0)
+			tips.append(Vector2(tip, 0.0))
+		_stitch(indices, inner_from, inner, from, angles)
+		inner = angles
+		inner_from = from
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_NORMAL] = sphere[Mesh.ARRAY_VERTEX]
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = sphere[Mesh.ARRAY_INDEX]
+	arrays[Mesh.ARRAY_TEX_UV2] = tips
+	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+## Triangles between two rings of points at rising angles; an empty `inner` is the one point at `inner_from`.
+static func _stitch(indices: PackedInt32Array, inner_from: int, inner: PackedFloat32Array, outer_from: int, outer: PackedFloat32Array) -> void:
+	var i := 0
+	for o in outer.size():
+		var next := outer_from + (o + 1) % outer.size()
+		var middle: float = (outer[o] + (outer[o + 1] if o + 1 < outer.size() else outer[0] + TAU)) * 0.5
+		while not inner.is_empty() and i < inner.size() and middle > inner[i] + PI / inner.size():
+			indices.append_array([inner_from + i, inner_from + (i + 1) % inner.size(), outer_from + o])
+			i += 1
+		indices.append_array([inner_from + (i % inner.size() if not inner.is_empty() else 0), next, outer_from + o])
+	while i < inner.size():
+		indices.append_array([inner_from + i, inner_from + (i + 1) % inner.size(), outer_from])
+		i += 1
 
 
 ## A tree's trunk, a cylinder one high about its middle, with the boughs it stands bare under in winter: a leader
@@ -406,33 +448,15 @@ static func icosphere(subdiv: int) -> Array:
 	return arrays
 
 
-## Three leaf cards in the XY plane facing +Z, stem below tip, a leaf one unit long. Two triangles a leaf: on the
-## Quest 2 ivy costs by the triangles it rasterises, not by its area or its instances.
+## A card of ivy in the XY plane facing +Z, hung from its foot, which ivy.gdshader cuts into leaves: on the Quest 2 ivy
+## costs by the triangles it rasterises, not by its area or its instances. UV is -1 to 1 across it.
 static func sprig() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var stem := Vector3(0, 0, 0)
-	var tip := Vector3(0, 1, 0)
-	var placed := [
-		[Transform3D(Basis(Vector3.BACK, 0.55), Vector3(-0.45, -0.3, 0.0)), 0.85],
-		[Transform3D(Basis(Vector3.BACK, -0.6), Vector3(0.4, -0.2, 0.02)), 0.95],
-		[Transform3D(Basis(Vector3.BACK, 0.1), Vector3(0.05, 0.15, 0.04)), 1.05],
-	]
-	for leaf in placed:
-		var x: Transform3D = leaf[0]
-		for lobe in [Vector3(-0.46, 0.3, -0.06), Vector3(0.46, 0.3, -0.06)]:
-			# Godot's front face winds clockwise; a lobe wound against its normal draws its back face, whose normal
-			# the renderer turns into the wall: black on the Quest.
-			var corners := [stem, lobe, tip]
-			var n: Vector3 = (tip - stem).cross(lobe - stem).normalized()
-			if n.z < 0.0:
-				corners = [stem, tip, lobe]
-				n = -n
-			for p in corners:
-				st.set_normal(x.basis * n)
-				var light: float = leaf[1] * (0.6 if p == stem else 1.25 if p == tip else 1.0)
-				st.set_color(Color(light, light, light))
-				st.add_vertex(x * p)
+	for p: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1)]:
+		st.set_normal(Vector3.BACK)
+		st.set_uv(p)
+		st.add_vertex(Vector3(p.x * 0.92, p.y * 0.92 + 0.3, 0.0))
 	st.index()
 	return st.commit()
 

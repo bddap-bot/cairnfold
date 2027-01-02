@@ -193,7 +193,7 @@ func _a_format_keeps_what_its_numbers_mean() -> void:
 		"RoofLayout.Kind": [RoofLayout.Kind, ["GABLE", "CONE"]],
 		"RoofLayout.Deck": [RoofLayout.Deck, ["STONE", "WOOD"]],
 		"PathLayout.Surface": [PathLayout.Surface, ["DIRT", "SAND", "COBBLES", "FLAGS", "BED"]],
-		"FloraLayout.Species": [FloraLayout.Species, ["OAK", "FIR", "POPLAR", "BIRCH", "BEECH"]],
+		"FloraLayout.Species": [FloraLayout.Species, ["OAK", "FIR", "POPLAR", "BIRCH", "CHERRY"]],
 		"Ground.Kind": [Ground.Kind, ["MEADOW", "EARTH", "STONE", "SAND"]],
 		"Palette.Element": [Palette.Element, ["MEADOW", "STONE", "ROOF", "WOOD", "PLASTER", "TIMBER", "THATCH", "GLOW", "LANTERN"]],
 		"Brushwork.Medium": [Brushwork.Medium, ["WATER", "OIL", "CHARCOAL", "SMEAR"]],

@@ -32,7 +32,7 @@ func _run() -> void:
 	check(not _standing(tree) and not _standing(bush), "the spawned tree and bush stay gone in the saved garden")
 	check(flora.placed("tree").is_empty(), "the planted tree stays gone in the saved garden")
 	check(world.state.paths.is_empty() and world.state.grounds.is_empty(), "the path and stone stay gone in the saved garden")
-	check(flora.plants_near(world.terrain.ground(4, 3), 0.5).is_empty(), "the mown meadow stays mown in the saved garden")
+	check(flora.plants_near(_tussock(4, 3), 0.5).is_empty(), "the mown meadow stays mown in the saved garden")
 	DirAccess.remove_absolute(save)
 	finish()
 
@@ -94,18 +94,24 @@ func _takes_marks() -> void:
 	check(world.state.grounds.is_empty() and world.marks.stone(9.5, -12) < 0.1, "delete takes the stone stroke it points at")
 
 
+## The middle of the meadow's tussock nearest to (x, z).
+func _tussock(x: float, z: float) -> Vector3:
+	var middle := FloraLayout.clump(Vector3(x, 0, z), FloraLayout.GRASS_CLUMP)
+	return world.terrain.ground(middle.x, middle.z)
+
+
 func _mows() -> void:
-	var meadow := world.terrain.ground(4, 3)
+	var meadow := _tussock(4, 3)
 	check(not flora.plants_near(meadow, 0.5).is_empty(), "the meadow's own grass grows at the mown spot")
 	await play([
 		{"op": "paint", "tool": "flowers", "points": [[-4, 3], [-3.5, 3]], "radius": 1.0, "seconds": 0.5},
-		{"op": "erase", "points": [[-4, 3], [4, 3]], "height": 6, "seconds": 0.6},
+		{"op": "erase", "points": [[-4, 3], [meadow.x, meadow.z]], "height": 6, "seconds": 0.6},
 	])
 	var left := flora.plants_near(world.terrain.ground(-3.75, 3), 0.5)
 	check(left.is_empty(), "a held sweep mows the painted flowers: %d left" % left.size())
 	left = flora.plants_near(meadow, 0.5)
 	check(left.is_empty(), "and the meadow's own grass and flowers: %d left" % left.size())
-	check(not flora.plants_near(world.terrain.ground(4, 6), 0.5).is_empty(), "beyond the ring the meadow stands")
+	check(not flora.plants_near(_tussock(4, 7), 0.5).is_empty(), "beyond the ring the meadow stands")
 	await play([{"op": "press", "button": "dpad_down"}])
 	check(not flora.plants_near(meadow, 0.5).is_empty(), "undo stands the mown meadow back up")
 	await play([{"op": "press", "button": "A"}])
@@ -114,7 +120,7 @@ func _mows() -> void:
 
 func _mowing_beside_a_path_leaves_what_it_parts() -> void:
 	await play([{"op": "pave", "points": [[-6, -32], [0, -32]], "radius": 0.8, "seconds": 0.4}])
-	var under := world.terrain.ground(-3, -32)
+	var under := _tussock(-3, -32)
 	var parted := flora.plants_near(under, 0.3).size()
 	var up := Vector3.UP * 14.0
 	tool.press(self, world.terrain.ground(-6, -30.9) + up, Vector3.DOWN)
@@ -134,11 +140,11 @@ func _one_stroke() -> void:
 	])
 	var trees := flora.placed("tree")
 	var wall: Wall = main.tool.walls[-1]
-	var grass := world.terrain.ground(12, -22)
+	var grass := _tussock(12, -22)
 	check(trees.size() == 2 and world.state.paths.size() == 1, "two trees and a path stand in the stroke's way")
 	check(not flora.plants_near(grass, 0.5).is_empty(), "and the meadow grows at its far end")
 	var steps: int = world.stacks[world.me()].undo.size()
-	await play([{"op": "erase", "points": [[-4, -22], [13, -22]], "height": 14, "seconds": 1.5}])
+	await play([{"op": "erase", "points": [[-4, -22], [grass.x, grass.z]], "height": 14, "seconds": 1.5}])
 	check(not trees.any(_standing), "one held sweep takes both trees it passes over")
 	check(not Array(world.state.walls[wall.id].ruins).is_empty(), "breaks the wall it crosses into a ruin")
 	check(world.state.paths.is_empty(), "lifts the path")

@@ -216,16 +216,16 @@ func _meadow_trees_take_a_species() -> void:
 	var flora: Flora = main.flora_tool.flora
 	var i: int = flora.meadow_trees[3]
 	var trunk: Flora.Plant = flora.groups[0][i]
-	world._order({"op": "tree", "group": 0, "index": i, "species": FloraLayout.Species.BEECH}, 2)
-	check(flora.species_of(trunk) == FloraLayout.Species.BEECH, "a meadow tree turns a copper beech")
+	world._order({"op": "tree", "group": 0, "index": i, "species": FloraLayout.Species.CHERRY}, 2)
+	check(flora.species_of(trunk) == FloraLayout.Species.CHERRY, "a meadow tree turns a cherry")
 	var snap := world.snapshot()
 	world.restore({"seq": 0, "cmds": []})
 	check(flora.species_of(trunk) == trunk.grew_as, "an empty garden has it as it grew again")
 	world.restore(snap)
-	check(flora.species_of(trunk) == FloraLayout.Species.BEECH, "and its save a beech")
+	check(flora.species_of(trunk) == FloraLayout.Species.CHERRY, "and its save a cherry")
 	world._order({"op": "tree", "group": 0, "index": i, "species": FloraLayout.Species.FIR}, 2)
 	world._order({"op": "undo"}, 2)
-	check(flora.species_of(trunk) == FloraLayout.Species.BEECH, "an undo goes back one species")
+	check(flora.species_of(trunk) == FloraLayout.Species.CHERRY, "an undo goes back one species")
 	world.restore({"seq": 0, "cmds": []})
 	for t in flora.meadow_trees:
 		if flora.groups[0][t].grew_as != FloraLayout.Species.OAK:

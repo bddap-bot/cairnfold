@@ -169,12 +169,12 @@ func _plants() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	for i in GRASS_CLUMPS:
-		flora.add_grass(_scatter(rng, GRASS_RADIUS), rng)
+		flora.add_grass(FloraLayout.gathered(_scatter(rng, GRASS_RADIUS), FloraLayout.GRASS_CLUMP, FloraLayout.GRASS_GATHER, flora.terrain.height_at), rng)
 	for i in FLOWERS:
 		var p := _scatter(rng, GRASS_RADIUS * 0.95)
 		while not FloraLayout.flowery(p) and rng.randf() < 0.85:
 			p = _scatter(rng, GRASS_RADIUS * 0.95)
-		flora.add_flower(FloraLayout.gathered(p, flora.terrain.height_at), rng)
+		flora.add_flower(FloraLayout.gathered(p, FloraLayout.FLOWER_CLUMP, FloraLayout.FLOWER_GATHER, flora.terrain.height_at), rng)
 	for t in TREES:
 		var ang := rng.randf() * TAU
 		var r := rng.randf_range(24.0, 58.0)

@@ -293,8 +293,8 @@ func build(style: int, seed: int, rise := 0.6, mount := "ground", span := Vector
 			for i in 3:
 				var at := Vector3(-0.27 + 0.54 * i, 0.25, sin(seed + i) * 0.04) if i < 2 else Vector3(-0.02, 0.75, 0.0)
 				var turn := sin(seed * 1.7 + i) * 0.12 + (0.35 if i == 2 else 0.0)
-				box(at, Vector3(0.5, 0.5, 0.5), OAK.darkened(0.1 + 0.05 * i), "planter", turn)
-				box(at, Vector3(0.52, 0.08, 0.52), WOOD, "board", turn)
+				box(at, Vector3(0.5, 0.5, 0.5), OAK.lightened(0.07 * i), "planter", turn)
+				box(at + Vector3.UP * 0.09, Vector3(0.52, 0.06, 0.52), OAK.darkened(0.6), "", turn)
 		"Market stall":
 			box(Vector3(0, 0.45, 0.1), Vector3(1.8, 0.9, 0.7), WOOD.lightened(0.1), "board")
 			box(Vector3(0, 0.92, 0.12), Vector3(1.9, 0.06, 0.8), OAK.lightened(0.12), "board")
@@ -313,17 +313,17 @@ func build(style: int, seed: int, rise := 0.6, mount := "ground", span := Vector
 			box(Vector3(0.08, 0.83, -0.12), Vector3(0.04, 0.04, 0.3), WOOD, "board", 0.6)
 		"Flower box":
 			box(Vector3(0, 0.17, 0), Vector3(1.0, 0.34, 0.34), WOOD.lightened(0.12), "planter")
-			box(Vector3(0, 0.36, 0), Vector3(0.94, 0.06, 0.28), WallLayout.LEAVES, "leaf")
+			box(Vector3(0, 0.37, 0), Vector3(0.96, 0.14, 0.3), WallLayout.LEAVES, "leaf")
 			for i in 6:
-				box(Vector3(-0.4 + 0.16 * i, 0.43, sin(seed + i * 2.3) * 0.07), Vector3(0.09, 0.07, 0.09), WallLayout.BLOOMS[posmod(seed + i, WallLayout.BLOOMS.size())], "bloom", i * 0.7)
+				box(Vector3(-0.4 + 0.16 * i, 0.45 + 0.02 * sin(seed * 1.3 + i * 2.7), sin(seed + i * 2.3) * 0.11), Vector3(0.1, 0.04, 0.1), WallLayout.BLOOMS[posmod(seed + i, WallLayout.BLOOMS.size())], "bloom", i * 0.7, 0.35 * sin(seed + i * 1.7))
 		"Carved pumpkin":
 			# Six lobes: three slabs crossed.
 			for i in 3:
-				box(Vector3(0, 0.17 - 0.01 * i, 0), Vector3(0.25, 0.34 - 0.02 * i, 0.48), PUMPKIN.darkened(0.08 * i), "", i * PI / 3.0)
-			box(Vector3(0, 0.37, 0), Vector3(0.05, 0.1, 0.05), STALK, "", 0.3, 0.2)
+				box(Vector3(0, 0.165 - 0.008 * i, 0), Vector3(0.22, 0.33 - 0.016 * i, 0.5), PUMPKIN.darkened(0.07 * i), "", i * PI / 3.0)
+			box(Vector3(0, 0.36, 0), Vector3(0.05, 0.1, 0.05), STALK, "", 0.3, 0.2)
 			for x in [-0.06, 0.06]:
-				box(Vector3(x, 0.22, 0.235), Vector3(0.06, 0.06, 0.02), CANDLE, "glass")
-			box(Vector3(0, 0.11, 0.235), Vector3(0.16, 0.05, 0.02), CANDLE, "glass")
+				box(Vector3(x, 0.22, 0.247), Vector3(0.06, 0.06, 0.02), CANDLE, "glass")
+			box(Vector3(0, 0.11, 0.247), Vector3(0.16, 0.05, 0.02), CANDLE, "glass")
 		"Bird nest":
 			for i in 7:
 				var a := i * TAU / 7.0
