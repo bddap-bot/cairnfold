@@ -930,6 +930,7 @@ func _wade(s: Dictionary) -> void:
 	if pond == null:
 		_fail("wade: no pond at %s" % path[0])
 		return
+	var rest := main.rig.right.position
 	var y: float = pond.surface_y() + s.get("y", 0.0)
 	var t := 0.0
 	var seconds: float = s.get("seconds", 2.0)
@@ -937,7 +938,7 @@ func _wade(s: Dictionary) -> void:
 		var p := _along(path, minf(t / seconds, 1.0))
 		main.rig.right.global_position = Vector3(p.x, y, p.z)
 		t += await _tick()
-	main.rig.right.position = Vector3.ZERO
+	main.rig.right.position = rest
 
 
 func _tree(s: Dictionary) -> void:

@@ -23,11 +23,18 @@ float bank(float depth) {
 	return smoothstep(DRY + 0.35, DRY + 0.52, depth);
 }
 
+// The line where two noises cross. One thinner than a pixel is drawn a pixel wide and as much fainter, or it breaks
+// into crawling dots.
+float crossing(float apart, float width) {
+	float pixel = fwidth(apart);
+	return smoothstep(width + pixel, 0.0, abs(apart)) * width / (width + pixel);
+}
+
 vec3 caustic(sampler2D noise, vec2 xz) {
 	vec2 uv = xz * 0.35;
 	float a = texture(noise, uv + TIME * vec2(0.021, 0.013)).r;
 	float b = texture(noise, uv * 1.37 - TIME * vec2(0.017, 0.024)).r;
-	return vec3(0.85, 0.95, 0.8) * smoothstep(0.045, 0.0, abs(a - b));
+	return vec3(0.85, 0.95, 0.8) * crossing(a - b, 0.045);
 }
 
 // Read per vertex: each corner of a fragment's cell lies a step along an axis from one of its vertices, so 0 means

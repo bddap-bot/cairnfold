@@ -19,6 +19,7 @@ uniform vec4 ripples[RIPPLES];
 uniform bool rippling = false;
 uniform vec3 shallow : source_color = vec3(0.30, 0.68, 0.58);
 uniform vec3 deep : source_color = vec3(0.03, 0.19, 0.29);
+uniform vec3 foam_color : source_color = vec3(0.93, 0.95, 0.88);
 uniform float wave_strength = 0.13;
 global uniform vec3 sky_overhead;
 // cos of Snell's window, sqrt(1 - 1/1.333^2) (48.6 degrees); past it the surface mirrors the water below.
@@ -32,7 +33,7 @@ void vertex() {
 
 void fragment() {
 	vec2 s = wp.xz;
-	// Bilinear depth suffices far from shore, where the fade does not read it.
+	// Bilinear depth suffices far from shore, where neither foam nor the fade reads it.
 	float depth = water_depth_at(s) - drop;
 	if (depth < 0.45) {
 		depth = level - drop - grid_smooth(ground_height, s);
@@ -72,6 +73,14 @@ void fragment() {
 		vec3 col = mix(shallow, deep, body);
 		float alpha = mix(0.2, 0.93, body);
 
+		float foam = 0.0;
+		if (depth < 0.3 && !SCULPTED) {
+			float grain = texture(detail, s * 0.45 + TIME * vec2(0.008, -0.006)).r;
+			float lace = texture(detail, s * 1.7 - TIME * vec2(0.006, 0.009)).r;
+			float edge = depth + (grain - 0.5) * 0.07;
+			foam = smoothstep(0.15, 0.06, edge) * mix(0.35, 0.85, lace) * (1.0 - season_winter);
+		}
+
 		float fresnel = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0);
 		alpha = mix(alpha, 0.95, fresnel * 0.7);
 		float gloss = 1.0;
@@ -80,7 +89,7 @@ void fragment() {
 			// onto it; fine cracks run where two noises cross. It mirrors the sky more dully than water.
 			float frost = texture(detail, s * 0.11).r;
 			float cloud = smoothstep(0.55, 0.9, frost + (1.0 - body) * 0.2);
-			float crack = smoothstep(0.012, 0.0, abs(frost - texture(detail, s * 0.17 + 0.4).r)) * smoothstep(0.1, 0.3, depth);
+			float crack = crossing(frost - texture(detail, s * 0.17 + 0.4).r, 0.012) * smoothstep(0.1, 0.3, depth);
 			vec3 sheet = mix(mix(col, ICE, 0.35), FROST, max(cloud * 0.65, crack * 0.7));
 			sheet = mix(sheet, SNOW, smoothstep(ICE_RIM, 0.04, depth + (texture(detail, s * 0.6).r - 0.5) * 0.12));
 			col = mix(col, sheet, season_winter);
@@ -91,7 +100,9 @@ void fragment() {
 			col = SCULPTURE;
 			gloss = 0.0;
 		}
-		alpha *= smoothstep(0.0, 0.12, depth);
+		col = mix(col, foam_color, foam);
+		alpha = max(alpha, foam) * smoothstep(0.0, 0.12, depth);
+		gloss *= 1.0 - foam;
 
 		vec3 lit = col * (sun_light * max(dot(n, sun_toward), 0.0) + mix(sky_horizon, sky_zenith, 0.6) * sky_ambient * 0.65);
 		vec3 sky = mix(sky_horizon, sky_zenith, pow(clamp(r.y, 0.0, 1.0), 0.55));

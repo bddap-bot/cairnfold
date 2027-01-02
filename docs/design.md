@@ -4973,12 +4973,15 @@ largest part, about 0.9 ms of it; a flat colour blended over the bed costs 0.5 m
 arithmetic, not its texture reads (one wave map in place of two saved
 nothing measurable). So the water lights itself from the hour's light as the far lake does (`daylight.gdshaderinc`),
 skips the ripple loop while no ring is live, and away from any shore reads its depth from the shared depth texture,
-keeping the spline where the fade at the shoreline reads it. On this build
+keeping the spline where the foam and the fade at the shoreline read it. On this build
 ([run](../perf/quest-2/water-variants/20261026T031917Z-1b1aa1f.json)) the surface alone costs 0.9 to 1.0 ms from the
 air, 0.2 to 0.3 ms less than the old surface swapped in on the same lake; the lake over the meadow adds 1.6 ms from the
 air and 2.1 to 2.6 ms from the shore, where the meadow beyond it is cheap and the bed under the water is not: hidden,
 the surface leaves 0.9 to 1.3 ms of that over the meadow. The whole bowl fits an empty garden, which
 `tests/test_budget.gd` checks by filling it.
+
+A soft, broken foam lies along every shore, over the shallowest 15 cm, and goes with the ice in winter. Beside the
+build without it, two ponds filling the view on a Quest 2 at the fit step differ by under 0.1 ms of GPU time a frame.
 
 Filling a lake never holds the main thread. Done on it, putting the lake held the Quest 2's for one frame of 476 to
 1,617 ms, and each ground edit inside it for one of 123 to 169 ms, 53 and 12 refresh periods or more. Timers placed
@@ -5039,9 +5042,10 @@ One look, no options. Nothing blurs or sways: in a headset both read as bad eyes
   follows the broad swell, so it wavers as a circle.
 - **Fog and tint:** while the head is under, `Look` swaps its depth fog for blue-green that has taken the view
   within 7 m, thickest close in, and a colour correction keeps 55% of the displayed red and 92% of the green.
-- **Caustics:** the bed's drifting caustics (`caustic` in `water.gdshaderinc`). Sunken stone has none: even
-  waiting on a global, the branch for them cost every stone fragment, 18 ms a frame over the village from the air on
-  the Quest 2 (147 to 129 ms; standing 50 to 48).
+- **Caustics:** the bed's drifting caustics (`caustic` in `water.gdshaderinc`). A line thinner than a pixel is drawn a
+  pixel wide and fainter; drawn at its own width it broke into crawling dots along a near shore. Sunken stone has
+  none: even waiting on a global, the branch for them cost every stone fragment, 18 ms a frame over the village from
+  the air on the Quest 2 (147 to 129 ms; standing 50 to 48).
 - **Shafts, motes and bubbles:** `Underwater` draws 30 ribbons of sunlight, 24 to 74 cm across, bent down through
   the surface and fading toward the bed, and 320 soft motes up to 5 cm across, one in eight a rising bubble, each held
   still in the world and wrapped into a box about the head. Shafts and motes are lit from the water's own colour
