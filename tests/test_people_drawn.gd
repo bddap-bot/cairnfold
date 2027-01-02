@@ -95,11 +95,11 @@ func _the_file_that_frees_enough_is_taken_back(file: Avatar.Worn) -> void:
 	check(drawn.call() == [true, true, true, true], "and through a second past it")
 	play.call(line + 0.1, Quality.People.PAST)
 	check(drawn.call() == [true, false, true, true], "once it stays past, the cheapest that brings it under is taken back: %s" % q.people.why)
-	play.call(line - 2.2, Quality.People.FRAMES * (Quality.People.RETRY_MAX - 2))
+	play.call(line - 2.2, Quality.People.FRAMES * (Quality.People.RETRY_MAX - 3))
 	check(drawn.call() == [true, false, true, true] and q.people.trial == null and not q.people._files.has("file8#plain"), "no way of it is offered for the %d offers after, though the headroom nearly holds it: %s" % [Quality.People.RETRY_MAX, q.people.why])
 	await until(func() -> bool:
 		play.call(line - 2.3, Quality.People.FRAMES + 1)
-		return drawn.call() == [true, true, true, true], "then it is drawn again where it fits")
+		return drawn.call() == [true, true, true, true] and q.people.trial == null, "then it is measured and drawn again where it fits")
 	play.call(line + 4.0, Quality.People.PAST)
 	check(drawn.call() == [true, true, false, true], "where no one file frees enough, the one that frees the most is: %s" % q.people.why)
 	# Two wear "file7", 1.2 ms each, and no one figure frees 2 ms but this player's own.
