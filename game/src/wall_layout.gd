@@ -121,8 +121,8 @@ const IRON := Color(0.16, 0.15, 0.14)
 ## By day; at night `glow`.
 const GLASS := Color(0.12, 0.17, 0.22)
 const PLASTER := Color(0.86, 0.8, 0.68)
-const STONE := Color(0.683, 0.611, 0.498)
-const MORTAR := Color(0.32, 0.29, 0.25)
+const STONE := Color(0.735, 0.635, 0.485)
+const MORTAR := Color(0.43, 0.36, 0.28)
 const TOP_TONE := Color(0.55, 0.53, 0.53)
 const TOP_KINDS: Array[String] = ["cap", "cope", "merlon"]
 ## Which of a stone's sides others hide: none, its underside, that and its top, or those and its ends.
@@ -1497,10 +1497,22 @@ func _lay_flower_box(o: Dictionary, out: float, rng: RandomNumberGenerator) -> v
 	var off := out * (THICKNESS * 0.5 + 0.17)
 	_part(o.s, o.sill - 0.02, Vector3(long, 0.18, 0.2), WOOD * rng.randf_range(0.8, 1.05), rng, "planter", off)
 	_part(o.s, o.sill + 0.1, Vector3(long - 0.04, 0.08, 0.16), LEAVES * rng.randf_range(0.85, 1.1), rng, "leaf", off)
-	var n := maxi(3, roundi(long / 0.13))
+	var n := maxi(2, roundi(long / 0.26))
 	for k in n:
 		var at: float = o.s - long * 0.5 + long * (k + 0.5) / n
-		_part(at, o.sill + 0.15 + rng.randf_range(0.0, 0.04), Vector3(0.07, 0.06, 0.07), BLOOMS[rng.randi() % BLOOMS.size()], rng, "bloom", off + out * rng.randf_range(-0.05, 0.05), 0.5)
+		var colour: Color = BLOOMS[rng.randi() % BLOOMS.size()]
+		var facing := Basis(Vector3.UP, atan2(_normal(at).x * out, _normal(at).z * out))
+		for x in bloom(frame_at(at).point + Vector3.UP * (o.sill + 0.17 + rng.randf_range(0.0, 0.03)) + _normal(at) * (off + out * rng.randf_range(-0.03, 0.05)), 0.17, facing, rng.randf_range(0.2, 0.7), rng.randf() * TAU):
+			_world(x, colour, "bloom", at)
+
+
+## A flower of four petals, two slabs crossed, `across` metres wide, tipped by `tilt` the way `facing` looks and turned on its
+## stalk by `turn`.
+static func bloom(at: Vector3, across: float, facing: Basis, tilt: float, turn: float) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for petals in [0.0, PI * 0.5]:
+		out.append(Transform3D((facing * Basis(Vector3.RIGHT, tilt) * Basis(Vector3.UP, turn + petals)).scaled_local(Vector3(across, across * 0.22, across * 0.5)), at))
+	return out
 
 
 func clutter_frame(v: Vector4, ground: Callable) -> Variant:
@@ -2658,7 +2670,12 @@ func _stone(s: float, y: float, size: Vector3, rng: RandomNumberGenerator, kind:
 	var color := stone_color(rng)
 	if kind in TOP_KINDS:
 		color *= TOP_TONE
-	return {"xform": Transform3D(basis.scaled_local(size), origin), "color": color, "kind": kind, "s": s, "y": y, "size": size, "ao": clampf(0.6 + (y + depth_at(s)) * 0.25, 0.6, 1.0), "variant": rng.randi() % 3, "bed": Bed.TOP if kind in TOP_KINDS else Bed.LOOSE}
+	return {"xform": Transform3D(basis.scaled_local(size), origin), "color": color, "kind": kind, "s": s, "y": y, "size": size, "ao": footed(y + depth_at(s)), "variant": rng.randi() % 3, "bed": Bed.TOP if kind in TOP_KINDS else Bed.LOOSE}
+
+
+## How light a stone `over` metres above the soil stands: a wall darkens into the ground it grows out of.
+static func footed(over: float) -> float:
+	return clampf(0.45 + over * 0.4, 0.45, 1.0)
 
 
 func perches() -> PackedVector3Array:

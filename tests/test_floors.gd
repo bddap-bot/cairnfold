@@ -10,6 +10,7 @@ func _init() -> void:
 	_an_arch_is_placed_and_taken_over_a_raised_floor()
 	_the_floor_stays_behind_every_joint()
 	_the_floor_is_flags_or_planks_apart_from_the_walls()
+	_a_far_floor_is_marked_as_lying_in_no_course()
 	_a_round_tower_is_floored_too()
 	_flags_and_planks_lie_flush_and_apart()
 	_a_storey_floor_shows_its_stone_beneath()
@@ -224,6 +225,18 @@ func _the_floor_is_flags_or_planks_apart_from_the_walls() -> void:
 		check(walls.call(flagged) == walls.call(boarded), "plaster %s: the floor leaves the walls as they were" % plaster)
 		check(absf(planks.size() - flags.size()) <= flags.size() * 0.25, "plaster %s: planks lay about as many pieces as flags (%d, %d)" % [plaster, planks.size(), flags.size()])
 	check(Palette.code("plank") == Palette.Element.WOOD and Palette.code("flagstone") == Palette.Element.STONE, "planks take the woodwork's paint, flags the stone's")
+
+
+## A bed's mark on a piece that lies in none drew its top as a joint: some flags of a far floor dark, the next light.
+func _a_far_floor_is_marked_as_lying_in_no_course() -> void:
+	var packed := Wall.pack(_house(Terrain.flat), Wall.kinds(), Palette.plain())
+	var loose := Stones.glazed({}, Color.WHITE).a
+	for part: Array in [["floor", Wall.Part.FLOOR], ["mortar", Wall.Part.MORTAR]]:
+		var buf: PackedFloat32Array = packed[part[0]]
+		var marks := {}
+		for i in range(0, buf.size(), Wall.kinds()[part[1]].stride()):
+			marks[buf[i + 15]] = true
+		check(marks.size() == 1 and is_equal_approx(marks.keys()[0], loose), "every piece of a house's %s lies loose: %s" % [part[0], marks.keys().slice(0, 4)])
 
 
 func _tower(planks: bool) -> WallLayout:

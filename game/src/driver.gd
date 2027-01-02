@@ -1542,10 +1542,12 @@ func _figures(s: Dictionary) -> void:
 	_posed_frames = 0
 	var bespoke: bool = s.get("bespoke", false)
 	var path: String = Avatar.BESPOKE if bespoke else s.get("file", "")
-	var scene: Avatar.Worn = Avatar.built_in(0)
+	var scene: Avatar.Worn = null
 	_figure_path = path
 	_figures_read.clear()
 	for i in s.spots.size():
+		if path == "":
+			scene = Avatar.built_in(i % Avatar.BUILT_IN.size())
 		var at: Array = s.spots[i]
 		if path and (s.get("apart", false) or i == 0):
 			scene = (await _file_read(Avatar.bespoke() if bespoke else PackedByteArray(), "" if bespoke else (path if path.is_absolute_path() else Main.player_path(path)), false)).scene
@@ -1686,7 +1688,7 @@ func _way(i: int) -> Avatar.Way:
 
 
 func _stand(i: int, at: Transform3D, way: Avatar.Way) -> Avatar:
-	var a := Avatar.drawn(_figures_read[i], Color.WHITE, _figure_path, way)
+	var a := Avatar.drawn(_figures_read[i], Color.WHITE if _figure_path else Session.COLOURS[i % Session.COLOURS.size()], _figure_path, way)
 	a.transform = at
 	if _posing:
 		a.ground = func(w: Vector3) -> float: return main.rig.floor_under.call(w)

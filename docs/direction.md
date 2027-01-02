@@ -8,8 +8,8 @@ A change that breaks a rule changes this page.
 
 ## Look
 
-1. **Light has two colours.** The sun is gold and the shade is blue, but never grey and never black. The meadow throws
-   warm light up into shaded walls (`ground_tint` in `sky.gdshader`). At dusk and at night the ground still reads:
+1. **Light has two colours.** The sun is gold and the shade is blue, but never grey and never black. Stone is honey, and
+   the meadow throws warm light up into shaded walls (`ground_tint` in `sky.gdshader`), so a build is warm on its dark side too. At dusk and at night the ground still reads:
    the contrast curve eases as the light sinks (`Look.DARK_CONTRAST`), so nobody builds in a black field.
    The first and last hours are the best of the day: gold round the sun, blue overhead, and between them air brighter than
    either (`sky.gdshader`), never the grey the two would mix to.
@@ -18,24 +18,29 @@ A change that breaks a rule changes this page.
    stays low, and most of the view is sky with heaped, sunlit clouds. Mist is white, and takes the sky with it.
 3. **There is somewhere to walk.** Ahead of the first view the hills open onto a lake with a ruined tower on its islet,
    its window lit at night, and the sun sets over the water (`Terrain.SHORES`). Everywhere else hills hold the meadow in.
-4. **One soft ground.** The meadow is a sward, drawn into the ground as a mat of blades (`turf.png`), sage in one place
-   and straw in the next, with low tufts of its own colour near the eye. Nothing in the grass asks to be
+4. **One soft ground.** The meadow is a sward, drawn into the ground as a mat of blades (`turf.png`), lush in one swathe of
+   the valley and bleached in the next (`FloraLayout.dryness`), so the land shows its shape, with low tufts of its own colour near the eye. Nothing in the grass asks to be
    looked at but its flowers, which grow in drifts of one colour with open grass between them. Near the eye taller blades
    stand in tussocks with mown sward between, never one by one.
    Gusts lay it in bands of light.
    A worn path is pebbled earth that the grass closes on in a ragged edge. Snow lies on it all in drifts, white on their
    crests and blue in their hollows.
-5. **Leaves, not lumps.** Everything that has leaves wears one painted mat of them (`leaves.png`), and its edge is always
-   leaves, at any distance: a crown's outline is cut into leaf tips and near the eye comes apart leaf by leaf, and ivy
-   lies on its wall as a cut of the same mat (`plant.gdshaderinc`, `ivy.gdshader`). No leaf is modelled: they read as
-   scraps of paper. Trunks have a grain and flare into their roots. Trees stand in groves of a kind, most of them green;
-   a grove in pale blossom is the one the eye goes to.
+5. **Trees, not lumps.** A tree is a trunk that flares into its roots, boughs that carry it, and clumps of leaves that
+   stand apart on them: light and warm at the top, dark and cool beneath, with sky between. A clump is puffs and hollows,
+   never smooth, and it glows where it is thin and the sun is behind it. Everything that has leaves wears one painted mat
+   of them (`leaves.png`), and its edge is leaves: a crown comes apart leaf by leaf near the eye, and ivy lies on its wall
+   as a cut of the same mat (`plant.gdshaderinc`, `ivy.gdshader`). No leaf is modelled: they read as scraps of paper.
+   Trees stand in groves of a kind, most of them green; a grove in pale blossom is the one the eye goes to.
 6. **Everything stands on the ground.** Where a headset is too busy to draw the sun's shadows, builds and trees lay a
-   soft one worked out off the frame (`Bounce.shadows`). Nothing floats.
+   soft one worked out off the frame (`Bounce.shadows`), and a wall darkens toward the soil
+   (`WallLayout.footed`). Nothing floats.
 7. **Detail is for the hand, calm is for the eye.** Texture shows at arm's length and melts with distance. What a thing
    is made of melts last: joints ease into their stones and rows, which stay, each stone and tile its own colour
    (`Wall.FAR_DRAWN`). A drawn stone has a modelled one's mortar and rounded corners, a drawn tile its firing and its
-   round nose, so no line shows along a wall where one begins. Nothing far away sparkles, crawls or bands.
+   round nose, so the line where one begins is faint. Stone near the hand is rough, and a low sun finds it. Nothing far away sparkles, crawls or bands.
+8. **People and small things belong here.** A friend with no avatar of their own is a storybook figure, a round face over
+   a gown in their colour that sways as they walk, in boots that meet the ground (`scripts/avatars.gd`). What stands by a
+   door is made of the same few pieces as the walls and still is the thing it is: a box of flowers holds flowers (`WallLayout.bloom`).
 
 ## Sound
 

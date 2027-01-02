@@ -153,7 +153,7 @@ func _broadleaves_shed_and_firs_keep() -> void:
 ## over BOUGH_FROM, where the shader spreads it, within a crown's unit reach and Flora's culling box.
 func _boughs_stand_over_the_trunk() -> void:
 	var trunk := ToolModels.cylinder(0.16, 0.3, 1.0, 8)
-	var bare := Meshes.bare_trunk(trunk)
+	var bare := Meshes.boughed(trunk, true)
 	var plain: PackedVector3Array = trunk.get_mesh_arrays()[Mesh.ARRAY_VERTEX]
 	var verts: PackedVector3Array = bare.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var index: PackedInt32Array = bare.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
@@ -175,6 +175,9 @@ func _boughs_stand_over_the_trunk() -> void:
 	check(spread > boughs.size() / 2, "most of them spread")
 	check(reach > 0.9 and reach < 1.25, "to the crown's edge, %.2f of its reach" % reach)
 	check(top > 1.0 and top < 1.3, "and up through where the crown stood, %.2f" % top)
+	var leafy: PackedVector3Array = Meshes.boughed(trunk, false).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var ends := Array(leafy.slice(plain.size())).filter(func(v: Vector3) -> bool: return v.y > Meshes.BOUGH_FROM)
+	check(ends.size() == (Meshes.BOUGHS + 1) * Meshes.BOUGH_SIDES and ends.all(func(v: Vector3) -> bool: return Vector2(v.x, v.z).length() < 0.6), "in leaf each ends inside the crown, %d ends" % ends.size())
 
 
 ## A dug pond floats pads once it has filled; in winter it freezes: a hand rings no ripple from the ice, the fish swim on
@@ -244,7 +247,7 @@ func _a_pond_floats_pads_and_freezes() -> void:
 	check(not fish.swimming.is_empty(), "and fish")
 	var tree := flora.add_tree(world.terrain.ground(-6, 3), 4)
 	await process_frame
-	check(flora.trunks.drawn == flora.trunks.mesh and not Palette.wintry() and pond._lap.playing, "in summer a tree's trunk is drawn plain and the pond laps")
+	check(flora.trunks.drawn == flora._leafy_trunk and not Palette.wintry() and pond._lap.playing, "in summer a tree's boughs end in its leaves and the pond laps")
 	check(flora.trunks.material.get_shader_parameter("bough_from") == Meshes.BOUGH_FROM, "the bark shader knows where boughs begin")
 	var bare := flora._bare_trunk.get_aabb()
 	var widest := 0.0
@@ -333,7 +336,7 @@ func _a_pond_floats_pads_and_freezes() -> void:
 	world.submit({"op": "season", "index": Palette.SUMMER})
 	await frames(2)
 	check(not Palette.wintry() and water.ponds.all(func(w: PondWater) -> bool: return w._lap.playing), "summer thaws them")
-	check(flora.trunks.drawn == flora.trunks.mesh, "and the trees are in leaf again")
+	check(flora.trunks.drawn == flora._leafy_trunk, "and the trees are in leaf again")
 	hand.global_position = dip
 	await frames(2)
 	check(pond._live > 0, "a hand rings the water once more")

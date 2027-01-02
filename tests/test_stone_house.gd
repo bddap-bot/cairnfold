@@ -59,10 +59,11 @@ func _stones_shade_by_their_height_over_the_ground() -> void:
 	for w in [low, raised]:
 		for st: Dictionary in of_kind(w, "block"):
 			var over: float = st.y + w.depth_at(st.s)
-			var want := clampf(0.6 + over * 0.25, 0.6, 1.0)
+			var want := WallLayout.footed(over)
 			if not is_equal_approx(st.ao, want):
 				check(false, "a stone %.2f over the ground is shaded %.2f, not %.2f" % [over, st.ao, want])
 				return
+	check(_blocks(low, 0.0, 0.3).all(func(st: Dictionary) -> bool: return st.ao < 0.7), "a wall darkens into the ground it stands on")
 	check(_blocks(raised, 0.0, 0.5).all(func(st: Dictionary) -> bool: return st.ao > 0.85), "a raised house's lowest wall courses stand in the light")
 
 

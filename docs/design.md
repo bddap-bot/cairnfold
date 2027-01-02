@@ -1986,15 +1986,19 @@ is moss, lamp light through windows and winter snow on what stands past the near
 its night glow.
 
 A governed garden on a Quest 2 draws most of its masonry this way, some of it a few metres off, so a far box shows what
-it is made of: one read of `detail` for its grain, a stone's mortar round its rounded corners and the light along its upper arris, and a row
+it is made of: one read of `detail` for its grain, a stone's mortar round its rounded corners, the light along its upper arris, and a row
 of tiles as its tiles, each its own firing and shade, round at its nose and dark where the row over it laps it; plaster and timber stay plain. No two
 blocks of a course lie flush, and a box shows the whole step as a pale strip of its side, so the sides other stones hide
-(`WallLayout.Bed`) are drawn as mortar; which those are rides in the stone's colour, beside the glass mark (`Stones.glazed`). It
+(`WallLayout.Bed`) are drawn as mortar; which those are rides in the stone's colour, beside the glass mark (`Stones.glazed`). Tilting
+the normal as well, so that the sun rounded a drawn stone as it does a modelled one, cost the Quest 2 about 0.1 ms close
+among walls and houses, and as much where the ladder switched it off, for a difference no one could pick out. A row of tiles shows from where its far end passes the near distance,
+each of its tiles ending at its own: shown from where its middle did, it left gaps in the roof. What is drawn on a box
 costs no varying: the shader lights at the vertex (`skip_vertex_transform`), so the normal's own varying carries where
-on its box a fragment lies. What is drawn on a box eases into its mean shade by `Wall.FAR_DRAWN` past the near distance,
+on its box a fragment lies. It eases into its mean shade by `Wall.FAR_DRAWN` past the near distance,
 and a baked chunk wholly past that draws the same mesh in a shader without it but for each tile's own firing (`far_plain`), as mortar and beams do at
 any distance: a shader that only branched past the drawing cost as much as drawing it, 0.4 to 0.6 ms from the air over a
-garden of walls. A baked chunk's vertices tell their corner, and a strip its count of tiles, in whole numbers over the
+garden of walls. In `far_plain` too what shows of a hidden side is shaded as the joint it stands in: lit as a side it
+was a pale slit. A baked chunk's vertices tell their corner, and a strip its count of tiles, in whole numbers over the
 occlusion (`Masonry.bake`). Every piece looks for its light along its normal turned but not stretched (`piece_normal`):
 along one stretched with the piece, the mortar behind far stones and the tiles of a shaded roof read the dark inside,
 and showed as black slits and patches. A far shader that kept the stone shader's other per-vertex work (its room read
@@ -2026,8 +2030,7 @@ distance a row of tiles draws as one box per four (`RoofLayout.STRIP`), their co
 within it**, the two told apart by a tag on the piece's occlusion (`Masonry.NEAR_ONLY`, `FAR_ONLY`). A box a metre long
 showed what a tile hid: `Meshes.plain_box` shares its corners, whose averaged normals ran its light from dark to light
 across each face, a stripe a box; every far face now shades flat, and a row's front edge as the slope above it. The look this gives up is each far tile's own shade:
-a far roof's tiles take shades of their row's; and where a box's middle and its tiles' stand either side of the near distance, a band up to
-half a box wide shows both or neither. Over the two houses (`demo/long-houses-ab.json`), two interleaved pairs of runs on one Quest
+a far roof's tiles take shades of their row's; and where a box stands across the near distance, its near tiles show over it. Over the two houses (`demo/long-houses-ab.json`), two interleaved pairs of runs on one Quest
 2, GPU ms at the fit step, mean of 6 readings a view:
 
 | View | A box a tile | A box per four tiles, faces flat |
@@ -2803,28 +2806,34 @@ before the change, which main has since moved past, so they are not kept as reco
 
 ### Crowns
 
-A crown is lit and shaded as one soft mass:
+A crown is lit as one soft mass and laid out in clumps:
 
-- Each foliage blob is a lumpy ball, of which only the side the eye sees is drawn: a disc of points (`Meshes.blob_face`)
+- Each foliage blob is a lump of puffs and hollows, the hollows darker, of which only the side the eye sees is drawn: a
+  disc of points (`Meshes.blob_face`)
   that the vertex shader bends over the blob, its rim lying about where the blob turns away. So no blob shows a
   straight side however few points it has: all of them go where they are seen, 28 to the rim, by
-  turns a few hundredths over the blob's edge and short of it, so a crown too far to dissolve still ends in
-  sprays, smaller ones as it fills more of the view. The ladder's lower steps draw 35 points a blob and its upper steps and the
+  turns one to four hundredths over the blob's edge and up to two short of it, so a crown too far to dissolve still ends in
+  sprays and, its clumps standing apart, not in teeth, smaller ones as it fills more of the view. The ladder's lower steps draw 35 points a blob and its upper steps and the
   blobs near the eye 70 (`Flora.BLOB_RINGS`), the same rim on both, so nothing moves as one gives way to the other.
   `blob_out` says how far out the ball stands each way, once in the shader and once in `Meshes`, whose ball is what
   birds stand on, a beam strikes and the sun's shade is cast by.
-- The leaves are painted on it from a mat (`leaves.png`) flattened over it from above and again from below. The higher
-  leaf shows where the two meet; a blob too far to dissolve reads only the one it faces with, which pays for the second
-  reading below. The mat is placed for each pixel, so a blob of few points wears it as well as one of many.
+- The leaves are painted on it from a mat (`leaves.png`) laid on from six sides, each leaf taking the nearest (`on_mat`).
+  Laid from above and below alone they drew out into streaks down a crown's sides, fur on a poplar. Where two sides meet
+  one leaf lies over the next. The mat is placed for each pixel, so a blob of few points wears it as well as one of many.
+- A crown is laid out as a tree grows (`FloraLayout.tree`): an oak has a head, a ring of five clumps about it and two low
+  ones out on their own, a cherry spreads in tiers, a birch climbs its stem by turns. The gaps between show the boughs,
+  which a trunk carries all year (`Meshes.boughed`), short of the crown's edge in leaf and forked into twigs in winter.
 - Where a blob turns from the eye it dissolves, whole leaves at a time from the lowest up (the mat's alpha, `RAGGED` in
-  `plant.gdshaderinc`), so its outline is leaves and one clump parts into the next. Leaves modelled as triangles, one a
+  `plant.gdshaderinc`), so its outline is leaves and one clump parts into the next. Low sprays go before high ones, so the edge comes away in
+  bites and the sky shows through the thin places. Leaves modelled as triangles, one a
   face or in sprays, read as crumpled paper.
 - **Decision: on the ladder's lower steps only blobs within 15 m dissolve** (`Flora.DISSOLVE_M`), height under the
   eye counted twice (`leaf_reach`): a crown seen from above has the lawn behind it, which hides its outline, and there are
   many. A fragment that may be discarded is shaded before its depth is known, so every blob hidden behind another was
   paid for whole. The pools draw
   `leaf_solid.gdshader`, which folds the near blobs away, and one more MultiMesh of those alone draws `leaf.gdshader`
-  (`Flora.near_leaves`, chosen again every half metre), easing into whole ones from 10.5 m out.
+  (`Flora.near_leaves`, chosen again every half metre), easing into whole ones from 10 m out. A build that
+  dissolved to 40 m cost 0.2 ms on open ground and among the builds, and one to 24 m 0.15 standing in a full garden.
 - The mat is read once more several times as large, so leaves gather in sprays, the low ones in the shade of the high:
   a far crown keeps light and dark masses where its single leaves have melted into speckle. Blossom's shade is pale, as
   light comes through it: as deep as a leaf's, it turned pink to brown.
@@ -2848,8 +2857,9 @@ A crown is lit and shaded as one soft mass:
   vertex and no light through the leaves each saved nothing.
 - Normals then lean out from the trunk (`CROWN_ROUND` in `plant.gdshaderinc`), so the faces
   between a crown's blobs light as its outside does.
-- Each blob stands lighter and warmer, or darker and cooler, than the next (`FloraLayout._toned`), and the sun comes through a
-  leaf in the leaf's own colour, warmed (`THROUGH`).
+- The higher a blob in its crown the lighter and warmer it stands, and the lower the darker and cooler, blossom's shade
+  staying pink (`FloraLayout._toned`). The sun comes through a leaf in the leaf's own colour, warmed (`THROUGH`), most at
+  a clump's rim, where it is thin.
 - A trunk flares into ridged roots, in its vertex shader, and wears the leaves drawn out along it as its grain.
 - The meadow's trees stand in groves of a species, most of them oaks (`FloraLayout.grove`), a tree the style tool has
   not turned keeping its grove's (`Flora.Plant.species`).
@@ -5220,8 +5230,8 @@ the winter roof and wall top](winter.jpg)).
   the grass.
 - **Bare trees:** an oak, poplar, birch or cherry sheds its foliage (`FloraLayout.SHED` in a blob's colour
   alpha, folded away by the leaf shader) and its shade blob with it, and stands as its trunk under boughs
-  (`Meshes.bare_trunk`: a leader and five boughs, each forking twice, 288 triangles over the trunk's own); the trunks draw that mesh while
-  the season on show is a winter and the plain cylinder otherwise, so no other season draws a bough. The bark shader
+  (`Meshes.boughed`: a leader and five boughs, each forking twice, 288 triangles over the trunk's own); the trunks draw that mesh while
+  the season on show is a winter, and otherwise one whose boughs end unforked inside the leaves, 36 triangles over the trunk's. The bark shader
   spreads the boughs as wide as the species' crown (`FloraLayout.BOUGH_SPREAD`, in the trunk colour's alpha): a poplar's
   stay upright, a cherry's reach wide. A fir keeps its needles, and bushes their leaves, snowed on.
 - **In the stress scene:** the scene's seven ponds (its eight digs, two of which meet) lie frozen, each of 8 to 12 wet

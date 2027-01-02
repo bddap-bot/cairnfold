@@ -4,7 +4,7 @@ shader_type sky;
 uniform vec3 zenith : source_color = vec3(0.30, 0.52, 0.85);
 uniform vec3 horizon : source_color = vec3(0.86, 0.88, 0.84);
 // Never seen, only read: the light a sunlit meadow throws up into every shaded wall.
-uniform vec3 ground_tint : source_color = vec3(0.76, 0.70, 0.46);
+uniform vec3 ground_tint : source_color = vec3(0.90, 0.78, 0.50);
 uniform vec3 sun_glow : source_color = vec3(1.0, 0.82, 0.55);
 uniform sampler2D billows : filter_linear_mipmap, repeat_enable;
 uniform sampler2D puffs : filter_linear_mipmap, repeat_enable;

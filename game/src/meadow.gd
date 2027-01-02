@@ -13,7 +13,7 @@ const BUSHES := 60
 const GROUND := {&"earth": Color(0.45, 0.38, 0.27), &"trodden": Color(0.62, 0.53, 0.39), &"tilled": Color(0.29, 0.21, 0.14), &"sand": Color(0.8, 0.71, 0.54)}
 ## 0 root to 1 tip: the blade tone the ground takes (terrain.gdshader), so roots melt into it, not dark tufts.
 const CANOPY := 0.6
-const GRASS := {&"root_color": Color(0.15, 0.25, 0.11), &"tip_lush": Color(0.38, 0.53, 0.23), &"tip_dry": Color(0.55, 0.62, 0.29), &"cool_clump": Color(0.90, 0.98, 0.94), &"warm_clump": Color(1.06, 1.01, 0.88), &"canopy": CANOPY}
+const GRASS := {&"root_color": Color(0.15, 0.25, 0.11), &"tip_lush": Color(0.35, 0.51, 0.24), &"tip_dry": Color(0.60, 0.66, 0.33), &"cool_clump": Color(0.90, 0.98, 0.94), &"warm_clump": Color(1.06, 1.01, 0.88), &"canopy": CANOPY}
 
 var flora: Flora
 ## Past LOD_M[n] from the eye across the ground, a chunk draws at Terrain.LODS[n + 1].

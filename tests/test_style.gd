@@ -196,14 +196,15 @@ func _trees_take_a_species() -> void:
 	check(relayed.get("species") == FloraLayout.Species.BIRCH and relayed.get("group") == g, "a peer takes the host's species: %s" % relayed)
 	check(Commands.clean({"op": "tree", "group": g, "index": 1, "species": 1}, world.state, false, main.world.terrain).is_empty(), "only a tree's trunk names it")
 	check(Commands.clean({"op": "tree", "group": g, "index": 0, "species": FloraLayout.Species.size()}, world.state, false, main.world.terrain).is_empty(), "no species past the last")
-	var oak_top: float = flora.groups[g][1].xform.origin.y
+	var oak: Transform3D = trunk.xform
+	var oak_head: Transform3D = flora.groups[g][1].xform
 	turn_picker(target, FloraLayout.Species.POPLAR)
 	check(world.state.groups[g].species.get(0) == FloraLayout.Species.POPLAR and flora.species_of(trunk) == FloraLayout.Species.POPLAR, "a twist of the wheel turns the tree a poplar")
-	check(flora.groups[g][-1].xform.origin.y > oak_top + 1.0, "and it grows tall as one")
+	check(trunk.xform.basis.y.length() > oak.basis.y.length(), "and it grows tall as one")
 	check(flora.trunks.size() == flora.trunks.kept + 1, "in the slots it held")
 	world._order({"op": "undo"}, world.me())
 	check(flora.species_of(trunk) == FloraLayout.Species.OAK and world.state.groups[g].species.is_empty(), "an undo makes it an oak again")
-	check(is_equal_approx(flora.groups[g][1].xform.origin.y, oak_top), "the same oak")
+	check(trunk.xform.is_equal_approx(oak) and flora.groups[g][1].xform.is_equal_approx(oak_head), "the same oak")
 	world._order({"op": "redo"}, world.me())
 	check(flora.species_of(trunk) == FloraLayout.Species.POPLAR, "a redo makes it a poplar again")
 	var picture := var_to_str(world.digest())

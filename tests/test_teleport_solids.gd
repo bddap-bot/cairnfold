@@ -84,7 +84,7 @@ func _onto_a_tree(rig: Rig, world: World) -> void:
 	var parts: Array = flora.placed("tree")[-1]
 	var crown: Flora.Plant = parts[-1]
 	var top: Vector3 = crown.xform.translated(Vector3.UP * main.world.terrain.height_at(crown.anchor.x, crown.anchor.z)) * crown.pool.mesh.get_aabb().get_center()
-	var from := top + Vector3(0, 6, 8)
+	var from := top + Vector3(0, 9, 3)
 	var hit: Dictionary = flora.solid_hit(from, (top - from).normalized(), 50.0)
 	check(not hit.is_empty(), "a ray down at a tree's crown strikes it")
 	var high := func(_p: Vector3) -> float: return hit.get("point", Vector3.ZERO).y

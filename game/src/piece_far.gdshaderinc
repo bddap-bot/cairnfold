@@ -22,10 +22,10 @@ const float TOP = -3.0;
 const float ROUND = 2.6;
 const vec3 TILE_JOINT = vec3(0.12, 0.0, 0.0);
 // The mean over a face of what is drawn on it.
-const vec3 STONE_MEAN = vec3(0.925);
+const vec3 STONE_MEAN = vec3(0.955);
 const vec3 TILE_MEAN = 0.76 * vec3(1.06, 0.98, 0.83);
 #ifndef PLAIN
-// Metres from the eye past which a stone is one plain shade and a tile half its own, as PLAIN draws it at any distance: the length of the drawing
+// Metres from the eye past which a stone is one plain shade, darker on a side the next one hides, and a tile half its own, as PLAIN draws it at any distance: the length of the drawing
 // in the shader costs the Quest 2 even where it is branched past.
 uniform float drawn_m;
 #endif
@@ -69,7 +69,10 @@ void vertex() {
 		world_nrm = NORMAL;
 #else
 	mat4 piece = MODEL_MATRIX;
-	if (piece_cut(piece, CAMERA_POSITION_WORLD) || piece_near_only(INSTANCE_CUSTOM.x)) {
+	// Each of a row's tiles is cut by its own distance, so the row stands in for them from where its far end is past the near one.
+	vec3 off = piece[3].xyz - CAMERA_POSITION_WORLD;
+	vec3 along = piece_far_only(INSTANCE_CUSTOM.x) ? piece[0].xyz * 0.5 : vec3(0.0);
+	if (dot(off, off) + dot(along, along) + 2.0 * abs(dot(off, along)) < piece_range.x * piece_range.x || piece_near_only(INSTANCE_CUSTOM.x)) {
 		VERTEX = vec3(0.0);
 	} else {
 		float occlusion = piece_occlusion(INSTANCE_CUSTOM.x);
@@ -97,7 +100,7 @@ void vertex() {
 		// The sky's share and `drawn` ride where the glass mark was, and occlusion in the colour: two values more to the
 		// fragment cost the Quest 2 1.6 to 2.1 ms over a large garden from the air.
 #ifdef PLAIN
-		COLOR = vec4(COLOR.rgb * occlusion * (roof ? vec3(1.0) : mean_shade(drawn)), light.a + (roof ? 2.0 * drawn : 0.0));
+		COLOR = vec4(COLOR.rgb * occlusion * (roof ? vec3(1.0) : mean_shade(drawn)), light.a + (roof ? 2.0 * drawn : min(2.0 * drawn, 0.0)));
 #else
 		COLOR = vec4(COLOR.rgb * occlusion, light.a + 2.0 * drawn);
 #endif
@@ -135,6 +138,7 @@ void fragment() {
 	if (roof) {
 		stone *= mean;
 	}
+	float bare = 1.0;
 #else
 	float bare = smoothstep(drawn_m * 0.6, drawn_m, length(VERTEX));
 	if (drawn != 0.0 && bare < 1.0) {
@@ -147,8 +151,7 @@ void fragment() {
 		vec3 firing = vec3(1.0);
 		if (roof) {
 			float tiles = drawn - 1.0;
-			float along = (at.x * 0.5 + 0.5) * tiles;
-			at.x = fract(along) * 2.0 - 1.0;
+			at.x = fract((at.x * 0.5 + 0.5) * tiles) * 2.0 - 1.0;
 			across.x *= tiles;
 			joint = TILE_JOINT;
 			light = 0.76 + 0.22 * own;
@@ -169,20 +172,31 @@ void fragment() {
 		}
 		// A joint thinner than a pixel is as faint as its share of it, so a far wall neither sparkles nor darkens.
 		vec3 seen = max(max(joint, across), vec3(1e-4));
-		vec3 gap = clamp(1.0 - (1.0 - abs(at)) / (seen * ROUND), 0.0, 1.0) * step(size, vec3(0.999 * widest));
-		float bed = smoothstep(1.0 - 1.4 / ROUND, 1.0 - 0.7 / ROUND, length(gap)) * dot(joint / seen, gap) / max(gap.x + gap.y + gap.z, 1e-4);
+		// Divided by once: a division costs the Quest 2 as much as several sums, and this runs on most of a view among walls.
+		vec3 per = 1.0 / seen;
+		vec3 share = joint * per;
+		vec3 gap = clamp(1.0 - (1.0 - abs(at)) * per * (1.0 / ROUND), 0.0, 1.0) * step(size, vec3(0.999 * widest));
+		float bed = smoothstep(1.0 - 1.4 / ROUND, 1.0 - 0.7 / ROUND, length(gap)) * dot(share, gap) / max(gap.x + gap.y + gap.z, 1e-4);
 		// Past the edge MSAA extrapolates to, a sliver of side reads as the face beside it, whose edge is mortar as well.
+		float beneath = 0.0;
 		if (drawn < 0.0 && (drawn != TOP || at.y < 0.0)) {
 			vec2 hidden = smoothstep(vec2(0.95, 0.93), vec2(0.99), size.xy / widest);
 			bed = max(bed, max(drawn == COURSED ? hidden.x : 0.0, hidden.y));
+			beneath = at.y < 0.0 ? step(0.999 * widest, size.y) : 0.0;
 		}
 		stone *= mix((0.78 + rough * 0.45) * light * firing, mean, bare);
-		// Never lighter than its stone, which carries the shade of the corner it stands in.
-		stone = mix(stone, roof ? stone * 0.5 : min(stone, mortar_colour * 0.5), bed * (1.0 - bare));
+		// Never lighter than its stone, which carries the shade of the corner it stands in, and darker still beneath, where the
+		// light off the meadow drew an orange line under a wall's coping.
+		stone = mix(stone, roof ? stone * 0.5 : min(stone, mortar_colour * (0.6 - 0.3 * beneath)), bed * (1.0 - bare));
 	} else {
 		stone *= mean;
 	}
 #endif
+	// What shows of a side the next stone hides is the joint between them: lit as a side, it was a pale slit. Short of
+	// the edge, past which MSAA extrapolates a face into the side beside it.
+	if (drawn < 0.0 && size.z < 0.95 * widest && (size.y > size.x ? drawn != TOP || NORMAL.y < 0.0 : drawn == COURSED)) {
+		stone *= 1.0 - 0.45 * bare;
+	}
 	if (roof) {
 		LIGHT_VERTEX += (VIEW_MATRIX * vec4(sun_toward * ROOF_PULL, 0.0)).xyz;
 	}

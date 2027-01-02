@@ -41,6 +41,8 @@ varying flat vec3 box_sun;
 const float FACE_REACH = 0.5;
 // Metres a lifted point stands past a sunward face's plane, clear of its own box's depth.
 const float FACE_CLEAR = 0.03;
+// Metres a stone's grain stands out of it.
+const float GRAIN_M = 0.008;
 // Palette.code's Element values.
 const float ELEMENT_MEADOW = 0.0;
 const float ELEMENT_ROOF = 2.0;
@@ -48,6 +50,15 @@ const float ELEMENT_WOOD = 3.0;
 const float ELEMENT_PLASTER = 4.0;
 const float ELEMENT_TIMBER = 5.0;
 const float ELEMENT_GLOW = 7.0;
+
+// `n`, whose surface falls and rises by `slope` metres across a pixel and down one: `over` and `under` are where the
+// surface is that far on.
+vec3 tilted(vec3 n, vec3 over, vec3 under, vec2 slope) {
+	vec3 a = cross(under, n);
+	vec3 b = cross(n, over);
+	float turn = dot(over, a);
+	return normalize(abs(turn) * n - sign(turn) * (slope.x * a + slope.y * b));
+}
 
 void vertex() {
 	mat4 piece = MODEL_MATRIX;
@@ -157,6 +168,9 @@ void fragment() {
 		vec3 an = abs(world_nrm);
 		float tri = texture(detail, p.yz).r * an.x + texture(detail, p.xz).r * an.y + texture(detail, p.xy).r * an.z;
 		vec3 base = COLOR.rgb * (0.78 + tri * 0.45);
+		// Its grain stands out of it, where a low sun finds it.
+		float grain = miniature ? 0.0 : GRAIN_M * (abs(material - ELEMENT_ROOF) < 0.5 ? 0.2 : 1.0) * smoothstep(9.0, 3.0, -VERTEX.z);
+		NORMAL = tilted(NORMAL, dFdx(VERTEX), dFdy(VERTEX), grain * vec2(dFdx(tri), dFdy(tri)));
 		// Unpainted parts (ELEMENT_MEADOW: iron, curtains, flowers) stay bare, and tiles, as past the near distance.
 		float wood = step(abs(material - ELEMENT_WOOD), 0.5) + step(abs(material - ELEMENT_TIMBER), 0.5) + step(material, ELEMENT_MEADOW + 0.5) + step(abs(material - ELEMENT_GLOW), 0.5);
 		float patch = texture(detail, surface_pos.xz * 0.3).r;

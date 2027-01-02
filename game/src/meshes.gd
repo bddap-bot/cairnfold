@@ -3,8 +3,10 @@ extends RefCounted
 
 const ROUND := 0.6
 ## How far a foliage blob stands out on average, in blob radii.
-const BLOB_OUT := 1.08
-## A bare trunk's boughs: how many ring its top, the sides of each tube, how many times over each forks into twigs,
+const BLOB_OUT := 1.05
+## How much darker a hollow is than a puff, by how far in it lies.
+const HOLLOWS := 1.6
+## A trunk's boughs: how many ring its top, the sides of each tube, how many times over each forks into twigs when bare,
 ## and the height over the trunk's middle, in trunk heights, past which a vertex is a bough's.
 const BOUGHS := 5
 const BOUGH_SIDES := 3
@@ -269,7 +271,7 @@ static func flower(petals: int, head := Color.WHITE, leaves := false) -> ArrayMe
 ## How far out of its middle a foliage blob's surface stands along `way`, in its own frame (blob_out in
 ## plant.gdshaderinc).
 static func blob_out(way: Vector3) -> float:
-	return BLOB_OUT + 0.09 * sin(way.x * 4.6 + 1.9 * way.y) * cos(way.z * 4.2 - 1.3 * way.y)
+	return BLOB_OUT + 0.17 * sin(way.x * 5.2 + 2.3 * way.y) * cos(way.z * 4.8 - 1.7 * way.y) + 0.07 * sin(way.y * 7.0 + 3.0 * way.x)
 
 
 ## A foliage blob's shape, a lumpy ball: where birds stand, what a beam strikes and what casts its shade. Normals stay
@@ -280,7 +282,7 @@ static func blob(detail := 2) -> ArrayMesh:
 	var colors := PackedColorArray()
 	for u: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
 		var v := u * blob_out(u)
-		var shade := clampf(0.55 + v.y * 0.35, 0.36, 0.9)
+		var shade := clampf(0.55 + v.y * 0.35, 0.36, 0.9) * (1.0 + HOLLOWS * (blob_out(u) - BLOB_OUT))
 		verts.append(v)
 		colors.append(Color(shade, shade, shade))
 	arrays[Mesh.ARRAY_NORMAL] = arrays[Mesh.ARRAY_VERTEX]
@@ -320,7 +322,7 @@ static func blob_face(rings: Array) -> ArrayMesh:
 			uvs.append(Vector2(cos(a), sin(a)) * ring[0])
 			var tip := 0.0
 			if rim:
-				tip = rng.randf_range(0.03, 0.09) if i % 2 == 0 else rng.randf_range(-0.04, 0.0)
+				tip = rng.randf_range(0.01, 0.04) if i % 2 == 0 else rng.randf_range(-0.02, 0.0)
 			tips.append(Vector2(tip, 0.0))
 		_stitch(indices, inner_from, inner, from, angles)
 		inner = angles
@@ -351,11 +353,11 @@ static func _stitch(indices: PackedInt32Array, inner_from: int, inner: PackedFlo
 		i += 1
 
 
-## A tree's trunk, a cylinder one high about its middle, with the boughs it stands bare under in winter: a leader
-## and BOUGHS boughs from its top, each forking into twigs BOUGH_TWIGS times over, as three-sided tubes. Each leaves the
-## trunk from its axis, inside its top; every other bough vertex lies over BOUGH_FROM, and is one unit out where its
-## bough is to reach the crown's edge: the plant shader spreads them by that.
-static func bare_trunk(trunk: PrimitiveMesh) -> ArrayMesh:
+## A tree's trunk, a cylinder one high about its middle, with its boughs as three-sided tubes: a leader and BOUGHS boughs
+## from its top, `bare` ones out to the crown's edge and each forking into twigs BOUGH_TWIGS times over, others ending
+## inside the leaves. Each leaves the trunk from its axis, inside its top; every other bough vertex lies over BOUGH_FROM,
+## and is one unit out where its bough is to reach the crown's edge: the plant shader spreads them by that.
+static func boughed(trunk: PrimitiveMesh, bare: bool) -> ArrayMesh:
 	var arrays := trunk.get_mesh_arrays()
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
@@ -363,17 +365,21 @@ static func bare_trunk(trunk: PrimitiveMesh) -> ArrayMesh:
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
+	# [from, elbow, tip, radius at the elbow]
+	var limbs := [[Vector3(0, 0.45, 0), Vector3(0.03, 0.8, 0.02), Vector3(-0.03, 1.16, -0.04), 0.035]]
+	for b in BOUGHS:
+		var out := Vector3.RIGHT.rotated(Vector3.DOWN, (b + rng.randf_range(-0.25, 0.25)) * TAU / BOUGHS)
+		var elbow := out * rng.randf_range(0.36, 0.46) + Vector3.UP * rng.randf_range(0.64, 0.72)
+		var tip := out.rotated(Vector3.UP, rng.randf_range(-0.25, 0.25)) + Vector3.UP * rng.randf_range(0.84, 1.0)
+		limbs.append([Vector3(0, rng.randf_range(0.36, 0.46), 0), elbow, tip, 0.03])
 	# [from, to, radius at from, radius at to]
 	var tubes := []
-	var crook := Vector3(0.03, 0.8, 0.02)
-	tubes.append([Vector3(0, 0.45, 0), crook, 0.035, 0.035])
-	_limb(tubes, crook, Vector3(-0.03, 1.16, -0.04), 0.035, BOUGH_TWIGS, rng)
-	for b in BOUGHS:
-		var a := (b + rng.randf_range(-0.25, 0.25)) * TAU / BOUGHS
-		var out := Vector3(cos(a), 0, sin(a))
-		var elbow := out * rng.randf_range(0.36, 0.46) + Vector3.UP * rng.randf_range(0.64, 0.72)
-		tubes.append([Vector3(0, rng.randf_range(0.36, 0.46), 0), elbow, 0.03, 0.03])
-		_limb(tubes, elbow, out.rotated(Vector3.UP, rng.randf_range(-0.25, 0.25)) + Vector3.UP * rng.randf_range(0.84, 1.0), 0.03, BOUGH_TWIGS, rng)
+	for l: Array in limbs:
+		if bare:
+			tubes.append([l[0], l[1], l[3], l[3]])
+			_limb(tubes, l[1], l[2], l[3], BOUGH_TWIGS, rng)
+		else:
+			tubes.append([l[0], Vector3(l[2].x * 0.45, minf(l[1].y * 0.95, 0.62), l[2].z * 0.45), l[3], l[3] * 0.5])
 	for t: Array in tubes:
 		var along: Vector3 = (t[1] - t[0]).normalized()
 		var side := along.cross(Vector3.UP if absf(along.y) < 0.9 else Vector3.RIGHT).normalized()

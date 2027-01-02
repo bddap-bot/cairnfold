@@ -778,6 +778,7 @@ var crown_shade := MultiMesh.new()
 var near_leaves := NearLeaves.new()
 var _near_at := Vector3.INF
 var _near_seen := []
+var _leafy_trunk: ArrayMesh
 ## Drawn for the trunks while the season on show is a winter (Palette.wintry).
 var _bare_trunk: ArrayMesh
 var _bare := false
@@ -874,7 +875,9 @@ func _init(ground: Terrain, laid: Ground) -> void:
 	trunk.rings = 3
 	trunks = Pool.new(self, trunk, Meadow.TREES + PLACED_TREES, _plant_material(preload("res://src/plant.gdshader"), 1.0), true, SOLID_POOL_CELL)
 	trunks.material.set_shader_parameter("bough_from", Meshes.BOUGH_FROM)
-	_bare_trunk = Meshes.bare_trunk(trunks.mesh)
+	_leafy_trunk = Meshes.boughed(trunks.mesh, false)
+	_bare_trunk = Meshes.boughed(trunks.mesh, true)
+	trunks.draw_with(_leafy_trunk)
 	var out := 0.0
 	for v: Vector3 in _bare_trunk.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		out = maxf(out, Vector2(v.x, v.z).length())
@@ -956,7 +959,7 @@ func _process(_delta: float) -> void:
 	grow_more(Budget.GROW_PLANTS if Budget.frame_deadline else -1)
 	if Palette.wintry() != _bare:
 		_bare = Palette.wintry()
-		trunks.draw_with(_bare_trunk if _bare else trunks.mesh)
+		trunks.draw_with(_bare_trunk if _bare else _leafy_trunk)
 		_lay_shades()
 	_shade_crowns()
 	var eye := get_viewport().get_camera_3d()

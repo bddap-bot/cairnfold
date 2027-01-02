@@ -17,6 +17,8 @@ const CLUMP_LEAN := 0.5
 const GREENS := [Color(0.16, 0.34, 0.08), Color(0.21, 0.39, 0.08), Color(0.12, 0.30, 0.11), Color(0.27, 0.42, 0.08)]
 
 static var _patches := _noise(9, 0.06)
+## Whole swathes of the valley, lush in one and bleached in the next.
+static var _fields := _noise(31, 0.016)
 static var _beds := _noise(17, 0.08)
 
 
@@ -28,7 +30,7 @@ static func _noise(seed: int, frequency: float) -> FastNoiseLite:
 
 
 static func dryness(p: Vector3) -> float:
-	return clampf(0.4 + _patches.get_noise_2d(p.x, p.z) * 1.2, 0.0, 1.0)
+	return clampf(0.42 + _patches.get_noise_2d(p.x, p.z) * 0.9 + _fields.get_noise_2d(p.x, p.z) * 1.1, 0.0, 1.0)
 
 
 static func flower_color(p: Vector3) -> Color:
@@ -133,11 +135,16 @@ const SCALES := Vector2(0.4, 3.0)
 const BARK := {Species.OAK: Color(0.24, 0.16, 0.10), Species.FIR: Color(0.21, 0.14, 0.10), Species.POPLAR: Color(0.29, 0.25, 0.18), Species.BIRCH: Color(0.70, 0.68, 0.62), Species.CHERRY: Color(0.20, 0.13, 0.11)}
 ## How far a bare tree's boughs reach out from its trunk, in trunk heights, carried in its bark colour's alpha: as wide
 ## as its crown, and none on a fir, which keeps its needles.
-const BOUGH_SPREAD := {Species.OAK: 0.5, Species.FIR: 0.0, Species.POPLAR: 0.13, Species.BIRCH: 0.5, Species.CHERRY: 0.6}
+const BOUGH_SPREAD := {Species.OAK: 0.5, Species.FIR: 0.0, Species.POPLAR: 0.13, Species.BIRCH: 0.28, Species.CHERRY: 0.75}
 ## A foliage blob's colour alpha: SHED on a broadleaf, whose leaves fall for the winter, KEPT on a fir or a bush.
 const SHED := 0.0
 const KEPT := 1.0
-const LEAVES := {Species.FIR: Color(0.06, 0.19, 0.12), Species.POPLAR: Color(0.25, 0.42, 0.10), Species.BIRCH: Color(0.35, 0.52, 0.13), Species.CHERRY: Color(0.88, 0.53, 0.58)}
+const LEAVES := {Species.FIR: Color(0.06, 0.19, 0.12), Species.POPLAR: Color(0.25, 0.42, 0.10), Species.BIRCH: Color(0.35, 0.52, 0.13), Species.CHERRY: Color(0.95, 0.66, 0.70)}
+
+
+## How far a clump's tone moves its colour, a channel at a time: a leaf's shade is cool, a blossom's still pink.
+const LEAF_TONE := Color(0.28, 0.21, 0.08)
+const BLOSSOM_TONE := Color(0.08, 0.2, 0.16)
 
 
 ## {trunk: unit-height cylinder's transform, bark: Color (alpha the boughs' reach, BOUGH_SPREAD), blobs: [[Transform3D, Color (alpha SHED or KEPT)]]}.
@@ -155,9 +162,13 @@ static func tree(at: Vector3, seed: int, species := Species.OAK, scale := 1.0) -
 			var size := h * 0.62
 			var crown := base + Vector3.UP * (h + size * 0.2)
 			for b in BLOBS:
-				var off := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.4, 0.8), rng.randf_range(-1, 1)) * size * 0.6
-				var s := size * rng.randf_range(0.55, 0.85)
-				blobs.append(_blob(rng, Vector3(s, s * 0.85, s), crown + off, green))
+				# A head, a ring of boughs in leaf about it, and two low ones out on their own.
+				var tier := 0 if b < 1 else 1 if b < 6 else 2
+				var a: float = [0.0, (b - 1 + rng.randf_range(-0.3, 0.3)) * TAU / 5.0, rng.randf_range(0.0, 0.4) * TAU + (b - 6) * PI][tier]
+				var off: Vector3 = Vector3(cos(a), 0.0, sin(a)) * size * [0.1, 0.66, 1.0][tier] * rng.randf_range(0.8, 1.2)
+				off.y = size * ([0.62, 0.1, -0.3][tier] + rng.randf_range(-0.2, 0.2))
+				var s: float = size * [0.66, 0.56, 0.38][tier] * rng.randf_range(0.85, 1.15)
+				blobs.append(_blob(rng, Vector3(s, s * 0.82, s), crown + off, green))
 		Species.FIR:
 			h = rng.randf_range(4.5, 6.5)
 			girth = 0.75
@@ -177,11 +188,13 @@ static func tree(at: Vector3, seed: int, species := Species.OAK, scale := 1.0) -
 		Species.BIRCH:
 			h = rng.randf_range(4.0, 5.5)
 			girth = 0.5
-			var crown := base + Vector3.UP * h * 0.95
 			for b in BLOBS:
-				var off := Vector3(rng.randf_range(-1, 1) * 0.55, rng.randf_range(-0.55, 0.4), rng.randf_range(-1, 1) * 0.55) * h
-				var s := h * rng.randf_range(0.14, 0.2)
-				blobs.append(_blob(rng, Vector3(s, s * 1.3, s), crown + off, LEAVES[species]))
+				# Up the stem by turns, wide at the waist, the bark showing between.
+				var t := b / float(BLOBS - 1)
+				var a := b * 2.4 + rng.randf_range(-0.4, 0.4)
+				var off := Vector3(cos(a), 0.0, sin(a)) * h * 0.2 * sin(PI * lerpf(0.35, 0.95, t))
+				var s := h * lerpf(0.21, 0.13, t) * rng.randf_range(0.9, 1.1)
+				blobs.append(_blob(rng, Vector3(s, s * 1.15, s), base + Vector3.UP * h * lerpf(0.58, 1.2, t) + off, LEAVES[species]))
 		Species.CHERRY:
 			h = rng.randf_range(2.6, 3.6)
 			girth = 1.1
@@ -190,25 +203,28 @@ static func tree(at: Vector3, seed: int, species := Species.OAK, scale := 1.0) -
 				# A dome in three tiers: five low and wide, two over them, one on top.
 				var tier := 0 if b < 5 else 1 if b < 7 else 2
 				var a: float = (b + rng.randf_range(-0.25, 0.25)) * TAU / [5.0, 2.0, 1.0][tier]
-				var off: Vector3 = Vector3(cos(a), 0.0, sin(a)) * h * [0.78, 0.36, 0.06][tier] * rng.randf_range(0.85, 1.1)
+				var off: Vector3 = Vector3(cos(a), 0.0, sin(a)) * h * [0.84, 0.44, 0.06][tier] * rng.randf_range(0.85, 1.1)
 				off.y = h * ([0.0, 0.34, 0.56][tier] + rng.randf_range(-0.08, 0.08))
-				var s: float = h * [0.56, 0.52, 0.44][tier] * rng.randf_range(0.9, 1.1)
+				var s: float = h * [0.45, 0.44, 0.38][tier] * rng.randf_range(0.9, 1.1)
 				blobs.append(_blob(rng, Vector3(s, s * 0.75, s), crown + off, LEAVES[species]))
 	var grown := Transform3D(Basis.from_scale(Vector3.ONE * scale), at * (1.0 - scale))
+	var low: float = blobs.map(func(b: Array) -> float: return b[0].origin.y).min()
+	var high: float = blobs.map(func(b: Array) -> float: return b[0].origin.y).max()
 	for b in blobs:
+		b[1] = _toned(b[1], lerpf(-0.9, 0.9, (b[0].origin.y - low) / (high - low)) + rng.randf_range(-0.35, 0.35), BLOSSOM_TONE if species == Species.CHERRY else LEAF_TONE)
 		b[0] = grown * b[0]
 	return {"trunk": grown * Transform3D(Basis().scaled(Vector3(girth, h, girth)), base + Vector3.UP * h * 0.5), "bark": Color(BARK[species], BOUGH_SPREAD[species]), "blobs": blobs}
 
 
 static func _blob(rng: RandomNumberGenerator, scale: Vector3, at: Vector3, green: Color, leaves := SHED) -> Array:
-	return [Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(scale), at), _toned(green, rng.randf_range(-1.0, 1.0), leaves)]
+	return [Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(scale), at), Color(green, leaves)]
 
 
-## A crown's clumps stand apart in tone, the light ones warm and the dark ones cool.
-static func _toned(green: Color, light: float, leaves: float) -> Color:
-	return Color(green.r * (1.0 + 0.28 * light), green.g * (1.0 + 0.21 * light), green.b * (1.0 + 0.08 * light), leaves)
+## A crown's clumps stand apart in tone, the high ones light and warm and the low ones dark and cool.
+static func _toned(green: Color, light: float, by: Color) -> Color:
+	return Color(green.r * (1.0 + by.r * light), green.g * (1.0 + by.g * light), green.b * (1.0 + by.b * light), green.a)
 
 
 static func bush(at: Vector3, rng: RandomNumberGenerator) -> Array:
 	var s := rng.randf_range(0.4, 0.9)
-	return [Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.7, s)), at + Vector3.UP * 0.1), _toned(GREENS[rng.randi() % GREENS.size()] * 0.95, fposmod(s * 37.0, 2.0) - 1.0, KEPT)]
+	return [Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.7, s)), at + Vector3.UP * 0.1), _toned(Color(GREENS[rng.randi() % GREENS.size()] * 0.95, KEPT), fposmod(s * 37.0, 2.0) - 1.0, LEAF_TONE)]

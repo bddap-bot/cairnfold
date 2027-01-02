@@ -760,7 +760,7 @@ static func _pack_parts(parts: Array, into: Callable, ks: Array[Masonry.Kind], c
 		if own == Part.STONE:
 			x.basis = x.basis * Stones.FLIPS[s.variant]
 			ends = Stones.ends(s)
-		var colour := Stones.glazed(s, _painted_as(s, colours)) if own == Part.STONE or own == Part.TILE else _painted_as(s, colours)
+		var colour := Stones.glazed(s, _painted_as(s, colours))
 		for part: Part in routes[i]:
 			ks[part].write(bufs[part], n[part], x, colour, s.ao + Masonry.ranged_tag(s), Palette.code(s.kind), ends)
 			n[part] += 1
