@@ -827,12 +827,15 @@ func _fit(s: Dictionary) -> void:
 		if s.has("style"):
 			target.style = DecorationLayout.named(s.style) if s.style is String else int(s.style)
 		target.lantern = int(s.get("lantern", 0))
-		main.fitting_tool.fit(target)
+		if not main.fitting_tool.fit(target):
+			print("fit: refused %s" % s)
 		return
 	var target := {"what": s.what, "wall": largest(main.tool) if s.get("largest", false) else main.tool.walls[s.index], "s": s.get("s", 0.0), "y": s.get("y", 0.0), "style": s.get("style", WallLayout.Family.COTTAGE), "size": s.get("size", 1.0), "side": s.get("side", 1.0)}
 	if s.has("at"):
 		target.at = Vector2(s.at[0], s.at[1])
-	main.fitting_tool.fit(target)
+	if not main.fitting_tool.fit(target):
+		print("fit: refused %s" % s)
+		return
 	if s.has("lantern"):
 		main.world.submit({"op": "reshape", "of": "walls", "id": target.wall.id, "data": {"paint": {Palette.Element.LANTERN: int(s.lantern)}}})
 

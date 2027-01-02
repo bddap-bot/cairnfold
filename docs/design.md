@@ -279,6 +279,16 @@ full 3D resolution:
 | Before (8de66b6) | 72 (tower 1, roofs 37 and 33, top 1) |
 | After, four runs | 0 each |
 
+A house's floor is trodden earth worn into the ground mask. Worn again at every change to the house, it took 4.4 to
+4.7 ms of script in the frame a window, lantern or chimney landed; now it is worn again only when the floor changes. The
+fittings phase (a fence, a fused window, a door, four lit lanterns, two flags and a chimney, placed a second apart),
+unworn and governed, three runs each:
+
+| Build | Late frames | Longest frame | Most script in a frame as the house's fittings land |
+| --- | --- | --- | --- |
+| Before (d01d6c99) | 0, 1, 2 | 20.8, 21.3, 21.0 ms | 10.3, 10.8, 10.2 ms |
+| After | 0, 0, 0 | 19.9, 18.3, 19.2 ms | 5.8, 6.2, 6.2 ms |
+
 Governed, the late frames left in the houses phase come from GPU time, not the edits. The
 tower, the house and their ivy take full quality to 11.5 to 11.8 ms a frame on the governor's
 timer for two to three seconds while the house is still being carried. That timer reads about

@@ -1465,14 +1465,18 @@ func _restore(snap: Dictionary, done: Callable) -> void:
 
 
 func _floor_mark(id: int) -> void:
+	var d: Dictionary = state.walls.get(id, {})
+	var floored: bool = not d.is_empty() and d.closed and not d.fence and d.has("roof") and d.on.is_empty()
+	var stamps := WallLayout.floor_stamps(d.points) if floored else PackedVector4Array()
 	if _floor_marks.has(id):
+		if _floor_marks[id].stamps == stamps:
+			return
 		marks.lift(_floor_marks[id])
 		_floor_marks.erase(id)
-	var d: Dictionary = state.walls.get(id, {})
-	if d.is_empty() or not d.closed or d.fence or not d.has("roof") or not d.on.is_empty():
+	if stamps.is_empty():
 		return
 	var mark := Ground.Stroke.new(Ground.Kind.EARTH)
-	mark.stamps = WallLayout.floor_stamps(d.points)
+	mark.stamps = stamps
 	_floor_marks[id] = mark
 	marks.lay(mark, id)
 
