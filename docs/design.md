@@ -2704,6 +2704,24 @@ air, which two of them did not finish:
 The dearest view reads 7.21, 7.07, 7.06, 7.03 and 7.04, 6.96 ms, and the scene's gardens fill the same share of the room,
 within what start runs differ by.
 
+215da672 draws each crown as the side of it the eye sees, of 35 points where the ball had 42, dissolves it to 15 m where it
+did to 9 but seldom from above, cuts ivy from cards and stands the blades in tussocks. The start of that work (a3480824)
+and it, on one Quest 2, the last start between the two of it and four before, the same scene; the means leave out the meadow
+from the air, which four of the starts did not finish:
+
+| Views | a3480824 | 215da672 |
+| --- | --- | --- |
+| All 32 | 5.60, 5.53, 5.53, 5.59, 5.61 | 5.58, 5.58 |
+| 10 from the air | 6.21, 6.14, 6.20, 6.23, 6.12 | 6.24, 6.20 |
+| 11 standing on open ground | 4.73, 4.62, 4.58, 4.73, 4.96 | 4.63, 4.69 |
+| 11 among the builds | 5.93, 5.88, 5.89, 5.86, 5.79 | 5.92, 5.90 |
+
+The dearest view reads 6.96, 7.09, 6.98, 6.99, 7.35 and 7.04, 7.03 ms, and the scene's gardens fill the same share of the
+room, within what start runs differ by. With the ladder let go in the village's middle, standing, it settled
+at step 10 both times, where the starts held 12, 12, 12, 12 and 14. A build on the way, with 40 points a blob bent by
+angles and a reach of 9 m measured flat along the ground, read 6.27 and 6.23 from the air and 7.18 and 7.19 at the
+dearest: fewer points, no angles and counting height paid for the longer reach.
+
 ### Grass at the fit step
 
 At the build budget's full room the meadow's grass was the dearest thing in view after masonry: hiding every blade
