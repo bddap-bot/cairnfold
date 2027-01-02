@@ -2735,6 +2735,21 @@ at step 10 both times, where the starts held 12, 12, 12, 12 and 14. A build on t
 angles and a reach of 9 m measured flat along the ground, read 6.27 and 6.23 from the air and 7.18 and 7.19 at the
 dearest: fewer points, no angles and counting height paid for the longer reach.
 
+c4f89911 lays a crown out in clumps on boughs, lays its leaves on from six sides, gives near stone a grain that stands out of it and the
+built-in figures whole bodies. 58a38e4c and it, in turn on one Quest 2, the same scene; the means leave out the meadow from
+the air, which two of the starts did not finish:
+
+| Views | 58a38e4c | c4f89911 |
+| --- | --- | --- |
+| All 32 | 5.57, 5.56, 5.58, 5.56, 5.61 | 5.53, 5.56, 5.59 |
+| 10 from the air | 6.30, 6.27, 6.27, 6.20, 6.25 | 6.21, 6.22, 6.30 |
+| 11 standing on open ground | 4.62, 4.61, 4.64, 4.66, 4.73 | 4.59, 4.60, 4.66 |
+| 11 among the builds | 5.85, 5.87, 5.88, 5.87, 5.91 | 5.85, 5.91, 5.87 |
+
+The dearest view reads 7.01 to 7.19 and 7.06 to 7.32 ms, the gardens fill the same share of the room, and the ladder let go
+in the village's middle settles at step 10 or 11 and at 9 or 10. A build on the way that also tilted far stones' light round their
+edges read 5.64 and 5.65 over all, and 5.98 and 6.04 among the builds.
+
 ### Grass at the fit step
 
 At the build budget's full room the meadow's grass was the dearest thing in view after masonry: hiding every blade
