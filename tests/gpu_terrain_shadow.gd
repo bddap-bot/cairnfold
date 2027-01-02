@@ -15,6 +15,10 @@ func _run() -> void:
 		{"op": "layer", "name": "all", "mode": "off"}, {"op": "layer", "name": "terrain"},
 		{"op": "layer", "name": "sun"}, {"op": "layer", "name": "shadows"},
 	])
+	# The trees' layer hides them and leaves the shade they cast, which is no ridge's.
+	for mmi in main.world.flora.get_children():
+		if mmi is MultiMeshInstance3D and mmi.multimesh == main.world.flora.crown_shade:
+			mmi.visible = false
 	await light_settled(EVENING)
 	var terrain: Terrain = main.world.terrain
 	main.view(terrain.ground(20, -10) + Vector3.UP * 25.0, terrain.ground(55, -10))
