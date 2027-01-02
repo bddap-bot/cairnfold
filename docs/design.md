@@ -2688,6 +2688,21 @@ The dearest view reads 7.07, 6.99, 7.13 and 6.95, 6.94 ms, and the scene's garde
 within what start runs differ by. Among houses the drawn far boxes stand close and fill the view, and cost what the
 other views save.
 
+fef05d59 rounds the crowns and dissolves the near ones into leaves, draws far stones and tiles in their beds and calms the
+sward, so trees cost more and blades less than before it. The start of that work (915821a2) and it, on one Quest 2, two
+runs of each in one sitting after two of the start in another, the same scene; the means leave out the meadow from the
+air, which two of them did not finish:
+
+| Views | 915821a2 | fef05d59 |
+| --- | --- | --- |
+| All 32 | 5.55, 5.55, 5.54, 5.51 | 5.58, 5.55 |
+| 10 from the air | 6.25, 6.18, 6.21, 6.16 | 6.20, 6.19 |
+| 11 standing on open ground | 4.65, 4.73, 4.70, 4.66 | 4.69, 4.67 |
+| 11 among the builds | 5.79, 5.81, 5.77, 5.79 | 5.89, 5.86 |
+
+The dearest view reads 7.21, 7.07, 7.06, 7.03 and 7.04, 6.96 ms, and the scene's gardens fill the same share of the room,
+within what start runs differ by.
+
 ### Grass at the fit step
 
 At the build budget's full room the meadow's grass was the dearest thing in view after masonry: hiding every blade
